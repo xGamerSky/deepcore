@@ -167,7 +167,7 @@ export function openPauseMenu(game, tab = 'game') {
             : `<p>Die Welt läuft gerade nur lokal. Öffne eine Lobby, damit bis zu ${GameConfig.net.maxPlayers - 1} Freunde beitreten können.</p>
                <button class="primary" data-act="openLobby">Lobby öffnen</button>`}
             <div class="section-title" style="margin-top:16px">Spieler</div>
-            <table class="list"><tr><th>Name</th><th>Verbindung</th><th class="num">Weltkopie</th></tr>
+            <table class="list"><tr><th>Name</th><th>Verbindung</th><th class="num">Weltkopie</th><th></th></tr>
             ${players
               .map((p) => {
                 const local = p.id === net.localId;
@@ -176,7 +176,8 @@ export function openPauseMenu(game, tab = 'game') {
                 const cur = ack && ack.snapshotId === game.snapshots.status.snapshotId;
                 return `<tr><td><span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${local ? ' (Host, du)' : ''}</td>
                   <td>${local ? '–' : peer ? (peer.mode === 'relay' ? '<span class="warn">Relay</span>' : 'direkt (WebRTC)') : '?'}</td>
-                  <td class="num">${local ? `rev ${game.state.meta.rev}` : ack ? `<span class="${cur ? 'good' : 'warn'}">${cur ? '✓ aktuell' : 'älter'}</span> <span class="muted">rev ${ack.rev}</span>` : '<span class="muted">noch keine</span>'}</td></tr>`;
+                  <td class="num">${local ? `rev ${game.state.meta.rev}` : ack ? `<span class="${cur ? 'good' : 'warn'}">${cur ? '✓ aktuell' : 'älter'}</span> <span class="muted">rev ${ack.rev}</span>` : '<span class="muted">noch keine</span>'}</td>
+                  <td class="num">${local ? '' : `<button class="small danger" data-act="kick" data-arg="${escapeHtml(p.id)}" title="Aus dieser Sitzung entfernen">Entfernen</button>`}</td></tr>`;
               })
               .join('')}</table>
             <div class="row" style="margin-top:12px">${net.lobbyOpen ? '<button data-act="closeLobby">Lobby schließen</button>' : ''}<button data-act="netTest">🔌 Verbindung testen</button></div>
@@ -229,6 +230,13 @@ export function openPauseMenu(game, tab = 'game') {
       exit: () => game.requestExit(),
       openLobby: () => game.openLobby(),
       closeLobby: () => game.closeLobby(),
+      kick: async (pid) => {
+        const p = game.host?.players.get(pid);
+        if (!p) return;
+        const ok = await game.ui.confirm({ title: 'Spieler entfernen', html: `<p><b>${escapeHtml(p.name)}</b> aus dieser Sitzung entfernen? Er kann bis zum Neustart der Lobby nicht wieder beitreten.</p>`, ok: 'Entfernen', danger: true });
+        if (ok) game.host.kickPlayer(pid);
+        openPauseMenu(game, 'mp');
+      },
       netTest: async () => {
         netTestResult = 'running';
         game.ui.refresh();

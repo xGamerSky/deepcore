@@ -34,6 +34,8 @@ export class HostManager {
     this.net = game.net;
     /** @type {Map<string, any>} */
     this.players = new Map();
+    /** In dieser Sitzung vom Host entfernte Profile (dürfen nicht sofort wieder beitreten) */
+    this.kickedProfiles = new Set();
     this.events = [];
     this.changedMachines = new Set();
     this.econDirty = false;
@@ -91,6 +93,18 @@ export class HostManager {
 
   publicPlayer(pl) {
     return { id: pl.id, name: pl.name, color: pl.color, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl) };
+  }
+
+  /** Host entfernt einen Mitspieler aus der Sitzung */
+  kickPlayer(id) {
+    const p = this.players.get(id);
+    if (!p || id === this.net.localId) return;
+    if (p.profileId) this.kickedProfiles.add(p.profileId);
+    this.reply(id, { t: 'kicked' });
+    setTimeout(() => {
+      this.net.kick(id);
+      this.removePlayer(id, 'vom Host entfernt');
+    }, 300);
   }
 
   removePlayer(id, reason) {
@@ -532,6 +546,10 @@ export class HostManager {
   onHello(id, msg) {
     if (msg.protocol !== PROTOCOL_VERSION) {
       this.reply(id, { t: 'error', msg: 'Unterschiedliche Spielversionen – bitte beide Spieler aktualisieren.' });
+      return;
+    }
+    if (msg.profileId && this.kickedProfiles.has(msg.profileId)) {
+      this.reply(id, { t: 'error', msg: 'Der Host hat dich aus dieser Sitzung entfernt.' });
       return;
     }
     if (this.players.size >= GameConfig.net.maxPlayers && !this.players.has(id)) {

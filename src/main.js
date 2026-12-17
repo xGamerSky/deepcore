@@ -84,7 +84,8 @@ class App {
   }
 
   /** Einer gehosteten Welt per Einladungscode beitreten */
-  async joinGame(code) {
+  /** @returns {Promise<boolean>} true, wenn das Spiel gestartet wurde */
+  async joinGame(code, { quiet = false } = {}) {
     setLoading('Verbinde mit Lobby-Server…');
     const net = new MultiplayerManager();
     const queue = [];
@@ -162,13 +163,16 @@ class App {
       const pending = queue.splice(0);
       await this.game.start({ state, playerState, net, pending, welcome: msg });
       this.ui.toast(`Beigetreten: „${state.meta.name}“ von ${msg.hostName}. Klicke ins Bild, um zu spielen.`, 'good', 6000);
+      return true;
     } catch (e) {
       console.error(e);
       net.shutdown();
+      if (quiet) return false;
       this.ui.toast('Beitritt fehlgeschlagen: ' + e.message, 'bad', 7000);
       this.showMenu();
+      return false;
     } finally {
-      setLoading(null);
+      if (!quiet) setLoading(null);
     }
   }
 

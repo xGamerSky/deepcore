@@ -695,6 +695,16 @@ export class Game extends Emitter {
     const code = this.net.code;
     const meta = { ...this.state.meta };
     this.dispose();
+    // Kurze Aussetzer (WLAN, Router): automatisch neu verbinden – außer der Host hat beendet oder entfernt
+    const final = /verlassen|entfernt|beendet/i.test(reason);
+    if (!final && code) {
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        setLoading(`Verbindung verloren – verbinde neu (Versuch ${attempt}/3)…`);
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        if (await this.app.joinGame(code, { quiet: true })) return;
+      }
+      setLoading(null);
+    }
     this.app.showMenu();
     const retry = await this.ui.confirm({
       title: 'Verbindung verloren',
