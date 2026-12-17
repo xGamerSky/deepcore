@@ -20,6 +20,7 @@ export const CONTROLS = [
   ['E', 'Interagieren (Verkauf, Shop, Lager, Maschinen)'],
   ['Tab / I', 'Inventar & gemeinsames Lager'],
   ['J', 'Aufträge & Erfolge'],
+  ['M', 'Karte & Wegpunkte'],
   ['B', 'Bau-Modus (Maschinen platzieren), Mausrad wechselt'],
   ['X', 'Anvisierte Maschine abbauen'],
   ['H', 'Zurück zum Startpunkt (auch im Menü [Esc])'],

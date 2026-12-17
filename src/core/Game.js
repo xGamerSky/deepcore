@@ -5,6 +5,7 @@
  * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
+import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
 import { InputManager } from './InputManager.js';
@@ -514,6 +515,7 @@ export class Game extends Emitter {
       else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
       else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine'].includes(this.ui.current?.key)) this.ui.closePanel();
       else if (code === 'KeyJ' && this.ui.isPanel('pause') && this.ui.current.tab === 'ach') this.ui.closePanel();
+      else if (code === 'KeyM' && this.ui.isPanel('map')) this.ui.closePanel();
       if (code === 'Tab') e.preventDefault();
       return;
     }
@@ -538,6 +540,9 @@ export class Game extends Emitter {
         break;
       case 'KeyJ':
         openPauseMenu(this, 'ach');
+        break;
+      case 'KeyM':
+        openMap(this);
         break;
       case 'KeyR':
         this.gear.scan();

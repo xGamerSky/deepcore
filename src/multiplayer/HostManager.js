@@ -6,6 +6,7 @@
  * Reichweite, Werkzeug, Kosten usw., wendet das Ergebnis an und verteilt die
  * Änderungen als kompakte, nummerierte Event-Pakete (rev).
  */
+import { WP_COLORS } from '../ui/MapUI.js';
 import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
 import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
@@ -815,6 +816,8 @@ export class HostManager {
           return this.onChestTake(pl, msg);
         case 'research':
           return this.onResearch(pl, msg);
+        case 'waypoint':
+          return this.onWaypoint(pl, msg);
         case 'sorterFilter': {
           const k = String(msg.k);
           const f = String(msg.f || '');
@@ -1264,6 +1267,24 @@ export class HostManager {
     if (!itemsCount(given)) return this.fail(pl.id, 'Kein Platz im Rucksack.');
     this.events.push(['ch', String(msg.k), c.items, c.by]);
     this.reply(pl.id, { t: 'chestTook', items: given });
+  }
+
+  /** Wegpunkte setzen/löschen (gehören der Welt, alle sehen sie) */
+  onWaypoint(pl, msg) {
+    const st = this.state;
+    if (msg.op === 'del') {
+      const before = st.waypoints.length;
+      st.waypoints = st.waypoints.filter((w) => w.id !== msg.id);
+      if (st.waypoints.length === before) return;
+    } else if (msg.op === 'add') {
+      const x = Math.floor(+msg.x), y = Math.floor(+msg.y), z = Math.floor(+msg.z);
+      if (![x, y, z].every(Number.isFinite) || Math.abs(x) > 5000 || Math.abs(z) > 5000 || y < -4000 || y > 500) return;
+      if (st.waypoints.length >= 40) return this.fail(pl.id, 'Höchstens 40 Wegpunkte – lösche erst einen alten.');
+      const n = String(msg.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24) || 'Wegpunkt';
+      st.waypoints.push({ id: uid('w').slice(0, 9), n, x, y, z, c: WP_COLORS[st.waypoints.length % WP_COLORS.length], by: pl.name });
+    } else return;
+    this.events.push(['wp', st.waypoints.map((w) => ({ ...w }))]);
+    this.game.snapshots?.requestSave('Wegpunkt');
   }
 
   onResearch(pl, msg) {

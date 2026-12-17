@@ -5,6 +5,7 @@
  *  unten Mitte – Werkzeug & Schnellzugriff unten rechts – Maschinen, Energie, Speicherstatus, Spieler
  * Aktualisiert DOM-Inhalte nur ~8× pro Sekunde (Performance).
  */
+import { activeWaypoint } from './MapUI.js';
 import { weatherDef } from '../world/WeatherState.js';
 import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
 import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
@@ -191,8 +192,22 @@ export class HUD {
       dz = sp.z - pl.pos.z;
     const dist = Math.hypot(dx, dz);
     if (dist > 3) put(deg(Math.atan2(dx, -dz)), '🏠', 'home');
+    // Wegpunkte (der aktive groß, mit Entfernung)
+    const act = activeWaypoint(g);
+    for (const w of g.state.waypoints || []) {
+      const wx = w.x + 0.5 - pl.pos.x,
+        wz = w.z + 0.5 - pl.pos.z;
+      if (Math.hypot(wx, wz) < 2) continue;
+      put(deg(Math.atan2(wx, -wz)), `<b style="color:${w.c}">${w === act ? '📍' : '•'}</b>`, w === act ? 'wp active' : 'wp');
+    }
+    let target = `Basis ${dist > 3 ? fmt(Math.round(dist)) + ' m' : 'hier'}`;
+    if (act) {
+      const dd = Math.round(Math.hypot(act.x + 0.5 - pl.pos.x, act.z + 0.5 - pl.pos.z));
+      const dy = Math.round(act.y - pl.pos.y);
+      target = `<span style="color:${act.c}">📍 ${escapeHtml(act.n)} ${dd > 1 ? fmt(dd) + ' m' : 'hier'}${Math.abs(dy) > 1 ? ` (${dy > 0 ? '↑' : '↓'}${Math.abs(dy)} m)` : ''}</span>`;
+    }
     return `<div class="cstrip">${marks.join('')}<i class="cneedle"></i></div>
-      <div class="cinfo">${names[Math.round(f / 45) % 8]} ${Math.round(f)}° · Basis ${dist > 3 ? fmt(Math.round(dist)) + ' m' : 'hier'}${pl.depth > 0 ? ` · ${pl.depth} m tief` : ''}</div>`;
+      <div class="cinfo">${names[Math.round(f / 45) % 8]} ${Math.round(f)}° · ${target}${pl.depth > 0 ? ` · ${pl.depth} m tief` : ''}</div>`;
   }
 
   questHtml() {

@@ -2045,3 +2045,77 @@ div.islot.empty {
   height: 16px;
   image-rendering: pixelated;
 }
+
+/* ---------------------------------------------------------------- Karte & Wegpunkte */
+.cm.wp {
+  font-size: 16px;
+  top: 55%;
+}
+.cm.wp.active {
+  font-size: 15px;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
+}
+.panel.map-panel {
+  width: min(900px, 96vw);
+}
+.map-wrap {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.map-side {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.map-side .seg {
+  display: flex;
+  gap: 6px;
+}
+.map-side .seg button {
+  flex: 1;
+}
+.map-canvas {
+  width: min(480px, 60vh);
+  height: min(480px, 60vh);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: crosshair;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+.wp-add {
+  display: flex;
+  gap: 6px;
+}
+.wp-add input {
+  flex: 1;
+  min-width: 0;
+}
+.wp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.wp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.wp-row.active {
+  background: rgba(255, 210, 63, 0.12);
+}
+.wp-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid #000;
+}

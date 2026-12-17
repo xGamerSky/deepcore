@@ -20,6 +20,8 @@ export class WorldState {
     this.meta = data.meta;
     this.economy = data.economy;
     this.research = data.research || {};
+    /** Wegpunkte (für alle Mitspieler): [{id,n,x,y,z,c,by}] */
+    this.waypoints = Array.isArray(data.waypoints) ? data.waypoints : [];
     this.planets = data.planets || { current: 'terra', unlocked: ['terra'] };
     this.stats = data.stats || { blocksMined: 0, deepest: 0 };
     /** @type {Map<string, object>} */
@@ -73,6 +75,7 @@ export class WorldState {
       meta: { ...this.meta },
       economy: JSON.parse(JSON.stringify(this.economy)),
       research: { ...this.research },
+      waypoints: this.waypoints.map((w) => ({ ...w })),
       planets: JSON.parse(JSON.stringify(this.planets)),
       stats: { ...this.stats },
       machines: [...this.machines.values()].map((m) => ({ ...m })),

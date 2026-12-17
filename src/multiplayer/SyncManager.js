@@ -187,6 +187,11 @@ export class SyncManager {
         case 'ch':
           st.chests.set(e[1], { items: e[2] || {}, by: e[3] || '' });
           break;
+        case 'wp':
+          st.waypoints = Array.isArray(e[1]) ? e[1] : [];
+          if (g.navTarget && !st.waypoints.some((w) => w.id === g.navTarget)) g.navTarget = null;
+          if (g.ui.isPanel('map')) g.ui.refresh();
+          break;
         case 'rs':
           st.research = e[1] || {};
           setResearch(st.research);

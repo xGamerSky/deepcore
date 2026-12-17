@@ -1,0 +1,307 @@
+/**
+ * Karte [M]: Draufsicht auf die Umgebung – wahlweise die Oberfläche oder die Schicht,
+ * in der man gerade steht (Tunnel & Höhlen). Erze werden nicht verraten (nur Gestein).
+ * Wegpunkte gehören der ganzen Welt (alle Mitspieler sehen sie) und erscheinen im Kompass.
+ */
+import { BLOCKS, FLUID, SOLID } from '../world/BlockRegistry.js';
+import { MACHINES } from '../machines/MachineRegistry.js';
+import { GameConfig } from '../core/GameConfig.js';
+import { escapeHtml } from '../core/util.js';
+
+export const WP_COLORS = ['#ffd23f', '#4fc3f7', '#f06292', '#9ccc65', '#ff7043', '#ba68c8'];
+const ZOOMS = [24, 48, 96];
+const SIZE = 480;
+
+const view = { mode: 'surface', zoom: 1, cache: null, navName: '' };
+
+const hexRgb = (h) => {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const COLS = BLOCKS.map((b) => (b ? hexRgb(b.color || '#000000') : [0, 0, 0]));
+
+/** Aktiver Wegpunkt des lokalen Spielers (Kompass zeigt Richtung & Entfernung) */
+export function activeWaypoint(game) {
+  const id = game.navTarget;
+  return id ? (game.state.waypoints || []).find((w) => w.id === id) || null : null;
+}
+
+function terrain(game, cx, cz, cy, R, mode) {
+  const world = game.state.world;
+  const gen = world.gen;
+  const env = game.env;
+  const n = R * 2 + 1;
+  const img = new ImageData(n, n);
+  const d = img.data;
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = cx - R + i,
+        z = cz - R + j;
+      let c;
+      if (mode === 'layer') {
+        if (!gen.inBounds(x, z)) c = [40, 44, 52];
+        else {
+          const id = world.getBlock(x, cy, z);
+          const up = world.getBlock(x, cy + 1, z);
+          if (FLUID[id] === 2 || FLUID[up] === 2) c = [255, 110, 20];
+          else if (FLUID[id] === 1 || FLUID[up] === 1) c = [60, 120, 220];
+          else if (!SOLID[id] && !SOLID[up]) c = [214, 196, 160];
+          else {
+            const k = SOLID[id] ? id : up;
+            const b = COLS[k];
+            c = [b[0] * 0.55, b[1] * 0.55, b[2] * 0.55];
+          }
+        }
+      } else if (!gen.inBounds(x, z)) {
+        // Umland: Biomfarbe, Gebäude/Bäume dunkler
+        const b = env.biomeAt(x + 0.5, z + 0.5);
+        c = hexRgb(b?.ground || '#6db644');
+        if (env.isSolid(x, 1, z) || env.isSolid(x, 3, z)) c = c.map((v) => v * 0.6);
+      } else {
+        let found = null;
+        let y = 6;
+        for (; y >= -40; y--) {
+          const id = world.getBlock(x, y, z);
+          if (id) {
+            found = id;
+            break;
+          }
+        }
+        if (found === null) c = [20, 18, 16];
+        else {
+          const b = FLUID[found] === 1 ? [60, 120, 220] : FLUID[found] === 2 ? [255, 110, 20] : COLS[found];
+          // Höhe schattieren: Gruben dunkler
+          const f = Math.max(0.35, Math.min(1.15, 1 + (y + 1) * 0.035));
+          c = [b[0] * f, b[1] * f, b[2] * f];
+        }
+      }
+      const o = (j * n + i) * 4;
+      d[o] = c[0];
+      d[o + 1] = c[1];
+      d[o + 2] = c[2];
+      d[o + 3] = 255;
+    }
+  return img;
+}
+
+function draw(game, canvas) {
+  const ctx = canvas.getContext('2d');
+  const R = ZOOMS[view.zoom];
+  const p = game.player.pos;
+  const cx = Math.floor(p.x),
+    cz = Math.floor(p.z),
+    cy = Math.floor(p.y + 0.05);
+  // Gelände nur neu berechnen, wenn man sich deutlich bewegt hat
+  const c = view.cache;
+  if (!c || c.mode !== view.mode || c.R !== R || Math.abs(c.cx - cx) > R / 4 || Math.abs(c.cz - cz) > R / 4 || (view.mode === 'layer' && c.cy !== cy) || game.state.meta.rev - c.rev > 40) {
+    const img = terrain(game, cx, cz, cy, R, view.mode);
+    const off = document.createElement('canvas');
+    off.width = off.height = img.width;
+    off.getContext('2d').putImageData(img, 0, 0);
+    view.cache = { mode: view.mode, R, cx, cz, cy, off, rev: game.state.meta.rev };
+  }
+  const k = view.cache;
+  const s = SIZE / (R * 2 + 1); // Pixel pro Block
+  // Karte so verschieben, dass der Spieler in der Mitte ist; Norden (-z) oben
+  const toScreen = (x, z) => [SIZE / 2 + (x - p.x) * s, SIZE / 2 + (z - p.z) * s];
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#15171c';
+  ctx.fillRect(0, 0, SIZE, SIZE);
+  const [ox, oy] = toScreen(k.cx - k.R, k.cz - k.R);
+  ctx.drawImage(k.off, ox, oy, k.off.width * s, k.off.height * s);
+
+  // Grundstücksgrenze
+  const W = GameConfig.world;
+  const [bx0, bz0] = toScreen(W.minX, W.minZ);
+  const [bx1, bz1] = toScreen(W.maxX + 1, W.maxZ + 1);
+  ctx.strokeStyle = 'rgba(255,210,63,0.6)';
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(bx0, bz0, bx1 - bx0, bz1 - bz0);
+  ctx.setLineDash([]);
+
+  const label = (x, y, text, col = '#fff') => {
+    ctx.font = '600 12px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = col;
+    ctx.fillText(text, x, y);
+  };
+
+  // Maschinen
+  for (const m of game.state.machines.values()) {
+    const def = MACHINES[m.type];
+    if (!def) continue;
+    const [x, y] = toScreen(m.x, m.z);
+    const w = Math.max(4, (def.size || 1) * s);
+    ctx.fillStyle = def.color || '#aaa';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1;
+    ctx.fillRect(x, y, w, w);
+    ctx.strokeRect(x, y, w, w);
+  }
+
+  // Basis
+  const sp = W.spawn;
+  const [hx, hy] = toScreen(sp.x, sp.z);
+  ctx.font = '18px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('🏠', hx, hy + 6);
+
+  // Wegpunkte
+  const act = game.navTarget;
+  for (const w of game.state.waypoints || []) {
+    const [x, y] = toScreen(w.x + 0.5, w.z + 0.5);
+    const cx2 = Math.max(10, Math.min(SIZE - 10, x)),
+      cy2 = Math.max(14, Math.min(SIZE - 4, y));
+    ctx.fillStyle = w.c;
+    ctx.strokeStyle = w.id === act ? '#fff' : '#000';
+    ctx.lineWidth = w.id === act ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx2, cy2);
+    ctx.arc(cx2, cy2 - 10, 6, Math.PI * 0.8, Math.PI * 2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    label(cx2, cy2 - 20, w.n + (w.y < -1 ? ` (${-w.y} m)` : ''), w.c);
+  }
+
+  // Mitspieler
+  for (const info of game.remotePlayers.info.values()) {
+    const av = game.remotePlayers.avatars.get(info.id);
+    const t = av?.target;
+    if (!t) continue;
+    const [x, y] = toScreen(t.x, t.z);
+    ctx.fillStyle = info.color || '#fff';
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    label(x, y - 9, info.name || 'Spieler', info.color);
+  }
+
+  // Spieler (Pfeil in Blickrichtung)
+  const yaw = game.player.yaw;
+  ctx.save();
+  ctx.translate(SIZE / 2, SIZE / 2);
+  ctx.rotate(-yaw + Math.PI);
+  ctx.fillStyle = game.remotePlayers.info.get(game.net.localId)?.color || '#ffb347';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(6, 7);
+  ctx.lineTo(0, 3);
+  ctx.lineTo(-6, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Nordpfeil
+  label(SIZE - 16, 20, 'N ▲', '#ffd23f');
+}
+
+export function openMap(game) {
+  let timer = null;
+  const wps = () => game.state.waypoints || [];
+  const send = (msg) => game.net.sendToHost({ t: 'waypoint', ...msg });
+  game.ui.openPanel({
+    key: 'map',
+    title: '🗺 Karte',
+    cls: 'map-panel',
+    render: () => {
+      const p = game.player.pos;
+      const list = wps();
+      const act = game.navTarget;
+      const rows = list
+        .map((w) => {
+          const dist = Math.round(Math.hypot(w.x + 0.5 - p.x, w.z + 0.5 - p.z));
+          const dy = Math.round(w.y - p.y);
+          return `<div class="wp-row ${w.id === act ? 'active' : ''}">
+            <i class="wp-dot" style="background:${w.c}"></i>
+            <span class="grow"><b>${escapeHtml(w.n)}</b><br><span class="muted small-note">${dist} m entfernt${dy ? ` · ${dy > 0 ? '+' : ''}${dy} m Höhe` : ''}${w.by ? ` · von ${escapeHtml(w.by)}` : ''}</span></span>
+            <button class="small ${w.id === act ? 'primary' : ''}" data-act="nav" data-arg="${w.id}" title="Im Kompass anzeigen">🧭</button>
+            <button class="small" data-act="del" data-arg="${w.id}" title="Löschen">✕</button>
+          </div>`;
+        })
+        .join('');
+      return `<div class="map-wrap">
+        <div class="map-side">
+          <div class="seg">
+            <button class="small ${view.mode === 'surface' ? 'primary' : ''}" data-act="mode" data-arg="surface">Oberfläche</button>
+            <button class="small ${view.mode === 'layer' ? 'primary' : ''}" data-act="mode" data-arg="layer">Meine Schicht</button>
+          </div>
+          <div class="seg">
+            ${ZOOMS.map((z, i) => `<button class="small ${view.zoom === i ? 'primary' : ''}" data-act="zoom" data-arg="${i}">${z * 2} m</button>`).join('')}
+          </div>
+          <div class="section-title">Wegpunkte</div>
+          <div class="wp-add"><input type="text" maxlength="24" placeholder="Name (z. B. Goldader)" data-wpname value="${escapeHtml(view.navName)}"/><button class="small primary" data-act="addHere">📍 Hier setzen</button></div>
+          <div class="muted small-note">Tipp: Klick auf die Karte setzt dort einen Wegpunkt. Wegpunkte sehen alle Mitspieler; 🧭 zeigt ihn im Kompass${game.playerState.gear?.compass ? '' : ' (Kompass im Shop kaufen)'}.</div>
+          <div class="wp-list">${rows || '<div class="muted small-note">Noch keine Wegpunkte.</div>'}</div>
+        </div>
+        <canvas class="map-canvas" width="${SIZE}" height="${SIZE}"></canvas>
+      </div>`;
+    },
+    actions: {
+      mode: (m) => {
+        view.mode = m;
+        game.ui.refresh();
+      },
+      zoom: (i) => {
+        view.zoom = +i;
+        game.ui.refresh();
+      },
+      addHere: () => {
+        const p = game.player.pos;
+        send({ op: 'add', n: view.navName || `Punkt ${wps().length + 1}`, x: Math.floor(p.x), y: Math.floor(p.y + 0.05), z: Math.floor(p.z) });
+        view.navName = '';
+      },
+      nav: (id) => {
+        game.navTarget = game.navTarget === id ? null : id;
+        game.ui.refresh();
+      },
+      del: (id) => {
+        if (game.navTarget === id) game.navTarget = null;
+        send({ op: 'del', id });
+      },
+    },
+    afterRender: (root) => {
+      const canvas = root.querySelector('.map-canvas');
+      const input = root.querySelector('[data-wpname]');
+      input?.addEventListener('input', () => (view.navName = input.value));
+      // Tasten im Eingabefeld nicht ans Spiel weitergeben (außer Esc)
+      input?.addEventListener('keydown', (e) => e.key !== 'Escape' && e.stopPropagation());
+      if (!canvas) return;
+      canvas.addEventListener('click', (e) => {
+        const r = canvas.getBoundingClientRect();
+        const R = ZOOMS[view.zoom];
+        const s = (SIZE / (R * 2 + 1)) * (r.width / SIZE);
+        const p = game.player.pos;
+        const x = Math.floor(p.x + (e.clientX - r.left - r.width / 2) / s);
+        const z = Math.floor(p.z + (e.clientY - r.top - r.height / 2) / s);
+        const y = view.mode === 'layer' ? Math.floor(p.y + 0.05) : surfaceY(game, x, z);
+        send({ op: 'add', n: view.navName || `Punkt ${wps().length + 1}`, x, y, z });
+        view.navName = '';
+      });
+      draw(game, canvas);
+      clearInterval(timer);
+      timer = setInterval(() => {
+        if (!canvas.isConnected) return clearInterval(timer);
+        draw(game, canvas);
+      }, 200);
+    },
+    onClose: () => clearInterval(timer),
+  });
+}
+
+function surfaceY(game, x, z) {
+  const w = game.state.world;
+  if (!w.gen.inBounds(x, z)) return 0;
+  for (let y = 6; y >= -40; y--) if (SOLID[w.getBlock(x, y, z)]) return y + 1;
+  return -40;
+}
