@@ -42,6 +42,7 @@ import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
+import { Ambience } from '../world/Ambience.js';
 import { HOT_ITEMS, placeableKeys } from '../player/Items.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
@@ -120,6 +121,7 @@ export class Game extends Emitter {
       }
     };
     this.worldFx = new WorldFx(this);
+    this.ambience = new Ambience(this);
     this.heat = 0;
     this.fluidSoundT = 0;
     this.fluidOverlay = document.getElementById('fluid-overlay');
@@ -392,6 +394,7 @@ export class Game extends Emitter {
     this.remotePlayers.update(dt);
     this.effects.update(dt, this.sceneManager.camera.position);
     this.worldFx.update(dt);
+    this.ambience.update(dt);
     this.env.update(dt);
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
@@ -829,6 +832,7 @@ export class Game extends Emitter {
     this.falling.dispose();
     this.gear.dispose();
     this.worldFx?.dispose();
+    this.ambience?.dispose();
     this.achievements.dispose();
     this.remotePlayers.dispose();
     this.effects.dispose();

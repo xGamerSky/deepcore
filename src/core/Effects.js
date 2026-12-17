@@ -110,6 +110,7 @@ export class Sound {
         this.master.threshold.value = -14;
         this.master.ratio.value = 6;
         this.master.connect(this.ctx.destination);
+        this._buildAmbience();
       } catch {
         return null;
       }
@@ -117,6 +118,58 @@ export class Sound {
     if (this.ctx.state === 'suspended') this.ctx.resume();
     return this.ctx;
   }
+  /**
+   * Höhlen-Klang: Echo (Verzögerung mit Rückkopplung, dumpf gefiltert) als Send vom Master
+   * plus ein leises, tiefes Grollen. Stärke wird über setAmbience geregelt.
+   */
+  _buildAmbience() {
+    const ctx = this.ctx;
+    const delay = ctx.createDelay(1);
+    delay.delayTime.value = 0.21;
+    const fb = ctx.createGain();
+    fb.gain.value = 0.38;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1800;
+    this.echoWet = ctx.createGain();
+    this.echoWet.gain.value = 0;
+    this.master.connect(delay);
+    delay.connect(lp);
+    lp.connect(fb);
+    fb.connect(delay);
+    lp.connect(this.echoWet);
+    this.echoWet.connect(ctx.destination);
+    // Grollen: gefiltertes braunes Rauschen in Endlosschleife
+    const len = ctx.sampleRate * 4;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      d[i] = last * 3.5;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const rlp = ctx.createBiquadFilter();
+    rlp.type = 'lowpass';
+    rlp.frequency.value = 110;
+    this.rumble = ctx.createGain();
+    this.rumble.gain.value = 0;
+    src.connect(rlp);
+    rlp.connect(this.rumble);
+    this.rumble.connect(ctx.destination);
+    src.start();
+  }
+
+  /** echo 0..1 (Hall in Höhlen), rumble 0..1 (Grollen in großer Tiefe) */
+  setAmbience(echo, rumble) {
+    if (!this.ctx || !this.echoWet) return;
+    const t = this.ctx.currentTime;
+    this.echoWet.gain.setTargetAtTime(Math.max(0, echo) * 0.42, t, 0.4);
+    this.rumble.gain.setTargetAtTime(Math.max(0, rumble) * 0.5 * this.volume, t, 0.8);
+  }
+
   /** Eigener Abbau-Sound des Blocks: 'hit' = Schlag beim Abbauen, 'break' = Block zerbricht */
   playBlock(block, kind, gain = 1) {
     if (!block || gain <= 0.02 || this.volume <= 0) return;
@@ -204,6 +257,22 @@ export class Sound {
         break;
       case 'click':
         this._tone(t, 0.05, 'square', 1200, 900, v * 0.08);
+        break;
+      case 'drip': {
+        const f = 1300 + Math.random() * 900;
+        this._tone(t, 0.09, 'sine', f, f * 1.7, v * 0.22);
+        this._tone(t + 0.02, 0.12, 'sine', f * 0.6, f * 0.9, v * 0.08);
+        break;
+      }
+      case 'lavapop':
+        this._tone(t, 0.18, 'sine', 140, 60, v * 0.4);
+        this._noise(t, 0.25, 'lowpass', 600, 150, v * 0.5, 2, 1);
+        break;
+      case 'bat':
+        for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {
+          const f = 5200 + Math.random() * 2500;
+          this._tone(t + i * 0.07, 0.035, 'sine', f, f * 0.75, v * 0.07);
+        }
         break;
     }
   }
