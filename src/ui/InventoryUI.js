@@ -26,7 +26,7 @@ function itemTable(items, { sellButtons = false } = {}) {
 
 /** Icon (Data-URL) einer Ressource bzw. eines Gegenstands */
 export function resIcon(key) {
-  if (RESOURCES[key]?.item) return itemIcon(key);
+  if (RESOURCES[key]?.item || RESOURCES[key]?.bar) return itemIcon(key);
   if (BLOCK_BY_KEY[key]) return blockIconUrl(key);
   return null;
 }

@@ -33,6 +33,8 @@ export const ACHIEVEMENTS = [
   { id: 'recall', icon: '🏠', name: 'Heimweh', desc: 'Kehre mit [H] zum Startpunkt zurück.', reward: 5 },
   { id: 'backpack_full', icon: '🎒', name: 'Vollgepackt', desc: 'Fülle deinen Rucksack komplett.', reward: 10 },
   // --- Wirtschaft ----------------------------------------------------------
+  { id: 'smelt', icon: '🔥', name: 'Feuer frei', desc: 'Euer Schmelzofen hat den ersten Barren gegossen.', reward: 25 },
+  { id: 'bars_100', icon: '🔥', name: 'Gießerei', desc: 'Stellt gemeinsam 100 Barren her.', reward: 250 },
   { id: 'contract', icon: '📋', name: 'Lieferant', desc: 'Erfülle einen Lieferauftrag.', reward: 15 },
   { id: 'contracts_10', icon: '📋', name: 'Zuverlässiger Partner', desc: 'Erfüllt als Team 10 Lieferaufträge.', reward: 150 },
   { id: 'first_sale', icon: '💰', name: 'Erstes Geschäft', desc: 'Verkaufe Rohstoffe an der Verkaufsstation.', reward: 5 },
@@ -242,6 +244,9 @@ export class AchievementTracker {
       z = Math.floor(pl.pos.z);
     const gen = g.state.world.gen;
     if (pl.depth >= 3 && gen.inBounds(x, z) && gen.caveAt(x, y, z) && gen.caveAt(x, y + 1, z)) this.unlock('cave');
+    // Schmelzofen (Teamleistung)
+    u((g.state.stats.bars || 0) >= 1, 'smelt');
+    u((g.state.stats.bars || 0) >= 100, 'bars_100');
     // Maschine aufgestellt
     for (const m of g.state.machines.values()) if (m.placedBy === g.profile.name) this.unlock('machine');
     // Orte

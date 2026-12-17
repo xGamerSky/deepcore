@@ -39,7 +39,18 @@ export const MACHINES = {
   oredrill: { key: 'oredrill', name: 'Erzbohrer', desc: 'Fördert gezielt Erzadern (Phase 5).', size: 1, cost: { credits: 25000 }, available: false },
   conveyor: { key: 'conveyor', name: 'Förderband', desc: 'Transportiert Ressourcen (Phase 5).', size: 1, cost: { credits: 200 }, available: false },
   sorter: { key: 'sorter', name: 'Erzsortierer', desc: 'Trennt Materialien (Phase 5).', size: 1, cost: { credits: 8000 }, available: false },
-  smelter: { key: 'smelter', name: 'Schmelzofen', desc: 'Verarbeitet Erze zu Metallen (Phase 5).', size: 2, cost: { credits: 15000 }, available: false },
+  smelter: {
+    key: 'smelter',
+    kind: 'smelter',
+    name: 'Schmelzofen',
+    desc: 'Schmilzt Erze mit Kohle aus dem gemeinsamen Lager zu Barren – die bringen rund 40 % mehr als Erz und Kohle einzeln.',
+    size: 2,
+    cycle: 8,
+    cost: { credits: 1500, clay: 30 },
+    upgradeBase: 900,
+    color: '#b5532a',
+    available: true,
+  },
   generator: { key: 'generator', name: 'Generator', desc: 'Versorgt Maschinen mit Strom (Phase 7).', size: 2, cost: { credits: 10000 }, available: false },
   bigdrill: { key: 'bigdrill', name: 'Großbohranlage', desc: 'Baut 5×5-Bereiche automatisch ab (Phase 7).', size: 5, cost: { credits: 500000 }, available: false },
 };
@@ -47,6 +58,7 @@ export const MACHINES = {
 export function machineStats(m) {
   const def = MACHINES[m.type];
   const lvl = m.level || 0;
+  if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(1.35, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   return {
     def,
     power: def.power * Math.pow(1.6, lvl),

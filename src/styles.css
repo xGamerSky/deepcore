@@ -1918,3 +1918,43 @@ div.islot.empty {
 .card.contract .bar {
   margin: 8px 0 4px;
 }
+
+/* Schmelzofen-Rezepte */
+.recipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.recipe {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  padding: 9px 11px;
+  height: auto;
+}
+.recipe.active {
+  outline: 2px solid var(--accent);
+  background: rgba(255, 180, 60, 0.12);
+}
+.recipe.dim {
+  opacity: 0.55;
+}
+.recipe .r-name {
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.recipe .r-name img {
+  width: 20px;
+  height: 20px;
+  image-rendering: pixelated;
+}
+.recipe .r-in {
+  font-size: 12px;
+}
+.recipe .r-val {
+  font-size: 12px;
+}

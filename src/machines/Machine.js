@@ -171,3 +171,158 @@ export class MachineView {
     this.root.dispose();
   }
 }
+
+/**
+ * Schmelzofen: gemauerter Ofen mit glühenden Ofenöffnungen und Schornstein.
+ * Glut pulsiert, solange geschmolzen wird; Rauch steigt aus dem Schornstein.
+ */
+export class SmelterView {
+  constructor(scene, data) {
+    this.scene = scene;
+    const M = mats(scene);
+    const s = (this.size = MACHINES[data.type].size);
+    const root = (this.root = new TransformNode('machine_' + data.id, scene));
+    root.position.set(data.x + s / 2, data.baseY + 1, data.z + s / 2);
+    if (!M.brick) {
+      const mk = (name, hex) => {
+        const m = new StandardMaterial(name, scene);
+        m.diffuseColor = Color3.FromHexString(hex);
+        m.specularColor = new Color3(0.05, 0.05, 0.05);
+        return m;
+      };
+      M.brick = mk('mBrick', '#7d5a4a');
+      M.brickDark = mk('mBrickDark', '#4e3a31');
+      M.soot = mk('mSoot', '#26221f');
+      M.glow = new StandardMaterial('mGlow', scene);
+      M.glow.diffuseColor = new Color3(0, 0, 0);
+      M.glow.specularColor = new Color3(0, 0, 0);
+      M.glow.disableLighting = true;
+      M.glow.emissiveColor = new Color3(1, 0.45, 0.08);
+      M.glowOff = new StandardMaterial('mGlowOff', scene);
+      M.glowOff.diffuseColor = Color3.FromHexString('#1a1412');
+      M.glowOff.specularColor = new Color3(0, 0, 0);
+      M.smoke = new StandardMaterial('mSmoke', scene);
+      M.smoke.diffuseColor = Color3.FromHexString('#9a9a9a');
+      M.smoke.emissiveColor = Color3.FromHexString('#555555');
+      M.smoke.specularColor = new Color3(0, 0, 0);
+      M.smoke.alpha = 0.55;
+    }
+    // Eigenes Glut-Material pro Ofen (pulsiert unabhängig)
+    this.glowMat = M.glow.clone('mGlow_' + data.id);
+    const own = (this.meshes = []);
+    const box = (name, w, h, d, mat, x, y, z) => {
+      const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
+      b.material = mat;
+      b.position.set(x, y, z);
+      b.parent = root;
+      b.isPickable = false;
+      own.push(b);
+      return b;
+    };
+    const H = 1.7;
+    box('base', s, 0.25, s, M.brickDark, 0, 0.125, 0);
+    box('body', s - 0.12, H - 0.4, s - 0.12, M.brick, 0, 0.25 + (H - 0.4) / 2, 0);
+    box('cap', s, 0.18, s, M.brickDark, 0, H - 0.06, 0);
+    // Mauerfugen (dunkle Bänder)
+    for (const y of [0.6, 1.0]) box('joint', s - 0.1, 0.04, s - 0.1, M.brickDark, 0, y, 0);
+    // Ofenöffnungen auf allen vier Seiten
+    this.mouths = [];
+    const off = (s - 0.12) / 2 + 0.01;
+    for (const [x, z, ry] of [
+      [0, -off, 0],
+      [0, off, Math.PI],
+      [-off, 0, Math.PI / 2],
+      [off, 0, -Math.PI / 2],
+    ]) {
+      const frame = box('mouthFrame', 0.95, 0.7, 0.06, M.soot, x, 0.62, z);
+      frame.rotation.y = ry;
+      const g = MeshBuilder.CreatePlane('mouth', { width: 0.75, height: 0.5, sideOrientation: 2 }, scene);
+      g.parent = root;
+      g.position.set(x * 1.06 + Math.sign(x) * 0.03, 0.6, z * 1.06 + Math.sign(z) * 0.03);
+      g.rotation.y = ry;
+      g.isPickable = false;
+      own.push(g);
+      this.mouths.push(g);
+    }
+    // Schornstein
+    box('chimney', 0.5, 1.3, 0.5, M.brickDark, s / 2 - 0.4, H + 0.6, s / 2 - 0.4);
+    box('chimneyTop', 0.62, 0.12, 0.62, M.soot, s / 2 - 0.4, H + 1.28, s / 2 - 0.4);
+    this.chimneyTop = new TransformNode('chimneyTop', scene);
+    this.chimneyTop.parent = root;
+    this.chimneyTop.position.set(s / 2 - 0.4, H + 1.35, s / 2 - 0.4);
+    // Statuslampe
+    this.lamp = MeshBuilder.CreateSphere('lamp', { diameter: 0.2, segments: 6 }, scene);
+    this.lamp.parent = root;
+    this.lamp.position.set(-s / 2 + 0.25, H + 0.12, -s / 2 + 0.25);
+    this.lamp.isPickable = false;
+    own.push(this.lamp);
+    // Rauchwölkchen (wiederverwendet)
+    this.puffs = [];
+    for (let i = 0; i < 5; i++) {
+      const p = MeshBuilder.CreateBox('puff', { size: 0.28 }, scene);
+      p.material = M.smoke;
+      p.parent = this.chimneyTop;
+      p.isPickable = false;
+      p.setEnabled(false);
+      own.push(p);
+      this.puffs.push({ mesh: p, t: i * 0.6 });
+    }
+    this.t = Math.random() * 10;
+    this.setData(data);
+  }
+
+  setData(data) {
+    this.data = data;
+    const M = mats(this.scene);
+    const active = data.status === 'active';
+    this.lamp.material = active ? M.lampOn : data.status === 'blocked' ? M.lampWarn : M.lampOff;
+    for (const g of this.mouths) g.material = active ? this.glowMat : M.glowOff;
+  }
+
+  get aabb() {
+    const p = this.root.position,
+      h = this.size / 2 + 0.05;
+    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + 3.1, p.z + h] };
+  }
+
+  /** Der ganze Ofen ist massiv (man kann darauf stehen) */
+  get collider() {
+    const p = this.root.position,
+      h = this.size / 2 - 0.02;
+    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + 1.7, p.z + h] };
+  }
+
+  update(dt) {
+    this.t += dt;
+    const active = this.data.status === 'active';
+    if (active) {
+      const f = 0.75 + Math.sin(this.t * 5.3) * 0.12 + Math.sin(this.t * 12.7) * 0.08;
+      this.glowMat.emissiveColor.set(1.0 * f, 0.45 * f, 0.08 * f);
+    }
+    for (const p of this.puffs) {
+      if (!active) {
+        p.mesh.setEnabled(false);
+        continue;
+      }
+      p.t = (p.t + dt) % 3;
+      const k = p.t / 3;
+      p.mesh.setEnabled(true);
+      p.mesh.position.set(Math.sin(p.t * 2 + this.t * 0.3) * 0.15 * k, k * 2.2, Math.cos(p.t * 1.7) * 0.15 * k);
+      const sc = 0.5 + k * 1.6;
+      p.mesh.scaling.set(sc, sc, sc);
+      p.mesh.visibility = 1 - k;
+    }
+  }
+
+  dispose() {
+    for (const m of this.meshes) m.dispose();
+    this.glowMat.dispose();
+    this.chimneyTop.dispose();
+    this.root.dispose();
+  }
+}
+
+/** Passende 3D-Ansicht je Maschinentyp */
+export function createMachineView(scene, data) {
+  return MACHINES[data.type]?.kind === 'smelter' ? new SmelterView(scene, data) : new MachineView(scene, data);
+}

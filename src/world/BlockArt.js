@@ -4,6 +4,8 @@
  *
  * ART[key](d) zeichnet eine Kachel. d enthält Zeichen-Helfer (siehe makeDraw).
  */
+import { BARS } from './BlockRegistry.js';
+const BAR_COLORS = Object.fromEntries(BARS.map((b) => [b.key, b.color]));
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -522,6 +524,17 @@ const PIX = {
   },
 };
 
+/** Barren-Icon in der Farbe des Metalls */
+const INGOT_ART = ['................', '................', '................', '................', '....llllllll....', '...lmmmmmmmmd...', '..lmmmmmmmmmmd..', '.lmmmmmmmmmmmmd.', '.lllllllllllllld', '.lmmmmmmmmmmmmdd', '.lmmmmmmmmmmmmdd', '.lmmmmmmmmmmmmd.', '.ddddddddddddd..', '................', '................', '................'];
+function shadeHex(hex, f) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v) => Math.max(0, Math.min(255, Math.round(f >= 1 ? v + (255 - v) * (f - 1) : v * f)));
+  return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+}
+export function ingotDef(color) {
+  return { pal: { l: shadeHex(color, 1.45), m: color, d: shadeHex(color, 0.6) }, art: INGOT_ART };
+}
+
 function pixIcon(key, pal, art) {
   const c = document.createElement('canvas');
   c.width = c.height = 16;
@@ -545,6 +558,7 @@ export function itemIcon(key) {
     const b = PIX.bucket;
     def = { pal: { ...b.pal, c: key === 'bucket_water' ? '#3f86ff' : '#ff8a1a' }, art: b.art };
   }
+  if (!def && /_bar$/.test(key)) def = ingotDef(BAR_COLORS[key] || '#c9ccd2');
   if (!def) return null;
   const url = pixIcon(key, def.pal, def.art);
   iconCache.set('i:' + key, url);

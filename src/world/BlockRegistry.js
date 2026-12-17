@@ -143,6 +143,23 @@ for (const b of BLOCKS) {
 RESOURCES.ladder = { key: 'ladder', name: 'Leiter', value: 1, color: '#a0703c', item: true };
 RESOURCES.torch = { key: 'torch', name: 'Fackel', value: 1, color: '#ffb347', item: true };
 RESOURCES.dynamite = { key: 'dynamite', name: 'Dynamit', value: 5, color: '#e53935', item: true };
+// Barren aus dem Schmelzofen (Rohstoffe, die nicht abgebaut, sondern hergestellt werden)
+// Wert ≈ 1,4 × (Erze + Kohle) – Schmelzen lohnt sich also gegenüber dem Rohverkauf.
+const coalV = RESOURCES.coal.value;
+export const BARS = [
+  { key: 'copper_bar', name: 'Kupferbarren', color: '#e8894a', in: { copper: 2, coal: 1 }, out: 1 },
+  { key: 'tin_bar', name: 'Zinnbarren', color: '#dfe5ee', in: { tin: 2, coal: 1 }, out: 1 },
+  { key: 'iron_bar', name: 'Eisenbarren', color: '#c9ccd2', in: { iron: 2, coal: 1 }, out: 1 },
+  { key: 'bronze_bar', name: 'Bronzebarren', color: '#c98a3a', in: { copper: 3, tin: 1, coal: 1 }, out: 2 },
+  { key: 'silver_bar', name: 'Silberbarren', color: '#f2f6ff', in: { silver: 2, coal: 1 }, out: 1 },
+  { key: 'gold_bar', name: 'Goldbarren', color: '#ffd23f', in: { gold: 2, coal: 1 }, out: 1 },
+  { key: 'platinum_bar', name: 'Platinbarren', color: '#c8f0ee', in: { platinum: 2, coal: 2 }, out: 1 },
+  { key: 'titanium_bar', name: 'Titanbarren', color: '#8ab4ff', in: { titanium: 2, coal: 2 }, out: 1 },
+];
+for (const b of BARS) {
+  const inV = Object.entries(b.in).reduce((s, [k, n]) => s + (RESOURCES[k]?.value || (k === 'coal' ? coalV : 0)) * n, 0);
+  RESOURCES[b.key] = { key: b.key, name: b.name, value: Math.round((inV * 1.4) / b.out), color: b.color, bar: true };
+}
 // Nicht verkaufbare Sonderressource (gemeinsam): Energiekerne werden separat geführt
 export const resourceName = (k) => RESOURCES[k]?.name || k;
 export const resourceValue = (k) => RESOURCES[k]?.value || 0;

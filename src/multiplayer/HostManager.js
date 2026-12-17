@@ -23,6 +23,7 @@ import { SOLID, FLUID, FLUID_LEVEL, fluidId } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
+import { RECIPE_BY_KEY } from '../machines/Smelting.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
@@ -47,6 +48,8 @@ export class HostManager {
       setBlock: (x, y, z, id) => this.setBlock(x, y, z, id),
       addOutput: (items, block) => this.addMachineOutput(items, block),
       machineChanged: (m) => this.changedMachines.add(m.id),
+      addProduct: (items) => this.addProduct(items),
+      econChanged: () => (this.econDirty = true),
     });
 
     /** Wasser & Lava (nur der Host simuliert) */
@@ -388,6 +391,19 @@ export class HostManager {
     for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, x, y, z);
   }
 
+  /** Erzeugnisse (z. B. Barren aus dem Schmelzofen) ins Lager bzw. Auto-Verkauf */
+  addProduct(items) {
+    const eco = this.state.economy;
+    if (eco.autoSell) {
+      const v = itemsValue(items);
+      eco.credits += v;
+      eco.totalEarned += v;
+    } else addItems(eco.storage, items);
+    this.state.stats.bars = (this.state.stats.bars || 0) + itemsCount(items);
+    this.econDirty = true;
+    this.statsDirty = true;
+  }
+
   addMachineOutput(items, block) {
     const eco = this.state.economy;
     if (eco.autoSell) {
@@ -405,7 +421,7 @@ export class HostManager {
     if (this.changedMachines.size) {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
-        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level }]);
+        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto' }]);
       }
       this.changedMachines.clear();
     }
@@ -533,6 +549,8 @@ export class HostManager {
           return this.onRemoveMachine(pl, msg);
         case 'upgradeMachine':
           return this.onUpgradeMachine(pl, msg);
+        case 'machineRecipe':
+          return this.onMachineRecipe(pl, msg);
         case 'autoSell':
           this.state.economy.autoSell = !!msg.on;
           this.econDirty = true;
@@ -732,7 +750,7 @@ export class HostManager {
     const day = this.state.meta.day || 0;
     if (eco.contracts && eco.contracts.day === day) return;
     const first = !eco.contracts;
-    eco.contracts = { day, done: eco.contracts?.done || 0, list: generateContracts(this.state.meta.seed, day, this.state.stats.deepest || 0) };
+    eco.contracts = { day, done: eco.contracts?.done || 0, list: generateContracts(this.state.meta.seed, day, this.state.stats.deepest || 0, [...this.state.machines.values()].some((m) => MACHINES[m.type]?.kind === 'smelter')) };
     this.econDirty = true;
     if (!first) this.notice('📋 Neuer Tag – neue Lieferaufträge an der Verkaufsstation!');
   }
@@ -887,11 +905,23 @@ export class HostManager {
     this.game.snapshots?.requestSave('Maschine platziert');
   }
 
+  onMachineRecipe(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    if (!m || MACHINES[m.type].kind !== 'smelter') return;
+    const r = String(msg.recipe || 'auto');
+    if (r !== 'auto' && !RECIPE_BY_KEY[r]) return;
+    m.recipe = r;
+    m.status = 'active';
+    this.changedMachines.add(m.id);
+  }
+
   onRemoveMachine(pl, msg) {
     const m = this.state.machines.get(msg.id);
     if (!m) return;
     this.state.machines.delete(m.id);
     const eco = this.state.economy;
+    // Zutaten eines laufenden Schmelzvorgangs zurück ins Lager
+    if (m.cur && RECIPE_BY_KEY[m.cur]) addItems(eco.storage, RECIPE_BY_KEY[m.cur].in);
     eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
     this.econDirty = true;
     this.events.push(['m-', m.id]);

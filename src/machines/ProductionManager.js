@@ -8,6 +8,7 @@
  */
 import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
 import { machineStats } from './MachineRegistry.js';
+import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 
 export class ProductionManager {
   /**
@@ -35,6 +36,7 @@ export class ProductionManager {
   simulate(m, dt, maxBlocks = 64) {
     const st = machineStats(m);
     const def = st.def;
+    if (def.kind === 'smelter') return this.smelt(m, st, dt, maxBlocks);
     const world = this.state.world;
     const prev = m.status + m.headY + m.reason;
     let mined = 0;
@@ -67,6 +69,47 @@ export class ProductionManager {
     m.progress = Math.min(m.progress, 1000);
     if (mined || prev !== m.status + m.headY + m.reason) this.hooks.machineChanged(m);
     return mined;
+  }
+
+  /**
+   * Schmelzofen: nimmt Zutaten aus dem gemeinsamen Lager, sobald ein Durchgang beginnt,
+   * und legt nach st.cycle Sekunden die Barren ins Lager.
+   */
+  smelt(m, st, dt, maxBars) {
+    const storage = this.state.economy.storage;
+    const prev = m.status + m.reason + (m.cur || '');
+    let made = 0;
+    m.progress = (m.progress || 0) + dt;
+    while (made < maxBars) {
+      if (!m.cur) {
+        const { recipe, reason } = pickRecipe(m.recipe || 'auto', storage);
+        if (!recipe) {
+          m.status = 'blocked';
+          m.reason = reason;
+          m.progress = 0;
+          break;
+        }
+        for (const [k, n] of Object.entries(recipe.in)) {
+          storage[k] -= n;
+          if (storage[k] <= 0) delete storage[k];
+        }
+        m.cur = recipe.key;
+        this.hooks.econChanged?.();
+      }
+      m.status = 'active';
+      m.reason = '';
+      if (m.progress < st.cycle) break;
+      m.progress -= st.cycle;
+      const r = RECIPE_BY_KEY[m.cur];
+      m.cur = null;
+      if (r) {
+        this.hooks.addProduct({ [r.key]: r.out });
+        m.mined = (m.mined || 0) + r.out;
+      }
+      made++;
+    }
+    if (made || prev !== m.status + m.reason + (m.cur || '')) this.hooks.machineChanged(m);
+    return made;
   }
 
   /**

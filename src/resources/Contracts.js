@@ -9,7 +9,7 @@
  * Gespeichert in economy.contracts = { day, done, list:[{id,key,n,reward,bonus,tier,done,by}] }
  * – damit wird alles automatisch mit den Wirtschaftsdaten synchronisiert und gespeichert.
  */
-import { TERRA_LAYERS, resourceValue } from '../world/BlockRegistry.js';
+import { TERRA_LAYERS, BARS, resourceValue } from '../world/BlockRegistry.js';
 
 export const CONTRACT_TIERS = [
   { tier: 'easy', label: 'Leicht', min: 20, max: 40, mult: 1.6, floor: 15 },
@@ -41,7 +41,7 @@ function rng(seedStr) {
 }
 
 /** Rohstoffe, die bis zur gegebenen Tiefe vorkommen (Grundgestein, Beimischungen, Erze) */
-export function reachableResources(depth) {
+export function reachableResources(depth, withBars = false) {
   const reach = Math.max(12, depth + 20);
   const out = [];
   for (const l of TERRA_LAYERS) {
@@ -51,13 +51,15 @@ export function reachableResources(depth) {
       if (!out.some((o) => o.key === k)) out.push({ key: k, from: l.from });
     }
   }
+  // Mit Schmelzofen: Barren, deren Zutaten erreichbar sind
+  if (withBars) for (const b of BARS) if (Object.keys(b.in).every((k) => out.some((o) => o.key === k))) out.push({ key: b.key, from: 0, bar: true });
   return out;
 }
 
 /** Drei neue Aufträge für einen Spieltag */
-export function generateContracts(seed, day, depth) {
+export function generateContracts(seed, day, depth, withBars = false) {
   const r = rng(`${seed}|contracts|${day}`);
-  const pool = reachableResources(depth);
+  const pool = reachableResources(depth, withBars);
   const used = new Set();
   const list = [];
   CONTRACT_TIERS.forEach((t, i) => {
@@ -68,7 +70,8 @@ export function generateContracts(seed, day, depth) {
     const start = i === 0 ? 0 : i === 1 ? Math.floor((sorted.length - span) / 2) : sorted.length - span;
     const pick = sorted[Math.min(sorted.length - 1, start + Math.floor(r() * span))];
     used.add(pick.key);
-    const n = t.min + Math.floor(r() * (t.max - t.min + 1));
+    let n = t.min + Math.floor(r() * (t.max - t.min + 1));
+    if (pick.bar) n = Math.max(3, Math.round(n / 2)); // Barren sind aufwendiger
     const reward = Math.max(t.floor, Math.ceil(resourceValue(pick.key) * n * t.mult));
     const bonus = t.tier === 'hard' ? (r() < 0.5 ? { dynamite: 2 } : { torch: 6 }) : t.tier === 'mid' && r() < 0.35 ? { torch: 3 } : null;
     list.push({ id: `${day}-${i}`, tier: t.tier, key: pick.key, n, reward, bonus, client: CLIENTS[t.tier][Math.floor(r() * CLIENTS[t.tier].length)], done: false, by: '' });

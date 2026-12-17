@@ -2,7 +2,7 @@
  * Hält die 3D-Ansichten aller Maschinen synchron zum (gespiegelten) Weltzustand.
  * Läuft bei allen Spielern; die Simulation selbst macht nur der Host (ProductionManager).
  */
-import { MachineView } from './Machine.js';
+import { createMachineView } from './Machine.js';
 import { rayAabb } from '../world/VoxelRaycast.js';
 
 export class MachineManager {
@@ -23,7 +23,7 @@ export class MachineManager {
     }
     for (const [id, m] of machines) {
       let v = this.views.get(id);
-      if (!v) this.views.set(id, (v = new MachineView(this.scene, m)));
+      if (!v) this.views.set(id, (v = createMachineView(this.scene, m)));
       else v.setData(m);
       v.update(dt);
     }
