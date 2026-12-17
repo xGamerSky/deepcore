@@ -75,7 +75,7 @@ export class HUD {
       'hud-tr',
       `<div class="label">Tiefe</div><div class="depth">${depth} m</div>
        <div>${escapeHtml(layer)}</div>
-       <div class="muted" style="font-size:12px;margin-top:4px">${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>`,
+       <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>`,
     );
 
     // Unten links: Rucksack

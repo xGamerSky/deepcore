@@ -21,6 +21,7 @@ import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
 import { SOLID, FLUID, FLUID_LEVEL, fluidId } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
+import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
@@ -402,6 +403,14 @@ export class HostManager {
 
   update(dt) {
     this.production.tick(dt);
+    // Tag-/Nacht-Zyklus (Host ist die Uhr)
+    const meta = this.state.meta;
+    meta.dayTime = ((Number.isFinite(meta.dayTime) ? meta.dayTime : DAY_START) + dt) % DAY_LEN;
+    this.timeSync = (this.timeSync || 0) - dt;
+    if (this.timeSync <= 0 && this.net.peers.size) {
+      this.timeSync = 10;
+      this.net.broadcast({ t: 'time', v: +meta.dayTime.toFixed(2) });
+    }
     this.fluids.update(dt);
     // Dynamit
     for (let i = this.blasts.length - 1; i >= 0; i--) {

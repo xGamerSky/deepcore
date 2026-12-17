@@ -8,7 +8,25 @@ und stellt Maschinen auf, die auch ohne euch weiterarbeiten.
 
 ---
 
-## Installation & Start
+## Spielen – ohne Programmierkenntnisse
+
+1. **Einmalig [Node.js LTS](https://nodejs.org/de/download) installieren.** Das ist kostenlos und wird für den kleinen Spielserver gebraucht.
+2. **Spiel herunterladen:**
+   - Auf GitHub **Code → Download ZIP** wählen und die ZIP entpacken.
+   - Oder mit automatischen Updates: `git clone https://github.com/xGamerSky/deepcore.git`
+3. **Starte das Spiel mit der Start-Datei:**
+   - **Windows:** Doppelklick auf **`DEEPCORE-Starten.bat`**.
+   - **macOS:** Doppelklick auf **`DEEPCORE-Starten.command`**. Beim allerersten Mal Rechtsklick → *Öffnen*.
+
+Die Start-Datei richtet beim ersten Start alles ein (einige Sekunden) und öffnet das Spiel im Browser unter **http://localhost:8080**. Das schwarze Fenster bleibt offen, solange gespielt wird. Freunde im selben Netzwerk können über die Adresse beitreten, die im Fenster angezeigt wird.
+
+- **Updates:** Wurde das Spiel per `git clone` geladen, holt die Start-Datei bei jedem Start automatisch die neueste Version. Bei der ZIP-Variante lädt man einfach die neue ZIP herunter.
+- **Spielstände** liegen im Browser (IndexedDB) unter `localhost:8080` und bleiben bei Updates erhalten. Wichtig: denselben Browser verwenden.
+- Das fertig gebaute Spiel liegt im Ordner `dist/` direkt im Repository. Es muss nichts kompiliert werden.
+
+---
+
+## Installation & Start (Entwicklung)
 
 Voraussetzung: **Node.js 18+** (getestet mit Node 22).
 
@@ -23,7 +41,7 @@ Dann im Browser **http://localhost:5173** öffnen.
 ### Produktionsbetrieb
 
 ```bash
-npm run build      # erzeugt dist/
+npm run build      # erzeugt dist/ (wird mit eingecheckt – vor jedem Push neu bauen!)
 npm start          # Node-Server: liefert dist/ aus + Signalisierung unter /signal, Port 8080
 PORT=3000 npm start
 ```

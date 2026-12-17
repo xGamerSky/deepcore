@@ -235,6 +235,19 @@ export function openPauseMenu(game, tab = 'game') {
       vol: (_, el) => game.updateSettings({ volume: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
     },
+    // Schieberegler wirken sofort beim Ziehen (Anzeige + Wirkung); gespeichert wird beim Loslassen
+    afterRender: (root) => {
+      const FMT = { sens: (v) => (+v).toFixed(2), fov: (v) => v + '°', vol: (v) => Math.round(v * 100) + ' %' };
+      const KEY = { sens: 'sensitivity', fov: 'fov', vol: 'volume' };
+      root.querySelectorAll('.setting input[type=range]').forEach((el) =>
+        el.addEventListener('input', () => {
+          const a = el.dataset.act;
+          el.closest('.setting').querySelector('.sv').textContent = FMT[a](el.value);
+          game.profile.settings[KEY[a]] = +el.value;
+          game.applySettings();
+        }),
+      );
+    },
   });
 }
 

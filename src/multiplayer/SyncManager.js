@@ -29,6 +29,9 @@ export class SyncManager {
       case 'players':
         g.remotePlayers.applyList(msg.l, this.net.localId);
         break;
+      case 'time':
+        if (!this.net.isHost && Number.isFinite(msg.v)) g.state.meta.dayTime = msg.v;
+        break;
       case 'playerJoin':
         g.remotePlayers.add(msg.player);
         g.ui.toast(`${msg.player.name} ist beigetreten.`, 'info');

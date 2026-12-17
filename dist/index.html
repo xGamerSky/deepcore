@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DEEPCORE</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23151a22'/><path d='M8 10h16l-8 14z' fill='%23ffb347'/></svg>" />
+    <script type="module" crossorigin src="/assets/index-C7nv0WO6.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/rolldown-runtime-P3Pd_6ND.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-U63BDWFH.css">
+  </head>
+  <body>
+    <canvas id="renderCanvas"></canvas>
+
+    <div id="hud" class="hidden">
+      <div class="hud-tlcol">
+        <div class="hud-box hud-tl" id="hud-tl"></div>
+        <div class="hud-box hud-quest" id="hud-quest"></div>
+      </div>
+      <div class="hud-box hud-tr" id="hud-tr"></div>
+      <div id="fluid-overlay"></div>
+      <div id="compass"></div>
+      <div id="crosshair"></div>
+      <div id="target-info"></div>
+      <div class="hud-box hud-bl" id="hud-bl"></div>
+      <div class="hud-bc">
+        <div id="prompt"></div>
+        <div id="hotbar"></div>
+      </div>
+      <div class="hud-box hud-br" id="hud-br"></div>
+      <div id="chat"><div id="chat-log"></div><input id="chat-input" maxlength="200" placeholder="Nachricht… (Enter)" /></div>
+      <div id="recall" class="hidden"><div class="bar"><div></div></div><span>Rückkehr zur Basis…</span></div>
+    </div>
+
+    <div id="click-to-play" class="hidden"><div>Klicken zum Weiterspielen</div><small>[Esc] Menü · [F1] Steuerung</small></div>
+    <div id="toasts"></div>
+    <div id="panel-root"></div>
+    <div id="menu"></div>
+    <div id="loading" class="hidden"><div class="spinner"></div><div id="loading-text">Lade…</div></div>
+
+  </body>
+</html>

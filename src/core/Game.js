@@ -40,6 +40,7 @@ import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { HOT_ITEMS } from '../player/Items.js';
+import { dayInfo, DAY_START, DAY_LEN } from './DayCycle.js';
 
 /** Reichweite (m) um ein Stationsgebäude, in der [E] funktioniert */
 const STATION_RANGE = 2;
@@ -79,6 +80,8 @@ export class Game extends Emitter {
     this.scene = this.sceneManager.scene;
     this.input = new InputManager(this.canvas);
     this.env = new Environment(this.scene, state.meta.seed);
+    this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
+    if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
     this.chunks = new ChunkRenderer(this.scene, state.world);
     this.drops = new ItemDrops(this);
     this.player = new Player(this.sceneManager.camera, state.world, () => this.colliders(), (x, y, z) => this.env.isSolid(x, y, z));
@@ -353,6 +356,9 @@ export class Game extends Emitter {
     }
 
     this.host?.update(dt);
+    // Tageszeit: der Host zählt selbst, Mitspieler laufen lokal mit und werden regelmäßig korrigiert
+    if (!this.host) this.state.meta.dayTime = (this.state.meta.dayTime + dt) % DAY_LEN;
+    this.day = dayInfo(this.state.meta.dayTime);
     this.machines.update(dt);
     this.drops.update(dt);
     this.remotePlayers.update(dt);
@@ -361,7 +367,7 @@ export class Game extends Emitter {
     this.env.update(dt);
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
-    this.sceneManager.updateAtmosphere(this.player.depth, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0);
+    this.sceneManager.updateAtmosphere(this.player.depth, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
     this.snapshots.update(dt);
     this.hud.update(dt);
     this.playerState.stats.playTimeS += dt;

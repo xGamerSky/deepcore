@@ -1268,6 +1268,9 @@ input[type='range'] {
 }
 .setting .sv {
   color: var(--accent);
+  min-width: 56px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .setting.toggle {
   display: flex;
@@ -1884,3 +1887,6 @@ div.islot.empty {
 /* Ausrüstungs-Karten im Shop */
 .gear-h { display: flex; align-items: center; gap: 8px; }
 .gear-ic { width: 28px; height: 28px; image-rendering: pixelated; flex: none; }
+
+/* Live-Aktualisierung eines offenen Panels: keine erneute Einblend-Animation */
+.panel.still { animation: none; }

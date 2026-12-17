@@ -16,6 +16,11 @@ export class UI {
     this.root.addEventListener('mousedown', (e) => {
       if (e.target === this.root && this.current?.dismissable !== false) this.closePanel();
     });
+    // Während die Maus gedrückt ist, nicht live neu zeichnen (sonst reißt z. B. ein Schieberegler ab)
+    this.pointerDown = false;
+    this.root.addEventListener('pointerdown', () => (this.pointerDown = true));
+    window.addEventListener('pointerup', () => (this.pointerDown = false));
+    window.addEventListener('blur', () => (this.pointerDown = false));
   }
 
   toast(text, kind = 'info', ms = 3600) {
@@ -45,31 +50,40 @@ export class UI {
     this.onOpenChange?.(true);
   }
 
-  _render() {
+  _render(isRefresh = false) {
     const c = this.current;
     if (!c) return;
+    // Beim Live-Aktualisieren nur neu zeichnen, wenn sich wirklich etwas geändert hat
+    const bodyHtml = c.render(c.tab);
+    const footer = c.footer ? c.footer(c.tab) : '';
+    const title = typeof c.title === 'function' ? c.title(c.tab) : c.title;
+    const extra = c.headerExtra ? c.headerExtra() : '';
+    const navFoot = c.navFooter ? c.navFooter() : '';
+    const sig = `${c.key}|${c.tab}|${title}|${bodyHtml}|${footer}|${extra}|${navFoot}`;
+    if (isRefresh && sig === this._lastSig) return;
+    this._lastSig = sig;
     const prevBody = this.root.querySelector('.panel .body');
     const scroll = prevBody ? prevBody.scrollTop : 0;
     const tabBtns = c.tabs
       ? c.tabs.map((t) => `<button data-tab="${t.key}" class="${t.key === c.tab ? 'active' : ''}">${t.icon ? `<i class="ti">${t.icon}</i>` : ''}<span>${escapeHtml(t.label)}</span></button>`).join('')
       : '';
-    const footer = c.footer ? c.footer(c.tab) : '';
     const close = c.dismissable === false ? '' : '<button class="small icon-btn" data-close title="Schließen [Esc]">✕</button>';
-    const title = typeof c.title === 'function' ? c.title(c.tab) : c.title;
-    const header = `<header><h2>${title}</h2>${c.headerExtra ? c.headerExtra() : ''}${close}</header>`;
+    const header = `<header><h2>${title}</h2>${extra}${close}</header>`;
     this.root.innerHTML = c.side
       ? `<div class="panel side ${c.cls || ''}">
-          <nav class="sidenav">${c.brand || ''}${tabBtns}${c.navFooter ? `<div class="nav-foot">${c.navFooter()}</div>` : ''}</nav>
-          <div class="side-main">${header}<div class="body">${c.render(c.tab)}</div>${footer ? `<footer>${footer}</footer>` : ''}</div>
+          <nav class="sidenav">${c.brand || ''}${tabBtns}${c.navFooter ? `<div class="nav-foot">${navFoot}</div>` : ''}</nav>
+          <div class="side-main">${header}<div class="body">${bodyHtml}</div>${footer ? `<footer>${footer}</footer>` : ''}</div>
         </div>`
       : `<div class="panel ${c.narrow ? 'narrow' : ''} ${c.cls || ''}">
           ${header}
           ${c.tabs ? `<div class="tabs">${tabBtns}</div>` : ''}
-          <div class="body">${c.render(c.tab)}</div>
+          <div class="body">${bodyHtml}</div>
           ${footer ? `<footer>${footer}</footer>` : ''}
         </div>`;
     const body = this.root.querySelector('.panel .body');
     if (body) body.scrollTop = scroll;
+    // Einblend-Animation nur beim Öffnen bzw. Tab-Wechsel – nicht bei jeder Live-Aktualisierung (sonst „springt“ das Fenster)
+    if (isRefresh) this.root.querySelector('.panel')?.classList.add('still');
     this.root.querySelectorAll('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         c.tab = b.dataset.tab;
@@ -92,8 +106,10 @@ export class UI {
     if (!this.current) return;
     if (onlyLive && !this.current.live) return;
     // Nicht neu rendern, während der Nutzer in einem Eingabefeld tippt
-    if (document.activeElement && this.root.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-    this._render();
+    if (document.activeElement && this.root.contains(document.activeElement) && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    // …und nicht, während die Maus gedrückt ist (Schieberegler ziehen, Klick auf Schalter)
+    if (this.pointerDown) return;
+    this._render(true);
   }
 
   _close(notify = true) {
