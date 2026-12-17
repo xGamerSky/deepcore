@@ -3,8 +3,10 @@
  */
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
-import { PLANETS } from '../progression/PlanetManager.js';
+import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
 import { GameConfig } from '../core/GameConfig.js';
+import { missingFor, costLabel } from '../resources/Economy.js';
+import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
 
 /** Ergebnis des letzten Verbindungstests (bleibt beim Neuzeichnen erhalten) */
@@ -197,15 +199,28 @@ export function openPauseMenu(game, tab = 'game') {
         </div>`;
       }
       if (t === 'planets') {
-        return `<div class="cards">${PLANETS.map((p) => {
-          const unlocked = game.state.planets.unlocked.includes(p.key);
+        const st = game.state;
+        const isHost = game.net.isHost;
+        return `<p class="muted" style="margin-top:0;font-size:13px">Jeder Planet hat ein eigenes Grundstück mit eigenen Schichten und Erzen. <b>Credits, Lager und Forschung reisen mit</b>; Maschinen, Kisten und Wegpunkte bleiben auf ihrem Planeten. Die erste Reise kostet den Bau der Rakete, danach fliegt ihr kostenlos hin und her. ${isHost ? '' : '<br>Die Rakete startet nur der Host – alle Mitspieler fliegen automatisch mit.'}</p>
+        <div class="cards">${PLANETS.map((p) => {
+          const unlocked = st.planets.unlocked.includes(p.key);
+          const here = st.meta.planet === p.key;
+          const why = travelBlocker(p, st);
+          const cost = !unlocked && p.unlock ? p.unlock : null;
+          const afford = !cost || !missingFor(st.economy, cost).length;
+          const ores = [...new Set(p.layers.flatMap((l) => l.ores.map((o) => o[0])))].slice(0, 6).map((k) => resourceName(k)).join(', ');
+          let action = '';
+          if (here) action = '<span class="good">● Ihr seid hier</span>';
+          else if (why) action = `<span class="muted">🔒 ${escapeHtml(why)}</span>`;
+          else action = `<button class="${afford ? 'primary' : ''}" data-act="travel" data-arg="${p.key}" ${isHost && afford ? '' : 'disabled'}>🚀 ${unlocked ? 'Hinfliegen' : 'Rakete bauen & starten'}</button>`;
           return `<div class="card ${unlocked ? 'owned' : 'locked'}">
-            <h3><span class="dot" style="background:${p.color};border-radius:50%"></span>${p.name}</h3>
+            <h3><span style="font-size:20px">${p.icon}</span> ${p.name}</h3>
             <div class="desc">${p.desc}</div>
-            <div class="stats">${unlocked ? (game.state.planets.current === p.key ? '<span class="good">● Aktueller Planet</span>' : 'Freigeschaltet') : 'Gesperrt – ' + p.requirement}</div>
+            <div class="stats muted small-note">Erze: ${escapeHtml(ores)}</div>
+            ${cost ? `<div class="stats">Rakete: <b>${escapeHtml(costLabel(cost))}</b></div>` : ''}
+            <div class="stats">${action}</div>
           </div>`;
-        }).join('')}</div>
-        <p class="muted" style="font-size:13px">Raumfahrt und weitere Planeten folgen in Phase 8. Die Weltspeicherstände sind bereits darauf vorbereitet.</p>`;
+        }).join('')}</div>`;
       }
       if (t === 'settings') {
         const s = game.profile.settings;
@@ -242,6 +257,18 @@ export function openPauseMenu(game, tab = 'game') {
       openLobby: () => game.openLobby(),
       closeLobby: () => game.closeLobby(),
       openLogs: () => window.deepcoreDesktop?.openLogs(),
+      travel: async (key) => {
+        const p = PLANETS.find((x) => x.key === key);
+        if (!p) return;
+        const first = !game.state.planets.unlocked.includes(key);
+        const ok = await game.ui.confirm({
+          title: `🚀 Reise nach ${p.name}`,
+          html: `<p>${first ? `Rakete für <b>${escapeHtml(costLabel(p.unlock))}</b> bauen und` : 'Jetzt'} nach <b>${p.name}</b> fliegen?</p><p class="muted">Die Welt wird gespeichert und auf dem neuen Planeten neu geladen. Mitspieler fliegen automatisch mit.</p>`,
+          ok: 'Start!',
+        });
+        if (ok) game.net.sendToHost({ t: 'travel', planet: key });
+        else openPauseMenu(game, 'planets');
+      },
       kick: async (pid) => {
         const p = game.host?.players.get(pid);
         if (!p) return;

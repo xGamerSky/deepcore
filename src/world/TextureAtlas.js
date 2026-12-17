@@ -9,7 +9,7 @@ import { ART, makeDraw, isoBlockIcon } from './BlockArt.js';
 
 export const TILE = 32;
 export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 8;
+export const ATLAS_ROWS = 16;
 
 function rng(seed) {
   let a = seed >>> 0;

@@ -38,6 +38,9 @@ export const ACHIEVEMENTS = [
   { id: 'bars_100', icon: '🔥', name: 'Gießerei', desc: 'Stellt gemeinsam 100 Barren her.', reward: 250 },
   { id: 'research', icon: '🔬', name: 'Wissenschaft!', desc: 'Euer Team hat die erste Forschung abgeschlossen.', reward: 50 },
   { id: 'research_all', icon: '🔬', name: 'Universalgelehrte', desc: 'Erforscht den kompletten Forschungsbaum.', reward: 5000 },
+  { id: 'planet_ignis', icon: '🌋', name: 'Feuerprobe', desc: 'Landet mit der Rakete auf dem Vulkanplaneten Ignis.', reward: 1000 },
+  { id: 'planet_glacius', icon: '❄', name: 'Eiszeit', desc: 'Landet auf dem Eisplaneten Glacius.', reward: 3000 },
+  { id: 'planet_nexaris', icon: '🪐', name: 'Erstkontakt', desc: 'Landet auf der fremden Welt Nexaris.', reward: 10000 },
   { id: 'contract', icon: '📋', name: 'Lieferant', desc: 'Erfülle einen Lieferauftrag.', reward: 15 },
   { id: 'contracts_10', icon: '📋', name: 'Zuverlässiger Partner', desc: 'Erfüllt als Team 10 Lieferaufträge.', reward: 150 },
   { id: 'first_sale', icon: '💰', name: 'Erstes Geschäft', desc: 'Verkaufe Rohstoffe an der Verkaufsstation.', reward: 5 },
@@ -275,6 +278,8 @@ export class AchievementTracker {
     const nRes = Object.keys(g.state.research || {}).length;
     u(nRes >= 1, 'research');
     u(nRes >= RESEARCH.length, 'research_all');
+    // Planeten (Teamleistung)
+    for (const p of ['ignis', 'glacius', 'nexaris']) u(g.state.planets?.unlocked?.includes(p), 'planet_' + p);
     // Schmelzofen (Teamleistung)
     u((g.state.stats.bars || 0) >= 1, 'smelt');
     u((g.state.stats.bars || 0) >= 100, 'bars_100');

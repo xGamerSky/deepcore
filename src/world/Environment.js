@@ -22,12 +22,13 @@ const GRASS_GRAY = '#dcdcdc';
 const GRASS_GRAY_LEVEL = 0xdc / 255;
 
 export class Environment {
-  constructor(scene, seed = 'deepcore') {
+  constructor(scene, seed = 'deepcore', planet = 'terra') {
     this.scene = scene;
     /** Welten-Seed: bestimmt Wald, Büsche und Felsen (gleich auf allen Rechnern) */
-    this.seed = seed;
+    this.seed = planet === 'terra' ? seed : `${seed}:${planet}`;
+    this.planet = planet;
     /** Biome aus dem Seed (Temperatur × Feuchtigkeit) */
-    this.biomes = new BiomeMap(seed);
+    this.biomes = new BiomeMap(seed, 260, planet);
     /** Zusätzliche Box-Kollider (aktuell keine; Deko kollidiert pro Block) */
     this.colliders = [];
     this.nodes = [];
@@ -278,6 +279,7 @@ export class Environment {
     const s = this.scene;
     const PX = 24; // Texturpixel pro Block
     for (const sign of this.signs) {
+      if (this.planet !== 'terra') sign.text = sign.text.replace('TERRA-01', this.planet.toUpperCase() + '-01');
       const W = sign.w * PX,
         H = sign.h * PX;
       const tex = new DynamicTexture('signTex_' + sign.text, { width: W, height: H }, s, false, Texture.NEAREST_SAMPLINGMODE);

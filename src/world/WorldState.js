@@ -15,15 +15,26 @@ import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { World } from './World.js';
 
+/** Diese Teile des Spielstands hat jeder Planet für sich */
+const PLANET_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'terrain'];
+
 export class WorldState {
   constructor(data) {
     this.meta = data.meta;
     this.economy = data.economy;
     this.research = data.research || {};
-    /** Wegpunkte (für alle Mitspieler): [{id,n,x,y,z,c,by}] */
-    this.waypoints = Array.isArray(data.waypoints) ? data.waypoints : [];
     this.planets = data.planets || { current: 'terra', unlocked: ['terra'] };
     this.stats = data.stats || { blocksMined: 0, deepest: 0 };
+    /** Gespeicherte Grundstücke der Planeten, auf denen ihr gerade NICHT seid: { key: {machines, terrain, …} } */
+    this.planetData = data.planetData || {};
+    this.meta.planet = this.meta.planet || 'terra';
+    this._loadPlanet(data);
+  }
+
+  /** Felder, die zum Grundstück eines Planeten gehören (der Rest gehört der ganzen Welt) */
+  _loadPlanet(data) {
+    /** Wegpunkte (für alle Mitspieler): [{id,n,x,y,z,c,by}] */
+    this.waypoints = Array.isArray(data.waypoints) ? data.waypoints : [];
     /** @type {Map<string, object>} */
     this.machines = new Map((data.machines || []).map((m) => [m.id, m]));
     /** Liegende Items (wie in Minecraft), z. B. wenn der Rucksack voll war: id -> {id,k,n,x,y,z,age} */
@@ -38,8 +49,25 @@ export class WorldState {
     this.sorters = new Map((data.sorters || []).map((o) => [o.k, o.f || 'ores']));
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
-    this.world = new World(this.meta.seed);
+    this.world = new World(this.meta.seed, this.meta.planet);
     this.world.loadMods(data.terrain || {});
+  }
+
+  /**
+   * Zu einem anderen Planeten wechseln: aktuelles Grundstück einpacken, Ziel auspacken
+   * (beim ersten Besuch: unberührtes Gelände).
+   */
+  switchPlanet(target) {
+    const cur = this.meta.planet;
+    if (target === cur) return;
+    const snap = this.serialize();
+    this.planetData[cur] = Object.fromEntries(PLANET_FIELDS.map((k) => [k, snap[k]]));
+    const next = this.planetData[target] || {};
+    delete this.planetData[target];
+    this.meta.planet = target;
+    this.planets.current = target;
+    if (!this.planets.unlocked.includes(target)) this.planets.unlocked.push(target);
+    this._loadPlanet(next);
   }
 
   static create({ name, seed, hostName }) {
@@ -86,6 +114,7 @@ export class WorldState {
       placed: [...this.placed],
       sorters: [...this.sorters].map(([k, f]) => ({ k, f })),
       terrain: this.world.serializeMods(),
+      planetData: JSON.parse(JSON.stringify(this.planetData)),
     };
   }
 

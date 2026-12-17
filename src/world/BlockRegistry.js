@@ -61,6 +61,25 @@ const DEFS = [
   [56, 'belt_s',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
   [57, 'belt_w',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
   [58, 'sorter',       'Erzsortierer',      'soil',    1.2,  1,    0,     '#5a6172', 'sorter'],
+  // Ignis (Vulkanplanet)
+  [59, 'ash',          'Asche',             'soil',    1.0,  1,    3,     '#4a4644', 'noise',   { gravity: true }],
+  [60, 'scoria',       'Schlacke',          'rock',    6,    3,    8,     '#5b3a32', 'speckle', { spot: '#2a1a16' }],
+  [61, 'sulfur',       'Schwefel',          'ore',     7,    3,    70,    '#5b3a32', 'ore',     { spot: '#e8e23a' }],
+  [62, 'magmarock',    'Glutgestein',       'rock',    30,   4,    20,    '#6a2a1a', 'speckle', { spot: '#ff7a1a' }],
+  [63, 'ruby',         'Rubin',             'ore',     34,   4,    520,   '#6a2a1a', 'crystal', { spot: '#ff2d55' }],
+  [64, 'cobalt',       'Kobalterz',         'ore',     55,   5,    1100,  '#3b3d45', 'ore',     { spot: '#3d6bff', metal: true }],
+  // Glacius (Eisplanet)
+  [65, 'snow',         'Schnee',            'soil',    0.5,  1,    2,     '#eef3f8', 'noise'],
+  [66, 'ice',          'Packeis',           'rock',    4,    2,    6,     '#a8d4f0', 'cracks'],
+  [67, 'permafrost',   'Permafrost',        'rock',    12,   3,    10,    '#6d8597', 'speckle', { spot: '#dbe9f5' }],
+  [68, 'frostcrystal', 'Frostkristall',     'ore',     14,   3,    160,   '#6d8597', 'crystal', { spot: '#8ff3ff' }],
+  [69, 'lithium',      'Lithiumerz',        'ore',     28,   4,    380,   '#6d8597', 'ore',     { spot: '#f5a3ff', metal: true }],
+  [70, 'sapphire',     'Saphir',            'ore',     65,   5,    1400,  '#3b3d45', 'crystal', { spot: '#2f6bff' }],
+  // Nexaris (fremde Welt)
+  [71, 'xenosoil',     'Xeno-Erde',         'soil',    2,    2,    6,     '#5d3f7a', 'noise'],
+  [72, 'voidstone',    'Leerenstein',       'rock',    70,   5,    40,    '#1d1430', 'speckle', { spot: '#7b4dff' }],
+  [73, 'nexium',       'Nexium',            'ore',     80,   5,    2600,  '#1d1430', 'ore',     { spot: '#39ffb0', metal: true, core: 0.01 }],
+  [74, 'plasmaore',    'Plasmakristall',       'ore',     150,  6,    5200,  '#2b2238', 'crystal', { spot: '#ff4df0', glow: true, core: 0.03 }],
 ];
 
 /**

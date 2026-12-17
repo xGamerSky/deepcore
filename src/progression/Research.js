@@ -25,6 +25,7 @@ export const RESEARCH = [
   { id: 'mining3',   tier: 3, icon: '💎', name: 'Platinlegierung',      desc: 'Weitere +20 % Abbaukraft.',                                cost: { credits: 80000, gold_bar: 5, platinum_bar: 3 },   needs: ['mining2'],   effect: { mining: 0.2 } },
   { id: 'backpack2', tier: 3, icon: '🎒', name: 'Titanrahmen',          desc: 'Weitere +40 Rucksackplätze.',                              cost: { credits: 50000, titanium_bar: 2 },                needs: ['backpack1'], effect: { backpack: 40 } },
   { id: 'machines2', tier: 3, icon: '⚙', name: 'Präzisionslager',      desc: 'Alle Maschinen arbeiten weitere 25 % schneller.',          cost: { credits: 100000, gold_bar: 10 },                  needs: ['smelt1', 'grid1'], effect: { machines: 0.25 } },
+  { id: 'rocketry',  tier: 3, icon: '🚀', name: 'Raumfahrt',            desc: 'Raketenbau: Reisen zu anderen Planeten (Menü → Planeten).', cost: { credits: 120000, gold_bar: 8, platinum_bar: 2 }, needs: ['machines2'], effect: {} },
 ];
 export const RESEARCH_BY_ID = Object.fromEntries(RESEARCH.map((r) => [r.id, r]));
 

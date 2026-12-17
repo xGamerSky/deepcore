@@ -162,6 +162,9 @@ export class SyncManager {
       case 'snapshot':
         if (!this.net.isHost) g.snapshots.onHostSnapshot(msg);
         break;
+      case 'travel':
+        g.onTravel(msg.planet);
+        break;
       case 'kicked':
         g.net._clientLost('Der Host hat dich aus der Welt entfernt.');
         break;

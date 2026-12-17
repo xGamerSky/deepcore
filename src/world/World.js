@@ -12,10 +12,11 @@ import { BLOCKS, SOLID, FLUID } from './BlockRegistry.js';
 import { CS, CS2, chunkKey, keyToChunk, localIndex, toChunk, toLocal } from './Chunk.js';
 
 export class World extends Emitter {
-  constructor(seed) {
+  constructor(seed, planet = 'terra') {
     super();
     this.seed = seed;
-    this.gen = new TerrainGenerator(seed);
+    this.planet = planet;
+    this.gen = new TerrainGenerator(seed, planet);
     /** @type {Map<number, Uint8Array>} */
     this.chunks = new Map();
     /** @type {Map<number, Map<number, number>>} chunkKey -> (lokaler Index -> Block-ID) */

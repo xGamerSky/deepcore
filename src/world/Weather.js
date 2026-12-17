@@ -79,7 +79,8 @@ export class Weather {
     if (this.biomeT <= 0) {
       this.biomeT = 1;
       const b = g.env.biomeAt(cam.x, cam.z);
-      this.precip = b?.snow ? 'snow' : b?.id === 'desert' || b?.id === 'savanna' ? 'none' : 'rain';
+      const pw = g.planet?.weather || 'rain';
+      this.precip = pw !== 'rain' ? pw : b?.snow ? 'snow' : b?.id === 'desert' || b?.id === 'savanna' ? 'none' : 'rain';
       this.coverT = this._covered(cam.x, cam.y, cam.z) || depth > 1 ? 1 : 0;
     }
     this.cover = approach(this.cover, this.coverT, dt * 3);
@@ -92,11 +93,13 @@ export class Weather {
     g.sceneManager.weather = { cloud: this.cloud, rain: this.rain, flash: this.flash };
 
     // Niederschlag
-    const snow = this.precip === 'snow';
-    if (snow !== this.snow) {
+    // Schnee und Asche fallen langsam als Flocken
+    const snow = this.precip === 'snow' || this.precip === 'ash';
+    if (this.precip !== this.look) {
+      this.look = this.precip;
       this.snow = snow;
       this.mesh.scaling.set(snow ? 3.2 : 1, snow ? 0.15 : 1, snow ? 3.2 : 1);
-      this.mat.emissiveColor = snow ? new Color3(0.95, 0.97, 1) : new Color3(0.62, 0.72, 0.86);
+      this.mat.emissiveColor = this.precip === 'ash' ? new Color3(0.32, 0.3, 0.29) : snow ? new Color3(0.95, 0.97, 1) : new Color3(0.62, 0.72, 0.86);
       this.mat.alpha = snow ? 0.85 : 0.6;
     }
     const show = this.rain * (1 - this.cover) * (depth <= 1 ? 1 : 0);

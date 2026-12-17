@@ -5,6 +5,8 @@
  * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
+import { Color3 } from '@babylonjs/core';
+import { planetByKey } from '../progression/PlanetManager.js';
 import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
@@ -90,7 +92,9 @@ export class Game extends Emitter {
     this.sceneManager = new SceneManager(this.engine);
     this.scene = this.sceneManager.scene;
     this.input = new InputManager(this.canvas);
-    this.env = new Environment(this.scene, state.meta.seed);
+    this.env = new Environment(this.scene, state.meta.seed, state.meta.planet);
+    this.planet = planetByKey(state.meta.planet);
+    this.sceneManager.planetTint = new Color3(...this.planet.sky);
     this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
     if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
     setResearch(state.research);
@@ -820,6 +824,56 @@ export class Game extends Emitter {
     if (retry && code) this.app.joinGame(code);
   }
 
+  /** Host: Rakete starten – Grundstück wechseln, speichern, Spiel mit dem neuen Planeten neu laden */
+  async travelTo(key) {
+    if (!this.net.isHost || this.exiting) return;
+    const p = planetByKey(key);
+    this.exiting = true;
+    const code = this.net.lobbyOpen ? this.net.code : null;
+    this.ui.closePanel();
+    setLoading(`🚀 Start! Reise nach ${p.name}…`);
+    this.running = false;
+    this.engine.stopRenderLoop();
+    this.host.flush();
+    const sp = GameConfig.world.spawn;
+    this.player.setPosition({ x: sp.x, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
+    this.state.switchPlanet(key);
+    this.state.meta.rev++;
+    while (this.snapshots.saving) await new Promise((r) => setTimeout(r, 50));
+    await this.snapshots.snapshot('Reise');
+    this.net.broadcast({ t: 'travel', planet: key });
+    await new Promise((r) => setTimeout(r, 600));
+    const worldId = this.state.meta.worldId;
+    this.dispose();
+    setLoading(null);
+    if (code) await this.app.takeOverWorld(worldId, code, `${p.icon} Willkommen auf ${p.name}!`);
+    else if (await this.app.hostWorld(worldId)) this.app.ui.toast(`${p.icon} Willkommen auf ${p.name}!`, 'good', 6000);
+  }
+
+  /** Mitspieler: der Host ist abgereist – am neuen Planeten wieder verbinden */
+  async onTravel(key) {
+    if (this.net.isHost || this.exiting) return;
+    this.exiting = true;
+    const p = planetByKey(key);
+    const code = this.net.code;
+    const sp = GameConfig.world.spawn;
+    this.player.setPosition({ x: sp.x, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
+    await this.snapshots.savePlayer();
+    this.dispose();
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      setLoading(`🚀 Reise nach ${p.name}… (Landung ${attempt}/8)`);
+      await new Promise((r) => setTimeout(r, 2000));
+      if (await this.app.joinGame(code, { quiet: true, force: true })) {
+        setLoading(null);
+        this.app.ui.toast(`${p.icon} Willkommen auf ${p.name}!`, 'good', 6000);
+        return;
+      }
+    }
+    setLoading(null);
+    this.app.ui.toast(`Nach der Reise keine Verbindung zum Host – tritt mit dem Code ${code} erneut bei.`, 'bad', 9000);
+    this.app.showMenu();
+  }
+
   dispose() {
     this.running = false;
     clearInterval(this._bgTimer);
@@ -856,6 +910,9 @@ export class Game extends Emitter {
     this.chunks.dispose();
     this.env.dispose();
     this.scene.dispose();
+    // AudioContext freigeben (Browser erlauben nur wenige gleichzeitig)
+    const ctx = this.sound?.ctx;
+    if (ctx) setTimeout(() => ctx.close().catch(() => {}), 2500);
     if (window.__deepcore === this) window.__deepcore = null;
   }
 }

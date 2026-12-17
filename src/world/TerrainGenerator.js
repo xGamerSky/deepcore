@@ -11,13 +11,19 @@
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
 import { B, BLOCK_BY_KEY, TERRA_LAYERS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
+import { planetByKey } from '../progression/PlanetManager.js';
 
 const CS = GameConfig.chunkSize;
 
 export class TerrainGenerator {
-  constructor(seed, layers = TERRA_LAYERS) {
-    this.seed = seedFrom(seed);
-    this.layers = layers.map((l) => ({
+  constructor(seed, planetKey = 'terra') {
+    const planet = (this.planet = planetByKey(planetKey));
+    // Jeder Planet hat ein eigenes Gelände (gleicher Welt-Seed, anderer Planeten-Seed)
+    this.seed = seedFrom(planet.key === 'terra' ? seed : `${seed}:${planet.key}`);
+    const S = planet.surface;
+    const id = (k) => BLOCK_BY_KEY[k].id;
+    this.surf = { top: id(S.top), sub: id(S.sub), patch: id(S.patch), pond: id(S.pond), lake: S.lake === 2 ? B.LAVA : B.WATER, fossils: planet.key === 'terra' };
+    this.layers = (planet.layers || TERRA_LAYERS).map((l) => ({
       ...l,
       baseId: BLOCK_BY_KEY[l.base].id,
       altIds: (l.alt || []).map(([k, f]) => ({ id: BLOCK_BY_KEY[k].id, f })),
@@ -189,27 +195,27 @@ export class TerrainGenerator {
       const pd = this.pondDepth(x, z);
       if (pd) {
         if (y > -1) return 0;
-        if (y >= -pd) return B.WATER;
-        if (y === -pd - 1) return B.SAND;
+        if (y >= -pd) return this.surf.pond;
+        if (y === -pd - 1) return this.surf.sub;
       }
     }
     // Höhlen (oben nur an Eingängen); auf dem Höhlenboden liegen selten Schatztruhen
     let fluid = 0;
     if (depth >= 1 && this.caveAt(x, y, z, depth) && (fluid = depth >= 12 ? this.caveFluid(x, y, z, depth) : 0) !== -1) {
-      if (fluid === 1) return B.WATER;
+      if (fluid === 1) return this.surf.lake;
       if (fluid === 2) return B.LAVA;
       if (depth > 8 && hash3(x, y, z, this.seed ^ 0x7c5) < 0.0025 && !this.caveAt(x, y - 1, z, depth + 1) && this.caveAt(x, y + 1, z, depth - 1) && this.caveAt(x, y + 2, z, depth - 2)) return B.TREASURE;
       return 0;
     }
-    if (y === top) return sand ? B.SAND : B.GRASS;
-    if (y > top - 3 && depth < 4) return sand ? B.SAND : B.DIRT;
+    if (y === top) return sand ? this.surf.patch : this.surf.top;
+    if (y > top - 3 && depth < 4) return sand ? this.surf.patch : this.surf.sub;
 
     const layer = this.layerFor(x, y, z, depth);
     for (const ore of layer.oreIds) {
       if (noise3(x / 3.3, y / 3.3, z / 3.3, ore.seed) > ore.thr) return ore.id;
     }
     // Fossilien in Lehm & Kalkstein (selten)
-    if (depth > 9 && depth < 60 && hash3(x, y, z, this.seed ^ 0xf055) < 0.00035) return B.FOSSIL;
+    if (this.surf.fossils && depth > 9 && depth < 60 && hash3(x, y, z, this.seed ^ 0xf055) < 0.00035) return B.FOSSIL;
     for (const alt of layer.altIds) {
       if (noise3(x / 7, y / 7, z / 7, this.seed + 99) > 1 - alt.f * 0.75) return alt.id;
     }

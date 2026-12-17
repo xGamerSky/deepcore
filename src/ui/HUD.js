@@ -81,7 +81,7 @@ export class HUD {
     const px = g.player.pos.x,
       pz = g.player.pos.z;
     const atBase = Math.abs(px) < 20 && pz > 31 && pz < 60;
-    const layer = depth > 0 ? layerAtDepth(depth).name : onPlot ? 'Oberfläche' : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : onPlot ? 'Oberfläche' : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
     this.set(
       'hud-tr',
       `<div class="label">Tiefe</div><div class="depth">${depth} m</div>
@@ -254,6 +254,7 @@ export class HUD {
 function wxIcon(g) {
   const d = weatherDef();
   if (!d.icon) return '';
-  const snow = g.weather?.precip === 'snow' && d.snowIcon;
-  return ' ' + (snow ? d.snowIcon : d.icon);
+  const pr = g.weather?.precip;
+  if (pr === 'ash' && d.rain) return ' 🌫';
+  return ' ' + (pr === 'snow' && d.snowIcon ? d.snowIcon : d.icon);
 }

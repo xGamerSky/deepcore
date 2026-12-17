@@ -61,6 +61,8 @@ export class SceneManager {
     this.cloudMat = null;
     /** Wetter (von Weather.js): Bewölkung, Regen, Blitz – je 0..1 */
     this.weather = { cloud: 0, rain: 0, flash: 0 };
+    /** Farbton des Planeten für Himmel und Nebel */
+    this.planetTint = new Color3(1, 1, 1);
     this.day = dayInfo(DAY_START);
   }
 
@@ -218,7 +220,7 @@ export class SceneManager {
     const wc = wx.cloud * (1 - t);
     let surf = Color3.Lerp(NIGHT, SKY, L);
     surf = Color3.Lerp(surf, DUSK, dusk * 0.5 * (1 - wc * 0.7));
-    surf = Color3.Lerp(surf, OVERCAST.scale(0.25 + 0.75 * L), wc * 0.7);
+    surf = Color3.Lerp(surf, OVERCAST.scale(0.25 + 0.75 * L), wc * 0.7).multiply(this.planetTint);
     // Sonne bzw. Mond als Richtungslicht
     const sunDir = new Vector3(Math.cos(day.angle), Math.sin(day.angle), 0.32).normalize();
     const up = sunDir.y > -0.05;
@@ -252,6 +254,7 @@ export class SceneManager {
     skyCol = Color3.Lerp(skyCol, DUSK, dusk * 0.45 * (1 - wc));
     skyCol = Color3.Lerp(skyCol, OVERCAST.scale(0.3 + 0.7 * L), wc * 0.75);
     if (wx.flash > 0) skyCol = Color3.Lerp(skyCol, WHITE, Math.min(1, wx.flash));
+    skyCol = skyCol.multiply(this.planetTint);
     const ocA = wx.cloud * 0.85;
     this.overcast.isVisible = skyVis && ocA > 0.02;
     this.overcast.material.alpha = ocA;

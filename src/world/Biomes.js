@@ -33,6 +33,12 @@ export const BIOMES = [
   { id: 'tropical', name: 'Tropenwald', ground: '#4fbf38', trees: [['jacaranda', 3], ['palm', 2]], density: 0.4, bush: 'leaves_palm', rocks: 0.2 },
   { id: 'swamp', name: 'Sumpf', ground: '#5a7a3c', trees: [['willow', 3], ['oak', 1], ['dead', 1]], density: 0.3, bush: 'leaves_willow', rocks: 0.1 },
   { id: 'mangrove_swamp', name: 'Mangrovensumpf', ground: '#557f3a', trees: [['mangrove', 1]], density: 0.45, bush: 'leaves_mangrove', rocks: 0.1 },
+  // Biome der anderen Planeten
+  { id: 'ashlands', name: 'Aschewüste', ground: '#3d3836', trees: [['dead', 1]], density: 0.035, bush: null, rocks: 0.9 },
+  { id: 'cinder_fields', name: 'Schlackefelder', ground: '#5a3328', trees: [['dead', 1]], density: 0.01, bush: null, rocks: 1 },
+  { id: 'ice_sheet', name: 'Eisschild', ground: '#e9f1f8', trees: [['pine', 1]], density: 0.015, bush: null, rocks: 0.5, snow: true },
+  { id: 'alien_grove', name: 'Xeno-Hain', ground: '#6a4b8f', trees: [['jacaranda', 3], ['cherry', 1]], density: 0.35, bush: 'leaves_cherry', rocks: 0.3 },
+  { id: 'crystal_plains', name: 'Kristallebene', ground: '#4b3a6e', trees: [['jacaranda', 1]], density: 0.04, bush: null, rocks: 0.6 },
 ];
 export const BIOME_BY_ID = Object.fromEntries(BIOMES.map((b, i) => [b.id, { ...b, index: i }]));
 BIOMES.forEach((b, i) => (b.index = i));
@@ -46,12 +52,20 @@ const TABLE = [
   ['desert', 'savanna', 'palm_coast', 'tropical', 'mangrove_swamp'],
 ].map((row) => row.map((id) => BIOME_BY_ID[id].index));
 
+/** Planeten außer Terra: [Biom rund um die Basis, zweites Biom] */
+const PLANET_BIOMES = {
+  ignis: ['ashlands', 'cinder_fields'],
+  glacius: ['ice_sheet', 'snowy_taiga'],
+  nexaris: ['crystal_plains', 'alien_grove'],
+};
+
 const stretch = (n, k) => Math.max(0, Math.min(0.9999, (n - 0.5) * k + 0.5));
 
 /** Biom-Karte eines Seeds; vorberechnet für ±extent Blöcke um den Ursprung */
 export class BiomeMap {
-  constructor(seedValue, extent = 260) {
-    this.seed = seedFrom('biome:' + seedValue);
+  constructor(seedValue, extent = 260, planet = 'terra') {
+    this.seed = seedFrom('biome:' + seedValue + (planet === 'terra' ? '' : ':' + planet));
+    this.planet = PLANET_BIOMES[planet] || null;
     this.extent = extent;
     this.size = extent * 2 + 1;
     this.grid = new Uint8Array(this.size * this.size);
@@ -66,9 +80,12 @@ export class BiomeMap {
     // Ebene rund um die Basis (Spawn) – das Grundstück liegt in -z davor
     const dz = z - 45;
     const d = Math.sqrt(x * x + dz * dz) + (noise2(x / 14, z / 14, s + 13) - 0.5) * 20;
-    if (d < 55) return BIOME_BY_ID.plains.index;
+    const pl = this.planet;
+    if (d < 55) return BIOME_BY_ID[pl ? pl[0] : 'plains'].index;
     const t = stretch(fbm2(wx / 130, wz / 130, s + 101), 2.1);
     const h = stretch(fbm2(wx / 110, wz / 110, s + 202), 2.1);
+    // Andere Planeten: nur zwei Biome, nach Feuchtigkeit verteilt
+    if (pl) return BIOME_BY_ID[pl[h < 0.55 ? 0 : 1]].index;
     return TABLE[Math.floor(t * 5)][Math.floor(h * 5)];
   }
 

@@ -6,6 +6,7 @@
  * Reichweite, Werkzeug, Kosten usw., wendet das Ergebnis an und verteilt die
  * Änderungen als kompakte, nummerierte Event-Pakete (rev).
  */
+import { PLANET_BY_KEY, planetByKey, travelBlocker } from '../progression/PlanetManager.js';
 import { WP_COLORS } from '../ui/MapUI.js';
 import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
 import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
@@ -818,6 +819,8 @@ export class HostManager {
           return this.onResearch(pl, msg);
         case 'waypoint':
           return this.onWaypoint(pl, msg);
+        case 'travel':
+          return this.onTravel(pl, msg);
         case 'sorterFilter': {
           const k = String(msg.k);
           const f = String(msg.f || '');
@@ -1033,7 +1036,7 @@ export class HostManager {
     const day = this.state.meta.day || 0;
     if (eco.contracts && eco.contracts.day === day) return;
     const first = !eco.contracts;
-    eco.contracts = { day, done: eco.contracts?.done || 0, list: generateContracts(this.state.meta.seed, day, this.state.stats.deepest || 0, [...this.state.machines.values()].some((m) => MACHINES[m.type]?.kind === 'smelter')) };
+    eco.contracts = { day, done: eco.contracts?.done || 0, list: generateContracts(this.state.meta.seed, day, this.state.stats.deepest || 0, [...this.state.machines.values()].some((m) => MACHINES[m.type]?.kind === 'smelter'), planetByKey(this.state.meta.planet).layers) };
     this.econDirty = true;
     if (!first) this.notice('📋 Neuer Tag – neue Lieferaufträge an der Verkaufsstation!');
   }
@@ -1267,6 +1270,24 @@ export class HostManager {
     if (!itemsCount(given)) return this.fail(pl.id, 'Kein Platz im Rucksack.');
     this.events.push(['ch', String(msg.k), c.items, c.by]);
     this.reply(pl.id, { t: 'chestTook', items: given });
+  }
+
+  /** Raketenstart (nur der Host): beim ersten Flug wird die Rakete bezahlt */
+  onTravel(pl, msg) {
+    if (pl.id !== this.net.localId) return this.fail(pl.id, 'Nur der Host kann die Rakete starten.');
+    const p = PLANET_BY_KEY[msg.planet];
+    if (!p) return;
+    const st = this.state;
+    const why = travelBlocker(p, st);
+    if (why) return this.fail(pl.id, why);
+    if (!st.planets.unlocked.includes(p.key) && p.unlock) {
+      const missing = missingFor(st.economy, p.unlock);
+      if (missing.length) return this.fail(pl.id, 'Nicht genug für die Rakete: ' + costLabel(Object.fromEntries(missing.map((m) => [m.key, m.need - m.have]))));
+      pay(st.economy, p.unlock);
+      this.econDirty = true;
+    }
+    this.notice(`🚀 ${pl.name} startet die Rakete nach ${p.name}!`);
+    this.game.travelTo(p.key);
   }
 
   /** Wegpunkte setzen/löschen (gehören der Welt, alle sehen sie) */

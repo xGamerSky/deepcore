@@ -1,8 +1,9 @@
 /**
  * Inventar (persönlich), Verkaufsstation und gemeinsame Lagerverwaltung.
  */
+import { PLANETS } from '../progression/PlanetManager.js';
 import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
-import { resourceName, resourceColor, resourceValue, RESOURCES, BLOCK_BY_KEY, TERRA_LAYERS } from '../world/BlockRegistry.js';
+import { resourceName, resourceColor, resourceValue, RESOURCES, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { blockIconUrl } from '../world/TextureAtlas.js';
 import { itemIcon, toolIcon } from '../world/BlockArt.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
@@ -34,9 +35,11 @@ export function resIcon(key) {
 /** In welchen Schichten kommt eine Ressource vor? */
 function whereFound(key) {
   const out = [];
-  for (const l of TERRA_LAYERS) {
-    const keys = [l.base, ...(l.alt || []).map((a) => a[0]), ...(l.ores || []).map((o) => o[0])];
-    if (keys.includes(key) || (key === 'dirt' && l.from === 0)) out.push(`${l.name} (${l.from}–${l.to} m)`);
+  for (const p of PLANETS) {
+    for (const l of p.layers) {
+      const keys = [l.base, ...(l.alt || []).map((a) => a[0]), ...(l.ores || []).map((o) => o[0])];
+      if (keys.includes(key) || (key === 'dirt' && l.from === 0 && p.key === 'terra')) out.push(`${p.key === 'terra' ? '' : p.name + ': '}${l.name} (${l.from}–${l.to} m)`);
+    }
   }
   const extra = {
     fossil: 'Lehm & Kalkstein (9–60 m), selten',

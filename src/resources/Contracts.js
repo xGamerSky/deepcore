@@ -42,10 +42,10 @@ function rng(seedStr) {
 }
 
 /** Rohstoffe, die bis zur gegebenen Tiefe vorkommen (Grundgestein, Beimischungen, Erze) */
-export function reachableResources(depth, withBars = false) {
+export function reachableResources(depth, withBars = false, layers = TERRA_LAYERS) {
   const reach = Math.max(12, depth + 20);
   const out = [];
-  for (const l of TERRA_LAYERS) {
+  for (const l of layers) {
     if (l.from > reach) break;
     const deepest = l.from + 30 > reach; // gerade erst angekratzt -> nur Grundgestein
     for (const k of [l.base, ...l.alt.map((a) => a[0]), ...(deepest ? [] : l.ores.map((o) => o[0]))]) {
@@ -58,9 +58,9 @@ export function reachableResources(depth, withBars = false) {
 }
 
 /** Drei neue Aufträge für einen Spieltag */
-export function generateContracts(seed, day, depth, withBars = false) {
+export function generateContracts(seed, day, depth, withBars = false, layers = TERRA_LAYERS) {
   const r = rng(`${seed}|contracts|${day}`);
-  const pool = reachableResources(depth, withBars);
+  const pool = reachableResources(depth, withBars, layers);
   const used = new Set();
   const list = [];
   // Forschung „Kundennetzwerk“: ein zusätzlicher mittlerer Auftrag
