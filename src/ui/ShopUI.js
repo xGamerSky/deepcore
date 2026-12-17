@@ -6,6 +6,7 @@
 import { TOOL_KINDS, KIND_ORDER, toolsOfKind } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, GEAR } from '../progression/UpgradeManager.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
+import { RESEARCH, researchBlocker } from '../progression/Research.js';
 import { canAfford, costLabel, missingFor } from '../resources/Economy.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 import { itemIcon } from '../world/BlockArt.js';
@@ -36,6 +37,7 @@ export function openShop(game, tab = 'tools') {
       { key: 'gear', label: 'Ausrüstung' },
       { key: 'upgrades', label: 'Upgrades' },
       { key: 'machines', label: 'Maschinen' },
+      { key: 'research', label: 'Forschung' },
     ],
     headerExtra: () => `<div class="credits" style="font-weight:800">${fmt(game.state.economy.credits)} ¢</div>`,
     render: (t) => {
@@ -97,6 +99,28 @@ export function openShop(game, tab = 'tools') {
           })
           .join('')}</div>`;
       }
+      if (t === 'research') {
+        const done = game.state.research || {};
+        const n = RESEARCH.filter((r) => done[r.id]).length;
+        return `<p class="muted" style="margin-top:0">Forschung gilt für die <b>ganze Welt</b> und alle Mitspieler – für immer. Bezahlt wird mit Credits und <b>Barren</b> aus dem gemeinsamen Lager (Schmelzofen!). Erforscht: <b>${n}/${RESEARCH.length}</b></p>
+        ${[1, 2, 3]
+          .map(
+            (tier) => `<div class="section-title" style="margin-top:12px">Stufe ${tier}</div><div class="cards">${RESEARCH.filter((r) => r.tier === tier)
+              .map((r) => {
+                const owned = !!done[r.id];
+                const blocker = owned ? null : researchBlocker(r, done);
+                const afford = canAfford(eco, r.cost);
+                return `<div class="card ${owned ? 'owned' : blocker ? 'locked' : ''}">
+                  <h3>${r.icon} ${escapeHtml(r.name)}</h3>
+                  <div class="desc">${escapeHtml(r.desc)}</div>
+                  ${owned ? '<div class="good">✓ Erforscht</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(r.cost)}</div>
+                  ${blocker ? `<button disabled>${escapeHtml(blocker)}</button>` : `<button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="research" data-arg="${r.id}">${afford ? 'Erforschen' : 'Noch nicht genug'}</button>`}`}
+                </div>`;
+              })
+              .join('')}</div>`,
+          )
+          .join('')}`;
+      }
       // Maschinen
       return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen arbeiten, solange die Welt gehostet wird – auch ohne dich. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.</p>
       <div class="cards">${Object.values(MACHINES)
@@ -123,6 +147,7 @@ export function openShop(game, tab = 'tools') {
       upgrade: (key) => send({ t: 'buy', kind: 'upgrade', key }),
       gear: (key) => send({ t: 'buy', kind: 'gear', key }),
       machine: (type) => send({ t: 'buy', kind: 'machine', type }),
+      research: (id) => send({ t: 'research', id }),
     },
   });
 }

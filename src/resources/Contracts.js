@@ -10,6 +10,7 @@
  * – damit wird alles automatisch mit den Wirtschaftsdaten synchronisiert und gespeichert.
  */
 import { TERRA_LAYERS, BARS, resourceValue } from '../world/BlockRegistry.js';
+import { bonus } from '../progression/Research.js';
 
 export const CONTRACT_TIERS = [
   { tier: 'easy', label: 'Leicht', min: 20, max: 40, mult: 1.6, floor: 15 },
@@ -62,7 +63,10 @@ export function generateContracts(seed, day, depth, withBars = false) {
   const pool = reachableResources(depth, withBars);
   const used = new Set();
   const list = [];
-  CONTRACT_TIERS.forEach((t, i) => {
+  // Forschung „Kundennetzwerk“: ein zusätzlicher mittlerer Auftrag
+  const tiers = bonus('contracts') ? [...CONTRACT_TIERS.slice(0, 2), CONTRACT_TIERS[1], CONTRACT_TIERS[2]] : CONTRACT_TIERS;
+  tiers.forEach((t, j) => {
+    const i = CONTRACT_TIERS.indexOf(t);
     // leicht: eher oberflächennahe Rohstoffe, schwer: die tiefsten / wertvollsten
     const sorted = pool.filter((p) => !used.has(p.key)).sort((a, b) => resourceValue(a.key) - resourceValue(b.key));
     if (!sorted.length) return;
@@ -74,7 +78,7 @@ export function generateContracts(seed, day, depth, withBars = false) {
     if (pick.bar) n = Math.max(3, Math.round(n / 2)); // Barren sind aufwendiger
     const reward = Math.max(t.floor, Math.ceil(resourceValue(pick.key) * n * t.mult));
     const bonus = t.tier === 'hard' ? (r() < 0.5 ? { dynamite: 2 } : { torch: 6 }) : t.tier === 'mid' && r() < 0.35 ? { torch: 3 } : null;
-    list.push({ id: `${day}-${i}`, tier: t.tier, key: pick.key, n, reward, bonus, client: CLIENTS[t.tier][Math.floor(r() * CLIENTS[t.tier].length)], done: false, by: '' });
+    list.push({ id: `${day}-${j}`, tier: t.tier, key: pick.key, n, reward, bonus, client: CLIENTS[t.tier][Math.floor(r() * CLIENTS[t.tier].length)], done: false, by: '' });
   });
   return list;
 }

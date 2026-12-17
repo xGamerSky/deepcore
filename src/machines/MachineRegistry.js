@@ -94,6 +94,8 @@ export function machineStats(m) {
   };
 }
 
+import { bonus } from '../progression/Research.js';
+
 /** Strombedarf einer Maschine (kW), steigt mit der Stufe */
 export function machineDemand(m) {
   const def = MACHINES[m.type];
@@ -120,6 +122,7 @@ export function gridInfo(machines) {
       if (m.status === 'active') supply += def.power * Math.pow(1.4, m.level || 0);
     } else if (m.status === 'active') demand += machineDemand(m);
   }
+  supply *= 1 + bonus('grid');
   const ratio = demand ? Math.min(1, supply / demand) : supply ? 1 : 0;
   return { supply, demand, ratio, boost: 1 + GRID_BOOST * ratio, generators };
 }

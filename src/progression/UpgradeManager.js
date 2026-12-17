@@ -4,6 +4,7 @@
  */
 import { GameConfig } from '../core/GameConfig.js';
 import { activeTool } from './ToolRegistry.js';
+import { bonus } from './Research.js';
 
 export const UPGRADES = {
   speed: { name: 'Abbaugeschwindigkeit', desc: '+20 % Abbaukraft pro Stufe', max: 25, base: 60, growth: 1.85 },
@@ -40,12 +41,12 @@ export function playerStats(loadout) {
   const up = loadout.upgrades || {};
   return {
     tool,
-    power: tool.power * (1 + 0.2 * (up.speed || 0)),
+    power: tool.power * (1 + 0.2 * (up.speed || 0)) * (1 + bonus('mining')),
     reach: tool.reach,
     area: Math.max(tool.area, up.area || 0),
-    yieldChance: 0.12 * (up.yield || 0),
+    yieldChance: 0.12 * (up.yield || 0) + bonus('yield'),
     critChance: 0.04 * (up.crit || 0),
-    capacity: GameConfig.start.backpack + 40 * (up.backpack || 0),
+    capacity: GameConfig.start.backpack + 40 * (up.backpack || 0) + bonus('backpack'),
     pneumaticCooldown: up.pneumatic ? Math.max(10, 70 - 12 * up.pneumatic) : 0,
   };
 }

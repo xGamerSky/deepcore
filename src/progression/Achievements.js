@@ -4,6 +4,7 @@
  * Beides gehört zum persönlichen Spielstand (playerState.achievements / playerState.quest).
  * Belohnungen (Credits) schreibt der Host der gemeinsamen Kasse gut (Koop-Vertrauensmodell).
  */
+import { RESEARCH } from './Research.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { itemsCount } from '../resources/Economy.js';
 
@@ -35,6 +36,8 @@ export const ACHIEVEMENTS = [
   // --- Wirtschaft ----------------------------------------------------------
   { id: 'smelt', icon: '🔥', name: 'Feuer frei', desc: 'Euer Schmelzofen hat den ersten Barren gegossen.', reward: 25 },
   { id: 'bars_100', icon: '🔥', name: 'Gießerei', desc: 'Stellt gemeinsam 100 Barren her.', reward: 250 },
+  { id: 'research', icon: '🔬', name: 'Wissenschaft!', desc: 'Euer Team hat die erste Forschung abgeschlossen.', reward: 50 },
+  { id: 'research_all', icon: '🔬', name: 'Universalgelehrte', desc: 'Erforscht den kompletten Forschungsbaum.', reward: 5000 },
   { id: 'contract', icon: '📋', name: 'Lieferant', desc: 'Erfülle einen Lieferauftrag.', reward: 15 },
   { id: 'contracts_10', icon: '📋', name: 'Zuverlässiger Partner', desc: 'Erfüllt als Team 10 Lieferaufträge.', reward: 150 },
   { id: 'first_sale', icon: '💰', name: 'Erstes Geschäft', desc: 'Verkaufe Rohstoffe an der Verkaufsstation.', reward: 5 },
@@ -112,6 +115,7 @@ export const QUESTS = [
   { id: 'contracts5', title: 'Stammkunde', text: 'Erfüllt als Team 5 Lieferaufträge.', reward: 300, progress: (ps, g) => [Math.min(5, g.state.economy.contracts?.done || 0), 5] },
   { id: 'depth300', title: 'Edelmetallsucher', text: 'Erreiche 300 m Tiefe – dort liegen Silber und Gold.', reward: 400, progress: (ps) => [Math.min(300, ps.stats.deepest), 300] },
   { id: 'gold', title: 'Goldrausch', text: 'Baue 5 Golderz ab.', reward: 500, progress: (ps) => [Math.min(5, ps.stats.mined?.gold || 0), 5] },
+  { id: 'research', title: 'Forschergeist', text: 'Erforscht etwas im Shop → Tab „Forschung“ (kostet Barren).', reward: 300, progress: (ps, g) => [Object.keys(g.state.research || {}).length ? 1 : 0, 1] },
   { id: 'smelter3', title: 'Hochofen', text: 'Verbessert einen Schmelzofen auf Stufe 3.', reward: 600, progress: (ps, g) => [Math.min(3, Math.max(0, ...machinesOf(g, 'smelter').map((m) => m.level || 0))), 3] },
   { id: 'goldbar', title: 'Goldreserve', text: 'Habt 5 Goldbarren gleichzeitig im gemeinsamen Lager.', reward: 800, progress: (ps, g) => [Math.min(5, g.state.economy.storage.gold_bar || 0), 5] },
   // --- Spätes Spiel ---------------------------------------------------------
@@ -267,6 +271,10 @@ export class AchievementTracker {
       z = Math.floor(pl.pos.z);
     const gen = g.state.world.gen;
     if (pl.depth >= 3 && gen.inBounds(x, z) && gen.caveAt(x, y, z) && gen.caveAt(x, y + 1, z)) this.unlock('cave');
+    // Forschung (Teamleistung)
+    const nRes = Object.keys(g.state.research || {}).length;
+    u(nRes >= 1, 'research');
+    u(nRes >= RESEARCH.length, 'research_all');
     // Schmelzofen (Teamleistung)
     u((g.state.stats.bars || 0) >= 1, 'smelt');
     u((g.state.stats.bars || 0) >= 100, 'bars_100');

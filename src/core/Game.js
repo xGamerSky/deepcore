@@ -37,6 +37,7 @@ import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Tutorial } from '../ui/Tutorial.js';
+import { setResearch } from '../progression/Research.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
@@ -87,6 +88,7 @@ export class Game extends Emitter {
     this.env = new Environment(this.scene, state.meta.seed);
     this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
     if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
+    setResearch(state.research);
     this.chunks = new ChunkRenderer(this.scene, state.world);
     this.drops = new ItemDrops(this);
     this.falling = new FallingBlocks(this);

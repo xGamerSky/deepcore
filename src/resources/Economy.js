@@ -8,11 +8,14 @@
  */
 import { resourceValue, resourceName, RESOURCES } from '../world/BlockRegistry.js';
 import { fmt } from '../core/util.js';
+import { bonus } from '../progression/Research.js';
 
 export function itemsValue(items) {
   let v = 0;
   for (const [k, n] of Object.entries(items || {})) v += resourceValue(k) * n;
-  return v;
+  // Forschung „Handelsabkommen“ / „Rohstoffbörse“
+  const t = bonus('trade');
+  return t ? Math.round(v * (1 + t)) : v;
 }
 
 /** Nur handelbare Rohstoffe (keine Ausrüstung wie Leitern) – für Verkaufen & Einlagern */

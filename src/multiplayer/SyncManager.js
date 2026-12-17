@@ -6,6 +6,7 @@
  */
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { resourceName, isPlaceable } from '../world/BlockRegistry.js';
+import { setResearch } from '../progression/Research.js';
 import { fmt } from '../core/util.js';
 import { toolFor } from '../progression/ToolRegistry.js';
 import { UPGRADES, GEAR } from '../progression/UpgradeManager.js';
@@ -180,6 +181,10 @@ export class SyncManager {
           break;
         case 'ch':
           st.chests.set(e[1], { items: e[2] || {}, by: e[3] || '' });
+          break;
+        case 'rs':
+          st.research = e[1] || {};
+          setResearch(st.research);
           break;
         case 'so':
           st.sorters.set(e[1], e[2]);

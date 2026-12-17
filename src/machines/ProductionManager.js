@@ -8,6 +8,7 @@
  */
 import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
 import { machineStats, gridInfo } from './MachineRegistry.js';
+import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 
 export class ProductionManager {
@@ -26,12 +27,13 @@ export class ProductionManager {
     const recheck = this._recheck <= 0;
     if (recheck) this._recheck = 2;
     // Stromnetz: voll versorgt -> Maschinen bis zu 75 % schneller
-    const boost = gridInfo(this.state.machines).boost;
+    const boost = gridInfo(this.state.machines).boost * (1 + bonus('machines'));
+    const smeltBoost = 1 + bonus('smelt');
     for (const m of this.state.machines.values()) {
       // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
       if (m.status !== 'active' && !recheck) continue;
       if (machineStats(m).def.kind === 'generator') this.generate(m, dt);
-      else this.simulate(m, dt * boost);
+      else this.simulate(m, dt * boost * (machineStats(m).def.kind === 'smelter' ? smeltBoost : 1));
     }
   }
 

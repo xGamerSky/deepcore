@@ -241,14 +241,14 @@ export function openSell(game, tab = 'sell') {
             const v = sel[k] || 0;
             return `<tr><td><i class="dot" style="background:${resourceColor(k)}"></i>${escapeHtml(resourceName(k))}</td>
               <td class="num">${fmt(n)}</td>
-              <td class="num muted">${fmt(resourceValue(k))} ¢</td>
+              <td class="num muted">${fmt(itemsValue({ [k]: 1 }))} ¢</td>
               <td class="num"><div class="amount">
                 <button class="small" data-act="add" data-arg="${k}:-10">−10</button><button class="small" data-act="add" data-arg="${k}:-1">−1</button>
                 <input type="number" min="0" max="${n}" value="${v}" data-act="set" data-arg="${k}">
                 <button class="small" data-act="add" data-arg="${k}:1">+1</button><button class="small" data-act="add" data-arg="${k}:10">+10</button>
                 <button class="small" data-act="all" data-arg="${k}">Alle</button>
               </div></td>
-              <td class="num">${v ? fmt(resourceValue(k) * v) + ' ¢' : '<span class="muted">–</span>'}</td></tr>`;
+              <td class="num">${v ? fmt(itemsValue({ [k]: v })) + ' ¢' : '<span class="muted">–</span>'}</td></tr>`;
           })
           .join('')}</table>
         <div class="row" style="margin-top:14px"><div class="grow">Ausgewählt: <b>${fmt(itemsCount(pick))}</b> Blöcke

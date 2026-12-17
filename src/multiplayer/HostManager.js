@@ -23,6 +23,7 @@ import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY,
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
+import { RESEARCH_BY_ID, researchBlocker, setResearch } from '../progression/Research.js';
 import { RECIPE_BY_KEY } from '../machines/Smelting.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
@@ -800,6 +801,8 @@ export class HostManager {
           return this.onChestPut(pl, msg);
         case 'chestTake':
           return this.onChestTake(pl, msg);
+        case 'research':
+          return this.onResearch(pl, msg);
         case 'sorterFilter': {
           const k = String(msg.k);
           const f = String(msg.f || '');
@@ -1249,6 +1252,23 @@ export class HostManager {
     if (!itemsCount(given)) return this.fail(pl.id, 'Kein Platz im Rucksack.');
     this.events.push(['ch', String(msg.k), c.items, c.by]);
     this.reply(pl.id, { t: 'chestTook', items: given });
+  }
+
+  onResearch(pl, msg) {
+    const r = RESEARCH_BY_ID[String(msg.id)];
+    if (!r) return;
+    const st = this.state;
+    const why = researchBlocker(r, st.research);
+    if (why) return this.fail(pl.id, why);
+    const missing = missingFor(st.economy, r.cost);
+    if (missing.length) return this.fail(pl.id, 'Nicht genug: ' + costLabel(Object.fromEntries(missing.map((m) => [m.key, m.need - m.have]))));
+    pay(st.economy, r.cost);
+    st.research[r.id] = 1;
+    setResearch(st.research);
+    this.econDirty = true;
+    this.events.push(['rs', { ...st.research }]);
+    this.notice(`🔬 ${pl.name} hat „${r.name}“ erforscht: ${r.desc}`);
+    this.game.snapshots?.requestSave('Forschung');
   }
 
   onMachineRecipe(pl, msg) {
