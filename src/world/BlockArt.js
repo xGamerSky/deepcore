@@ -233,6 +233,33 @@ function beltTop(dir) {
 }
 
 export const ART = {
+  sorter(d) {
+    const m = C('#5a6172');
+    d.base(m, 0.06);
+    // Rahmen
+    for (let i = 0; i < 16; i++) {
+      for (const j of [0, 15]) {
+        d.P(i, j, shade(m, 0.6));
+        d.P(j, i, shade(m, 0.6));
+      }
+      d.P(i, 1, shade(m, 1.3));
+      d.P(1, i, shade(m, 1.3));
+    }
+    // Trichter mit Weiche: ein Pfeil geradeaus, einer zur Seite
+    for (let y = 4; y < 12; y++) d.P(7, y, '#e3e7ee');
+    for (let i = 0; i < 3; i++) {
+      d.P(6 - i, 5 + i, '#e3e7ee');
+      d.P(8 + i, 5 + i, '#e3e7ee');
+    }
+    for (let x = 8; x < 13; x++) d.P(x, 11, '#ffc531');
+    d.P(12, 10, '#ffc531');
+    d.P(12, 12, '#ffc531');
+    d.P(11, 9, '#ffc531');
+    d.P(11, 13, '#ffc531');
+    // Lämpchen
+    d.P(3, 13, '#3dff6e');
+    d.P(4, 13, '#ff6a5a');
+  },
   belt_n: beltTop('n'),
   belt_e: beltTop('e'),
   belt_s: beltTop('s'),
@@ -561,6 +588,10 @@ const PIX = {
   chest: {
     pal: { d: '#5e3b1b', w: '#a0703c', l: '#c89058', m: '#e3e7ee', k: '#3a3f47' },
     art: ['................', '................', '..kkkkkkkkkkkk..', '..kllllllllllk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kkkkkmmkkkkk..', '..kwwwwmmwwwwk..', '..kwwwwwwwwwwk..', '..kddddddddddk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kddddddddddk..', '..kkkkkkkkkkkk..', '................', '................'],
+  },
+  sorter: {
+    pal: { k: '#3a3f47', m: '#5a6172', l: '#8b9099', w: '#e3e7ee', y: '#ffc531' },
+    art: ['................', '..kkkkkkkkkkkk..', '..kllllllllllk..', '..klmmmmmmmmmk..', '..klmmmwmmmmmk..', '..klmmwwwmmmmk..', '..klmwmwmwmmmk..', '..klmmmwmmmmmk..', '..klmmmwmmmymk..', '..klmmmwyyyyyk..', '..klmmmmmmmymk..', '..klmmmmmmmmmk..', '..kkkkkkkkkkkk..', '...k........k...', '................', '................'],
   },
   belt: {
     pal: { k: '#2b2d33', r: '#8b9099', y: '#ffc531', g: '#4a4e57' },

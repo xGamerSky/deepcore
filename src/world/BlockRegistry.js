@@ -60,6 +60,7 @@ const DEFS = [
   [55, 'belt_e',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
   [56, 'belt_s',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
   [57, 'belt_w',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
+  [58, 'sorter',       'Erzsortierer',      'soil',    1.2,  1,    0,     '#5a6172', 'sorter'],
 ];
 
 /**
@@ -157,6 +158,23 @@ RESOURCES.torch = { key: 'torch', name: 'Fackel', value: 1, color: '#ffb347', it
 RESOURCES.dynamite = { key: 'dynamite', name: 'Dynamit', value: 5, color: '#e53935', item: true };
 RESOURCES.chest = { key: 'chest', name: 'Kiste', value: 5, color: '#a0703c', item: true };
 RESOURCES.belt = { key: 'belt', name: 'Förderband', value: 5, color: '#2b2d33', item: true };
+RESOURCES.sorter = { key: 'sorter', name: 'Erzsortierer', value: 5, color: '#5a6172', item: true };
+
+/** Filter des Erzsortierers: Schlüssel -> { name, test(resourceKey) } */
+export const SORT_FILTERS = {
+  ores: { name: 'Alle Erze & Funde', test: (k) => BLOCK_BY_KEY[k]?.type === 'ore' },
+  metal: { name: 'Metallerze', test: (k) => !!RESOURCES[k]?.metal },
+  bars: { name: 'Barren', test: (k) => !!RESOURCES[k]?.bar },
+  valuable: { name: 'Wertvoll (ab 20 ¢)', test: (k) => (RESOURCES[k]?.value || 0) >= 20 },
+  fuel: { name: 'Kohle', test: (k) => k === 'coal' },
+  items: { name: 'Ausrüstung', test: (k) => !!RESOURCES[k]?.item },
+};
+/** Passt ein Item zum Filter? filter = Filter-Schlüssel oder 'res:<Ressource>' */
+export function sortMatches(filter, key) {
+  if (!filter) return false;
+  if (filter.startsWith('res:')) return filter.slice(4) === key;
+  return !!SORT_FILTERS[filter]?.test(key);
+}
 
 /** Förderband-Richtungen: Block-ID -> [dx, dz] und Richtung -> Block-ID */
 export const BELT_DIR = [];

@@ -43,6 +43,7 @@ import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { HOT_ITEMS, placeableKeys } from '../player/Items.js';
 import { openChest } from '../ui/ChestUI.js';
+import { openSorter } from '../ui/SorterUI.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo, DAY_START, DAY_LEN } from './DayCycle.js';
 
@@ -305,11 +306,12 @@ export class Game extends Emitter {
     const mt = this.mining.machineTarget;
     if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
     // Kiste im Blick?
-    if (this.state.chests.size) {
+    if (this.state.chests.size || this.state.sorters.size) {
       const e = this.player.eye,
         f = this.player.forward;
       const hit = raycastVoxel(this.state.world, e.x, e.y, e.z, f.x, f.y, f.z, 5);
       if (hit && hit.id === BLOCK_BY_KEY.chest.id) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
+      if (hit && hit.id === BLOCK_BY_KEY.sorter.id) return { kind: 'sorter', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Sortierer einstellen' };
     }
     const st = GameConfig.stations;
     const labels = { sell: 'Verkaufsstation', shop: 'Shop', storage: 'Gemeinsames Lager' };
@@ -511,6 +513,7 @@ export class Game extends Emitter {
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);
         else if (it.kind === 'chest') openChest(this, it.id);
+        else if (it.kind === 'sorter') openSorter(this, it.id);
         break;
       }
       case 'Tab':

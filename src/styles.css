@@ -2028,3 +2028,20 @@ div.islot.empty {
 #tutorial .tut-dots i.cur {
   background: var(--accent);
 }
+
+/* Erzsortierer */
+.sorter-res {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sorter-res button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.sorter-res img {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}

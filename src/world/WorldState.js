@@ -32,6 +32,8 @@ export class WorldState {
     this.torches = new Map((data.torches || []).map((t) => [`${t.x},${t.y},${t.z}`, t]));
     /** Kisten: "x,y,z" -> { items:{}, by } */
     this.chests = new Map((data.chests || []).map((c) => [c.k, { items: c.items || {}, by: c.by || '' }]));
+    /** Erzsortierer: "x,y,z" -> Filter ('ores', 'bars', 'res:gold' …) */
+    this.sorters = new Map((data.sorters || []).map((o) => [o.k, o.f || 'ores']));
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
     this.world = new World(this.meta.seed);
@@ -79,6 +81,7 @@ export class WorldState {
       torches: [...this.torches.values()].map((t) => ({ ...t })),
       chests: [...this.chests].map(([k, c]) => ({ k, items: { ...c.items }, by: c.by })),
       placed: [...this.placed],
+      sorters: [...this.sorters].map(([k, f]) => ({ k, f })),
       terrain: this.world.serializeMods(),
     };
   }

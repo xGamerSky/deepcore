@@ -8,7 +8,7 @@
  */
 import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
-import { BLOCKS, resourceName, lootItems } from '../world/BlockRegistry.js';
+import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR } from '../progression/UpgradeManager.js';
 import { MACHINES, machineStats } from '../machines/MachineRegistry.js';
@@ -19,7 +19,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY, BELT_DIR, BELT_ID } from '../world/BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY, BELT_DIR, BELT_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -142,6 +142,10 @@ export class HostManager {
     if (this.state.world.setBlock(x, y, z, id)) {
       this.events.push(['b', x, y, z, id]);
       this.state.placed.delete(k0);
+      if (this.state.sorters.has(k0) && id !== BLOCK_BY_KEY.sorter.id) {
+        this.state.sorters.delete(k0);
+        this.events.push(['so-', k0]);
+      }
       // Kiste zerstört (Abbau, Sprengung …) -> Inhalt fällt als Items heraus
       if (chest) {
         this.state.chests.delete(k0);
@@ -523,7 +527,7 @@ export class HostManager {
       const fx = Math.floor(d.x + dir[0] * 0.55),
         fz = Math.floor(d.z + dir[1] * 0.55);
       if (fx !== cx || fz !== cz) {
-        const res = this.beltDeliver(d, fx, d.y, fz);
+        const res = this.beltDeliver(d, fx, d.y, fz, dir);
         if (res === 'gone') continue;
         if (res === 'blocked') {
           nx = d.x;
@@ -546,7 +550,7 @@ export class HostManager {
    * Item erreicht die Zelle (x,y,z) vor dem Band.
    * @returns 'gone' (abgeliefert) | 'blocked' (Wand) | 'free' (weiterrollen)
    */
-  beltDeliver(d, x, y, z) {
+  beltDeliver(d, x, y, z, dir = [0, 0]) {
     const w = this.state.world;
     const id = w.getBlock(x, y, z);
     const k = `${x},${y},${z}`;
@@ -561,6 +565,24 @@ export class HostManager {
       chest.items[d.k] = (chest.items[d.k] || 0) + d.n;
       this.events.push(['ch', k, chest.items, chest.by]);
       return remove();
+    }
+    // Erzsortierer: passende Items zur Seite, Rest geradeaus – jeweils auf ein wegführendes Band
+    if (this.state.sorters.has(k)) {
+      const din = dir;
+      const match = sortMatches(this.state.sorters.get(k), d.k);
+      const outs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => {
+        if (dx === -din[0] && dz === -din[1]) return false; // nicht zurück
+        const bd = BELT_DIR[w.getBlock(x + dx, y - 1, z + dz)];
+        return bd && bd[0] === dx && bd[1] === dz && !SOLID[w.getBlock(x + dx, y, z + dz)];
+      });
+      const straight = outs.find(([dx, dz]) => dx === din[0] && dz === din[1]);
+      const side = outs.find(([dx, dz]) => dx !== din[0] || dz !== din[1]);
+      const out = match ? side : straight;
+      if (!out) return 'blocked';
+      d.x = x + out[0] + 0.5 - out[0] * 0.45;
+      d.z = z + out[1] + 0.5 - out[1] * 0.45;
+      this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), 0, 0]);
+      return 'gone';
     }
     // Maschine: Schmelzofen nimmt Zutaten an
     for (const m of this.state.machines.values()) {
@@ -777,6 +799,15 @@ export class HostManager {
           return this.onChestPut(pl, msg);
         case 'chestTake':
           return this.onChestTake(pl, msg);
+        case 'sorterFilter': {
+          const k = String(msg.k);
+          const f = String(msg.f || '');
+          if (!this.state.sorters.has(k)) return;
+          if (!SORT_FILTERS[f] && !(f.startsWith('res:') && RESOURCES[f.slice(4)])) return;
+          this.state.sorters.set(k, f);
+          this.events.push(['so', k, f]);
+          return;
+        }
         case 'autoSell':
           this.state.economy.autoSell = !!msg.on;
           this.econDirty = true;
@@ -1172,6 +1203,10 @@ export class HostManager {
     if (key === 'chest') {
       this.state.chests.set(k, { items: {}, by: pl.name });
       this.events.push(['ch', k, {}, pl.name]);
+    }
+    if (key === 'sorter') {
+      this.state.sorters.set(k, 'ores');
+      this.events.push(['so', k, 'ores']);
     }
     if (block.gravity) this.fallChecks.push([x, y, z]);
     this.reply(pl.id, { t: 'placedBlock', key });

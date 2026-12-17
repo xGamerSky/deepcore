@@ -13,6 +13,7 @@ import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { placeableKeys } from './Items.js';
 import { openChest } from '../ui/ChestUI.js';
+import { openSorter } from '../ui/SorterUI.js';
 import { DYNAMITE } from './Dynamite.js';
 import { fmt } from '../core/util.js';
 
@@ -150,6 +151,7 @@ export class Gear {
     if (!t) return;
     // Rechtsklick auf eine Kiste öffnet sie (wie in Minecraft)
     if (t.id === BLOCK_BY_KEY.chest.id) return openChest(g, `${t.x},${t.y},${t.z}`);
+    if (t.id === BLOCK_BY_KEY.sorter.id) return openSorter(g, `${t.x},${t.y},${t.z}`);
     const key = ps.placeBlock;
     if (!key || !(ps.inventory[key] > 0)) return;
     if ((this.placeCd || 0) > performance.now()) return;

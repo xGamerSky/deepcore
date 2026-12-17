@@ -181,6 +181,12 @@ export class SyncManager {
         case 'ch':
           st.chests.set(e[1], { items: e[2] || {}, by: e[3] || '' });
           break;
+        case 'so':
+          st.sorters.set(e[1], e[2]);
+          break;
+        case 'so-':
+          st.sorters.delete(e[1]);
+          break;
         case 'ch-':
           st.chests.delete(e[1]);
           st.placed?.delete(e[1]);
