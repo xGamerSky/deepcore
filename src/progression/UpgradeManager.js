@@ -1,0 +1,48 @@
+/**
+ * Persönliche Upgrades (werden mit gemeinsamen Credits bezahlt,
+ * gehören aber zur Ausrüstung des jeweiligen Spielers).
+ */
+import { GameConfig } from '../core/GameConfig.js';
+import { activeTool } from './ToolRegistry.js';
+
+export const UPGRADES = {
+  speed: { name: 'Abbaugeschwindigkeit', desc: '+20 % Abbaukraft pro Stufe', max: 25, base: 60, growth: 1.85 },
+  yield: { name: 'Ertrag', desc: '+12 % Chance auf +1 Ressource pro Block', max: 20, base: 150, growth: 2.0 },
+  crit: { name: 'Kritische Treffer', desc: '+4 % Chance, einen Block sofort abzubauen', max: 12, base: 250, growth: 2.1 },
+  backpack: { name: 'Rucksack', desc: '+40 Plätze pro Stufe', max: 30, base: 50, growth: 1.65 },
+  area: { name: 'Abbaufläche', desc: 'Stufe 1: 3×3, Stufe 2: 5×5 Blöcke', max: 2, base: 40000, growth: 60 },
+  pneumatic: { name: 'Rohrpost', desc: 'Schnellere Ressourcensammlung: Rucksack per [V] von überall einlagern (Abklingzeit sinkt pro Stufe)', max: 5, base: 2500, growth: 3 },
+};
+
+/** Ausrüstung zum Herauskommen aus Löchern (Shop -> Ausrüstung) */
+export const GEAR = {
+  compass: { name: 'Kompass', icon: 'compass', desc: 'Zeigt oben im Bild die Himmelsrichtung, den Weg zurück zur Basis und die Entfernung.', hint: 'oben im Bild siehst du jetzt die Richtung zur Basis.', cost: { credits: 20 }, once: true },
+  torches: { name: 'Fackeln (16 Stück)', icon: 'torch', item: 'torch', desc: 'Taste 6 + Rechtsklick: an Wände oder auf den Boden setzen – sie erhellen Höhlen. Linksklick nimmt sie wieder ab.', hint: 'Taste [6], Rechtsklick an eine Wand oder auf den Boden.', cost: { credits: 12 }, amount: 16 },
+  ladders: { name: 'Leitern (16 Stück)', icon: 'ladder', item: 'ladder', desc: 'Wie in Minecraft: an Wände setzen (Taste 4, Rechtsklick) und hochklettern. Abnehmen mit Linksklick.', hint: 'Taste [4], Rechtsklick an eine Wand.', cost: { credits: 15 }, amount: 16 },
+  lamp: { name: 'Grubenlampe', icon: 'lamp', desc: 'Deutlich hellere Stirnlampe mit größerer Reichweite unter Tage.', hint: 'unter Tage siehst du jetzt viel weiter.', cost: { credits: 90 }, once: true },
+  bucket: { name: 'Eimer', icon: 'bucket', desc: 'Taste 7 + Rechtsklick: eine Wasser- oder Lavaquelle schöpfen und woanders ausgießen – wie in Minecraft. Wasser auf Lava ergibt Obsidian.', hint: 'Taste [7], Rechtsklick auf eine Quelle.', cost: { credits: 60 }, once: true },
+  hook: { name: 'Enterhaken', icon: 'hook', desc: 'Taste 5 + Rechtsklick oder jederzeit [F]: an einen Block bis 24 m entfernt schießen und hochziehen lassen.', hint: 'Taste [5] + Rechtsklick oder jederzeit [F].', cost: { credits: 150 }, once: true },
+  scanner: { name: 'Erzscanner', icon: 'scanner', desc: '[R]: zeigt 12 s lang alle Erze, Fossilien und Truhen im Umkreis von 14 m durch die Wände an. Abklingzeit 20 s.', hint: 'drücke [R] zum Scannen.', cost: { credits: 180, quartz: 5 }, once: true },
+  dynamite: { name: 'Dynamit (4 Stück)', icon: 'dynamite', item: 'dynamite', desc: '[G] werfen: sprengt nach 2,5 s einen Krater (Radius 2,6 m) bis Härtestufe 3. Die Ausbeute landet im Rucksack.', hint: 'Taste [8] oder [G] zum Werfen.', cost: { credits: 60 }, amount: 4 },
+};
+
+export function upgradeCost(key, level) {
+  const u = UPGRADES[key];
+  return Math.round(u.base * Math.pow(u.growth, level));
+}
+
+/** Abgeleitete Werte aus Werkzeug + Upgrades eines Spielers */
+export function playerStats(loadout) {
+  const tool = activeTool(loadout);
+  const up = loadout.upgrades || {};
+  return {
+    tool,
+    power: tool.power * (1 + 0.2 * (up.speed || 0)),
+    reach: tool.reach,
+    area: Math.max(tool.area, up.area || 0),
+    yieldChance: 0.12 * (up.yield || 0),
+    critChance: 0.04 * (up.crit || 0),
+    capacity: GameConfig.start.backpack + 40 * (up.backpack || 0),
+    pneumaticCooldown: up.pneumatic ? Math.max(10, 70 - 12 * up.pneumatic) : 0,
+  };
+}

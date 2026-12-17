@@ -1,0 +1,88 @@
+/**
+ * Biome wie in Minecraft.
+ *
+ * Aus dem Welten-Seed entstehen zwei großräumige Noise-Karten (Temperatur, Feuchtigkeit).
+ * Beide werden in 5 Stufen eingeteilt; eine 5×5-Tabelle ordnet jeder Kombination
+ * GENAU EIN Biom zu. Jedes Biom hat eigene Baumarten, Walddichte, Büsche, Felsen
+ * und eine eigene Bodenfarbe (Gras wird wie in Minecraft pro Biom eingefärbt).
+ *
+ * Rund um Grundstück & Basis liegt immer eine Ebene (wie der Spawn in Minecraft).
+ * Alles ist deterministisch: gleicher Seed = gleiche Biome auf allen Rechnern.
+ */
+import { noise2, fbm2, seedFrom } from './Noise.js';
+
+/**
+ * trees: [Baumart, Gewicht] (siehe Trees.js), density: Anteil bewaldeter Rasterzellen,
+ * bush: Laub für Büsche (null = keine), rocks: Felshäufigkeit 0..1, snow: Schnee auf Bäumen
+ */
+export const BIOMES = [
+  { id: 'plains', name: 'Ebene', ground: '#6db644', trees: [['oak', 3], ['birch', 1], ['apple', 1]], density: 0.035, bush: 'leaves', rocks: 0.3 },
+  { id: 'forest', name: 'Laubwald', ground: '#5fa83e', trees: [['oak', 5], ['birch', 2], ['maple', 1]], density: 0.5, bush: 'leaves', rocks: 0.4 },
+  { id: 'birch_forest', name: 'Birkenwald', ground: '#7cbc52', trees: [['birch', 5], ['aspen', 2]], density: 0.5, bush: 'leaves_birch', rocks: 0.3 },
+  { id: 'autumn_forest', name: 'Herbstwald', ground: '#a6a648', trees: [['maple', 4], ['aspen', 2], ['oak', 1]], density: 0.45, bush: 'leaves_maple', rocks: 0.4 },
+  { id: 'dark_forest', name: 'Dunkelwald', ground: '#4c8a2e', trees: [['dark_oak', 6], ['oak', 1]], density: 0.6, bush: 'leaves_dark_oak', rocks: 0.5 },
+  { id: 'cherry_grove', name: 'Kirschhain', ground: '#86c95a', trees: [['cherry', 1]], density: 0.3, bush: 'leaves_cherry', rocks: 0.2 },
+  { id: 'taiga', name: 'Taiga', ground: '#5d8f52', trees: [['pine', 5], ['larch', 2]], density: 0.5, bush: 'leaves_pine', rocks: 0.8 },
+  { id: 'redwood_forest', name: 'Mammutwald', ground: '#6b8a45', trees: [['redwood', 3], ['pine', 2]], density: 0.45, bush: 'leaves_pine', rocks: 0.8 },
+  { id: 'snowy_plains', name: 'Schneeebene', ground: '#eef2f6', trees: [['pine', 2], ['dead', 1]], density: 0.025, bush: null, rocks: 0.6, snow: true },
+  { id: 'snowy_taiga', name: 'Verschneite Taiga', ground: '#e4ebf1', trees: [['pine', 1]], density: 0.4, bush: null, rocks: 0.7, snow: true },
+  { id: 'savanna', name: 'Savanne', ground: '#b1ad55', trees: [['acacia', 4], ['baobab', 1]], density: 0.1, bush: 'leaves_acacia', rocks: 0.4 },
+  { id: 'mediterranean', name: 'Zypressenhügel', ground: '#93b356', trees: [['cypress', 3], ['apple', 1]], density: 0.18, bush: 'leaves', rocks: 0.6 },
+  { id: 'desert', name: 'Wüste', ground: '#e2d39a', trees: [['cactus', 6], ['dead', 1]], density: 0.06, bush: null, rocks: 0.2 },
+  { id: 'palm_coast', name: 'Palmenstrand', ground: '#dcd39e', trees: [['palm', 1]], density: 0.14, bush: 'leaves_palm', rocks: 0.1 },
+  { id: 'tropical', name: 'Tropenwald', ground: '#4fbf38', trees: [['jacaranda', 3], ['palm', 2]], density: 0.4, bush: 'leaves_palm', rocks: 0.2 },
+  { id: 'swamp', name: 'Sumpf', ground: '#5a7a3c', trees: [['willow', 3], ['oak', 1], ['dead', 1]], density: 0.3, bush: 'leaves_willow', rocks: 0.1 },
+  { id: 'mangrove_swamp', name: 'Mangrovensumpf', ground: '#557f3a', trees: [['mangrove', 1]], density: 0.45, bush: 'leaves_mangrove', rocks: 0.1 },
+];
+export const BIOME_BY_ID = Object.fromEntries(BIOMES.map((b, i) => [b.id, { ...b, index: i }]));
+BIOMES.forEach((b, i) => (b.index = i));
+
+/** Zeilen: Temperatur (eisig → heiß), Spalten: Feuchtigkeit (trocken → nass) */
+const TABLE = [
+  ['snowy_plains', 'snowy_plains', 'snowy_taiga', 'snowy_taiga', 'snowy_taiga'],
+  ['plains', 'taiga', 'birch_forest', 'taiga', 'redwood_forest'],
+  ['plains', 'autumn_forest', 'forest', 'birch_forest', 'dark_forest'],
+  ['savanna', 'mediterranean', 'plains', 'cherry_grove', 'swamp'],
+  ['desert', 'savanna', 'palm_coast', 'tropical', 'mangrove_swamp'],
+].map((row) => row.map((id) => BIOME_BY_ID[id].index));
+
+const stretch = (n, k) => Math.max(0, Math.min(0.9999, (n - 0.5) * k + 0.5));
+
+/** Biom-Karte eines Seeds; vorberechnet für ±extent Blöcke um den Ursprung */
+export class BiomeMap {
+  constructor(seedValue, extent = 260) {
+    this.seed = seedFrom('biome:' + seedValue);
+    this.extent = extent;
+    this.size = extent * 2 + 1;
+    this.grid = new Uint8Array(this.size * this.size);
+    for (let z = -extent; z <= extent; z++) for (let x = -extent; x <= extent; x++) this.grid[x + extent + (z + extent) * this.size] = this._compute(x, z);
+  }
+
+  _compute(x, z) {
+    const s = this.seed;
+    // Grenzen leicht verwirbeln, damit sie natürlich aussehen
+    const wx = x + (noise2(x / 22, z / 22, s + 11) - 0.5) * 20;
+    const wz = z + (noise2(x / 22, z / 22, s + 12) - 0.5) * 20;
+    // Ebene rund um die Basis (Spawn) – das Grundstück liegt in -z davor
+    const dz = z - 45;
+    const d = Math.sqrt(x * x + dz * dz) + (noise2(x / 14, z / 14, s + 13) - 0.5) * 20;
+    if (d < 55) return BIOME_BY_ID.plains.index;
+    const t = stretch(fbm2(wx / 130, wz / 130, s + 101), 2.1);
+    const h = stretch(fbm2(wx / 110, wz / 110, s + 202), 2.1);
+    return TABLE[Math.floor(t * 5)][Math.floor(h * 5)];
+  }
+
+  /** Biom-Index an einer Blockposition */
+  indexAt(x, z) {
+    const e = this.extent;
+    x = Math.floor(x);
+    z = Math.floor(z);
+    if (x < -e || x > e || z < -e || z > e) return this._compute(x, z);
+    return this.grid[x + e + (z + e) * this.size];
+  }
+
+  /** Biom-Objekt an einer Blockposition */
+  at(x, z) {
+    return BIOMES[this.indexAt(x, z)];
+  }
+}

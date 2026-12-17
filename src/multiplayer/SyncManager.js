@@ -1,0 +1,224 @@
+/**
+ * Verarbeitet alle Nachrichten vom Host – auf Clients UND beim Host selbst (Loopback).
+ *
+ * Auf Clients spiegelt er den Weltzustand: Event-Pakete werden in Reihenfolge angewendet,
+ * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
+ */
+import { MACHINES } from '../machines/MachineRegistry.js';
+import { resourceName } from '../world/BlockRegistry.js';
+import { fmt } from '../core/util.js';
+import { toolFor } from '../progression/ToolRegistry.js';
+import { UPGRADES, GEAR } from '../progression/UpgradeManager.js';
+
+export class SyncManager {
+  constructor(game) {
+    this.game = game;
+    this.lastRev = game.state.meta.rev;
+  }
+
+  get net() {
+    return this.game.net;
+  }
+
+  handle(msg) {
+    const g = this.game;
+    switch (msg.t) {
+      case 'ev':
+        if (!this.net.isHost) this.applyEvents(msg);
+        break;
+      case 'players':
+        g.remotePlayers.applyList(msg.l, this.net.localId);
+        break;
+      case 'playerJoin':
+        g.remotePlayers.add(msg.player);
+        g.ui.toast(`${msg.player.name} ist beigetreten.`, 'info');
+        break;
+      case 'playerLeave':
+        g.remotePlayers.remove(msg.id);
+        g.ui.toast(`${msg.name} hat die Welt verlassen.`, 'info');
+        break;
+      case 'reward': {
+        const overflow = g.inventory.add(msg.items);
+        if (msg.pickup) {
+          g.drops?.onPickedUp(msg);
+          g.sound.play('coin', 0.35);
+        } else {
+          g.achievements?.onReward(msg);
+          if (!msg.blast) g.mining.onReward(msg);
+          g.playerState.stats.blocksMined += msg.n;
+          g.playerState.stats.deepest = Math.max(g.playerState.stats.deepest, msg.depth || 0);
+        }
+        // Passte doch nicht alles hinein (z. B. gleichzeitige Abbauten) -> als Item ablegen statt verlieren
+        if (Object.values(overflow).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: overflow });
+        if (msg.cores) g.ui.toast(`✦ ${msg.cores} Energiekern gefunden!`, 'good');
+        g.hud.flashItems(msg.items);
+        break;
+      }
+      case 'ladderPlaced':
+        g.inventory.remove({ ladder: 1 });
+        g.sound.play('ui', 0.5);
+        g.achievements?.unlock('ladder');
+        // letzte Leiter gesetzt -> wieder das Werkzeug in die Hand (sonst baut Linksklick nichts ab)
+        if (!(g.playerState.inventory.ladder > 0) && g.playerState.activeItem === 'ladder') {
+          g.playerState.activeItem = null;
+          g.ui.toast('Keine Leitern mehr – Werkzeug wieder in der Hand.', 'info');
+        }
+        break;
+      case 'torchPlaced':
+        g.inventory.remove({ torch: 1 });
+        g.sound.playFx('place', 0.8);
+        g.achievements?.onTorch();
+        if (!(g.playerState.inventory.torch > 0) && g.playerState.activeItem === 'torch') {
+          g.playerState.activeItem = null;
+          g.ui.toast('Keine Fackeln mehr – Werkzeug wieder in der Hand.', 'info');
+        }
+        break;
+      case 'bucket':
+        g.playerState.bucket = msg.fluid || null;
+        g.sound.playFx('bucket', 0.9);
+        g.achievements?.onBucket(msg);
+        break;
+      case 'dynamiteThrown':
+        g.inventory.remove({ dynamite: 1 });
+        if (!(g.playerState.inventory.dynamite > 0) && g.playerState.activeItem === 'dynamite') g.playerState.activeItem = null;
+        break;
+      case 'pickupFail':
+        g.drops?.onPickupFail(msg);
+        break;
+      case 'mineFail':
+        g.mining.onFail(msg);
+        break;
+      case 'sold':
+        g.inventory.remove(msg.items);
+        g.achievements?.onSold(msg.items);
+        g.playerState.stats.earned += msg.value;
+        g.ui.toast(`Verkauft für +${fmt(msg.value)} ¢`, 'good');
+        g.ui.refresh();
+        break;
+      case 'deposited':
+        g.inventory.remove(msg.items);
+        g.ui.toast(msg.value ? `Eingelagert & automatisch verkauft: +${fmt(msg.value)} ¢` : `${msg.remote ? 'Per Rohrpost' : 'Ins Lager'} eingelagert.`, 'good');
+        g.ui.refresh();
+        break;
+      case 'bought':
+        this.onBought(msg);
+        break;
+      case 'fail':
+        g.ui.toast(msg.msg, 'warn');
+        break;
+      case 'notice':
+        g.ui.toast(msg.text, 'info');
+        break;
+      case 'chat':
+        g.chat?.add(msg.from, msg.color, msg.text);
+        break;
+      case 'fx':
+        if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
+        else if (msg.k === 'boom') g.worldFx.onBoom(msg);
+        else if (msg.k === 'bucket') {
+          g.effects.burst(msg.x + 0.5, msg.y + 0.6, msg.z + 0.5, msg.fluid === 'lava' ? '#ff8a1a' : '#7fb3ff', 10, 0.8);
+          if (msg.fluid === 'lava') g.sound.playFx('sizzle', 0.4);
+        } else g.effects.handle(msg);
+        break;
+      case 'snapshot':
+        if (!this.net.isHost) g.snapshots.onHostSnapshot(msg);
+        break;
+      case 'sessionEnd':
+        g.onSessionEnded(msg.reason || 'Der Host hat die Sitzung beendet.');
+        break;
+      case 'error':
+        g.ui.toast(msg.msg, 'warn');
+        break;
+    }
+  }
+
+  applyEvents(msg) {
+    const g = this.game;
+    const st = g.state;
+    if (msg.rev <= st.meta.rev) return; // bereits angewendet
+    for (const e of msg.e) {
+      switch (e[0]) {
+        case 'b':
+          st.world.setBlock(e[1], e[2], e[3], e[4]);
+          break;
+        case 'eco':
+          st.economy = e[1];
+          break;
+        case 'st':
+          st.stats = e[1];
+          break;
+        case 'm+':
+          st.machines.set(e[1].id, e[1]);
+          break;
+        case 'm-':
+          st.machines.delete(e[1]);
+          break;
+        case 'ms': {
+          const m = st.machines.get(e[1]);
+          if (m) Object.assign(m, e[2]);
+          break;
+        }
+        case 'd+':
+          st.drops.set(e[1].id, e[1]);
+          break;
+        case 'l+':
+          st.ladders.set(`${e[1].x},${e[1].y},${e[1].z}`, e[1]);
+          break;
+        case 'l-':
+          st.ladders.delete(e[1]);
+          break;
+        case 'tc+':
+          st.torches.set(`${e[1].x},${e[1].y},${e[1].z}`, e[1]);
+          break;
+        case 'tc-':
+          st.torches.delete(e[1]);
+          break;
+        case 'd-':
+          st.drops.delete(e[1]);
+          break;
+        case 'd~': {
+          const d = st.drops.get(e[1]);
+          if (d) {
+            d.n = e[2];
+            d.y = e[3];
+          }
+          break;
+        }
+      }
+    }
+    st.meta.rev = msg.rev;
+    g.snapshots.markDirty();
+  }
+
+  onBought(msg) {
+    const g = this.game;
+    g.achievements?.onBought(msg);
+    const ps = g.playerState;
+    if (msg.kind === 'tool') {
+      ps.tools[msg.toolKind] = msg.level;
+      ps.activeTool = msg.toolKind;
+      g.ui.toast(`Neues Werkzeug: ${toolFor(msg.toolKind, msg.level).name}! (Taste ${{ shovel: 1, pickaxe: 2, power: 3 }[msg.toolKind]})`, 'good');
+    } else if (msg.kind === 'gear') {
+      const def = GEAR[msg.key];
+      if (def.amount) {
+        const item = def.item || 'ladder';
+        const overflow = g.inventory.add({ [item]: def.amount });
+        if (Object.values(overflow).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: overflow });
+        g.build.stop();
+        g.playerState.activeItem = item;
+        g.ui.toast(`${def.name} gekauft – ${def.hint}`, 'good');
+      } else {
+        ps.gear = { ...(ps.gear || {}), [msg.key]: 1 };
+        g.ui.toast(`${def.name} gekauft – ${def.hint}`, 'good');
+      }
+    } else if (msg.kind === 'upgrade') {
+      ps.upgrades[msg.key] = msg.level;
+      g.ui.toast(`${UPGRADES[msg.key].name} → Stufe ${msg.level}`, 'good');
+    } else if (msg.kind === 'machine') {
+      g.ui.toast(`${MACHINES[msg.type].name}-Bausatz im Lager. Mit [B] platzieren.`, 'good');
+    }
+    g.sendLoadout();
+    g.snapshots.savePlayer();
+    g.ui.refresh();
+  }
+}

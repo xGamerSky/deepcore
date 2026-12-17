@@ -1,0 +1,367 @@
+/**
+ * Lokaler Spieler: First-Person-Kamera, Bewegung, Schwerkraft und Kollision.
+ *
+ * Kollision: Spieler-AABB gegen Voxel (achsenweise aufgelöst) + zusätzliche
+ * Box-Kollider (Stationen, Maschinen). Automatisches Hochsteigen um 1 Block,
+ * damit man in selbst gegrabenen Treppen nicht ständig springen muss.
+ */
+import { Vector3 } from '@babylonjs/core';
+import { GameConfig } from '../core/GameConfig.js';
+import { clamp } from '../core/util.js';
+import { FLUID, FLUID_LEVEL, SOLID } from '../world/BlockRegistry.js';
+
+const EPS = 0.001;
+
+export class Player {
+  constructor(camera, world, getColliders, extraSolid = null) {
+    this.camera = camera;
+    this.world = world;
+    this.getColliders = getColliders;
+    /** Zusätzliche Block-Kollision (Gebäude, Bäume) */
+    this.extraSolid = extraSolid;
+    const sp = GameConfig.world.spawn;
+    this.pos = new Vector3(sp.x, sp.y, sp.z);
+    this.vel = new Vector3(0, 0, 0);
+    this.yaw = sp.yaw;
+    this.pitch = 0;
+    this.onGround = false;
+    this.eyeOffset = 0; // für weiches Hochsteigen
+    this.bob = 0;
+    this.cfg = GameConfig.player;
+    this.sensitivity = 1;
+    this.invertY = false;
+    this.flyHack = false;
+    /** (x,y,z) -> Leiter-Objekt {nx,nz} oder null (wird von Gear gesetzt) */
+    this.ladderAt = null;
+    this.onLadder = false;
+    /** Sprung: kurz gepufferter Tastendruck + kleine Gnadenzeit nach dem Verlassen einer Kante */
+    this.jumpBuffer = 0;
+    this.coyote = 0;
+    /** Enterhaken: { target: Vector3, speed, t, lastPos } */
+    this.grapple = null;
+    /** Flüssigkeit am Körper / an den Augen: 0 keine, 1 Wasser, 2 Lava */
+    this.inFluid = 0;
+    this.eyeFluid = 0;
+    this.onFluidEnter = null;
+  }
+
+  /** Enterhaken: zum Ziel ziehen lassen */
+  startGrapple(target, speed) {
+    this.grapple = { target, speed, t: 0, stuckT: 0, last: this.pos.clone() };
+    this.onGround = false;
+  }
+
+  /**
+   * Leiter in Reichweite der Spieler-Box (Füße bis Hüfte)?
+   * Liefert { l, top } – top = Höhe (Fußposition), an der die Leitersäule oben endet.
+   */
+  findLadder() {
+    const at = this.ladderAt;
+    if (!at) return null;
+    const r = this.cfg.radius + 0.05;
+    const y0 = Math.floor(this.pos.y - 0.05),
+      y1 = Math.floor(this.pos.y + 0.95);
+    for (let y = y1; y >= y0; y--)
+      for (const [dx, dz] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+        const cx = Math.floor(this.pos.x + dx),
+          cz = Math.floor(this.pos.z + dz);
+        const l = at(cx, y, cz);
+        if (!l) continue;
+        let top = y;
+        while (top < y + 256 && at(cx, top + 1, cz)) top++;
+        return { l, top: top + 1 };
+      }
+    return null;
+  }
+
+  setPosition(p) {
+    // Schutz vor kaputten Spielständen / ungültigen Koordinaten
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) return;
+    this.pos.set(p.x, p.y, p.z);
+    if (typeof p.yaw === 'number') this.yaw = p.yaw;
+    if (typeof p.pitch === 'number') this.pitch = p.pitch;
+    this.vel.setAll(0);
+    // Teleport (z. B. Rückkehr zum Startpunkt) bricht einen laufenden Enterhaken-Zug ab
+    this.grapple = null;
+  }
+
+  get eye() {
+    return new Vector3(this.pos.x, this.pos.y + this.cfg.eye, this.pos.z);
+  }
+
+  /** Blickrichtung (Einheitsvektor) */
+  get forward() {
+    const cp = Math.cos(this.pitch);
+    return new Vector3(Math.sin(this.yaw) * cp, -Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+  }
+
+  /** Tiefe in Metern unter der Grundoberfläche */
+  get depth() {
+    return Math.max(0, -Math.floor(this.pos.y + 0.01));
+  }
+
+  look(dx, dy) {
+    const s = this.cfg.mouseSensitivity * this.sensitivity;
+    this.yaw += dx * s;
+    this.pitch = clamp(this.pitch + dy * s * (this.invertY ? -1 : 1), -1.55, 1.55);
+  }
+
+  /** Prüft, ob die Spieler-Box an Position (x,y,z) mit etwas kollidiert */
+  collides(x, y, z) {
+    const r = this.cfg.radius,
+      h = this.cfg.height;
+    const x0 = Math.floor(x - r + EPS),
+      x1 = Math.floor(x + r - EPS);
+    const y0 = Math.floor(y + EPS),
+      y1 = Math.floor(y + h - EPS);
+    const z0 = Math.floor(z - r + EPS),
+      z1 = Math.floor(z + r - EPS);
+    for (let by = y0; by <= y1; by++) for (let bz = z0; bz <= z1; bz++) for (let bx = x0; bx <= x1; bx++) if (this.world.isSolid(bx, by, bz) || (this.extraSolid && this.extraSolid(bx, by, bz))) return true;
+    for (const c of this.getColliders()) {
+      if (x + r > c.min[0] && x - r < c.max[0] && y + h > c.min[1] && y < c.max[1] && z + r > c.min[2] && z - r < c.max[2]) return true;
+    }
+    return false;
+  }
+
+  /** Steckt der Spieler in Blöcken fest (alter Spielstand, Teleport, Desync)? -> nach oben befreien */
+  unstuck() {
+    if (!this.collides(this.pos.x, this.pos.y, this.pos.z)) return false;
+    const y0 = Math.floor(this.pos.y);
+    for (let k = 1; k <= 96; k++) {
+      if (!this.collides(this.pos.x, y0 + k, this.pos.z)) {
+        this.pos.y = y0 + k;
+        this.vel.setAll(0);
+        this.grapple = null;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Flüssigkeit an Füßen/Körper/Augen bestimmen */
+  senseFluids() {
+    const w = this.world;
+    const x = Math.floor(this.pos.x),
+      z = Math.floor(this.pos.z);
+    const feet = w.fluidAt(x, Math.floor(this.pos.y + 0.15), z);
+    const body = w.fluidAt(x, Math.floor(this.pos.y + 0.95), z);
+    const prev = this.inFluid;
+    this.inFluid = feet === 2 || body === 2 ? 2 : feet || body;
+    this.bodyFluid = body;
+    this.eyeFluid = w.fluidAt(x, Math.floor(this.pos.y + this.cfg.eye), z);
+    if (this.inFluid && !prev) this.onFluidEnter?.(this.inFluid, this.vel.y);
+  }
+
+  /** Strömung fließenden Wassers (wie in Minecraft: Richtung niedrigerer Pegel) */
+  flowPush() {
+    const w = this.world;
+    const x = Math.floor(this.pos.x),
+      y = Math.floor(this.pos.y + 0.15),
+      z = Math.floor(this.pos.z);
+    const id = w.getBlock(x, y, z);
+    if (FLUID[id] !== 1) return null;
+    const lv = (i) => (FLUID_LEVEL[i] === 8 ? 0 : FLUID_LEVEL[i]);
+    const my = lv(id);
+    let px = 0,
+      pz = 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = w.getBlock(x + dx, y, z + dz);
+      if (FLUID[n] === 1) {
+        const d = lv(n) - my;
+        px += dx * d;
+        pz += dz * d;
+      } else if (!SOLID[n] && my > 0) {
+        // Kante: Wasser stürzt dort hinunter
+        if (!SOLID[w.getBlock(x + dx, y - 1, z + dz)]) {
+          px += dx * 3;
+          pz += dz * 3;
+        }
+      }
+    }
+    const l = Math.hypot(px, pz);
+    return l > 0.01 ? [px / l, pz / l] : null;
+  }
+
+  update(dt, input) {
+    const cfg = this.cfg;
+    this.unstuck();
+    this.senseFluids();
+    // Eingabe -> gewünschte Bewegung
+    let fx = 0,
+      fz = 0;
+    if (input.isDown('KeyW')) fz += 1;
+    if (input.isDown('KeyS')) fz -= 1;
+    if (input.isDown('KeyA')) fx -= 1;
+    if (input.isDown('KeyD')) fx += 1;
+    const len = Math.hypot(fx, fz) || 1;
+    fx /= len;
+    fz /= len;
+    const sprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
+    const fluidSlow = this.inFluid === 2 ? 0.4 : this.inFluid === 1 ? 0.6 : 1;
+    const speed = (sprint ? cfg.sprintSpeed : cfg.walkSpeed) * fluidSlow;
+    const sin = Math.sin(this.yaw),
+      cos = Math.cos(this.yaw);
+    const wx = (fz * sin + fx * cos) * speed;
+    const wz = (fz * cos - fx * sin) * speed;
+
+    // Beschleunigung (am Boden direkt, in der Luft etwas träger)
+    const accel = this.inFluid ? 6 : this.onGround ? 14 : 4;
+    this.vel.x += (wx - this.vel.x) * Math.min(1, accel * dt);
+    this.vel.z += (wz - this.vel.z) * Math.min(1, accel * dt);
+
+    // Sprung-Eingabe puffern (ein kurzer Tipp auf die Leertaste geht so nie verloren)
+    if (input.wasPressed?.('Space')) this.jumpBuffer = 0.15;
+    else this.jumpBuffer -= dt;
+    this.coyote = this.onGround ? 0.1 : this.coyote - dt;
+
+    let ladder = this.grapple ? null : this.findLadder();
+    // oben auf festem Boden neben der Leiter stehen = nicht mehr an der Leiter
+    if (ladder && this.onGround && this.pos.y >= ladder.top - 0.01) ladder = null;
+    this.onLadder = !!ladder;
+    if (this.grapple) {
+      // Enterhaken: direkt zum Ziel ziehen, keine Schwerkraft
+      const gr = this.grapple;
+      gr.t += dt;
+      const to = gr.target.subtract(new Vector3(this.pos.x, this.pos.y + 0.9, this.pos.z));
+      const dist = to.length();
+      if (dist < 1.3 || gr.t > 3 || input.isDown('Space') || gr.stuckT > 0.35) {
+        const feetY = gr.target.y - 0.9;
+        if (dist < 1.3 && !this.collides(gr.target.x, feetY, gr.target.z)) {
+          // Angekommen: sauber oben auf der Kante absetzen
+          this.pos.set(gr.target.x, feetY, gr.target.z);
+          this.vel.set(0, 0, 0);
+        } else {
+          // losgelassen / blockiert: kleiner Schwung nach oben
+          const dir = to.normalize();
+          this.vel.set(dir.x * 4, Math.max(5.5, dir.y * 6), dir.z * 4);
+        }
+        this.grapple = null;
+      } else {
+        const dir = to.scale(1 / dist);
+        this.vel.set(dir.x * gr.speed, dir.y * gr.speed, dir.z * gr.speed);
+        // festhängen erkennen (Wand im Weg)
+        if (Vector3.Distance(this.pos, gr.last) < gr.speed * dt * 0.15) gr.stuckT += dt;
+        else gr.stuckT = 0;
+        gr.last.copyFrom(this.pos);
+      }
+    } else if (ladder) {
+      // Leiter: [W]/[Leertaste] = hoch, [Shift] = festhalten, sonst langsam herunterrutschen.
+      // Nach oben geht es höchstens bis zum Ende der Leitersäule – nie darüber hinaus.
+      const up = input.isDown('KeyW') || input.isDown('Space');
+      const hold = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
+      const room = ladder.top - this.pos.y; // Abstand bis zum oberen Leiterende
+      if (up) this.vel.y = room > 0 ? Math.min(3.6, room / dt) : 0;
+      else this.vel.y = hold ? 0 : Math.max(Math.min(this.vel.y, 0) - cfg.gravity * dt, -2.2);
+      this.vel.x *= 0.6;
+      this.vel.z *= 0.6;
+      if (up && room < 0.6) {
+        // oben angekommen: zur Wand hin auf die Kante steigen (klappt nur, wenn dort Boden ist)
+        this.vel.x = -ladder.l.nx * 2.2 + (ladder.l.nx ? 0 : this.vel.x);
+        this.vel.z = -ladder.l.nz * 2.2 + (ladder.l.nz ? 0 : this.vel.z);
+      }
+      this.jumpBuffer = 0;
+    } else if (this.inFluid) {
+      // Schwimmen: langsam sinken, [Leertaste] steigt auf; an einer Kante kann man herausklettern
+      const water = this.inFluid === 1;
+      const swimUp = input.isDown('Space');
+      this.vel.y -= cfg.gravity * dt * (water ? 0.2 : 0.3);
+      if (swimUp) this.vel.y = Math.min(this.vel.y + (water ? 20 : 12) * dt, water ? 3.2 : 1.9);
+      const minVy = water ? -2.8 : -1.6;
+      if (this.vel.y < minVy) this.vel.y += (minVy - this.vel.y) * Math.min(1, 8 * dt); // Wasser bremst den Fall
+      if (swimUp && (fx || fz) && !this.bodyFluid) {
+        // an der Wasseroberfläche gegen eine Wand: hinausspringen
+        const ax = this.pos.x + Math.sin(this.yaw) * 0.45,
+          az = this.pos.z + Math.cos(this.yaw) * 0.45;
+        if (this.collides(ax, this.pos.y + 0.1, az) && !this.collides(ax, this.pos.y + 1.1, az)) this.vel.y = Math.max(this.vel.y, 5.4);
+      }
+      if (water) {
+        const f = this.flowPush();
+        if (f) {
+          this.vel.x += f[0] * 9 * dt;
+          this.vel.z += f[1] * 9 * dt;
+        }
+      }
+      this.jumpBuffer = 0;
+    } else {
+      // Springen: gepufferter Tipp oder gehaltene Leertaste, kurz nach einer Kante noch erlaubt
+      if ((this.jumpBuffer > 0 || input.isDown('Space')) && this.coyote > 0) {
+        this.vel.y = cfg.jumpSpeed;
+        this.onJump?.();
+        this.onGround = false;
+        this.coyote = 0;
+        this.jumpBuffer = 0;
+      }
+      this.vel.y -= cfg.gravity * dt;
+      if (this.vel.y < -55) this.vel.y = -55;
+    }
+
+    // In Teilschritten bewegen (verhindert Tunneln bei hohen Geschwindigkeiten)
+    const steps = Math.max(1, Math.ceil((this.vel.length() * dt) / 0.4));
+    const sdt = dt / steps;
+    let wasGround = this.onGround || this.onLadder;
+    this.onGround = false;
+    for (let i = 0; i < steps; i++) this.moveStep(sdt, wasGround);
+
+    // Außerhalb des Grundstücks Bewegungsgrenze
+    const R = GameConfig.world.roam;
+    this.pos.x = clamp(this.pos.x, R.minX, R.maxX);
+    this.pos.z = clamp(this.pos.z, R.minZ, R.maxZ);
+
+    // Kamera
+    this.eyeOffset *= Math.max(0, 1 - dt * 12);
+    const moving = this.onGround && Math.hypot(this.vel.x, this.vel.z) > 0.5;
+    this.bob += moving ? dt * (sprint ? 13 : 9) : 0;
+    const bobY = moving ? Math.sin(this.bob) * 0.045 : 0;
+    this.camera.position.set(this.pos.x, this.pos.y + cfg.eye - this.eyeOffset + bobY, this.pos.z);
+    this.camera.rotation.set(this.pitch, this.yaw, 0);
+  }
+
+  moveStep(dt, wasGround) {
+    const p = this.pos;
+    // Y
+    const ny = p.y + this.vel.y * dt;
+    if (!this.collides(p.x, ny, p.z)) p.y = ny;
+    else {
+      // Kontaktpunkt per Bisektion finden (funktioniert für Blöcke und beliebige Boxen)
+      let lo = 0,
+        hi = 1;
+      const y0 = p.y,
+        dy = ny - p.y;
+      for (let k = 0; k < 10; k++) {
+        const mid = (lo + hi) / 2;
+        if (this.collides(p.x, y0 + dy * mid, p.z)) hi = mid;
+        else lo = mid;
+      }
+      p.y = y0 + dy * lo;
+      if (this.vel.y < 0) this.onGround = true;
+      this.vel.y = 0;
+    }
+    // X / Z mit automatischem Hochsteigen
+    for (const axis of ['x', 'z']) {
+      const v = this.vel[axis] * dt;
+      if (!v) continue;
+      const tx = axis === 'x' ? p.x + v : p.x,
+        tz = axis === 'z' ? p.z + v : p.z;
+      if (!this.collides(tx, p.y, tz)) {
+        p.x = tx;
+        p.z = tz;
+      } else {
+        // Am Boden: Stufe (1 Block) automatisch hochsteigen.
+        // Im Sprung: auf den Block hinaufziehen, sobald die Füße fast auf Kantenhöhe sind.
+        const grounded = wasGround || this.onGround;
+        const stepTop = Math.floor(p.y + (grounded ? 1.01 : 0.45));
+        const dy = stepTop - p.y;
+        if (dy > 0 && dy <= 1.01 && !this.collides(p.x, stepTop, p.z) && !this.collides(tx, stepTop, tz)) {
+          p.y = stepTop;
+          p.x = tx;
+          p.z = tz;
+          if (!grounded) {
+            this.vel.y = Math.min(this.vel.y, 0);
+            this.onGround = true;
+          }
+          this.eyeOffset += dy;
+        } else if (grounded) this.vel[axis] = 0;
+      }
+    }
+  }
+}

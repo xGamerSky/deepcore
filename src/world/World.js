@@ -1,0 +1,143 @@
+/**
+ * Voxel-Terrain einer Welt.
+ *
+ * - Chunk-Daten werden bei Bedarf deterministisch aus dem Seed erzeugt.
+ * - Jede Änderung (Abbau, Maschinen) wird zusätzlich in `mods` festgehalten.
+ *   Nur diese Änderungen werden gespeichert und übertragen – nie ganze Chunks.
+ * - Änderungen lösen 'change'-Events aus, auf die der ChunkRenderer reagiert.
+ */
+import { Emitter } from '../core/util.js';
+import { TerrainGenerator } from './TerrainGenerator.js';
+import { BLOCKS, SOLID, FLUID } from './BlockRegistry.js';
+import { CS, CS2, chunkKey, keyToChunk, localIndex, toChunk, toLocal } from './Chunk.js';
+
+export class World extends Emitter {
+  constructor(seed) {
+    super();
+    this.seed = seed;
+    this.gen = new TerrainGenerator(seed);
+    /** @type {Map<number, Uint8Array>} */
+    this.chunks = new Map();
+    /** @type {Map<number, Map<number, number>>} chunkKey -> (lokaler Index -> Block-ID) */
+    this.mods = new Map();
+    this.modCount = 0;
+    this._lastKey = -1;
+    this._lastChunk = null;
+  }
+
+  /** Liefert (und erzeugt ggf.) die Daten eines Chunks inkl. gespeicherter Änderungen */
+  getChunkData(cx, cy, cz) {
+    const k = chunkKey(cx, cy, cz);
+    if (k === this._lastKey) return this._lastChunk;
+    let data = this.chunks.get(k);
+    if (!data) {
+      data = this.gen.generateChunk(cx, cy, cz);
+      const m = this.mods.get(k);
+      if (m) for (const [i, id] of m) data[i] = id;
+      this.chunks.set(k, data);
+    }
+    this._lastKey = k;
+    this._lastChunk = data;
+    return data;
+  }
+
+  /** Rohdaten weit entfernter Chunks verwerfen (Speicher). Änderungen bleiben in `mods` erhalten. */
+  evictFar(pcx, pcy, pcz, keep) {
+    if (this.chunks.size < 3000) return;
+    for (const k of this.chunks.keys()) {
+      const [cx, cy, cz] = keyToChunk(k);
+      if (Math.abs(cx - pcx) > keep || Math.abs(cz - pcz) > keep || Math.abs(cy - pcy) > keep) this.chunks.delete(k);
+    }
+    this._lastKey = -1;
+    this._lastChunk = null;
+  }
+
+  /** Block-ID an Weltkoordinate. Außerhalb des Grundstücks: unter 0 fest, darüber Luft */
+  getBlock(x, y, z) {
+    if (!this.gen.inBounds(x, z)) return y < 0 ? 25 : 0;
+    const data = this.getChunkData(toChunk(x), toChunk(y), toChunk(z));
+    return data[toLocal(x) + toLocal(z) * CS + toLocal(y) * CS2];
+  }
+
+  isSolid(x, y, z) {
+    return SOLID[this.getBlock(x, y, z)] === 1;
+  }
+
+  /** 0 = keine Flüssigkeit, 1 = Wasser, 2 = Lava */
+  fluidAt(x, y, z) {
+    return FLUID[this.getBlock(x, y, z)];
+  }
+
+  /**
+   * Setzt einen Block und protokolliert die Änderung.
+   * Darf im Multiplayer nur vom Host (bzw. beim Anwenden bestätigter Host-Events) aufgerufen werden.
+   */
+  setBlock(x, y, z, id) {
+    if (!this.gen.inBounds(x, z)) return false;
+    const cx = toChunk(x),
+      cy = toChunk(y),
+      cz = toChunk(z);
+    const data = this.getChunkData(cx, cy, cz);
+    const li = localIndex(toLocal(x), toLocal(y), toLocal(z));
+    const old = data[li];
+    if (old === id) return false;
+    data[li] = id;
+    const k = chunkKey(cx, cy, cz);
+    let m = this.mods.get(k);
+    if (!m) this.mods.set(k, (m = new Map()));
+    if (!m.has(li)) this.modCount++;
+    m.set(li, id);
+    this.emit('change', x, y, z, old, id);
+    return true;
+  }
+
+  blockDef(x, y, z) {
+    return BLOCKS[this.getBlock(x, y, z)];
+  }
+
+  /** Oberster fester Block einer Spalte (für Rückkehr zur Oberfläche / Platzierung) */
+  topSolidY(x, z, fromY = 8) {
+    for (let y = fromY; y > -this.gen.coreDepth - 2; y--) if (this.isSolid(x, y, z)) return y;
+    return -this.gen.coreDepth;
+  }
+
+  /** Kompakte Serialisierung: { "cx,cy,cz": [idx, id, idx, id, ...] } */
+  serializeMods() {
+    const out = {};
+    for (const [k, m] of this.mods) {
+      if (!m.size) continue;
+      const arr = new Array(m.size * 2);
+      let i = 0;
+      for (const [li, id] of m) {
+        arr[i++] = li;
+        arr[i++] = id;
+      }
+      out[keyToChunk(k).join(',')] = arr;
+    }
+    return out;
+  }
+
+  loadMods(obj) {
+    this.mods.clear();
+    this.chunks.clear();
+    this._lastKey = -1;
+    this.modCount = 0;
+    for (const [s, arr] of Object.entries(obj || {})) {
+      const [cx, cy, cz] = s.split(',').map(Number);
+      const m = new Map();
+      for (let i = 0; i < arr.length; i += 2) m.set(arr[i], arr[i + 1]);
+      this.mods.set(chunkKey(cx, cy, cz), m);
+      this.modCount += m.size;
+    }
+  }
+
+  /** Tiefster abgebauter Punkt (für Statistiken) */
+  deepestMod() {
+    let min = 0;
+    for (const k of this.mods.keys()) {
+      const [, cy] = keyToChunk(k);
+      if (cy * CS < min) min = cy * CS;
+    }
+    return -min;
+  }
+}

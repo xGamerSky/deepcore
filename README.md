@@ -1,0 +1,262 @@
+# DEEPCORE
+
+Kooperatives First-Person-Bergbau-, Idle- und Automatisierungsspiel im Browser.
+Ihr grabt euch gemeinsam in den Planeten Terra, verkauft Rohstoffe, kauft bessere Werkzeuge
+und stellt Maschinen auf, die auch ohne euch weiterarbeiten.
+
+**Technik:** Babylon.js 9 · JavaScript (ES Modules) · Vite · WebRTC DataChannels · Node.js (Lobby/Signalisierung) · IndexedDB
+
+---
+
+## Installation & Start
+
+Voraussetzung: **Node.js 18+** (getestet mit Node 22).
+
+```bash
+npm install
+npm run dev
+```
+
+Dann im Browser **http://localhost:5173** öffnen.
+`npm run dev` startet Spiel **und** Lobby-/Signalisierungsserver mit einem einzigen Befehl auf demselben Port.
+
+### Produktionsbetrieb
+
+```bash
+npm run build      # erzeugt dist/
+npm start          # Node-Server: liefert dist/ aus + Signalisierung unter /signal, Port 8080
+PORT=3000 npm start
+```
+
+---
+
+## Mit Freunden spielen
+
+1. **Host:** Welt erstellen oder laden → `Esc` → Reiter **Multiplayer** → **Lobby öffnen**. Es erscheint ein 6-stelliger **Einladungscode**.
+2. **Mitspieler:** Hauptmenü → **Beitreten** → Code eingeben.
+3. Bis zu **4 Spieler** pro Welt.
+
+| Situation | Was ist nötig |
+|---|---|
+| Gleicher Rechner (Test) | Zweiten Tab mit `http://localhost:5173/?profile=2` öffnen (eigenes Profil + eigener Speicher) |
+| Gleiches Netzwerk (LAN) | Mitspieler öffnen `http://<IP-des-Host-Rechners>:5173` (Vite zeigt die Adresse als „Network“ an) |
+| Über das Internet | Der Lobby-Server muss für alle erreichbar sein: `npm run build && npm start` auf einem Server/VPS, per Portfreigabe oder Tunnel (z. B. cloudflared, ngrok) |
+
+Die Spieldaten fließen direkt per **WebRTC** zwischen den Spielern (STUN: Google). Klappt keine direkte Verbindung
+(z. B. bei strengem NAT), schaltet das Spiel nach 7 s automatisch auf **Relay über den Lobby-Server** um.
+Einen eigenen **TURN-Server** und eine andere Lobby-Server-Adresse kann man im Hauptmenü unter *Netzwerk (erweitert)* eintragen.
+
+---
+
+## Steuerung
+
+| Taste | Aktion |
+|---|---|
+| Klick ins Bild | Maus einfangen / weiterspielen |
+| W A S D · Maus | Bewegen · Umsehen |
+| Leertaste · Shift | Springen (1 Block hoch, auf Blöcke hinauf) · Sprinten (1-Block-Stufen werden beim Laufen automatisch erstiegen) |
+| Linksklick halten | Abbauen · im Bau-Modus: platzieren |
+| E | Interagieren (Verkaufsstation, Shop, Lager, Maschine) |
+| Tab / I | Inventar & gemeinsames Lager |
+| J | Aufträge & Erfolge |
+| 1 / 2 / 3 · Mausrad | Schaufel / Spitzhacke / Maschinenwerkzeug |
+| B · Mausrad | Bau-Modus (Maschinen-Bausätze platzieren) · Bausatz wechseln |
+| X | Anvisierte Maschine abbauen (Bausatz zurück ins Lager) |
+| H | Zurück zum Startpunkt (auch im Menü [Esc]) |
+| 4 · Rechts-/Linksklick | Leiter an eine Wand setzen / abnehmen · an der Leiter: W/Leertaste hoch (bis zum Leiterende), Shift festhalten |
+| 5 + Rechtsklick · F | Enterhaken (24 m) – zieht über die Kante nach oben |
+| 6 · Rechts-/Linksklick | Fackel setzen / abnehmen |
+| 7 · Rechtsklick | Eimer: Wasser-/Lavaquelle schöpfen bzw. ausgießen |
+| 8 · G | Dynamit werfen (Zündzeit 2,5 s) |
+| R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) |
+| Leertaste im Wasser | Nach oben schwimmen |
+| V | Rohrpost: Rucksack von überall einlagern (Upgrade) |
+| Enter | Chat |
+| F5 | Speichern |
+| Esc | Menü (Spiel, Erfolge, Multiplayer, Planeten, Einstellungen, Steuerung) |
+| F1 | Steuerungshilfe |
+
+---
+
+## Spielablauf
+
+- Start mit Holzschaufel, 25 ¢ und 60 Rucksackplätzen auf einem **320 × 320 m** großen Abbaugebiet (25-mal so groß wie das ursprüngliche 64 × 64-m-Grundstück). Es schließt direkt an die Basis an. Gerendert wird nur die Umgebung des Spielers, die Ferne zeigt einfache Grasflächen im Nebel.
+- **Aufträge (Early Game):** 19 aufeinander aufbauende Aufträge führen durch den Einstieg. Sie reichen vom ersten Spatenstich über Verkauf, Kompass, Holzspitzhacke, Fackeln, Kalkstein und Steinwerkzeuge bis zu Leitern, Bernstein, Rucksack, Eimer, Höhlen, Erzscanner, dem ersten Bagger, Dynamit, Kohle/Kupfer und Eisen. Der aktuelle Auftrag steht links oben im HUD. Jeder Auftrag bringt Credits.
+- **Steinwerkzeuge** kosten Credits **und Kalkstein** aus dem gemeinsamen Lager (Schaufel 10, Spitzhacke 20). Kalkstein gibt es ab 10 m Tiefe.
+- **Höhlensysteme wie in Minecraft:** Jeder Seed erzeugt ein anderes Höhlennetz.
+  - Spaghetti-Tunnel, die mit der Tiefe dichter werden.
+  - Große Kammern ab 25 m.
+  - Seltene Eingänge an der Oberfläche.
+  - Regionen mit mehr oder weniger Höhlen.
+
+  Auf Höhlenböden liegen gelegentlich Schatztruhen, im Lehm und Kalk stecken Fossilien.
+- **Errungenschaften:** 49 Stück, davon 14 versteckte **Easter Eggs**. Sie erscheinen im Menü nur als „???“ mit einem Rätsel-Hinweis, die Lösung wird hier nicht verraten. Jede Errungenschaft zahlt Credits in die gemeinsame Kasse.
+- Abgebaute Blöcke verschwinden wirklich, der Schacht wird sichtbar tiefer, neue Schichten und Erzadern tauchen auf.
+- **Verkaufsstation:** Rucksack → gemeinsame Credits. **Lager:** Rohstoffe gemeinsam einlagern (Metalle werden für Werkzeuge und Maschinen gebraucht), optional mit Auto-Verkauf.
+- **Werkzeuge wie in Minecraft:** Schaufel (weiche Böden, 4 Stufen: Holz/Stein/Eisen/Stahl), Spitzhacke (Gestein & Erze, 4 Stufen – das Material bestimmt, welche Erze gehen) und ab 600 m Maschinenwerkzeuge (Presslufthammer bis Plasmabohrer). Wechseln mit 1/2/3 oder Mausrad.
+- **Shop:** Werkzeuge, 6 Upgrades (Geschwindigkeit, Ertrag, kritische Treffer, Rucksack, Abbaufläche 3×3/5×5, Rohrpost) und Maschinen-Bausätze. **Verkaufsstation:** frei wählen, was und wie viel verkauft wird.
+- **Voller Rucksack:** Abgebaute Blöcke bleiben als kleine Items liegen (für alle sichtbar) und werden beim Drüberlaufen aufgehoben, sobald Platz ist. Sie verschwinden nach 20 Minuten Spielzeit.
+- **Maschinen:** *Automatischer Bagger* (3×3, Erde/Lehm) und *Steinbohrer* (1×1, bis Härte 5). Sie arbeiten sichtbar, liefern ins gemeinsame Lager, sind aufrüstbar und produzieren beim nächsten Hosten offline weiter (max. 8 h). Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
+- **Aus Löchern herauskommen:** Leitern (16 Stück für 15 ¢), Enterhaken (150 ¢) oder [H] / Menü „Zurück zum Startpunkt“.
+- **Ausrüstung (Shop → Ausrüstung):**
+  - Kompass mit Richtung und Entfernung zur Basis.
+  - Fackeln, die Höhlen mit echtem, flackerndem Licht erhellen.
+  - Grubenlampe.
+  - Eimer.
+  - Enterhaken.
+  - Erzscanner (zeigt Erze und Truhen 12 s lang durch die Wände).
+  - Dynamit (sprengt Krater bis Härtestufe 3, die Ausbeute landet im Rucksack).
+
+  Werkzeug-Items wie Fackeln, Leitern und Dynamit belegen keinen Rucksackplatz.
+- **Wasser & Lava wie in Minecraft:**
+  - Quellblöcke, fließende Stufen (Wasser 7 Blöcke weit, Lava 3), Herabfallen, Suche nach dem nächsten Gefälle und unendliche Wasserquellen (2 Quellen nebeneinander).
+  - Wasser trifft Lava: Aus einer Lavaquelle wird **Obsidian**, aus fließender Lava **Bruchstein**.
+  - Teiche an der Oberfläche, unterirdische Wasserseen und ab 290 m Lavaseen.
+  - Schwimmen mit Strömung.
+  - In Lava wird es heiß: Nach gut 2 s wirst du zur Basis gerettet.
+  - Abweichung von Minecraft: **Lava zerstört keine Items.**
+- **Inventar [I]:**
+  - Minecraft-artiges Slot-Raster mit Block-Icons, Details und Fundort zu jedem Stapel.
+  - „1 ablegen“ / „Alle ablegen“.
+  - Werkzeug- und Ausrüstungsübersicht.
+  - Tabs für das gemeinsame Lager und die Statistik.
+- **Eigene Block-Designs:** Jeder Block hat eine eigene Pixel-Textur, z. B.:
+  - Kalk mit Muscheln, Granit mit Kristallen, Basaltsäulen.
+  - Erze mit Nuggets.
+  - Fossilien.
+  - Bernstein mit eingeschlossenem Insekt.
+  - Obsidian, Kies, Bruchstein.
+  - Animiertes Wasser und animierte Lava.
+- **Sounds:** Jeder Block hat einen eigenen, synthetisierten Abbau-Sound (Knirschen, Rieseln, Steinklacken, Metallklingen, Kristallglocken, Geigerzähler …) – kurz bei jedem Schlag, voll beim Zerbrechen. Dazu Schritte und Landungen passend zum Untergrund (Gras, Sand, Schnee, Sumpf, Holzboden, Gestein).
+
+### Geologie von Terra (konfigurierbar in `src/world/BlockRegistry.js`)
+
+| Tiefe | Schicht | Rohstoffe | Werkzeugstufe |
+|---|---|---|---|
+| 0–10 m | Oberboden | Erde, Sand, Kies, Feuerstein, Bernstein | 1 |
+| 10–50 m | Lehm & Kalkstein | Lehm, Kies, Kalkstein, Quarz, Bernstein | 1–2 |
+| 50–150 m | Kohle & Kupfer | Gestein, Kohle, Kupfer | 2 |
+| 150–300 m | Eisen & Zinn | Tiefengestein, Eisen, Zinn (ab 290 m Lavaseen) | 3 |
+| 300–600 m | Edelmetalle | Granit, Silber, Gold | 4 |
+| 600–1000 m | Basaltmantel | Platin, Titan | 5–6 |
+| 1000–2500 m | Abyssische Kruste | Uran, Seltene Erden (+ Energiekerne) | 6 |
+| 2500–3000 m | Xeno-Kern | Xenit, Kernkristalle (+ Energiekerne) | 7–8 |
+
+---
+
+## Multiplayer- & Speicherarchitektur
+
+### Autoritativer Host
+
+- Der Host berechnet die gemeinsame Simulation. **Jeder** Spieler, auch der Host selbst über einen Loopback, schickt Anfragen (`mine`, `sell`, `buy`, `placeMachine` …) an den `HostManager`.
+- Der Host prüft Reichweite, Werkzeugstufe, Kosten und Platzierung, wendet das Ergebnis an und verteilt kompakte Event-Pakete mit fortlaufender **Revision** (`rev`): `['b',x,y,z,id]`, `['eco',…]`, `['m+',…]` usw.
+- Clients spiegeln den Zustand nur und verändern die Welt nie selbst (`SyncManager`).
+- Terrain wird deterministisch aus dem Seed erzeugt. Übertragen und gespeichert werden **nur Änderungen**, nie ganze Chunks.
+- Beim Beitritt wird der vollständige Weltstand übertragen (fragmentiert, mit Fortschrittsanzeige).
+
+### Jeder Spieler kann speichern und hosten
+
+- Der Host speichert alle **2 Minuten** sowie kurz nach wichtigen Ereignissen (Kauf, Maschine) einen vollständigen **Snapshot** und sendet `snapshot` an alle.
+- Jeder Client speichert daraufhin seine Spiegelung mit **identischer Snapshot-ID und rev** in IndexedDB und bestätigt das (`snapAck`). Das HUD zeigt *„Kopien bei Mitspielern: 2/2 aktuell“* bzw. *„✓ Lokale Weltkopie aktuell“*.
+- Verlässt der Host die Welt: finaler Snapshot → `sessionEnd` → alle speichern. Danach kann **jeder** seine Kopie im Hauptmenü mit *Spielen / Hosten* starten, und die anderen treten wieder bei.
+- Bricht die Verbindung ab, speichert der Client den letzten bestätigten Stand und bietet *Erneut verbinden* an.
+
+### Speicherbereiche
+
+- **A – gemeinsamer Weltstand** (`WorldState`): Terrain-Änderungen, Maschinen, Lager, Credits, Energiekerne, Forschung, Planeten, Meta (`worldId`, `rev`, `snapshotId`, `savedAt`, `lastHost`).
+- **B – persönlicher Spielstand** (`PlayerState`): Rucksack, Werkzeug, Upgrades, Position, Statistiken. Wird separat gespeichert und nie mit dem Weltinventar vermischt.
+
+### Versions- und Konfliktschutz
+
+- Der Lobby-Server führt ein **Register** (nur Metadaten: neueste rev pro World-ID, Host, Zeit; Datei `server/data/world-registry.json`). Will jemand einen älteren Stand hosten, erscheint eine Warnung.
+- Tritt ein Spieler mit **neuerer** lokaler Kopie einem Host mit älterem Stand bei, bekommt er eine Warnung. Tritt er trotzdem bei, wird seine neuere Kopie vorher als **Backup** gesichert.
+- `SaveManager.saveWorld` sichert einen vorhandenen neueren Stand grundsätzlich als Backup, bevor er durch einen älteren ersetzt würde.
+- Rollierende Backups (6 pro Welt), Export/Import als JSON, **Absturz-Wiederherstellung** (Wiederherstellungspunkt alle 30 s und beim Schließen des Tabs; das Hauptmenü bietet ihn an, wenn er neuer ist).
+
+---
+
+## Projektstruktur
+
+```
+index.html · vite.config.js (bindet den Lobby-Server in den Dev-Server ein)
+server/
+  signaling.js        Lobby, Einladungscodes, WebRTC-Signalisierung, Relay, Versions-Register
+  server.js           Produktionsserver (dist/ + /signal)
+src/
+  main.js             App: Hauptmenü, Welt erstellen/hosten/beitreten/importieren
+  core/               Game (Sitzung & Spielschleife), GameConfig, SceneManager, InputManager, Effects, util
+  world/              World (Voxel + Änderungen), Chunk, ChunkMesher (Face-Culling + AO), ChunkRenderer,
+                      TerrainGenerator, Noise (deterministisch), BlockRegistry (Blöcke & Schichten),
+                      TextureAtlas (prozedurale Platzhalter), VoxelRaycast, MiningSystem, Environment, WorldState
+  player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare)
+  resources/          Economy (Preise, Kosten, Bezahlen)
+  machines/           MachineRegistry, Machine (3D-Ansicht), MachineManager, ProductionManager (zeitbasierte Simulation),
+                      BuildSystem (Bau-Modus), Placement (gemeinsame Regeln für Host & Client)
+  multiplayer/        MultiplayerManager (Fassade/Loopback), SignalingClient, PeerManager (WebRTC + Relay + Fragmentierung),
+                      HostManager (autoritativ), SyncManager, SnapshotManager, WorldVersionManager, Protocol
+  progression/        ToolRegistry, UpgradeManager, PlanetManager, Achievements (Erfolge & Aufträge)
+  save/               SaveManager, LocalSaveManager (IndexedDB), RecoveryManager
+  ui/                 UI (Panels/Toasts/Dialoge), HUD, MainMenu, ShopUI, InventoryUI, MachineUI, MultiplayerUI (Pausemenü), ChatUI
+public/assets/        Platz für echte Texturen, Modelle, Icons und Sounds (aktuell prozedurale Platzhalter)
+```
+
+### Performance-Grundsätze
+
+- Ein Mesh pro 16³-Chunk, nur sichtbare Flächen, Ambient Occlusion als Vertexfarbe.
+- Neuaufbau nur betroffener Chunks (plus Nachbarn an Rändern), über mehrere Frames verteilt (Zeitbudget 6 ms).
+- Gerendert werden nur die Oberfläche und ein Tiefenfenster um den Spieler (−3/+2 Chunk-Ebenen).
+- Voxel-Raycast (DDA) statt Mesh-Picking; Partikel als Instanzen; 18 Baumarten, per Welten-Seed über Klimazonen verteilt (src/world/Trees.js).
+
+### Debugging
+
+In der Browserkonsole stehen `window.__deepcore` (laufende Sitzung) und `window.__app` zur Verfügung.
+
+---
+
+## Stand & nächste Schritte
+
+**Umgesetzt (Phasen 1–4 und 6, Phase 5 als Grundlage):** Babylon-Grundgerüst, stilisierte Welt, First-Person-Steuerung,
+Lobby mit Einladungscode, WebRTC mit Relay-Fallback, sichtbare Mitspieler, Chunk-Terrain mit 8 Schichten,
+autoritativer Abbau mit Sync, Wirtschaft (Verkauf, gemeinsames Lager, Shop, Werkzeuge, Upgrades), zwei Maschinentypen
+mit zeitbasierter Simulation und Offline-Produktion, IndexedDB-Speicherung mit Snapshots, Bestätigungen,
+Versionsprüfung, Backups, Export/Import und Wiederherstellung.
+
+**Als Nächstes geplant:**
+
+1. Förderbänder mit sichtbarem Ressourcentransport
+2. Erzsortierer und Schmelzofen (Erze → Metalle)
+3. Generatoren und Energienetz
+4. Forschungsbaum
+5. Großbohranlage
+6. Raumfahrt und weitere Planeten (Ignis, Glacius, Nexaris)
+7. Echte Modelle (Sounds sind bereits blockweise synthetisiert)
+9. Weitere Aufträge für das Mid-/Late-Game
+8. Host-Übergabe während einer laufenden Sitzung
+
+**Bekannte Einschränkungen:**
+
+- Konflikterkennung vergleicht Revisionsnummern. Zwei getrennt weitergespielte Kopien werden nicht zusammengeführt, es wird nur gewarnt.
+- Persönliche Werte wie die Werkzeugstufe meldet der Client selbst (Koop-Vertrauensmodell).
+- Das Client-Bundle ist groß (ganz `@babylonjs/core`). Gezielte Imports würden es deutlich verkleinern.
+
+## Desktop-App (Windows)
+
+Das Spiel läuft auch als eigenständiges Windows-Programm (Electron). Die App startet intern
+den Spielserver inkl. Lobby; Speicherstände liegen im Benutzerprofil.
+
+| Befehl | Ergebnis |
+|---|---|
+| `npm run app` | App lokal testen (Mac/Windows) |
+| `npm run dist:win:zip` | `release/DEEPCORE-<version>-Windows.zip` – entpacken, `DEEPCORE.exe` starten |
+| `npm run dist:win` | zusätzlich Installer `DEEPCORE-Setup-<version>.exe` (auf Windows oder per GitHub Actions) |
+
+Auf einem Mac mit Apple-Chip kann der Installer nicht lokal gebaut werden (das NSIS-Werkzeug gibt es nur für Intel) –
+dafür baut der Workflow `.github/workflows/build-windows.yml` Installer + ZIP auf GitHub
+(Actions → „Windows-Build“ → „Run workflow“, oder automatisch bei einem Tag `v*`).
+
+**Multiplayer mit der App:** Im selben Netzwerk trägt der Mitspieler unter *Netzwerk (erweitert)*
+`ws://<IP-des-Hosts>:47615/signal` ein. Für Spiele übers Internet braucht es einen dauerhaft
+erreichbaren Lobby-Server (`npm start` auf einem VPS).
+
+**Hinweis:** Ohne Code-Signatur zeigt Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ →
+„Weitere Informationen“ → „Trotzdem ausführen“.

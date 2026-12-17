@@ -1,0 +1,735 @@
+/**
+ * Eine laufende Spielsitzung (als Host oder Client).
+ *
+ * Verbindet Welt, Darstellung, Spieler, Netzwerk, Simulation, Speichern und UI.
+ * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
+ * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
+ */
+import { normalizeLoadout, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
+import { SceneManager } from './SceneManager.js';
+import { InputManager } from './InputManager.js';
+import { Effects, Sound } from './Effects.js';
+import { GameConfig } from './GameConfig.js';
+import { Emitter, clamp, fmt, escapeHtml } from './util.js';
+import { Environment } from '../world/Environment.js';
+import { ItemDrops } from '../world/ItemDrops.js';
+import { Gear } from '../player/Gear.js';
+import { Footsteps } from '../player/Footsteps.js';
+import { AchievementTracker } from '../progression/Achievements.js';
+import { ChunkRenderer } from '../world/ChunkRenderer.js';
+import { MiningSystem } from '../world/MiningSystem.js';
+import { Player } from '../player/Player.js';
+import { Inventory } from '../player/PlayerState.js';
+import { RemotePlayers } from '../player/RemotePlayers.js';
+import { MachineManager } from '../machines/MachineManager.js';
+import { BuildSystem } from '../machines/BuildSystem.js';
+import { MACHINES } from '../machines/MachineRegistry.js';
+import { HostManager } from '../multiplayer/HostManager.js';
+import { SyncManager } from '../multiplayer/SyncManager.js';
+import { SnapshotManager } from '../multiplayer/SnapshotManager.js';
+import { checkBeforeHosting } from '../multiplayer/WorldVersionManager.js';
+import { playerStats } from '../progression/UpgradeManager.js';
+import { itemsCount, tradeable } from '../resources/Economy.js';
+import { HUD } from '../ui/HUD.js';
+import { ChatUI } from '../ui/ChatUI.js';
+import { openShop } from '../ui/ShopUI.js';
+import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
+import { openMachine } from '../ui/MachineUI.js';
+import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
+import { setLoading } from '../ui/UI.js';
+import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
+import { WorldFx } from '../world/WorldFx.js';
+import { HOT_ITEMS } from '../player/Items.js';
+
+/** Reichweite (m) um ein Stationsgebäude, in der [E] funktioniert */
+const STATION_RANGE = 2;
+
+export class Game extends Emitter {
+  constructor(app) {
+    super();
+    this.app = app;
+    this.engine = app.engine;
+    this.canvas = app.canvas;
+    this.ui = app.ui;
+    this.saveManager = app.saveManager;
+    this.profile = app.profile;
+    this.running = false;
+  }
+
+  /**
+   * @param {{state, playerState, net, pending?:any[], welcome?:any}} opts
+   */
+  async start({ state, playerState, net, pending = [], welcome = null }) {
+    this.state = state;
+    this.playerState = playerState;
+    // Ausrüstung vereinheitlichen (alte Spielstände: eine Werkzeugstufe -> Schaufel/Spitzhacke/Maschinenwerkzeug)
+    {
+      const l = normalizeLoadout({ tools: playerState.tools, toolTier: playerState.toolTier, active: playerState.activeTool, upgrades: playerState.upgrades });
+      playerState.tools = l.tools;
+      playerState.activeTool = l.active;
+      delete playerState.toolTier;
+      playerState.gear = playerState.gear || {};
+      playerState.activeItem = null;
+    }
+    this.net = net;
+    this.inventory = new Inventory(playerState);
+
+    // --- Darstellung
+    this.sceneManager = new SceneManager(this.engine);
+    this.scene = this.sceneManager.scene;
+    this.input = new InputManager(this.canvas);
+    this.env = new Environment(this.scene, state.meta.seed);
+    this.chunks = new ChunkRenderer(this.scene, state.world);
+    this.drops = new ItemDrops(this);
+    this.player = new Player(this.sceneManager.camera, state.world, () => this.colliders(), (x, y, z) => this.env.isSolid(x, y, z));
+    if (playerState.position) this.player.setPosition(playerState.position);
+    this.gear = new Gear(this);
+    this.applySettings();
+    this.sound = new Sound();
+    this.sound.volume = this.profile.settings.volume ?? 0.35;
+    this.effects = new Effects(this.scene, this.sound);
+    this.footsteps = new Footsteps(this);
+    this.remotePlayers = new RemotePlayers(this.scene);
+    this.remotePlayers.setLocalId(net.localId);
+    this.machines = new MachineManager(this.scene, () => this.state);
+    this.mining = new MiningSystem(this);
+    this.build = new BuildSystem(this);
+    this.hud = new HUD(this);
+    this.achievements = new AchievementTracker(this);
+    this.player.onJump = () => (this.playerState.stats.jumps = (this.playerState.stats.jumps || 0) + 1);
+    this.player.onFluidEnter = (t, vy) => {
+      const p = this.player.pos;
+      if (t === 1) {
+        this.sound.playFx('splash', Math.min(1, 0.35 + Math.abs(vy) / 9));
+        this.effects.burst(p.x, p.y + 0.3, p.z, '#9cc8ff', 14, 1.2);
+      } else {
+        this.sound.playFx('sizzle', 1);
+        this.effects.burst(p.x, p.y + 0.3, p.z, '#ffb347', 18, 1.2);
+      }
+    };
+    this.worldFx = new WorldFx(this);
+    this.heat = 0;
+    this.fluidSoundT = 0;
+    this.fluidOverlay = document.getElementById('fluid-overlay');
+    this.chat = new ChatUI(this);
+
+    // --- Netzwerk & Simulation
+    this.snapshots = new SnapshotManager(this);
+    this.sync = new SyncManager(this);
+    if (net.isHost) {
+      this.host = new HostManager(this);
+      const me = this.host.addPlayer(net.localId, { profileId: this.profile.profileId, name: this.profile.name, loadout: this.loadout(), p: this.posArray() });
+      this.remotePlayers.add(this.host.publicPlayer(me));
+      // Offline-Produktion nachholen
+      const elapsed = Math.min(GameConfig.save.maxOfflineMs, Date.now() - (state.meta.savedAt || Date.now()));
+      if (state.machines.size && elapsed > 5000) {
+        const n = this.host.production.catchUp(elapsed);
+        this.host.flush();
+        if (n) setTimeout(() => this.ui.toast(`Offline-Produktion: Maschinen haben ${fmt(n)} Blöcke abgebaut (${Math.round(elapsed / 60000)} min).`, 'good', 6000), 800);
+      }
+    } else if (welcome) {
+      for (const p of welcome.players) this.remotePlayers.add(p);
+    }
+    this._offs = [net.on('hostMessage', (msg) => this.sync.handle(msg)), net.on('disconnected', (reason) => this.onDisconnected(reason)), net.on('lobby', () => this.ui.refresh(true))];
+    for (const msg of pending) this.sync.handle(msg);
+
+    // --- Eingabe & UI-Verhalten
+    this.input.on('key', (code, e) => this.onKey(code, e));
+    this.input.on('lock', (locked) => {
+      if (!locked && this.running && !this.ui.panelOpen && !this.chat.open && !this.exiting) openPauseMenu(this);
+    });
+    this.ui.onOpenChange = (open) => {
+      if (open) this.input.releaseLock();
+      else if (this.running) this.input.requestLock();
+    };
+    this.ctp = document.getElementById('click-to-play');
+    this._ctpClick = () => {
+      this.sound._ensure();
+      this.input.requestLock();
+    };
+    this.ctp.addEventListener('click', this._ctpClick);
+    this.canvas.addEventListener('click', this._ctpClick);
+    this._onVis = () => this.onVisibility();
+    document.addEventListener('visibilitychange', this._onVis);
+    this._onUnload = () => {
+      // Wiederherstellungspunkt + Hauptspielstand (IndexedDB schreibt meist noch fertig)
+      this.snapshots.saveRecovery();
+      if (this.net.isHost) {
+        this.host.flush();
+        this.snapshots.saveLocalCopy();
+      }
+    };
+    window.addEventListener('beforeunload', this._onUnload);
+
+    // --- Start
+    this.chunks.buildAllNow(this.player.pos);
+    this.hud.show(true);
+    this.running = true;
+    this.posT = 0;
+    this.refreshT = 0;
+    this.recallT = -1;
+    this.pneumaticT = 0;
+    this.engine.runRenderLoop(() => this.frame());
+    window.__deepcore = this; // Debug-Zugriff in der Konsole
+
+    // Sofort einen konsistenten Stand speichern (Weltliste, lokale Kopie)
+    if (net.isHost) await this.snapshots.snapshot('Sitzungsstart');
+    else await this.snapshots.saveLocalCopy();
+    this.sendLoadout();
+  }
+
+  // ------------------------------------------------------------------ Hilfen
+
+  loadout() {
+    return { tools: { ...this.playerState.tools }, active: this.playerState.activeTool, upgrades: { ...this.playerState.upgrades } };
+  }
+  posArray() {
+    const p = this.player?.pos;
+    return p ? [p.x, p.y, p.z] : null;
+  }
+  /** Werkzeug in der Hotbar wählen (1 Schaufel, 2 Spitzhacke, 3 Maschinenwerkzeug) */
+  selectTool(kind, quiet = false) {
+    const ps = this.playerState;
+    this.build.stop();
+    if (!ps.tools[kind]) {
+      if (!quiet) {
+        this.ui.toast(`Noch keine ${TOOL_KINDS[kind].name} – im Shop [E] kaufen.`, 'warn');
+        this.sound.play('error');
+      }
+      return false;
+    }
+    const wasItem = !!ps.activeItem;
+    ps.activeItem = null;
+    if (ps.activeTool === kind) {
+      if (wasItem) this.sound.play('ui');
+      return true;
+    }
+    ps.activeTool = kind;
+    this.sendLoadout();
+    this.sound.play('ui');
+    return true;
+  }
+
+  /** Leiter (4) oder Enterhaken (5) in die Hand nehmen */
+  selectItem(item) {
+    const ps = this.playerState;
+    this.build.stop();
+    if (item === 'ladder' && !(ps.inventory.ladder > 0)) {
+      this.ui.toast('Keine Leitern – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
+      return false;
+    }
+    if (item === 'hook' && !ps.gear?.hook) {
+      this.ui.toast('Kein Enterhaken – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
+      return false;
+    }
+    if ((item === 'torch' || item === 'dynamite') && !(ps.inventory[item] > 0)) {
+      this.ui.toast(`Keine ${item === 'torch' ? 'Fackeln' : 'Dynamitstangen'} – im Shop [E] unter „Ausrüstung“ kaufen.`, 'warn');
+      return false;
+    }
+    if (item === 'bucket' && !ps.gear?.bucket) {
+      this.ui.toast('Kein Eimer – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
+      return false;
+    }
+    ps.activeItem = item;
+    this.sound.play('ui');
+    return true;
+  }
+
+  /** Mausrad: zum nächsten vorhandenen Werkzeug / Gegenstand */
+  cycleTool(dir) {
+    const ps = this.playerState;
+    const slots = KIND_ORDER.filter((k) => ps.tools[k]).map((k) => ['tool', k]);
+    for (const it of HOT_ITEMS) if (it.has(ps)) slots.push(['item', it.key]);
+    const cur = ps.activeItem ? slots.findIndex(([t, k]) => t === 'item' && k === ps.activeItem) : slots.findIndex(([t, k]) => t === 'tool' && k === ps.activeTool);
+    const [type, key] = slots[(cur + (dir > 0 ? 1 : -1) + slots.length) % slots.length];
+    if (type === 'tool') this.selectTool(key, true);
+    else this.selectItem(key);
+  }
+
+  /** Zurück zum Startpunkt (wie [H]) */
+  startRecall() {
+    if (this.recallT < 0) this.recallT = 0;
+  }
+
+  sendLoadout() {
+    this.net.sendToHost({ t: 'loadout', ...this.loadout() });
+  }
+  syncPlayerStateFromController() {
+    if (!this.player) return;
+    const p = this.player.pos;
+    if (Number.isFinite(p.x + p.y + p.z)) this.playerState.position = { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw, pitch: this.player.pitch };
+    this.playerState.name = this.profile.name;
+  }
+
+  colliders() {
+    return this.env.colliders.concat(this.machines.colliders());
+  }
+
+  applySettings() {
+    const s = this.profile.settings;
+    this.player.sensitivity = s.sensitivity;
+    this.player.invertY = s.invertY;
+    this.sceneManager.camera.fov = (s.fov * Math.PI) / 180;
+    if (this.sound) this.sound.volume = s.volume ?? 0.35;
+  }
+
+  updateSettings(patch) {
+    Object.assign(this.profile.settings, patch);
+    this.applySettings();
+    this.saveManager.saveProfile(this.profile);
+    this.ui.refresh();
+  }
+
+  /** Nächstgelegene Station / Maschine für [E] */
+  computeInteraction() {
+    const p = this.player.pos;
+    const mt = this.mining.machineTarget;
+    if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
+    const st = GameConfig.stations;
+    const labels = { sell: 'Verkaufsstation', shop: 'Shop', storage: 'Gemeinsames Lager' };
+    let best = null;
+    for (const k of Object.keys(st)) {
+      const d = this.env.stationDist(k, p.x, p.z);
+      if (d <= STATION_RANGE && p.y > -1 && (!best || d < best.d)) best = { kind: k, d, label: `<span class="key">E</span>${labels[k]}` };
+    }
+    return best;
+  }
+
+  // ------------------------------------------------------------------ Frame
+
+  frame() {
+    if (!this.running) return;
+    // Beim Beenden ist die Simulation eingefroren: der gespeicherte Endstand bleibt der letzte Stand
+    if (this.exiting) return;
+    const dt = Math.min(0.05, this.engine.getDeltaTime() / 1000);
+    const locked = this.input.locked && !this.ui.panelOpen && !this.chat.open;
+
+    if (locked) {
+      const m = this.input.consumeMouse();
+      this.player.look(m.dx, m.dy);
+      if (m.wheel && this.build.active) this.build.cycle(m.wheel);
+      else if (m.wheel) this.cycleTool(m.wheel);
+    } else this.input.consumeMouse();
+
+    this.player.update(dt, this.input);
+    this.updateFluidHazards(dt);
+    this.footsteps.update(dt);
+    this.achievements.update(dt);
+    this.updateDuck(dt);
+    this.mining.update(dt, this.input, locked && !this.build.active && !this.playerState.activeItem);
+    this.gear.update(dt, this.input, locked && !this.build.active);
+    // Einmaliger Tipp, wenn man sich tiefer eingegraben hat
+    if (!this.stuckHintShown && this.player.depth >= 4) {
+      this.stuckHintShown = true;
+      this.ui.toast('Tipp: Festgesteckt? [H] bringt dich zum Startpunkt. Leitern & Enterhaken gibt es im Shop.', 'info', 8000);
+    }
+    if (locked) this.build.update(dt, this.input);
+    this.interaction = locked ? this.computeInteraction() : null;
+
+    // Rückkehr zur Basis
+    if (this.recallT >= 0) {
+      this.recallT += dt;
+      const f = this.recallT / GameConfig.player.recallTime;
+      const el = document.getElementById('recall');
+      el.classList.remove('hidden');
+      el.querySelector('.bar > div').style.width = Math.min(100, f * 100) + '%';
+      if (f >= 1) {
+        const sp = GameConfig.world.spawn;
+        this.player.setPosition({ x: sp.x + (Math.random() - 0.5) * 2, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
+        this.recallT = -1;
+        el.classList.add('hidden');
+        this.sound.play('coin');
+        this.achievements.unlock('recall');
+      }
+    }
+    this.pneumaticT -= dt;
+
+    // Netzwerk: eigene Position senden
+    this.posT -= dt;
+    if (this.posT <= 0) {
+      this.posT = 1 / GameConfig.net.posRate;
+      const p = this.player.pos;
+      this.net.sendToHost({ t: 'pos', p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], yaw: +this.player.yaw.toFixed(3), pitch: +this.player.pitch.toFixed(3), m: this.mining.active ? 1 : 0 }, true);
+    }
+
+    this.host?.update(dt);
+    this.machines.update(dt);
+    this.drops.update(dt);
+    this.remotePlayers.update(dt);
+    this.effects.update(dt, this.sceneManager.camera.position);
+    this.worldFx.update(dt);
+    this.env.update(dt);
+    this.chunks.updateView(this.player.pos);
+    this.chunks.update(this.player.pos, false, dt);
+    this.sceneManager.updateAtmosphere(this.player.depth, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0);
+    this.snapshots.update(dt);
+    this.hud.update(dt);
+    this.playerState.stats.playTimeS += dt;
+
+    this.refreshT -= dt;
+    if (this.refreshT <= 0) {
+      this.refreshT = 0.5;
+      this.ui.refresh(true);
+    }
+    this.ctp.classList.toggle('hidden', this.input.locked || this.ui.panelOpen || this.chat.open);
+    this.input.endFrame();
+    this.scene.render();
+  }
+
+  /**
+   * Wasser & Lava am Spieler: Schwimmgeräusche, Überlagerung unter Wasser,
+   * Hitze in Lava -> nach kurzer Zeit Rettung zur Basis (Items bleiben erhalten).
+   */
+  updateFluidHazards(dt) {
+    const pl = this.player;
+    const moving = Math.hypot(pl.vel.x, pl.vel.z) > 0.6 || Math.abs(pl.vel.y) > 1;
+    this.fluidSoundT -= dt;
+    if (pl.inFluid && this.fluidSoundT <= 0) {
+      if (pl.inFluid === 2) {
+        this.sound.playFx('sizzle', 0.5);
+        this.fluidSoundT = 0.55;
+      } else if (moving) {
+        this.sound.playFx('swim', 0.6);
+        this.fluidSoundT = 0.7;
+      }
+    }
+    if (pl.inFluid === 2) this.heat += dt;
+    else this.heat = Math.max(0, this.heat - dt * 0.7);
+    if (this.heat >= 2.2) {
+      this.heat = 0;
+      const sp = GameConfig.world.spawn;
+      pl.setPosition({ x: sp.x + (Math.random() - 0.5) * 2, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
+      this.recallT = -1;
+      document.getElementById('recall').classList.add('hidden');
+      this.ui.toast('🔥 Viel zu heiß! Du wurdest zur Basis gerettet – dein Rucksack ist unversehrt.', 'bad', 6000);
+      this.achievements.unlock('hot_feet');
+    }
+    const el = this.fluidOverlay;
+    const cls = pl.eyeFluid === 1 ? 'water' : pl.eyeFluid === 2 ? 'lava' : '';
+    if (el.dataset.k !== cls) {
+      el.dataset.k = cls;
+      el.className = cls;
+    }
+    el.style.setProperty('--heat', Math.min(1, this.heat / 2.2).toFixed(3));
+  }
+
+  /** Easter Egg: in der Nähe des versteckten Quietscheentchens quakt es leise */
+  updateDuck(dt) {
+    this.duckT = (this.duckT ?? 3) - dt;
+    if (this.duckT > 0) return;
+    this.duckT = 3.5 + Math.random() * 4;
+    const d = this.state.world.gen.duck;
+    const p = this.player.pos;
+    const dist = Math.hypot(d.x + 0.5 - p.x, d.y + 0.5 - p.y, d.z + 0.5 - p.z);
+    if (dist > 12 || this.state.world.getBlock(d.x, d.y, d.z) !== BLOCK_BY_KEY.duck.id) return;
+    this.sound.playBlock(BLOCK_BY_KEY.duck, 'break', Math.max(0.15, 1 - dist / 12));
+  }
+
+  /** Hintergrund-Tab: Host simuliert & synchronisiert weiter (rAF pausiert dort) */
+  onVisibility() {
+    clearInterval(this._bgTimer);
+    if (this.exiting) return;
+    if (document.hidden) {
+      this.snapshots.savePlayer();
+      this.snapshots.saveRecovery();
+      if (this.net.isHost) {
+        let last = performance.now();
+        this._bgTimer = setInterval(() => {
+          const now = performance.now();
+          const dt = Math.min(5, (now - last) / 1000);
+          last = now;
+          this.host.update(dt);
+          this.snapshots.update(dt);
+        }, 250);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ Eingaben
+
+  onKey(code, e) {
+    if (!this.running || this.chat.open) return;
+    const panel = this.ui.panelOpen;
+    if (code === 'F1') {
+      e.preventDefault();
+      if (this.ui.isPanel('help')) this.ui.closePanel();
+      else openHelp(this);
+      return;
+    }
+    if (code === 'F5') {
+      e.preventDefault();
+      this.manualSave();
+      return;
+    }
+    if (panel) {
+      if (code === 'Escape') this.ui.closePanel();
+      else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
+      else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine'].includes(this.ui.current?.key)) this.ui.closePanel();
+      else if (code === 'KeyJ' && this.ui.isPanel('pause') && this.ui.current.tab === 'ach') this.ui.closePanel();
+      if (code === 'Tab') e.preventDefault();
+      return;
+    }
+    if (!this.input.locked) return;
+    switch (code) {
+      case 'KeyE': {
+        const it = this.interaction;
+        if (!it) break;
+        this.sound.play('ui');
+        if (it.kind === 'machine') openMachine(this, it.id);
+        else if (it.kind === 'shop') openShop(this);
+        else if (it.kind === 'sell') openSell(this);
+        else if (it.kind === 'storage') openStorage(this);
+        break;
+      }
+      case 'Tab':
+      case 'KeyI':
+        e.preventDefault();
+        openInventory(this);
+        break;
+      case 'KeyJ':
+        openPauseMenu(this, 'ach');
+        break;
+      case 'KeyR':
+        this.gear.scan();
+        break;
+      case 'KeyG':
+        this.gear.throwDynamite();
+        break;
+      case 'Digit6':
+        this.selectItem('torch');
+        break;
+      case 'Digit7':
+        this.selectItem('bucket');
+        break;
+      case 'Digit8':
+        this.selectItem('dynamite');
+        break;
+      case 'KeyB':
+        this.build.toggle();
+        break;
+      case 'Digit1':
+        this.selectTool('shovel');
+        break;
+      case 'Digit2':
+        this.selectTool('pickaxe');
+        break;
+      case 'Digit3':
+        this.selectTool('power');
+        break;
+      case 'Digit4':
+        this.selectItem('ladder');
+        break;
+      case 'Digit5':
+        this.selectItem('hook');
+        break;
+      case 'KeyF':
+        this.gear.fireHook();
+        break;
+      case 'KeyX': {
+        const mt = this.mining.machineTarget;
+        if (mt) this.net.sendToHost({ t: 'removeMachine', id: mt.id });
+        break;
+      }
+      case 'KeyH':
+        if (this.recallT < 0) this.recallT = 0;
+        break;
+      case 'KeyV': {
+        const st = playerStats(this.playerState);
+        if (!st.pneumaticCooldown) this.ui.toast('Rohrpost-Upgrade im Shop kaufen, um von überall einzulagern.', 'warn');
+        else if (this.pneumaticT > 0) this.ui.toast(`Rohrpost lädt noch (${Math.ceil(this.pneumaticT)} s).`, 'warn');
+        else if (!itemsCount(tradeable(this.playerState.inventory))) this.ui.toast('Keine Rohstoffe im Rucksack.', 'info');
+        else {
+          this.net.sendToHost({ t: 'deposit', items: tradeable(this.playerState.inventory), remote: true });
+          this.pneumaticT = st.pneumaticCooldown;
+        }
+        break;
+      }
+      case 'Enter':
+        this.chat.openInput();
+        break;
+    }
+  }
+
+  resume() {
+    this.ui.closePanel();
+    this.input.requestLock();
+  }
+
+  // ------------------------------------------------------------------ Speichern / Multiplayer
+
+  async manualSave() {
+    if (this.net.isHost) {
+      const ok = await this.snapshots.snapshot('Manuell', { backup: true });
+      this.ui.toast(ok ? `Welt gespeichert (rev ${this.state.meta.rev}) – Mitspieler erhalten den Stand.` : 'Speichern fehlgeschlagen!', ok ? 'good' : 'bad');
+    } else {
+      const ok = await this.snapshots.saveLocalCopy();
+      this.ui.toast(ok ? `Lokale Weltkopie gespeichert (rev ${this.state.meta.rev}).` : 'Speichern fehlgeschlagen!', ok ? 'good' : 'bad');
+    }
+    this.ui.refresh();
+  }
+
+  async exportWorld() {
+    if (this.net.isHost) await this.snapshots.snapshot('Export');
+    else await this.snapshots.saveLocalCopy();
+    await this.saveManager.exportWorld(this.state.meta.worldId, this.profile.profileId);
+  }
+
+  async openLobby() {
+    const meta = this.state.meta;
+    setLoading('Prüfe Weltversion beim Lobby-Server…');
+    let check;
+    try {
+      check = await checkBeforeHosting({ meta, saveManager: this.saveManager, net: this.net });
+    } finally {
+      setLoading(null);
+    }
+    if (check.registryError) {
+      this.ui.toast(check.registryError + ' Läuft der Server (npm run dev)?', 'bad', 6000);
+      openPauseMenu(this, 'mp');
+      return;
+    }
+    if (check.warnings.length) {
+      const ok = await this.ui.confirm({
+        title: '⚠️ Versionswarnung',
+        html: check.warnings.map((w) => `<div class="notice">${escapeHtml(w)}</div>`).join('') + '<p>Trotzdem hosten?</p>',
+        ok: 'Trotzdem hosten',
+        danger: true,
+      });
+      if (!ok) return openPauseMenu(this, 'mp');
+    }
+    try {
+      setLoading('Öffne Lobby…');
+      await this.snapshots.snapshot('Lobby geöffnet');
+      const code = await this.net.openLobby({ worldId: meta.worldId, worldName: meta.name, rev: meta.rev, snapshotId: meta.snapshotId, name: this.profile.name });
+      this.ui.toast(`Lobby offen! Einladungscode: ${code}`, 'good', 8000);
+    } catch (e) {
+      this.ui.toast('Lobby konnte nicht geöffnet werden: ' + e.message, 'bad', 6000);
+    } finally {
+      setLoading(null);
+    }
+    openPauseMenu(this, 'mp');
+  }
+
+  closeLobby() {
+    this.net.closeLobby();
+    this.ui.toast('Lobby geschlossen. Die Welt läuft lokal weiter.', 'info');
+    this.ui.refresh();
+  }
+
+  async requestExit() {
+    const ok = await this.ui.confirm({
+      title: this.net.isHost ? 'Sitzung beenden?' : 'Welt verlassen?',
+      html: this.net.isHost
+        ? 'Die Welt wird gespeichert und alle Mitspieler erhalten den finalen Stand. Danach kann jeder Mitspieler die Welt mit seiner Kopie selbst hosten.'
+        : 'Deine lokale Weltkopie und dein persönlicher Spielstand werden gespeichert.',
+      ok: this.net.isHost ? 'Beenden & speichern' : 'Verlassen',
+    });
+    if (ok) this.exitToMenu();
+    else openPauseMenu(this);
+  }
+
+  async exitToMenu() {
+    if (this.exiting) return;
+    this.exiting = true;
+    clearInterval(this._bgTimer);
+    setLoading('Speichere…');
+    try {
+      if (this.net.isHost) {
+        // Simulation steht (frame() kehrt sofort zurück). Laufendes Autosave abwarten, sonst würde der Endstand übersprungen.
+        for (let i = 0; i < 100 && this.snapshots.saving; i++) await new Promise((r) => setTimeout(r, 50));
+        await this.snapshots.snapshot('Sitzungsende', { backup: true });
+        if (this.net.peers.size) {
+          this.net.broadcast({ t: 'sessionEnd', reason: `${this.profile.name} hat die Sitzung beendet.` });
+          // kurz auf Bestätigungen der Mitspieler warten
+          const t0 = performance.now();
+          while (performance.now() - t0 < 3000) {
+            const a = this.snapshots.ackStatus();
+            if (a.current >= a.total) break;
+            await new Promise((r) => setTimeout(r, 100));
+          }
+          await new Promise((r) => setTimeout(r, 300)); // sessionEnd zustellen lassen
+        }
+      } else {
+        this.net.sendToHost({ t: 'bye' });
+        await this.snapshots.saveLocalCopy();
+      }
+      await this.saveManager.clearRecovery(this.state.meta.worldId);
+    } catch (e) {
+      console.error(e);
+    }
+    const meta = { ...this.state.meta };
+    this.dispose();
+    setLoading(null);
+    this.app.showMenu();
+    return meta;
+  }
+
+  /** Host hat die Sitzung regulär beendet (Client) */
+  async onSessionEnded(reason) {
+    if (this.exiting) return;
+    this.exiting = true;
+    // Der finale Snapshot kam direkt davor; eigene Kopie sicher speichern
+    await new Promise((r) => setTimeout(r, 300));
+    await this.snapshots.saveLocalCopy();
+    await this.saveManager.clearRecovery(this.state.meta.worldId);
+    const meta = { ...this.state.meta };
+    this.dispose();
+    this.app.showMenu();
+    await this.ui.alert({
+      title: 'Sitzung beendet',
+      html: `<p>${escapeHtml(reason)}</p><div class="notice info">Deine vollständige Weltkopie <b>${escapeHtml(meta.name)}</b> (rev ${meta.rev}) ist lokal gespeichert. Du kannst die Welt jetzt im Hauptmenü selbst hosten.</div>`,
+    });
+  }
+
+  /** Verbindung zum Host verloren (Client) */
+  async onDisconnected(reason) {
+    if (this.exiting || this.net.isHost) return;
+    this.exiting = true;
+    await this.snapshots.saveLocalCopy();
+    const code = this.net.code;
+    const meta = { ...this.state.meta };
+    this.dispose();
+    this.app.showMenu();
+    const retry = await this.ui.confirm({
+      title: 'Verbindung verloren',
+      html: `<p>${escapeHtml(reason)}</p><div class="notice info">Dein letzter bestätigter Stand (rev ${meta.rev}) ist lokal gespeichert.</div>`,
+      ok: 'Erneut verbinden',
+      cancel: 'Hauptmenü',
+    });
+    if (retry && code) this.app.joinGame(code);
+  }
+
+  dispose() {
+    this.running = false;
+    clearInterval(this._bgTimer);
+    this.engine.stopRenderLoop();
+    for (const off of this._offs || []) off();
+    this.host?.dispose();
+    this.net.shutdown();
+    document.removeEventListener('visibilitychange', this._onVis);
+    window.removeEventListener('beforeunload', this._onUnload);
+    this.ctp.removeEventListener('click', this._ctpClick);
+    this.canvas.removeEventListener('click', this._ctpClick);
+    this.ctp.classList.add('hidden');
+    document.getElementById('recall').classList.add('hidden');
+    this.ui.onOpenChange = null;
+    this.ui.closePanel();
+    this.input.releaseLock();
+    this.input.dispose();
+    this.chat.dispose();
+    this.hud.show(false);
+    this.build.dispose();
+    this.mining.dispose();
+    this.machines.dispose();
+    this.drops.dispose();
+    this.gear.dispose();
+    this.worldFx?.dispose();
+    this.achievements.dispose();
+    this.remotePlayers.dispose();
+    this.effects.dispose();
+    this.chunks.dispose();
+    this.env.dispose();
+    this.scene.dispose();
+    if (window.__deepcore === this) window.__deepcore = null;
+  }
+}

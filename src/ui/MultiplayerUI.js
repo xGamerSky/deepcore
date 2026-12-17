@@ -1,0 +1,243 @@
+/**
+ * Pausemenü mit Multiplayer-Lobby, Planetenübersicht, Einstellungen und Steuerung.
+ */
+import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
+import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
+import { PLANETS } from '../progression/PlanetManager.js';
+import { GameConfig } from '../core/GameConfig.js';
+
+export const CONTROLS = [
+  ['W A S D', 'Bewegen'],
+  ['Maus', 'Umsehen'],
+  ['Leertaste', 'Springen (1 Block hoch / auf Blöcke hinauf)'],
+  ['Shift', 'Sprinten'],
+  ['Linksklick (halten)', 'Abbauen / im Bau-Modus platzieren'],
+  ['1 / 2 / 3 · Mausrad', 'Schaufel / Spitzhacke / Maschinenwerkzeug wählen'],
+  ['E', 'Interagieren (Verkauf, Shop, Lager, Maschinen)'],
+  ['Tab / I', 'Inventar & gemeinsames Lager'],
+  ['J', 'Aufträge & Erfolge'],
+  ['B', 'Bau-Modus (Maschinen platzieren), Mausrad wechselt'],
+  ['X', 'Anvisierte Maschine abbauen'],
+  ['H', 'Zurück zum Startpunkt (auch im Menü [Esc])'],
+  ['4 · Rechtsklick', 'Leiter an eine Wand setzen (Linksklick: abnehmen) · an Leiter: [W]/[Leertaste] hoch bis zum Leiterende, [Shift] festhalten'],
+  ['5 · Rechtsklick / F', 'Enterhaken schießen (bis 24 m), [Leertaste] lässt los'],
+  ['6 · Rechtsklick', 'Fackel setzen (Linksklick: abnehmen)'],
+  ['7 · Rechtsklick', 'Eimer: Wasser-/Lavaquelle schöpfen bzw. ausgießen'],
+  ['8 / G', 'Dynamit werfen (Zündzeit 2,5 s)'],
+  ['R', 'Erzscanner (Erze durch Wände sehen)'],
+  ['Leertaste im Wasser', 'Nach oben schwimmen'],
+  ['V', 'Rohrpost: Rucksack von überall einlagern (Upgrade)'],
+  ['Enter', 'Chat'],
+  ['F5', 'Speichern'],
+  ['Esc', 'Menü'],
+  ['F1', 'Diese Hilfe'],
+];
+
+export function controlsHtml() {
+  const keys = (k) => k.split(/ (·|\/) /).filter((x) => x !== '·' && x !== '/').map((x) => `<span class="key">${x}</span>`).join('');
+  return `<div class="kbd-grid">${CONTROLS.map(([k, d]) => `<div class="kk">${keys(k)}</div><div>${d}</div>`).join('')}</div>`;
+}
+
+const PAUSE_TABS = [
+  { key: 'game', label: 'Spiel', icon: '▶' },
+  { key: 'ach', label: 'Erfolge', icon: '🏆' },
+  { key: 'mp', label: 'Multiplayer', icon: '👥' },
+  { key: 'planets', label: 'Planeten', icon: '🪐' },
+  { key: 'settings', label: 'Einstellungen', icon: '⚙' },
+  { key: 'help', label: 'Steuerung', icon: '⌨' },
+];
+
+function tile(label, value, sub = '', cls = '') {
+  return `<div class="tile ${cls}"><div class="label">${label}</div><div class="tv">${value}</div>${sub ? `<div class="ts">${sub}</div>` : ''}</div>`;
+}
+
+/** Reiter „Erfolge“: Aufträge (Early Game), Errungenschaften und versteckte Easter Eggs */
+export function achievementsHtml(game) {
+  const ps = game.playerState;
+  const got = ps.achievements || {};
+  const normal = ACHIEVEMENTS.filter((a) => !a.hidden);
+  const eggs = ACHIEVEMENTS.filter((a) => a.hidden);
+  const done = ACHIEVEMENTS.filter((a) => got[a.id]).length;
+  const eggsDone = eggs.filter((a) => got[a.id]).length;
+  const earned = ACHIEVEMENTS.reduce((s, a) => s + (got[a.id] ? a.reward : 0), 0) + QUESTS.reduce((s, q) => s + (ps.questsDone?.[q.id] ? q.reward : 0), 0);
+  const pct = Math.round((done / ACHIEVEMENTS.length) * 100);
+  const qi = game.achievements.questIndex();
+
+  const quests = QUESTS.map((q, i) => {
+    const state = ps.questsDone?.[q.id] ? 'done' : i === qi ? 'current' : 'locked';
+    let prog = '';
+    if (state === 'current') {
+      const [cur, goal] = q.progress(ps, game);
+      prog = `<div class="q-prog"><div class="bar grow"><div style="width:${Math.min(100, (cur / goal) * 100)}%"></div></div><span>${fmt(Math.floor(cur))}/${fmt(goal)}</span></div>`;
+    }
+    return `<div class="quest ${state}">
+      <div class="qi">${state === 'done' ? '✓' : state === 'current' ? i + 1 : '🔒'}</div>
+      <div class="grow"><b>${escapeHtml(q.title)}</b><div class="qd">${state === 'locked' ? 'Wird nach dem vorherigen Auftrag freigeschaltet.' : escapeHtml(q.text)}</div>${prog}</div>
+      <div class="qr">+${fmt(q.reward)} ¢</div>
+    </div>`;
+  }).join('');
+
+  const card = (a) => {
+    const on = !!got[a.id];
+    const secret = a.hidden && !on;
+    return `<div class="ach ${on ? 'on' : ''} ${secret ? 'secret' : ''}">
+      <div class="ai">${secret ? '?' : a.icon}</div>
+      <div class="grow">
+        <b>${secret ? '???' : escapeHtml(a.name)}</b>
+        <div class="ad">${secret ? `<i>${escapeHtml(a.hint)}</i>` : escapeHtml(a.desc)}</div>
+        <div class="am">${on ? `<span class="good">✓ ${fmtTime(got[a.id])}</span>` : '<span class="muted">nicht freigeschaltet</span>'}<span class="ar">+${fmt(a.reward)} ¢</span></div>
+      </div>
+    </div>`;
+  };
+
+  return `<div class="ach-head">
+      <div class="ring" style="--p:${pct}"><div><b>${pct}%</b><span>${done}/${ACHIEVEMENTS.length}</span></div></div>
+      <div class="tiles grow">
+        ${tile('Aufträge', `${QUESTS.filter((q) => ps.questsDone?.[q.id]).length}/${QUESTS.length}`, qi >= QUESTS.length ? 'alle erledigt' : 'aktuell: ' + escapeHtml(QUESTS[qi].title))}
+        ${tile('Easter Eggs', `${eggsDone}/${eggs.length}`, eggsDone ? 'gut versteckt …' : 'die Welt hat Geheimnisse')}
+        ${tile('Belohnungen', `${fmt(earned)} ¢`, 'bisher verdient', 'gold')}
+      </div>
+    </div>
+    <div class="section-title">Aufträge · Early Game</div>
+    <div class="quests">${quests}</div>
+    <div class="section-title">Errungenschaften</div>
+    <div class="ach-grid">${normal.map(card).join('')}</div>
+    <div class="section-title">Easter Eggs · ${eggsDone}/${eggs.length} gefunden</div>
+    <div class="ach-grid">${eggs.map(card).join('')}</div>`;
+}
+
+export function openPauseMenu(game, tab = 'game') {
+  const net = game.net;
+  game.ui.openPanel({
+    key: 'pause',
+    side: true,
+    cls: 'pause',
+    title: (t) => PAUSE_TABS.find((x) => x.key === t)?.label || 'Menü',
+    brand: `<div class="brand">DEEPCORE<small>Pause</small></div>`,
+    navFooter: () => `<button class="danger block" data-act="exit">${net.isHost ? '⏻ Sitzung beenden' : '⏻ Welt verlassen'}</button>`,
+    live: true,
+    tab,
+    tabs: PAUSE_TABS,
+    render: (t) => {
+      const meta = game.state.meta;
+      const snap = game.snapshots.status;
+      if (t === 'ach') return achievementsHtml(game);
+      if (t === 'game') {
+        const ps = game.playerState;
+        const eco = game.state.economy;
+        const { done, total } = game.achievements.counts();
+        const mins = Math.floor((ps.stats.playTimeS || 0) / 60);
+        return `<div class="world-banner">
+            <div class="grow">
+              <div class="label">Welt</div>
+              <h3>${escapeHtml(meta.name)}</h3>
+              <div class="muted">Seed <span class="mono">${escapeHtml(meta.seed)}</span> · ${net.isHost ? (net.lobbyOpen ? `Lobby offen · Code <b class="mono" style="color:var(--accent)">${net.code}</b>` : 'Einzelspieler') : 'Mitspieler'}</div>
+            </div>
+            <div class="save-state">${snap.lastSavedAt ? `<span class="good">● gespeichert</span><br><span class="muted">${fmtAgo(snap.lastSavedAt)}</span>` : '<span class="warn">● noch nicht gespeichert</span>'}</div>
+          </div>
+          <div class="tiles">
+            ${tile('Credits', `${fmt(eco.credits)} ¢`, 'gemeinsame Kasse', 'gold')}
+            ${tile('Tiefe', `${game.player.depth} m`, `tiefster Punkt ${fmt(ps.stats.deepest)} m`)}
+            ${tile('Abgebaut', fmt(ps.stats.blocksMined), 'Blöcke')}
+            ${tile('Erfolge', `${done}/${total}`, `Spielzeit ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min`)}
+          </div>
+          <div class="menu-actions">
+            <button class="primary big" data-act="resume"><i>▶</i>Weiterspielen</button>
+            <button class="big" data-act="recall"><i>🏠</i>Zurück zum Startpunkt <span class="key">H</span></button>
+            <button class="big" data-act="save"><i>💾</i>${net.isHost ? 'Jetzt speichern' : 'Weltkopie speichern'} <span class="key">F5</span></button>
+            <button class="big" data-act="export"><i>📤</i>Welt exportieren</button>
+          </div>
+          <div class="notice info">${net.isHost
+            ? 'Du bist <b>Host</b>: Deine Simulation ist maßgeblich. Alle 2 Minuten und nach wichtigen Ereignissen wird ein Snapshot gespeichert und an alle Mitspieler verteilt.'
+            : 'Du bist <b>Mitspieler</b>: Du speicherst automatisch eine vollständige Kopie der Welt. Nach Ende der Sitzung kannst du sie im Hauptmenü selbst hosten.'}</div>
+          <div class="tech">Revision ${meta.rev} · Snapshot ${snap.lastSavedAt ? fmtTime(snap.lastSavedAt) : '–'} ${meta.snapshotId ? `(<span class="mono">${meta.snapshotId}</span>)` : ''} · World-ID <span class="mono">${meta.worldId}</span></div>`;
+      }
+      if (t === 'mp') {
+        if (net.isHost) {
+          const players = [...game.host.players.values()];
+          const acks = game.snapshots.acks;
+          return `${net.lobbyOpen
+            ? `<div class="section-title">Einladungscode</div>
+               <div class="row"><div class="code">${net.code}</div><button data-act="copy">Kopieren</button></div>
+               <p class="muted">Mitspieler wählen im Hauptmenü „Beitreten“ und geben diesen Code ein. Max. ${GameConfig.net.maxPlayers} Spieler.</p>`
+            : `<p>Die Welt läuft gerade nur lokal. Öffne eine Lobby, damit bis zu ${GameConfig.net.maxPlayers - 1} Freunde beitreten können.</p>
+               <button class="primary" data-act="openLobby">Lobby öffnen</button>`}
+            <div class="section-title" style="margin-top:16px">Spieler</div>
+            <table class="list"><tr><th>Name</th><th>Verbindung</th><th class="num">Weltkopie</th></tr>
+            ${players
+              .map((p) => {
+                const local = p.id === net.localId;
+                const peer = net.peers.get(p.id);
+                const ack = acks.get(p.id);
+                const cur = ack && ack.snapshotId === game.snapshots.status.snapshotId;
+                return `<tr><td><span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${local ? ' (Host, du)' : ''}</td>
+                  <td>${local ? '–' : peer ? (peer.mode === 'relay' ? '<span class="warn">Relay</span>' : 'direkt (WebRTC)') : '?'}</td>
+                  <td class="num">${local ? `rev ${game.state.meta.rev}` : ack ? `<span class="${cur ? 'good' : 'warn'}">${cur ? '✓ aktuell' : 'älter'}</span> <span class="muted">rev ${ack.rev}</span>` : '<span class="muted">noch keine</span>'}</td></tr>`;
+              })
+              .join('')}</table>
+            ${net.lobbyOpen ? '<div style="margin-top:12px"><button data-act="closeLobby">Lobby schließen</button></div>' : ''}`;
+        }
+        return `<div class="stack">
+          <div>Verbunden mit Welt <b>${escapeHtml(meta.name)}</b>, Code <span class="mono">${net.code}</span></div>
+          <div>Verbindung: ${net.connectionMode === 'relay' ? '<span class="warn">über Relay-Server</span>' : '<span class="good">direkt (WebRTC)</span>'}</div>
+          <div>Deine lokale Weltkopie: rev ${snap.rev} · ${snap.lastSavedAt ? fmtTime(snap.lastSavedAt) : 'noch nicht gespeichert'}</div>
+          <div class="section-title" style="margin-top:8px">Spieler</div>
+          ${game.remotePlayers
+            .list()
+            .map((p) => `<div><span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${p.id === net.localId ? ' (du)' : ''}</div>`)
+            .join('')}
+        </div>`;
+      }
+      if (t === 'planets') {
+        return `<div class="cards">${PLANETS.map((p) => {
+          const unlocked = game.state.planets.unlocked.includes(p.key);
+          return `<div class="card ${unlocked ? 'owned' : 'locked'}">
+            <h3><span class="dot" style="background:${p.color};border-radius:50%"></span>${p.name}</h3>
+            <div class="desc">${p.desc}</div>
+            <div class="stats">${unlocked ? (game.state.planets.current === p.key ? '<span class="good">● Aktueller Planet</span>' : 'Freigeschaltet') : 'Gesperrt – ' + p.requirement}</div>
+          </div>`;
+        }).join('')}</div>
+        <p class="muted" style="font-size:13px">Raumfahrt und weitere Planeten folgen in Phase 8. Die Weltspeicherstände sind bereits darauf vorbereitet.</p>`;
+      }
+      if (t === 'settings') {
+        const s = game.profile.settings;
+        const slider = (label, val, act, min, max, step, cur) => `<div class="setting"><div class="row"><span class="grow">${label}</span><b class="sv">${val}</b></div><input type="range" min="${min}" max="${max}" step="${step}" value="${cur}" data-act="${act}"/></div>`;
+        return `<div class="settings">
+          <div class="section-title">Steuerung</div>
+          ${slider('Mausempfindlichkeit', s.sensitivity.toFixed(2), 'sens', 0.2, 3, 0.05, s.sensitivity)}
+          <label class="setting toggle"><span class="grow">Maus-Y invertieren</span><input type="checkbox" data-act="invert" ${s.invertY ? 'checked' : ''}/><i class="sw"></i></label>
+          <div class="section-title">Grafik & Ton</div>
+          ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
+          ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
+        </div>`;
+      }
+      return controlsHtml();
+    },
+    actions: {
+      resume: () => game.resume(),
+      recall: () => {
+        game.resume();
+        game.startRecall();
+      },
+      save: () => game.manualSave(),
+      export: () => game.exportWorld(),
+      exit: () => game.requestExit(),
+      openLobby: () => game.openLobby(),
+      closeLobby: () => game.closeLobby(),
+      copy: () => {
+        navigator.clipboard?.writeText(net.code).then(
+          () => game.ui.toast('Code kopiert.', 'good'),
+          () => game.ui.toast('Kopieren nicht möglich – bitte abschreiben.', 'warn'),
+        );
+      },
+      sens: (_, el) => game.updateSettings({ sensitivity: +el.value }),
+      fov: (_, el) => game.updateSettings({ fov: +el.value }),
+      vol: (_, el) => game.updateSettings({ volume: +el.value }),
+      invert: (_, el) => game.updateSettings({ invertY: el.checked }),
+    },
+  });
+}
+
+export function openHelp(game) {
+  game.ui.openPanel({ key: 'help', title: '⌨️ Steuerung', narrow: true, render: () => controlsHtml() + '<p class="muted" style="font-size:13px">Tipp: Grabe dich nach unten, verkaufe an der Verkaufsstation, kaufe bessere Werkzeuge und stelle Maschinen auf.</p>' });
+}

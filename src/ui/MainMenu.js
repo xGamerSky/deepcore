@@ -1,0 +1,231 @@
+/**
+ * Hauptmenü: Profil, Weltenliste (Hosten, Exportieren, Backups, Löschen),
+ * neue Welt, Beitreten per Einladungscode, Import, Wiederherstellung.
+ */
+import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
+import { GameConfig } from '../core/GameConfig.js';
+import { controlsHtml } from './MultiplayerUI.js';
+import { defaultSignalingUrl } from '../multiplayer/SignalingClient.js';
+
+const TIPS = [
+  'Die Schaufel ist auf Erde viel schneller als die Spitzhacke – wechsle mit [1] und [2].',
+  'Ab 10 m Tiefe findest du Kalkstein – daraus werden Steinwerkzeuge.',
+  'Jeder Seed erzeugt eigene Höhlensysteme. Höhlen sparen viel Grabarbeit!',
+  'Leitern [4] bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.',
+  'Manche Errungenschaften sind versteckt. Augen (und Ohren) offen halten …',
+  'Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.',
+  'Maschinen arbeiten weiter, während du offline bist.',
+  'Auf Höhlenböden liegt manchmal etwas Wertvolles.',
+];
+
+const PICK_SVG = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#6b4a2b" d="M7 7h2v2H7zM6 9h2v2H6zM5 10h2v2H5zM4 11h2v2H4zM3 12h2v2H3z"/><path fill="#8b5e34" d="M8 8h1v1H8zM7 9h1v1H7zM6 10h1v1H6zM5 11h1v1H5zM4 12h1v1H4z"/><path fill="#cfd8e3" d="M3 2h6v1h2v1h1v1h1v2h1v4h-2V8h-1V6h-1V5h-1V4H7V3H3z"/><path fill="#7b8794" d="M9 3h2v1h1v1h1v2h-1V6h-1V5h-1V4H9zM12 8h1v3h-1z"/></svg>`;
+
+const AVATAR = ['#e57373', '#64b5f6', '#81c784', '#ffb74d', '#ba68c8', '#4db6ac', '#f06292', '#a1887f'];
+function avatarColor(name = '') {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return AVATAR[h % AVATAR.length];
+}
+
+/** Hintergrund: Querschnitt durch die Erde – Himmel, Gras, Erde, Gestein, Kern, mit glimmenden Erzen */
+function menuBackdrop() {
+  const ores = ['#ffd23f', '#4fc3f7', '#ff7043', '#b388ff', '#69f0ae', '#e0e0e0'];
+  let dots = '';
+  for (let i = 0; i < 46; i++) {
+    const top = 42 + Math.random() * 56;
+    const col = ores[Math.floor(Math.random() * (top > 75 ? ores.length : 3))];
+    dots += `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${top.toFixed(1)}%;background:${col};color:${col};animation-delay:${(Math.random() * 4).toFixed(2)}s;animation-duration:${(2.5 + Math.random() * 3).toFixed(2)}s"></i>`;
+  }
+  let stars = '';
+  for (let i = 0; i < 40; i++) stars += `<b style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 34).toFixed(1)}%;animation-delay:${(Math.random() * 5).toFixed(2)}s"></b>`;
+  return `<div class="menu-bg"><div class="sky">${stars}</div><div class="ground"><div class="grass"></div><div class="ores">${dots}</div></div><div class="vignette"></div></div>`;
+}
+
+export class MainMenu {
+  constructor(app) {
+    this.app = app;
+    this.el = document.getElementById('menu');
+  }
+
+  hide() {
+    this.el.classList.add('hidden');
+  }
+
+  async show() {
+    this.el.classList.remove('hidden');
+    await this.render();
+  }
+
+  async render() {
+    const app = this.app;
+    const worlds = await app.saveManager.listWorlds();
+    const p = app.profile;
+    const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+    this.el.innerHTML = `${menuBackdrop()}
+    <div class="menu-wrap">
+      <header class="menu-hero">
+        <div class="logo-wrap">
+          <div class="logo-icon">${PICK_SVG}</div>
+          <div>
+            <h1 class="logo">DEEP<span>CORE</span></h1>
+            <div class="tagline">Kooperatives Bergbau-, Idle- & Automatisierungsspiel</div>
+          </div>
+        </div>
+        <div class="profile-chip">
+          <div class="avatar" style="background:${avatarColor(p.name)}">${escapeHtml((p.name || 'S').slice(0, 1).toUpperCase())}</div>
+          <div class="field"><label>Spielername</label><input id="nameInput" maxlength="20" value="${escapeHtml(p.name)}" spellcheck="false"/></div>
+        </div>
+      </header>
+
+      <div class="menu-grid">
+        <section class="menu-card worlds-card">
+          <div class="card-head"><h2>Deine Welten</h2><span class="badge">${worlds.length}</span>
+            <label class="push"><button class="small ghost" data-act="import">⤓ Importieren</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"/></label></div>
+          ${worlds.length
+            ? `<div class="world-list">${worlds.map((w) => this.worldRow(w)).join('')}</div>`
+            : `<div class="empty-state"><div class="es-icon">⛏</div><b>Noch keine Welten</b><p class="muted">Erstelle rechts eine neue Welt oder tritt einem Freund bei – du erhältst dann automatisch eine eigene Kopie seiner Welt.</p></div>`}
+        </section>
+
+        <aside class="stack">
+          <section class="menu-card accent">
+            <div class="card-head"><h2>Neue Welt</h2></div>
+            <div class="stack">
+              <div class="field"><label>Name</label><input id="newName" maxlength="40" placeholder="Terra-Abbau ${worlds.length + 1}"/></div>
+              <div class="field"><label>Seed <span class="muted">– bestimmt Höhlen, Biome & Erzadern</span></label>
+                <div class="row"><input id="newSeed" class="grow mono" maxlength="30" placeholder="zufällig"/><button class="small ghost" data-act="dice" title="Zufälliger Seed">🎲</button></div></div>
+              <button class="primary big" data-act="create">Welt erstellen & starten</button>
+            </div>
+          </section>
+          <section class="menu-card">
+            <div class="card-head"><h2>Beitreten</h2><span class="muted small-note">bis ${GameConfig.net.maxPlayers} Spieler</span></div>
+            <div class="row"><input id="joinCode" class="grow mono code-input" maxlength="6" placeholder="CODE" spellcheck="false"/><button class="primary" data-act="join">Beitreten</button></div>
+            <div class="muted small-note" style="margin-top:8px">Den Einladungscode zeigt der Host im Menü unter „Multiplayer“.</div>
+          </section>
+          <section class="menu-card">
+            <details><summary>⌨ Steuerung</summary><div style="margin-top:12px">${controlsHtml()}</div></details>
+            <details><summary>🌐 Netzwerk (erweitert)</summary>
+              <div class="stack" style="margin-top:12px">
+                <div class="field"><label>Lobby-/Signalisierungsserver</label><input id="sigUrl" value="${escapeHtml(localStorage.getItem('deepcore.signalingUrl') || '')}" placeholder="${escapeHtml(defaultSignalingUrl())}"/></div>
+                <div class="field"><label>TURN-Server (JSON, optional)</label><input id="turnCfg" value="${escapeHtml(localStorage.getItem('deepcore.turn') || '')}" placeholder='{"urls":"turn:host:3478","username":"u","credential":"p"}'/></div>
+                <button data-act="saveNet">Netzwerk speichern</button>
+              </div>
+            </details>
+          </section>
+        </aside>
+      </div>
+      <footer class="menu-foot"><span>💡 ${escapeHtml(tip)}</span><span class="muted">v${GameConfig.version}${app.saveManager.slot ? ` · Profil-Slot ${escapeHtml(app.saveManager.slot)}` : ''}</span></footer>
+    </div>`;
+
+    const $ = (id) => this.el.querySelector('#' + id);
+    $('nameInput').addEventListener('change', (e) => {
+      const name = e.target.value.trim().slice(0, 20) || 'Spieler';
+      app.profile.name = name;
+      app.saveManager.saveProfile(app.profile);
+      app.ui.toast('Name gespeichert.', 'good');
+      const av = this.el.querySelector('.avatar');
+      av.textContent = name.slice(0, 1).toUpperCase();
+      av.style.background = avatarColor(name);
+    });
+    $('joinCode').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.el.querySelector('[data-act="join"]').click();
+    });
+    $('importFile').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (f) app.importWorld(f).then(() => this.render());
+      e.target.value = '';
+    });
+
+    const actions = {
+      create: () => app.createWorld({ name: $('newName').value.trim() || $('newName').placeholder, seed: $('newSeed').value.trim() }),
+      join: () => {
+        const code = $('joinCode').value.trim().toUpperCase();
+        if (!/^[A-Z0-9]{6}$/.test(code)) return app.ui.toast('Bitte einen 6-stelligen Einladungscode eingeben.', 'warn');
+        app.joinGame(code);
+      },
+      play: (id) => app.hostWorld(id),
+      export: (id) => app.saveManager.exportWorld(id, app.profile.profileId),
+      del: async (id) => {
+        const w = worlds.find((x) => x.worldId === id);
+        const ok = await app.ui.confirm({ title: 'Welt löschen?', html: `„${escapeHtml(w.name)}“ wird inklusive Backups von diesem Gerät gelöscht. Kopien deiner Mitspieler bleiben erhalten.`, ok: 'Löschen', danger: true });
+        if (ok) {
+          await app.saveManager.deleteWorld(id);
+          this.render();
+        }
+      },
+      backups: (id) => this.showBackups(id),
+      recover: async (id) => {
+        await app.restoreRecovery(id);
+        this.render();
+      },
+      import: () => $('importFile').click(),
+      dice: () => {
+        $('newSeed').value = Math.random().toString(36).slice(2, 10);
+      },
+      saveNet: () => {
+        const url = $('sigUrl').value.trim();
+        const turn = $('turnCfg').value.trim();
+        if (turn) {
+          try {
+            JSON.parse(turn);
+          } catch {
+            return app.ui.toast('TURN-Konfiguration ist kein gültiges JSON.', 'warn');
+          }
+        }
+        url ? localStorage.setItem('deepcore.signalingUrl', url) : localStorage.removeItem('deepcore.signalingUrl');
+        turn ? localStorage.setItem('deepcore.turn', turn) : localStorage.removeItem('deepcore.turn');
+        app.ui.toast('Netzwerkeinstellungen gespeichert.', 'good');
+      },
+    };
+    this.el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => actions[b.dataset.act]?.(b.dataset.arg)));
+  }
+
+  worldRow(w) {
+    const d = Math.max(0, w.deepest || 0);
+    // Tiefenmesser: Markierung auf einer logarithmischen Skala bis 2.500 m
+    const pos = Math.min(100, (Math.log10(1 + d) / Math.log10(2501)) * 100);
+    return `<div class="world">
+      <div class="strata" title="Tiefster Punkt ${d} m"><i style="top:${pos}%"></i></div>
+      <div class="grow">
+        <h3>${escapeHtml(w.name)}</h3>
+        <div class="chips">
+          <span class="chip gold">${fmt(w.credits)} ¢</span>
+          <span class="chip">⬇ ${fmt(d)} m</span>
+          <span class="chip">⚙ ${w.machines} Maschinen</span>
+        </div>
+        <div class="meta">gespeichert ${fmtAgo(w.savedAt)} · zuletzt gehostet von ${escapeHtml(w.lastHost || '–')} · rev ${w.rev}</div>
+        ${w.recovery ? `<div class="meta warn">⚠ Wiederherstellungspunkt mit neuerem Stand (rev ${w.recovery.rev}, ${fmtAgo(w.recovery.at)}) – evtl. nach Absturz. <button class="small" data-act="recover" data-arg="${w.worldId}">Wiederherstellen</button></div>` : ''}
+      </div>
+      <div class="world-actions">
+        <button class="primary play" data-act="play" data-arg="${w.worldId}">▶ Spielen / Hosten</button>
+        <div class="row" style="gap:4px">
+          <button class="small ghost" data-act="export" data-arg="${w.worldId}" title="Als Datei exportieren">Export</button>
+          <button class="small ghost" data-act="backups" data-arg="${w.worldId}">Backups</button>
+          <button class="small ghost danger" data-act="del" data-arg="${w.worldId}" title="Löschen">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  async showBackups(worldId) {
+    const app = this.app;
+    const list = await app.saveManager.listBackups(worldId);
+    app.ui.openPanel({
+      title: 'Backups',
+      narrow: true,
+      render: () =>
+        list.length
+          ? `<table class="list"><tr><th>Zeit</th><th>rev</th><th>Grund</th><th></th></tr>${list
+              .map((b) => `<tr><td>${fmtTime(b.at)}</td><td>${b.rev}</td><td class="muted">${escapeHtml(b.reason || '')}</td><td class="num"><button class="small" data-act="restore" data-arg="${b.id}">Zurückspielen</button></td></tr>`)
+              .join('')}</table>`
+          : '<p class="muted">Keine Backups vorhanden.</p>',
+      actions: {
+        restore: async (id) => {
+          const meta = await app.saveManager.restoreBackup(+id);
+          app.ui.closePanel();
+          app.ui.toast(`Backup (rev ${meta.rev}) wiederhergestellt. Der vorherige Stand wurde gesichert.`, 'good');
+          this.render();
+        },
+      },
+    });
+  }
+}

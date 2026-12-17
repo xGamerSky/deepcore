@@ -1,0 +1,174 @@
+/**
+ * Speichersystem (über IndexedDB).
+ *
+ * - Jeder Spieler speichert eine VOLLSTÄNDIGE Kopie des gemeinsamen Weltstands
+ *   sowie seinen persönlichen Spielstand – damit jeder die Welt später selbst hosten kann.
+ * - Schutz vor Rückschritten: Wird ein Weltstand durch einen ÄLTEREN (niedrigere rev)
+ *   ersetzt, wird der neuere vorher automatisch als Backup gesichert.
+ * - Rollierende Backups, Export/Import als JSON-Datei, Absturz-Wiederherstellung.
+ */
+import { LocalSaveManager } from './LocalSaveManager.js';
+import { GameConfig } from '../core/GameConfig.js';
+import { uid, clone } from '../core/util.js';
+
+const EXPORT_FORMAT = 'deepcore-world';
+
+export class SaveManager {
+  /** @param {string} slot – Profil-Slot (für mehrere Spieler im selben Browser, z. B. ?profile=2) */
+  constructor(slot = '') {
+    this.slot = slot;
+    this.db = new LocalSaveManager(slot ? `deepcore-${slot}` : 'deepcore');
+  }
+
+  // ------------------------------------------------------------ Profil
+  async loadProfile() {
+    let p = await this.db.get('kv', 'profile');
+    if (!p) {
+      p = { key: 'profile', profileId: uid('u'), name: 'Spieler' + Math.floor(Math.random() * 900 + 100), settings: { sensitivity: 1, fov: 75, invertY: false } };
+      await this.db.put('kv', p);
+    }
+    p.settings = { sensitivity: 1, fov: 75, invertY: false, ...(p.settings || {}) };
+    return p;
+  }
+  saveProfile(p) {
+    return this.db.put('kv', { ...p, key: 'profile' });
+  }
+
+  // ------------------------------------------------------------ Welten
+  async listWorlds() {
+    const all = await this.db.getAll('worlds');
+    const recoveries = await this.db.getAll('recovery');
+    return all
+      .map((w) => {
+        const rec = recoveries.find((r) => r.worldId === w.meta.worldId);
+        return {
+          ...w.meta,
+          credits: w.economy?.credits || 0,
+          machines: (w.machines || []).length,
+          deepest: w.stats?.deepest || 0,
+          recovery: rec && rec.world.meta.rev > w.meta.rev ? { rev: rec.world.meta.rev, at: rec.at } : null,
+        };
+      })
+      .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  }
+
+  getWorld(worldId) {
+    return this.db.get('worlds', worldId);
+  }
+
+  async getWorldMeta(worldId) {
+    const w = await this.getWorld(worldId);
+    return w ? w.meta : null;
+  }
+
+  /**
+   * Speichert einen vollständigen Welt-Snapshot.
+   * Ein vorhandener NEUERER Stand wird nie stillschweigend überschrieben, sondern zuerst gesichert.
+   */
+  async saveWorld(data, { backup = false, reason = '' } = {}) {
+    const existing = await this.getWorld(data.meta.worldId);
+    if (existing) {
+      const older = existing.meta.rev > data.meta.rev;
+      if (older || backup) await this.addBackup(existing, older ? 'vor Überschreiben durch älteren Stand' : reason || 'Sicherungspunkt');
+    }
+    await this.db.put('worlds', data);
+    return data.meta;
+  }
+
+  async deleteWorld(worldId) {
+    await this.db.delete('worlds', worldId);
+    await this.db.delete('recovery', worldId);
+    for (const b of await this.listBackups(worldId)) await this.db.delete('backups', b.id);
+    const players = await this.db.getAll('players');
+    for (const p of players) if (p.worldId === worldId) await this.db.delete('players', p.key);
+  }
+
+  // ------------------------------------------------------------ Backups
+  async addBackup(worldData, reason) {
+    await this.db.put('backups', { worldId: worldData.meta.worldId, rev: worldData.meta.rev, at: Date.now(), reason, data: worldData });
+    const list = await this.listBackups(worldData.meta.worldId);
+    const excess = list.length - GameConfig.save.backupsPerWorld;
+    if (excess > 0) {
+      // Älteste zuerst löschen
+      const sorted = list.sort((a, b) => a.at - b.at);
+      for (let i = 0; i < excess; i++) await this.db.delete('backups', sorted[i].id);
+    }
+  }
+
+  async listBackups(worldId) {
+    const list = await this.db.getAllByIndex('backups', 'worldId', worldId);
+    return list.sort((a, b) => b.at - a.at);
+  }
+
+  async restoreBackup(id) {
+    const b = await this.db.get('backups', id);
+    if (!b) throw new Error('Backup nicht gefunden');
+    // Aktuellen Stand sichern, dann Backup zurückspielen
+    const cur = await this.getWorld(b.worldId);
+    if (cur) await this.addBackup(cur, 'vor Wiederherstellung');
+    await this.db.put('worlds', b.data);
+    return b.data.meta;
+  }
+
+  // ------------------------------------------------------------ Persönlicher Spielstand
+  getPlayer(worldId, profileId) {
+    return this.db.get('players', `${worldId}:${profileId}`);
+  }
+  savePlayer(state) {
+    return this.db.put('players', { ...clone(state), key: `${state.worldId}:${state.profileId}`, savedAt: Date.now() });
+  }
+
+  // ------------------------------------------------------------ Absturz-Wiederherstellung
+  saveRecovery(worldData, playerData) {
+    return this.db.put('recovery', { worldId: worldData.meta.worldId, at: Date.now(), world: worldData, player: playerData });
+  }
+  getRecovery(worldId) {
+    return this.db.get('recovery', worldId);
+  }
+  clearRecovery(worldId) {
+    return this.db.delete('recovery', worldId);
+  }
+
+  // ------------------------------------------------------------ Export / Import
+  async exportWorld(worldId, profileId) {
+    const world = await this.getWorld(worldId);
+    if (!world) throw new Error('Welt nicht gefunden');
+    const player = profileId ? await this.getPlayer(worldId, profileId) : null;
+    const payload = { format: EXPORT_FORMAT, version: GameConfig.saveFormat, exportedAt: Date.now(), world, player };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const safe = world.meta.name.replace(/[^a-z0-9äöüß_-]+/gi, '_');
+    a.download = `deepcore-${safe}-rev${world.meta.rev}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+  }
+
+  /** Liest eine Exportdatei und prüft sie. Speichert noch nichts. */
+  async readImportFile(file) {
+    const text = await file.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error('Die Datei ist kein gültiger DEEPCORE-Export.');
+    }
+    if (data.format !== EXPORT_FORMAT || !data.world?.meta?.worldId) throw new Error('Unbekanntes Dateiformat.');
+    if (data.version > GameConfig.saveFormat) throw new Error('Die Datei stammt aus einer neueren Spielversion.');
+    const existing = await this.getWorldMeta(data.world.meta.worldId);
+    return { data, existing };
+  }
+
+  async applyImport(data, profileId) {
+    await this.saveWorld(data.world, { backup: true, reason: 'vor Import' });
+    if (data.player && profileId) await this.savePlayer({ ...data.player, profileId, worldId: data.world.meta.worldId });
+    return data.world.meta;
+  }
+}
+
+/** Neue Snapshot-ID */
+export const newSnapshotId = () => uid('s').slice(0, 13);

@@ -1,0 +1,93 @@
+/**
+ * Zentrale, konfigurierbare Spielwerte.
+ * Tiefen, Materialwerte, Werkzeuge usw. liegen in eigenen Registries
+ * (BlockRegistry, ToolRegistry, MachineRegistry), verweisen aber hierher.
+ */
+export const GameConfig = {
+  version: '0.1.0',
+  /** Format der Speicherstände – bei inkompatiblen Änderungen erhöhen */
+  saveFormat: 1,
+  protocolVersion: 1,
+
+  chunkSize: 16,
+
+  /**
+   * Grundstück (abbaubarer Bereich) in Blockkoordinaten, inklusive Grenzen: 320 × 320 m.
+   * Es erstreckt sich von der Basis (Stationen bei z ≈ 38–52) aus nach -z; das ursprüngliche
+   * 64 × 64-Grundstück (x/z -32..31) liegt darin direkt vor der Basis.
+   */
+  world: {
+    minX: -160,
+    maxX: 159,
+    minZ: -288,
+    maxZ: 31,
+    /** Tiefe des unzerstörbaren Planetenkerns (in Metern / Blöcken) */
+    coreDepth: 3000,
+    /** Bewegungsgrenzen (Grundstück + Umland) */
+    roam: { minX: -230, maxX: 229, minZ: -358, maxZ: 100 },
+    spawn: { x: 0.5, y: 0.05, z: 37.5, yaw: Math.PI },
+  },
+
+  render: {
+    /** Chunks unterhalb/oberhalb der Spieler-Chunkebene, die gerendert werden */
+    chunksBelow: 3,
+    chunksAbove: 2,
+    /** Sichtweite in Chunks: Oberflächen-Chunks bzw. Chunks unter Tage */
+    surfaceRadius: 6,
+    deepRadius: 3,
+    /** Zeitbudget (ms) pro Frame zum Neuaufbau von Chunk-Meshes */
+    meshBudgetMs: 6,
+  },
+
+  player: {
+    height: 1.8,
+    eye: 1.62,
+    radius: 0.3,
+    walkSpeed: 5.2,
+    sprintSpeed: 8.4,
+    jumpSpeed: 8.4,
+    gravity: 26,
+    mouseSensitivity: 0.0022,
+    /** Dauer (s) der Rückkehr zur Oberfläche (Taste H) */
+    recallTime: 2.5,
+  },
+
+  start: {
+    credits: 25,
+    backpack: 60,
+  },
+
+  stations: {
+    sell: { x: -9, z: 41, radius: 4.5 },
+    shop: { x: 9, z: 41, radius: 4.5 },
+    storage: { x: 0, z: 49, radius: 5.5 },
+  },
+
+  net: {
+    maxPlayers: 4,
+    /** Positionsupdates pro Sekunde */
+    posRate: 15,
+    /** Nach dieser Zeit ohne offenen DataChannel wird der Server-Relay genutzt */
+    relayFallbackMs: 7000,
+    iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }],
+    /** Fragmentgröße für große Nachrichten (Welt-Snapshot beim Beitritt) */
+    fragmentSize: 16000,
+  },
+
+  save: {
+    /** Vollständiger Welt-Snapshot (Host) */
+    autosaveMs: 120000,
+    /** Persönlicher Spielstand */
+    playerSaveMs: 30000,
+    /** Absturz-Wiederherstellungspunkt */
+    recoveryMs: 30000,
+    /** Wichtige Ereignisse lösen nach dieser Verzögerung einen Snapshot aus */
+    eventSaveDelayMs: 4000,
+    backupsPerWorld: 6,
+    /** Max. Offline-Produktion beim Laden einer Welt (ms) */
+    maxOfflineMs: 8 * 3600 * 1000,
+  },
+};
+
+/** Spielerfarben (Slot 0 = Host) */
+export const PLAYER_COLORS = ['#ffb347', '#4fc3f7', '#9ccc65', '#f06292'];

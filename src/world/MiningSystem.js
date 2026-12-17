@@ -1,0 +1,356 @@
+/**
+ * Manuelles Abbauen (Client-Seite).
+ *
+ * Ablauf: Zielblock per Voxel-Raycast bestimmen -> bei gedrückter Maustaste
+ * Abbaufortschritt aufbauen (lokales Feedback) -> bei 100 % Abbauanfrage an den Host.
+ * Erst wenn der Host bestätigt, verschwindet der Block (bei allen Spielern gleichzeitig).
+ */
+import { MeshBuilder, StandardMaterial, Color3, Vector3, TransformNode, Mesh } from '@babylonjs/core';
+import { BLOCKS } from './BlockRegistry.js';
+import { raycastVoxel } from './VoxelRaycast.js';
+import { playerStats } from '../progression/UpgradeManager.js';
+import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
+
+export class MiningSystem {
+  constructor(game) {
+    this.game = game;
+    const scene = game.scene;
+    this.target = null;
+    this.progress = 0;
+    this.targetKey = '';
+    this.pending = new Map();
+    this.hitSoundT = 0;
+    this.warnT = 0;
+    this.swing = 0;
+    this.active = false;
+
+    // Auswahlrahmen
+    const s = 0.502;
+    const c = [
+      [-s, -s, -s],
+      [s, -s, -s],
+      [s, s, -s],
+      [-s, s, -s],
+      [-s, -s, s],
+      [s, -s, s],
+      [s, s, s],
+      [-s, s, s],
+    ].map((v) => new Vector3(...v));
+    const lines = [
+      [c[0], c[1], c[2], c[3], c[0]],
+      [c[4], c[5], c[6], c[7], c[4]],
+      [c[0], c[4]],
+      [c[1], c[5]],
+      [c[2], c[6]],
+      [c[3], c[7]],
+    ];
+    this.outline = MeshBuilder.CreateLineSystem('outline', { lines }, scene);
+    this.outline.color = new Color3(0.05, 0.05, 0.05);
+    this.outline.isPickable = false;
+    this.outline.isVisible = false;
+
+    // Riss-Overlay (dunkler werdende Box)
+    this.crack = MeshBuilder.CreateBox('crack', { size: 1.012 }, scene);
+    const cm = new StandardMaterial('crackMat', scene);
+    cm.diffuseColor = Color3.Black();
+    cm.specularColor = Color3.Black();
+    cm.alpha = 0;
+    cm.disableLighting = true;
+    this.crack.material = cm;
+    this.crack.isPickable = false;
+    this.crack.isVisible = false;
+
+    this.buildViewModel(scene);
+  }
+
+  /** Werkzeug in der Hand (an der Kamera befestigt) */
+  buildViewModel(scene) {
+    const root = (this.vm = new TransformNode('viewmodel', scene));
+    root.parent = this.game.sceneManager.camera;
+    root.position.set(0.38, -0.36, 0.62);
+    this.vmMats = {
+      handle: new StandardMaterial('vmHandle', scene),
+      head: new StandardMaterial('vmHead', scene),
+    };
+    this.vmMats.handle.diffuseColor = Color3.FromHexString('#7a5230');
+    this.vmMats.handle.specularColor = Color3.Black();
+    this.vmMats.head.specularColor = new Color3(0.3, 0.3, 0.3);
+    this.vmParts = [];
+    this.vmTier = '';
+  }
+
+  /** Material-Cache für die Viewmodels der Ausrüstung */
+  vmMat(key, hex, glow = false) {
+    this.vmExtra = this.vmExtra || {};
+    if (this.vmExtra[key]) return this.vmExtra[key];
+    const m = new StandardMaterial('vm_' + key, this.game.scene);
+    if (glow) {
+      m.emissiveColor = Color3.FromHexString(hex);
+      m.disableLighting = true;
+    } else {
+      m.diffuseColor = Color3.FromHexString(hex);
+      m.emissiveColor = Color3.FromHexString(hex).scale(0.25);
+    }
+    m.specularColor = Color3.Black();
+    return (this.vmExtra[key] = m);
+  }
+
+  updateViewModelTool(tool, item = null) {
+    const vmKey = item || tool.key;
+    if (vmKey === this.vmTier) return;
+    this.vmTier = vmKey;
+    for (const p of this.vmParts) p.dispose();
+    this.vmParts = [];
+    this.vmBit = null;
+    const scene = this.game.scene;
+    this.vmMats.head.diffuseColor = Color3.FromHexString(tool.color);
+    const add = (m) => {
+      m.parent = this.vm;
+      m.isPickable = false;
+      m.renderingGroupId = 1;
+      this.vmParts.push(m);
+      return m;
+    };
+    if (item === 'ladder') {
+      // Leiter in der Hand
+      for (const x of [-0.06, 0.06]) {
+        const r = add(MeshBuilder.CreateBox('vmRail', { width: 0.025, height: 0.34, depth: 0.025 }, scene));
+        r.material = this.vmMats.handle;
+        r.position.set(x + 0.04, 0.02, 0.32);
+        r.rotation.z = -0.25;
+      }
+      for (const y of [-0.1, -0.02, 0.06, 0.14]) {
+        const r = add(MeshBuilder.CreateBox('vmRung', { width: 0.12, height: 0.018, depth: 0.018 }, scene));
+        r.material = this.vmMats.handle;
+        r.position.set(0.04 + y * 0.25, y, 0.32);
+        r.rotation.z = -0.25;
+      }
+    } else if (item === 'torch') {
+      const h = add(MeshBuilder.CreateBox('vmT', { width: 0.05, height: 0.32, depth: 0.05 }, scene));
+      h.material = this.vmMats.handle;
+      h.position.set(0, 0.02, 0.3);
+      h.rotation.x = -0.35;
+      const fl = add(MeshBuilder.CreateBox('vmF', { size: 0.07 }, scene));
+      fl.material = this.vmMat('flame', '#ffd06a', true);
+      fl.parent = h; // Flamme sitzt immer oben auf dem Stiel
+      fl.position.set(0, 0.19, 0);
+      const glow = add(MeshBuilder.CreateBox('vmF2', { size: 0.04 }, scene));
+      glow.material = this.vmMat('flameCore', '#fff4c4', true);
+      glow.parent = h;
+      glow.position.set(0, 0.2, -0.02);
+    } else if (item && item.startsWith('bucket')) {
+      const fluid = item.split(':')[1];
+      const b = add(MeshBuilder.CreateCylinder('vmBk', { diameterTop: 0.2, diameterBottom: 0.15, height: 0.18, tessellation: 10 }, scene));
+      b.material = this.vmMat('bucket', '#9aa3ad');
+      b.position.set(0, -0.02, 0.32);
+      if (fluid) {
+        const d = add(MeshBuilder.CreateCylinder('vmBf', { diameter: 0.17, height: 0.01, tessellation: 10 }, scene));
+        d.material = this.vmMat(fluid, fluid === 'lava' ? '#ff7a1a' : '#3f86ff', fluid === 'lava');
+        d.position.set(0, 0.06, 0.32);
+      }
+      const hd = add(MeshBuilder.CreateTorus('vmBh', { diameter: 0.2, thickness: 0.012, tessellation: 12 }, scene));
+      hd.material = this.vmMat('bucketH', '#5a5f6a');
+      hd.position.set(0, 0.07, 0.32);
+      hd.rotation.z = Math.PI / 2;
+    } else if (item === 'dynamite') {
+      const d = add(MeshBuilder.CreateCylinder('vmD', { diameter: 0.06, height: 0.24, tessellation: 8 }, scene));
+      d.material = this.vmMat('dyn', '#d32f2f');
+      d.position.set(0, 0.02, 0.32);
+      d.rotation.x = -0.3;
+      const f = add(MeshBuilder.CreateBox('vmDf', { width: 0.01, height: 0.07, depth: 0.01 }, scene));
+      f.material = this.vmMat('fuse', '#e0e0e0');
+      f.parent = d;
+      f.position.set(0, 0.155, 0);
+      const spark = add(MeshBuilder.CreateBox('vmDs', { size: 0.025 }, scene));
+      spark.material = this.vmMat('spark', '#ffcf4a', true);
+      spark.parent = d;
+      spark.position.set(0, 0.195, 0);
+      const band = add(MeshBuilder.CreateCylinder('vmDb', { diameter: 0.064, height: 0.03, tessellation: 8 }, scene));
+      band.material = this.vmMat('dynBand', '#3b2a1e');
+      band.parent = d;
+    } else if (item === 'hook') {
+      // Enterhaken: Griff + drei Haken
+      this.vmMats.head.diffuseColor = Color3.FromHexString('#9aa3ad');
+      const h = add(MeshBuilder.CreateCylinder('vmH', { diameter: 0.05, height: 0.3, tessellation: 6 }, scene));
+      h.material = this.vmMats.handle;
+      h.rotation.x = Math.PI / 2.2;
+      const shaft = add(MeshBuilder.CreateCylinder('vmS', { diameter: 0.03, height: 0.22, tessellation: 6 }, scene));
+      shaft.material = this.vmMats.head;
+      shaft.rotation.x = Math.PI / 2.2;
+      shaft.position.set(0, 0.06, 0.24);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2;
+        const prong = add(MeshBuilder.CreateBox('vmP', { width: 0.025, height: 0.025, depth: 0.12 }, scene));
+        prong.material = this.vmMats.head;
+        prong.position.set(Math.cos(a) * 0.05, 0.1 + Math.sin(a) * 0.05, 0.33);
+        prong.rotation.set(-Math.sin(a) * 0.7, Math.cos(a) * 0.7, 0);
+      }
+    } else if (tool.kind === 'shovel') {
+      // Schaufel
+      const h = add(MeshBuilder.CreateCylinder('vmH', { diameter: 0.05, height: 0.7, tessellation: 6 }, scene));
+      h.material = this.vmMats.handle;
+      h.rotation.x = Math.PI / 2.6;
+      const b = add(MeshBuilder.CreateBox('vmB', { width: 0.2, height: 0.02, depth: 0.24 }, scene));
+      b.material = this.vmMats.head;
+      b.position.set(0, 0.13, 0.36);
+      b.rotation.x = -0.5;
+    } else if (tool.kind === 'pickaxe') {
+      // Spitzhacke
+      const h = add(MeshBuilder.CreateCylinder('vmH', { diameter: 0.05, height: 0.6, tessellation: 6 }, scene));
+      h.material = this.vmMats.handle;
+      h.rotation.x = Math.PI / 2.4;
+      const b = add(MeshBuilder.CreateBox('vmB', { width: 0.5, height: 0.06, depth: 0.06 }, scene));
+      b.material = this.vmMats.head;
+      b.position.set(0, 0.12, 0.28);
+    } else {
+      // Bohrer / Hammer
+      const body = add(MeshBuilder.CreateBox('vmBody', { width: 0.16, height: 0.18, depth: 0.42 }, scene));
+      body.material = this.vmMats.head;
+      const bit = add(MeshBuilder.CreateCylinder('vmBit', { diameterTop: 0.0, diameterBottom: 0.1, height: 0.3, tessellation: 8 }, scene));
+      bit.material = this.vmMats.handle;
+      bit.rotation.x = Math.PI / 2;
+      bit.position.z = 0.36;
+      this.vmBit = bit;
+      const grip = add(MeshBuilder.CreateBox('vmGrip', { width: 0.07, height: 0.2, depth: 0.08 }, scene));
+      grip.material = this.vmMats.handle;
+      grip.position.set(0, -0.15, -0.08);
+    }
+  }
+
+  get key() {
+    return this.target ? `${this.target.x},${this.target.y},${this.target.z}` : '';
+  }
+
+  update(dt, input, allowMining) {
+    const g = this.game;
+    const ps = g.playerState;
+    const stats = playerStats(ps);
+    this.updateViewModelTool(stats.tool, ps.activeItem === 'bucket' ? 'bucket:' + (ps.bucket || '') : ps.activeItem);
+
+    const eye = g.player.eye;
+    const f = g.player.forward;
+    const hit = allowMining ? raycastVoxel(g.state.world, eye.x, eye.y, eye.z, f.x, f.y, f.z, stats.reach) : null;
+    // Maschinen verdecken Blöcke dahinter
+    const mHit = allowMining ? g.machines.pick(eye, f, stats.reach) : null;
+    this.target = hit && (!mHit || mHit.dist > hit.dist) ? hit : null;
+    this.machineTarget = mHit && (!hit || mHit.dist <= hit.dist) ? mHit.machine : null;
+
+    // Ziel gewechselt -> Fortschritt zurücksetzen (+ Chance auf kritischen Treffer)
+    const key = this.key;
+    if (key !== this.targetKey) {
+      this.targetKey = key;
+      this.progress = 0;
+      this.crit = Math.random() < stats.critChance;
+    }
+
+    let mining = false;
+    this.info = null;
+    if (this.target) {
+      const b = BLOCKS[this.target.id];
+      this.outline.isVisible = true;
+      this.outline.position.set(this.target.x + 0.5, this.target.y + 0.5, this.target.z + 0.5);
+      const check = mineCheck(stats.tool, b);
+      const tooHard = !check.ok;
+      this.info = { block: b, tooHard, need: tooHard ? (b.unbreakable ? 'unzerstörbar' : this.needLabel(b)) : '', slow: check.ok && check.factor < 1, progress: b.hp ? this.progress / b.hp : 0 };
+      const pend = this.pending.get(key);
+      if (pend && performance.now() - pend > 1500) this.pending.delete(key);
+
+      if (input.mouse.left && !tooHard) {
+        if (g.inventory.full && this.fullWarnT <= 0) {
+          g.ui.toast('Rucksack voll – abgebaute Items bleiben liegen. Verkaufen oder einlagern!', 'warn');
+          this.fullWarnT = 8;
+        }
+        if (!this.pending.has(key)) {
+          mining = true;
+          const power = stats.power * check.factor;
+          this.progress += power * dt;
+          if (this.crit) this.progress = b.hp;
+          this.hitSoundT -= dt;
+          if (this.hitSoundT <= 0) {
+            g.sound.playBlock(b, 'hit', 0.6);
+            this.hitSoundT = 0.22;
+            g.effects.burst(this.target.x + 0.5 + this.target.nx * 0.52, this.target.y + 0.5 + this.target.ny * 0.52, this.target.z + 0.5 + this.target.nz * 0.52, b.color, 2, 0.4);
+          }
+          if (this.progress >= b.hp) {
+            this.pending.set(key, performance.now());
+            const t = this.target;
+            // room: freie Rucksackplätze – was nicht passt, bleibt als Item liegen
+            g.net.sendToHost({ t: 'mine', x: t.x, y: t.y, z: t.z, nx: t.nx, ny: t.ny, nz: t.nz, room: Math.max(0, g.inventory.free - (this.pending.size - 1) * (1 + Math.ceil(stats.yieldChance))) });
+            this.progress = 0;
+            this.crit = Math.random() < stats.critChance;
+          }
+        }
+      } else if (!input.mouse.left) this.progress = Math.max(0, this.progress - dt * b.hp);
+      if (input.mouse.left && tooHard) {
+        // Werkzeug prallt ab: gedämpfter Schlag statt Stille
+        this.hitSoundT -= dt;
+        if (this.hitSoundT <= 0) {
+          g.sound.playBlock(b, 'hit', 0.25);
+          this.hitSoundT = 0.45;
+        }
+        if (this.warnT <= 0) {
+          g.ui.toast(this.hint(b, check), 'warn');
+          this.warnT = 2.5;
+        }
+      }
+      const frac = b.hp ? Math.min(1, this.progress / b.hp) : 0;
+      this.crack.isVisible = frac > 0.02;
+      this.crack.position.copyFrom(this.outline.position);
+      this.crack.material.alpha = frac * 0.55;
+      this.info.progress = frac;
+    } else {
+      this.outline.isVisible = false;
+      this.crack.isVisible = false;
+      this.progress = 0;
+    }
+    this.warnT -= dt;
+    this.fullWarnT = (this.fullWarnT || 0) - dt;
+    this.active = mining;
+
+    // Werkzeug-Animation
+    const powered = stats.tool.kind === 'power';
+    this.swing = mining ? this.swing + dt * (powered ? 40 : 13) : this.swing * 0.8;
+    if (powered) {
+      this.vm.position.set(0.38 + (mining ? Math.sin(this.swing) * 0.008 : 0), -0.36 + (mining ? Math.cos(this.swing * 1.3) * 0.008 : 0), 0.62);
+      this.vm.rotation.x = 0;
+      if (this.vmBit) this.vmBit.rotation.y += mining ? dt * 40 : 0;
+    } else {
+      this.vm.rotation.x = mining ? Math.abs(Math.sin(this.swing)) * 0.9 : 0;
+    }
+  }
+
+  /** Kurztext, welches Werkzeug ein Block braucht */
+  needLabel(b) {
+    const w = weakestToolFor(b);
+    return w ? `benötigt ${w.name}` : '';
+  }
+
+  /** Hinweis beim Versuch, mit dem falschen Werkzeug abzubauen (inkl. Tastentipp) */
+  hint(b, check) {
+    if (b.unbreakable) return check.why;
+    const ps = this.game.playerState;
+    for (const k of KIND_ORDER) {
+      const lvl = ps.tools[k] || 0;
+      if (!lvl || k === ps.activeTool) continue;
+      const tool = toolFor(k, lvl);
+      if (mineCheck(tool, b).ok) return `${check.why} Drücke [${TOOL_KINDS[k].slot}] (${tool.name}).`;
+    }
+    return `${check.why} Gibt's im Shop [E].`;
+  }
+
+  onReward(msg) {
+    this.pending.clear();
+  }
+
+  onFail(msg) {
+    this.pending.delete(`${msg.x},${msg.y},${msg.z}`);
+    if (msg.why) this.game.ui.toast(msg.why, 'warn');
+  }
+
+  dispose() {
+    this.outline.dispose();
+    this.crack.dispose();
+    for (const p of this.vmParts) p.dispose();
+    this.vm.dispose();
+  }
+}

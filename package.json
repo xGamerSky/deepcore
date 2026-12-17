@@ -1,0 +1,68 @@
+{
+  "name": "deepcore",
+  "version": "0.1.0",
+  "description": "DEEPCORE – kooperatives First-Person-Mining-, Idle- und Automatisierungsspiel (Babylon.js)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "start": "node server/server.js",
+    "serve": "npm run build && node server/server.js",
+    "app": "vite build && electron .",
+    "dist:win": "vite build && electron-builder --win --x64 --publish never",
+    "dist:win:zip": "vite build && electron-builder --win zip --x64 --publish never"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.0",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.0.0",
+    "@babylonjs/core": "^9.40.0"
+  },
+  "main": "electron/main.js",
+  "author": "DEEPCORE",
+  "build": {
+    "appId": "com.deepcore.game",
+    "productName": "DEEPCORE",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "server/app.js",
+      "server/signaling.js",
+      "electron/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "DEEPCORE-${version}-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DEEPCORE",
+      "artifactName": "DEEPCORE-Setup-${version}.${ext}"
+    }
+  }
+}

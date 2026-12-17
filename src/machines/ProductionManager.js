@@ -1,0 +1,129 @@
+/**
+ * Zeitbasierte Maschinensimulation – läuft ausschließlich beim Host.
+ *
+ * Statt jede Maschine permanent aufwendig zu berechnen, sammelt jede Maschine
+ * "Abbauarbeit" (power × Zeit). Sobald genug Arbeit für den nächsten Block
+ * vorhanden ist, wird er entfernt. Dadurch lässt sich beliebig viel Zeit in einem
+ * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
+ */
+import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
+import { machineStats } from './MachineRegistry.js';
+
+export class ProductionManager {
+  /**
+   * @param {import('../world/WorldState.js').WorldState} state
+   * @param {{ setBlock:Function, addOutput:Function, machineChanged:Function }} hooks
+   */
+  constructor(state, hooks) {
+    this.state = state;
+    this.hooks = hooks;
+    this._recheck = 0;
+  }
+
+  tick(dt) {
+    this._recheck -= dt;
+    const recheck = this._recheck <= 0;
+    if (recheck) this._recheck = 2;
+    for (const m of this.state.machines.values()) {
+      // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
+      if (m.status !== 'active' && !recheck) continue;
+      this.simulate(m, dt);
+    }
+  }
+
+  /** Simuliert eine Maschine über dt Sekunden. maxBlocks begrenzt die Arbeit pro Aufruf. */
+  simulate(m, dt, maxBlocks = 64) {
+    const st = machineStats(m);
+    const def = st.def;
+    const world = this.state.world;
+    const prev = m.status + m.headY + m.reason;
+    let mined = 0;
+    m.progress = (m.progress || 0) + st.power * dt;
+
+    while (mined < maxBlocks) {
+      const target = this._nextBlock(m, def, st.tier);
+      if (!target) break;
+      if (target.blocked) {
+        // die ganze Schicht besteht aus zu hartem Material
+        const b = target.blocked;
+        m.status = 'blocked';
+        m.reason = b.unbreakable ? 'Unzerstörbares Gestein' : `${b.name} zu hart (Stufe ${b.tier})`;
+        m.progress = 0;
+        break;
+      }
+      const block = BLOCKS[target.id];
+      m.status = 'active';
+      m.reason = '';
+      if (m.progress < block.hp) break;
+      m.progress -= block.hp;
+      this.hooks.setBlock(target.x, target.y, target.z, 0);
+      const out = blockYield(block);
+      this.hooks.addOutput(out, block);
+      m.mined = (m.mined || 0) + 1;
+      mined++;
+    }
+    if (m.status !== 'active') m.progress = 0;
+    // Fortschritt nicht unbegrenzt ansparen
+    m.progress = Math.min(m.progress, 1000);
+    if (mined || prev !== m.status + m.headY + m.reason) this.hooks.machineChanged(m);
+    return mined;
+  }
+
+  /**
+   * Nächster abzubauender Block unter der Maschine (Schicht für Schicht).
+   * Zu harte Blöcke werden umgangen; blockiert ist die Maschine erst, wenn eine
+   * ganze Schicht nur aus zu hartem Material besteht.
+   * @returns {{x,y,z,id}|{blocked:object}|null}
+   */
+  _nextBlock(m, def, tier) {
+    const world = this.state.world;
+    for (let guard = 0; guard < 128; guard++) {
+      if (m.baseY - m.headY >= def.maxDepth) {
+        m.status = 'done';
+        m.reason = `Maximale Tiefe (${def.maxDepth} m) erreicht`;
+        return null;
+      }
+      let hard = null,
+        open = 0;
+      for (let dz = 0; dz < def.size; dz++)
+        for (let dx = 0; dx < def.size; dx++) {
+          const x = m.x + dx,
+            z = m.z + dz;
+          const id = world.getBlock(x, m.headY, z);
+          if (!id || FLUID[id]) {
+            open++;
+            continue;
+          }
+          const b = BLOCKS[id];
+          if (b.unbreakable || b.tier > tier) {
+            hard = hard || b;
+            continue;
+          }
+          return { x, y: m.headY, z, id };
+        }
+      if (hard && !open) return { blocked: hard };
+      m.headY--; // Schicht fertig (harte Reste bleiben stehen) -> eine tiefer
+    }
+    return null;
+  }
+
+  /** Offline-Produktion nachholen (ms seit dem letzten Speichern) */
+  catchUp(ms) {
+    const seconds = ms / 1000;
+    let total = 0;
+    if (seconds < 5) return 0;
+    for (const m of this.state.machines.values()) {
+      m.status = 'active';
+      // in Etappen simulieren, damit Blockaden korrekt erkannt werden
+      let left = seconds;
+      const step = 60;
+      while (left > 0) {
+        const n = this.simulate(m, Math.min(step, left), 5000);
+        total += n;
+        left -= step;
+        if (m.status !== 'active') break;
+      }
+    }
+    return total;
+  }
+}

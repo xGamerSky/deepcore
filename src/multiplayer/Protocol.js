@@ -1,0 +1,36 @@
+/**
+ * Nachrichtenübersicht (JSON über DataChannel bzw. Relay). Feld "t" = Typ.
+ *
+ * Client -> Host (Anfragen; der Host prüft und entscheidet):
+ *   hello        { profileId, name, worldId, localRev, loadout, force, protocol }
+ *   pos          { p:[x,y,z], yaw, pitch, m }            (unzuverlässiger Kanal)
+ *   loadout      { toolTier, upgrades }
+ *   mine         { x, y, z, nx, ny, nz }
+ *   sell         { items }
+ *   deposit      { items, remote }
+ *   sellStorage  { key? }
+ *   buy          { kind:'tool'|'upgrade'|'machine', tier?, key?, level?, type? }
+ *   placeMachine { type, x, y, z }
+ *   removeMachine{ id }
+ *   upgradeMachine{ id }
+ *   autoSell     { on }
+ *   chat         { text }
+ *   snapAck      { snapshotId, rev }
+ *   bye          {}
+ *
+ * Host -> Client:
+ *   welcome         { you, color, world, players, hostName }
+ *   versionConflict { hostRev, yourRev, hostName, worldName }
+ *   ev              { rev, e:[ ['b',x,y,z,id] | ['eco',economy] | ['m+',machine] | ['m-',id] | ['ms',id,patch] | ['st',stats] ] }
+ *   players         { l:[[id,x,y,z,yaw,pitch,mining], ...] }   (unzuverlässig)
+ *   playerJoin      { player }   playerLeave { id, name }
+ *   reward          { items, n }   mineFail { x,y,z }
+ *   sold / deposited{ items, value }
+ *   bought          { kind, tier?, key?, level?, type? }
+ *   fail            { msg }
+ *   fx              { k, ... }    notice { text }    chat { from, color, text }
+ *   snapshot        { snapshotId, rev, savedAt, lastHost }
+ *   sessionEnd      { reason }
+ *   error           { msg }
+ */
+export const PROTOCOL_VERSION = 1;

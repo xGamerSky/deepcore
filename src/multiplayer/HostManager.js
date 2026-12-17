@@ -1,0 +1,838 @@
+/**
+ * Autoritative Host-Simulation.
+ *
+ * Der Host ist der einzige, der den gemeinsamen Weltzustand verändert.
+ * Clients (und der lokale Spieler des Hosts) schicken Anfragen; der Host prüft
+ * Reichweite, Werkzeug, Kosten usw., wendet das Ergebnis an und verteilt die
+ * Änderungen als kompakte, nummerierte Event-Pakete (rev).
+ */
+import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
+import { uid } from '../core/util.js';
+import { BLOCKS, resourceName, lootItems } from '../world/BlockRegistry.js';
+import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
+import { UPGRADES, upgradeCost, playerStats, GEAR } from '../progression/UpgradeManager.js';
+import { MACHINES, machineStats } from '../machines/MachineRegistry.js';
+import { ProductionManager } from '../machines/ProductionManager.js';
+import { checkPlacement } from '../machines/Placement.js';
+import { canAfford, pay, addItems, itemsValue, itemsCount, missingFor, costLabel, tradeable, isGearItem } from '../resources/Economy.js';
+import { PROTOCOL_VERSION } from './Protocol.js';
+import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
+import { fmt } from '../core/util.js';
+import { FluidSim } from '../world/FluidSim.js';
+import { SOLID, FLUID, FLUID_LEVEL, fluidId } from '../world/BlockRegistry.js';
+import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
+
+/** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
+const DROP_LIMIT = 400;
+const DROP_DESPAWN_S = 20 * 60;
+
+export class HostManager {
+  constructor(game) {
+    this.game = game;
+    this.state = game.state;
+    this.net = game.net;
+    /** @type {Map<string, any>} */
+    this.players = new Map();
+    this.events = [];
+    this.changedMachines = new Set();
+    this.econDirty = false;
+    this.statsDirty = false;
+    this.posTimer = 0;
+
+    this.production = new ProductionManager(this.state, {
+      setBlock: (x, y, z, id) => this.setBlock(x, y, z, id),
+      addOutput: (items, block) => this.addMachineOutput(items, block),
+      machineChanged: (m) => this.changedMachines.add(m.id),
+    });
+
+    /** Wasser & Lava (nur der Host simuliert) */
+    this.fluids = new FluidSim(this);
+    /** gezündete Dynamitstangen: { id, pl, t, land, room } */
+    this.blasts = [];
+
+    this._offs = [
+      this.net.on('peerMessage', (id, msg) => this.onMessage(id, msg)),
+      this.net.on('peerClose', (id, reason) => this.removePlayer(id, reason)),
+    ];
+  }
+
+  dispose() {
+    for (const off of this._offs) off();
+  }
+
+  // ------------------------------------------------------------------ Spieler
+
+  addPlayer(id, info) {
+    const used = new Set([...this.players.values()].map((p) => p.slot));
+    let slot = 0;
+    while (used.has(slot)) slot++;
+    const pl = {
+      id,
+      profileId: info.profileId,
+      name: String(info.name || 'Spieler').slice(0, 20),
+      slot,
+      color: PLAYER_COLORS[slot % PLAYER_COLORS.length],
+      p: info.p || [GameConfig.world.spawn.x, GameConfig.world.spawn.y, GameConfig.world.spawn.z],
+      yaw: 0,
+      pitch: 0,
+      m: 0,
+      loadout: normalizeLoadout(info.loadout || {}),
+      joinedAt: Date.now(),
+    };
+    this.players.set(id, pl);
+    return pl;
+  }
+
+  /** Nummer des aktiven Werkzeugs (für die Darstellung bei anderen Spielern) */
+  toolCode(pl) {
+    return (toolFor(pl.loadout.active, pl.loadout.tools[pl.loadout.active]) || toolFor('shovel', 1)).code;
+  }
+
+  publicPlayer(pl) {
+    return { id: pl.id, name: pl.name, color: pl.color, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl) };
+  }
+
+  removePlayer(id, reason) {
+    const pl = this.players.get(id);
+    if (!pl) return;
+    this.players.delete(id);
+    this.net.broadcast({ t: 'playerLeave', id, name: pl.name }, { includeLocal: true });
+    this.game.snapshots?.forgetAck(id);
+  }
+
+  // ------------------------------------------------------------------ Welt-API (nur Host)
+
+  setBlock(x, y, z, id) {
+    if (this.state.world.setBlock(x, y, z, id)) {
+      this.events.push(['b', x, y, z, id]);
+      this.fluids.onChange(x, y, z);
+      if (!id) {
+        this.dropsFall(x, y, z);
+        // Leitern, die an diesem Block hingen, fallen als Item herunter
+        for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const k = `${x + nx},${y},${z + nz}`;
+          const l = this.state.ladders.get(k);
+          if (l && l.nx === nx && l.nz === nz) {
+            this.state.ladders.delete(k);
+            this.events.push(['l-', k]);
+            this.spawnDrop('ladder', 1, l.x, l.y, l.z);
+          }
+        }
+        // Fackeln, die an / auf diesem Block steckten, fallen herunter
+        for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) {
+          const k = `${x + dx},${y + dy},${z + dz}`;
+          const t = this.state.torches.get(k);
+          if (t && t.nx === dx && t.ny === dy && t.nz === dz) this.dropTorch(k);
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ Liegende Items
+
+  /** Tiefste freie Zelle unter (x, y, z) – dort bleibt ein Item liegen */
+  restY(x, y, z) {
+    const w = this.state.world;
+    let yy = y;
+    while (yy > y - 120 && !w.isSolid(x, yy - 1, z)) yy--;
+    return yy;
+  }
+
+  /** Item in die Welt legen (nur gleiche Items an exakt derselben Stelle werden gestapelt) */
+  spawnDrop(key, n, x, y, z) {
+    const drops = this.state.drops;
+    const ry = this.restY(x, y, z);
+    for (const d of drops.values()) {
+      if (d.k === key && Math.floor(d.x) === x && Math.floor(d.z) === z && d.y === ry) {
+        d.n += n;
+        d.age = 0;
+        this.events.push(['d~', d.id, d.n, d.y]);
+        return;
+      }
+    }
+    const d = { id: uid('d'), k: key, n, x: x + 0.5, y: ry, z: z + 0.5, age: 0 };
+    drops.set(d.id, d);
+    this.events.push(['d+', { ...d }]);
+    // Obergrenze: älteste Items verschwinden zuerst
+    if (drops.size > DROP_LIMIT) {
+      const oldest = [...drops.values()].sort((a, b) => b.age - a.age)[0];
+      drops.delete(oldest.id);
+      this.events.push(['d-', oldest.id]);
+    }
+  }
+
+  /** Block unter Items wurde entfernt -> Items fallen nach unten */
+  dropsFall(x, y, z) {
+    for (const d of this.state.drops.values()) {
+      if (Math.floor(d.x) !== x || Math.floor(d.z) !== z || d.y !== y + 1) continue;
+      d.y = this.restY(x, y + 1, z);
+      this.events.push(['d~', d.id, d.n, d.y]);
+    }
+  }
+
+  onPickup(pl, msg) {
+    const d = this.state.drops.get(msg.id);
+    if (!d) return this.reply(pl.id, { t: 'pickupFail', id: msg.id });
+    if (Math.hypot(pl.p[0] - d.x, pl.p[2] - d.z) > 3.5 || Math.abs(pl.p[1] - d.y) > 4) return this.reply(pl.id, { t: 'pickupFail', id: msg.id });
+    const take = isGearItem(d.k) ? d.n : Math.min(d.n, Math.max(0, msg.room | 0));
+    if (!take) return this.reply(pl.id, { t: 'pickupFail', id: msg.id });
+    d.n -= take;
+    if (d.n <= 0) {
+      this.state.drops.delete(d.id);
+      this.events.push(['d-', d.id]);
+    } else this.events.push(['d~', d.id, d.n, d.y]);
+    this.reply(pl.id, { t: 'reward', items: { [d.k]: take }, n: 0, pickup: true });
+  }
+
+  // ------------------------------------------------------------------ Leitern
+
+  onPlaceLadder(pl, msg) {
+    const x = msg.x | 0,
+      y = msg.y | 0,
+      z = msg.z | 0,
+      nx = Math.sign(msg.nx | 0),
+      nz = Math.sign(msg.nz | 0);
+    const w = this.state.world;
+    const k = `${x},${y},${z}`;
+    if (Math.abs(nx) + Math.abs(nz) !== 1) return this.fail(pl.id, 'Leitern nur an Wände setzen.');
+    if (!w.gen.inBounds(x, z) || w.isSolid(x, y, z) || this.state.ladders.has(k) || this.isMachineCell(x, y, z)) return this.fail(pl.id, 'Hier ist kein Platz für eine Leiter.');
+    if (!w.isSolid(x - nx, y, z - nz)) return this.fail(pl.id, 'Die Leiter braucht eine Wand dahinter.');
+    if (Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - pl.p[1] - 1, z + 0.5 - pl.p[2]) > 7) return this.fail(pl.id, 'Zu weit entfernt.');
+    const l = { x, y, z, nx, nz };
+    this.state.ladders.set(k, l);
+    this.events.push(['l+', l]);
+    this.reply(pl.id, { t: 'ladderPlaced' });
+  }
+
+  onRemoveLadder(pl, msg) {
+    const l = this.state.ladders.get(String(msg.key));
+    if (!l) return;
+    if (Math.hypot(l.x + 0.5 - pl.p[0], l.y + 0.5 - pl.p[1] - 1, l.z + 0.5 - pl.p[2]) > 7) return this.fail(pl.id, 'Zu weit entfernt.');
+    this.state.ladders.delete(String(msg.key));
+    this.events.push(['l-', String(msg.key)]);
+    this.reply(pl.id, { t: 'reward', items: { ladder: 1 }, n: 0, pickup: true });
+  }
+
+  // ------------------------------------------------------------------ Fackeln
+
+  onPlaceTorch(pl, msg) {
+    const x = msg.x | 0,
+      y = msg.y | 0,
+      z = msg.z | 0;
+    const nx = Math.sign(msg.nx | 0),
+      ny = Math.sign(msg.ny | 0),
+      nz = Math.sign(msg.nz | 0);
+    const w = this.state.world;
+    const k = `${x},${y},${z}`;
+    if (Math.abs(nx) + Math.abs(ny) + Math.abs(nz) !== 1 || ny < 0) return this.fail(pl.id, 'Fackeln nur an Wände oder auf den Boden setzen.');
+    const id = w.getBlock(x, y, z);
+    if (!w.gen.inBounds(x, z) || SOLID[id] || FLUID[id] || this.state.torches.has(k) || this.state.ladders.has(k) || this.isMachineCell(x, y, z)) return this.fail(pl.id, 'Hier ist kein Platz für eine Fackel.');
+    if (!w.isSolid(x - nx, y - ny, z - nz)) return this.fail(pl.id, 'Die Fackel braucht einen festen Block.');
+    if (Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - pl.p[1] - 1, z + 0.5 - pl.p[2]) > 7) return this.fail(pl.id, 'Zu weit entfernt.');
+    const t = { x, y, z, nx, ny, nz };
+    this.state.torches.set(k, t);
+    this.events.push(['tc+', t]);
+    this.reply(pl.id, { t: 'torchPlaced' });
+  }
+
+  onRemoveTorch(pl, msg) {
+    const t = this.state.torches.get(String(msg.key));
+    if (!t) return;
+    if (Math.hypot(t.x + 0.5 - pl.p[0], t.y + 0.5 - pl.p[1] - 1, t.z + 0.5 - pl.p[2]) > 7) return this.fail(pl.id, 'Zu weit entfernt.');
+    this.state.torches.delete(String(msg.key));
+    this.events.push(['tc-', String(msg.key)]);
+    this.reply(pl.id, { t: 'reward', items: { torch: 1 }, n: 0, pickup: true });
+  }
+
+  dropTorch(k) {
+    const t = this.state.torches.get(k);
+    if (!t) return;
+    this.state.torches.delete(k);
+    this.events.push(['tc-', k]);
+    this.spawnDrop('torch', 1, t.x, t.y, t.z);
+  }
+
+  /** FluidSim: Flüssigkeit läuft in eine Zelle -> Fackel wird weggespült (als Item, nicht zerstört) */
+  onFluidEnter(x, y, z) {
+    const k = `${x},${y},${z}`;
+    if (this.state.torches.has(k)) this.dropTorch(k);
+  }
+
+  // ------------------------------------------------------------------ Eimer
+
+  onBucket(pl, msg) {
+    const w = this.state.world;
+    const x = msg.x | 0,
+      y = msg.y | 0,
+      z = msg.z | 0;
+    if (!w.gen.inBounds(x, z)) return this.fail(pl.id, 'Außerhalb des Abbaugebiets.');
+    if (Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - pl.p[1] - 1, z + 0.5 - pl.p[2]) > 7) return this.fail(pl.id, 'Zu weit entfernt.');
+    const id = w.getBlock(x, y, z);
+    if (msg.mode === 'fill') {
+      if (!FLUID[id] || FLUID_LEVEL[id] !== 0) return this.fail(pl.id, 'Hier ist keine Quelle – nur Quellblöcke lassen sich schöpfen.');
+      const fluid = FLUID[id] === 1 ? 'water' : 'lava';
+      this.setBlock(x, y, z, 0);
+      this.reply(pl.id, { t: 'bucket', fluid });
+      this.net.broadcast({ t: 'fx', k: 'bucket', x, y, z, fluid }, { includeLocal: true });
+    } else {
+      const fluid = msg.fluid === 'lava' ? 'lava' : 'water';
+      if (SOLID[id] || (FLUID[id] && FLUID_LEVEL[id] === 0) || this.isMachineCell(x, y, z)) return this.fail(pl.id, 'Hier lässt sich nichts ausgießen.');
+      const k = `${x},${y},${z}`;
+      if (this.state.torches.has(k)) this.dropTorch(k);
+      this.setBlock(x, y, z, fluidId(fluid, 0));
+      this.reply(pl.id, { t: 'bucket', fluid: null, poured: fluid });
+      this.net.broadcast({ t: 'fx', k: 'bucket', x, y, z, fluid }, { includeLocal: true });
+    }
+  }
+
+  // ------------------------------------------------------------------ Dynamit
+
+  onDynamite(pl, msg) {
+    const p = (msg.p || []).map(Number),
+      v = (msg.v || []).map(Number);
+    if (p.length !== 3 || v.length !== 3 || ![...p, ...v].every(Number.isFinite)) return;
+    if (Math.hypot(p[0] - pl.p[0], p[1] - pl.p[1] - 1.6, p[2] - pl.p[2]) > 3) return;
+    const sp = Math.hypot(...v);
+    if (sp > DYNAMITE.speed * 1.2) return;
+    const { land } = simulateThrow(this.state.world, p, v);
+    const id = uid('x');
+    this.blasts.push({ id, pl: pl.id, t: DYNAMITE.fuse, land, room: Math.max(0, msg.room | 0) });
+    this.reply(pl.id, { t: 'dynamiteThrown' });
+    this.net.broadcast({ t: 'fx', k: 'dyn', id, p, v, by: pl.id }, { includeLocal: true });
+  }
+
+  explode(b) {
+    const w = this.state.world;
+    const [lx, ly, lz] = b.land;
+    const r = DYNAMITE.radius;
+    const items = {};
+    const found = [];
+    let n = 0,
+      cores = 0,
+      deepest = 0;
+    const cx = Math.floor(lx),
+      cy = Math.floor(ly),
+      cz = Math.floor(lz);
+    for (let y = cy - 3; y <= cy + 3; y++)
+      for (let z = cz - 3; z <= cz + 3; z++)
+        for (let x = cx - 3; x <= cx + 3; x++) {
+          if (Math.hypot(x + 0.5 - lx, y + 0.5 - ly, z + 0.5 - lz) > r) continue;
+          const id = w.getBlock(x, y, z);
+          const bl = BLOCKS[id];
+          if (!id || !bl.solid || bl.unbreakable || bl.tier > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || this.isMachineCell(x, y, z)) continue;
+          this.setBlock(x, y, z, 0);
+          if (bl.loot) for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
+          else if (bl.drop) items[bl.drop] = (items[bl.drop] || 0) + 1;
+          if (bl.key === 'treasure' || bl.key === 'duck' || bl.key === 'fossil') found.push(bl.key);
+          if (bl.coreChance && Math.random() < bl.coreChance) cores++;
+          deepest = Math.max(deepest, -1 - y);
+          n++;
+        }
+    // Ausbeute: was in den Rucksack des Werfers passt, sonst als Items an der Explosionsstelle
+    const pl = this.players.get(b.pl);
+    let room = pl ? b.room : 0;
+    const given = {};
+    for (const [k, amount] of Object.entries(items)) {
+      const take = Math.min(amount, room);
+      room -= take;
+      if (take) given[k] = take;
+      if (amount > take) this.spawnDrop(k, amount - take, cx, cy, cz);
+    }
+    if (n) {
+      const st = this.state.stats;
+      st.blocksMined += n;
+      st.deepest = Math.max(st.deepest, deepest);
+      this.statsDirty = true;
+      if (cores) {
+        this.state.economy.energyCores += cores;
+        this.econDirty = true;
+      }
+    }
+    if (pl) this.reply(pl.id, { t: 'reward', items: given, n, cores, found, blast: n, depth: deepest, dropped: itemsCount(given) < itemsCount(items) });
+    this.net.broadcast({ t: 'fx', k: 'boom', id: b.id, x: lx, y: ly, z: lz, n }, { includeLocal: true });
+  }
+
+  /** Client konnte Items nicht aufnehmen (Rucksack voll) -> vor ihm ablegen */
+  onDropItems(pl, msg) {
+    const items = this.sanitizeItems(msg.items);
+    const x = Math.floor(pl.p[0]),
+      y = Math.floor(pl.p[1] + 0.2),
+      z = Math.floor(pl.p[2]);
+    for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, x, y, z);
+  }
+
+  addMachineOutput(items, block) {
+    const eco = this.state.economy;
+    if (eco.autoSell) {
+      const v = itemsValue(items);
+      eco.credits += v;
+      eco.totalEarned += v;
+    } else addItems(eco.storage, items);
+    if (block.coreChance && Math.random() < block.coreChance) eco.energyCores++;
+    this.state.stats.machineBlocks = (this.state.stats.machineBlocks || 0) + 1;
+    this.econDirty = true;
+  }
+
+  /** Sammelt alle Änderungen dieses Frames zu einem Paket mit neuer Revision */
+  flush() {
+    if (this.changedMachines.size) {
+      for (const id of this.changedMachines) {
+        const m = this.state.machines.get(id);
+        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level }]);
+      }
+      this.changedMachines.clear();
+    }
+    if (this.econDirty) {
+      this.events.push(['eco', this.state.economy]);
+      this.econDirty = false;
+    }
+    if (this.statsDirty) {
+      this.events.push(['st', this.state.stats]);
+      this.statsDirty = false;
+    }
+    if (!this.events.length) return;
+    // Terrain/Items geändert -> wenige Sekunden später sichern (entprellt)
+    if (this.events.some((e) => e[0] === 'b' || e[0] === 'd+' || e[0] === 'd-' || e[0] === 'l+' || e[0] === 'l-' || e[0] === 'tc+' || e[0] === 'tc-')) this.game.snapshots?.requestSave('Abbau', 6);
+    this.state.meta.rev++;
+    const msg = { t: 'ev', rev: this.state.meta.rev, e: this.events };
+    this.events = [];
+    this.net.broadcast(msg);
+    this.game.snapshots?.markDirty();
+  }
+
+  update(dt) {
+    this.production.tick(dt);
+    this.fluids.update(dt);
+    // Dynamit
+    for (let i = this.blasts.length - 1; i >= 0; i--) {
+      const b = this.blasts[i];
+      b.t -= dt;
+      if (b.t <= 0) {
+        this.blasts.splice(i, 1);
+        this.explode(b);
+      }
+    }
+    // Liegende Items verschwinden nach einer Weile (nur während gehostet wird)
+    for (const d of this.state.drops.values()) {
+      d.age += dt;
+      if (d.age > DROP_DESPAWN_S) {
+        this.state.drops.delete(d.id);
+        this.events.push(['d-', d.id]);
+      }
+    }
+    this.flush();
+    // Spielerpositionen verteilen
+    this.posTimer -= dt;
+    if (this.posTimer <= 0 && this.net.peers.size) {
+      this.posTimer = 1 / GameConfig.net.posRate;
+      const l = [...this.players.values()].map((p) => [p.id, +p.p[0].toFixed(2), +p.p[1].toFixed(2), +p.p[2].toFixed(2), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.m, this.toolCode(p)]);
+      this.net.broadcast({ t: 'players', l }, { unreliable: true });
+    }
+  }
+
+  // ------------------------------------------------------------------ Nachrichten
+
+  reply(id, msg) {
+    this.net.sendTo(id, msg);
+  }
+  fail(id, text) {
+    this.net.sendTo(id, { t: 'fail', msg: text });
+  }
+  notice(text, except = null) {
+    this.net.broadcast({ t: 'notice', text }, { includeLocal: true, except });
+  }
+
+  onMessage(id, msg) {
+    if (!msg || typeof msg.t !== 'string') return;
+    if (msg.t === 'hello') return this.onHello(id, msg);
+    const pl = this.players.get(id);
+    if (!pl) return; // noch nicht angemeldet
+    // Sitzung wird beendet: Endstand ist (bzw. wird gerade) gespeichert -> keine Änderungen mehr annehmen
+    if (this.game.exiting && msg.t !== 'snapAck' && msg.t !== 'bye' && msg.t !== 'pos') return;
+    try {
+      switch (msg.t) {
+        case 'pos':
+          if (Array.isArray(msg.p) && msg.p.length === 3 && msg.p.every(Number.isFinite)) pl.p = msg.p;
+          pl.yaw = +msg.yaw || 0;
+          pl.pitch = +msg.pitch || 0;
+          pl.m = msg.m ? 1 : 0;
+          break;
+        case 'loadout':
+          // Werkzeug-Stufen bestimmt der Host (Käufe); vom Client übernommen werden nur Auswahl & Upgrades
+          pl.loadout = normalizeLoadout({ tools: pl.loadout.tools, active: msg.active, upgrades: msg.upgrades });
+          break;
+        case 'mine':
+          return this.onMine(pl, msg);
+        case 'pickup':
+          return this.onPickup(pl, msg);
+        case 'placeLadder':
+          return this.onPlaceLadder(pl, msg);
+        case 'placeTorch':
+          return this.onPlaceTorch(pl, msg);
+        case 'removeTorch':
+          return this.onRemoveTorch(pl, msg);
+        case 'bucket':
+          return this.onBucket(pl, msg);
+        case 'dynamite':
+          return this.onDynamite(pl, msg);
+        case 'removeLadder':
+          return this.onRemoveLadder(pl, msg);
+        case 'dropItems':
+          return this.onDropItems(pl, msg);
+        case 'sell':
+          return this.onSell(pl, msg);
+        case 'deposit':
+          return this.onDeposit(pl, msg);
+        case 'sellStorage':
+          return this.onSellStorage(pl, msg);
+        case 'buy':
+          return this.onBuy(pl, msg);
+        case 'placeMachine':
+          return this.onPlaceMachine(pl, msg);
+        case 'removeMachine':
+          return this.onRemoveMachine(pl, msg);
+        case 'upgradeMachine':
+          return this.onUpgradeMachine(pl, msg);
+        case 'autoSell':
+          this.state.economy.autoSell = !!msg.on;
+          this.econDirty = true;
+          this.notice(`${pl.name} hat den Auto-Verkauf ${msg.on ? 'aktiviert' : 'deaktiviert'}.`);
+          break;
+        case 'chat': {
+          const text = String(msg.text || '').slice(0, 200).trim();
+          if (text) this.net.broadcast({ t: 'chat', from: pl.name, color: pl.color, text }, { includeLocal: true });
+          break;
+        }
+        case 'achievement':
+          return this.onAchievement(pl, msg);
+        case 'questDone':
+          return this.onQuestDone(pl, msg);
+        case 'snapAck':
+          this.game.snapshots?.onAck(id, msg);
+          break;
+        case 'bye':
+          this.net.kick(id);
+          this.removePlayer(id, 'verlassen');
+          break;
+      }
+    } catch (e) {
+      console.error('[host] Fehler bei', msg.t, e);
+    }
+  }
+
+  onHello(id, msg) {
+    if (msg.protocol !== PROTOCOL_VERSION) {
+      this.reply(id, { t: 'error', msg: 'Unterschiedliche Spielversionen – bitte beide Spieler aktualisieren.' });
+      return;
+    }
+    if (this.players.size >= GameConfig.net.maxPlayers && !this.players.has(id)) {
+      this.reply(id, { t: 'error', msg: 'Die Welt ist voll.' });
+      return;
+    }
+    const meta = this.state.meta;
+    // Versionsschutz: hat der Client einen NEUEREN Stand dieser Welt, muss er das bestätigen
+    if (msg.worldId === meta.worldId && typeof msg.localRev === 'number' && msg.localRev > meta.rev && !msg.force) {
+      this.reply(id, { t: 'versionConflict', hostRev: meta.rev, yourRev: msg.localRev, hostName: this.game.profile.name, worldName: meta.name });
+      this.notice(`${msg.name} besitzt einen neueren Stand dieser Welt (rev ${msg.localRev} > ${meta.rev}).`);
+      return;
+    }
+    // Gleiches Profil doppelt -> alte Verbindung ersetzen (Wiederverbindung)
+    for (const [pid, p] of this.players) {
+      if (pid !== id && pid !== this.net.localId && p.profileId === msg.profileId) {
+        this.net.kick(pid);
+        this.removePlayer(pid, 'neu verbunden');
+      }
+    }
+    this.flush();
+    const pl = this.addPlayer(id, msg);
+    this.reply(id, {
+      t: 'welcome',
+      you: id,
+      color: pl.color,
+      world: this.state.serialize(),
+      players: [...this.players.values()].map((p) => this.publicPlayer(p)),
+      hostName: this.game.profile.name,
+    });
+    this.net.broadcast({ t: 'playerJoin', player: this.publicPlayer(pl) }, { includeLocal: true, except: id });
+  }
+
+  onMine(pl, msg) {
+    const world = this.state.world;
+    const x = msg.x | 0,
+      y = msg.y | 0,
+      z = msg.z | 0;
+    const id = world.getBlock(x, y, z);
+    const block = BLOCKS[id];
+    const stats = playerStats(pl.loadout);
+    const rejected = (why) => this.reply(pl.id, { t: 'mineFail', x, y, z, why });
+    if (!id || block.unbreakable) return rejected('');
+    const check = mineCheck(stats.tool, block);
+    if (!check.ok) return rejected(check.why);
+    const ex = pl.p[0],
+      ey = pl.p[1] + GameConfig.player.eye,
+      ez = pl.p[2];
+    const dist = Math.hypot(x + 0.5 - ex, y + 0.5 - ey, z + 0.5 - ez);
+    if (dist > stats.reach + 2.5) return rejected('Zu weit entfernt');
+
+    // Abbaufläche senkrecht zur getroffenen Fläche
+    const cells = [[x, y, z]];
+    const r = stats.area;
+    if (r > 0) {
+      const axis = msg.nx ? 0 : msg.nz ? 2 : 1;
+      for (let a = -r; a <= r; a++)
+        for (let b = -r; b <= r; b++) {
+          if (!a && !b) continue;
+          const c = [x, y, z];
+          c[(axis + 1) % 3] += a;
+          c[(axis + 2) % 3] += b;
+          cells.push(c);
+        }
+    }
+
+    const items = {};
+    const found = [];
+    let n = 0,
+      cores = 0;
+    for (const [cx, cy, cz] of cells) {
+      const bid = world.getBlock(cx, cy, cz);
+      const b = BLOCKS[bid];
+      if (!bid || !mineCheck(stats.tool, b).ok || !world.gen.inBounds(cx, cz)) continue;
+      if (this.isMachineCell(cx, cy, cz)) continue;
+      this.setBlock(cx, cy, cz, 0);
+      if (b.loot) {
+        // Schatztruhe: Beute statt Block
+        for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
+        if (Math.random() < 0.3) cores++;
+      } else {
+        const amount = b.type === 'loot' ? 1 : 1 + Math.floor(stats.yieldChance) + (Math.random() < stats.yieldChance % 1 ? 1 : 0);
+        items[b.drop] = (items[b.drop] || 0) + amount;
+      }
+      if (b.key === 'treasure' || b.key === 'duck' || b.key === 'fossil') found.push(b.key);
+      if (b.key === 'amber' && Math.random() < 0.05) found.push('mosquito');
+      if (b.coreChance && Math.random() < b.coreChance) cores++;
+      n++;
+    }
+    if (!n) return rejected('');
+    // Was nicht in den Rucksack passt, bleibt als Item liegen (wie in Minecraft)
+    let room = msg.room === undefined ? Infinity : Math.max(0, msg.room | 0);
+    const given = {};
+    for (const [k, amount] of Object.entries(items)) {
+      const take = Math.min(amount, room);
+      room -= take;
+      if (take) given[k] = take;
+      if (amount > take) this.spawnDrop(k, amount - take, x, y, z);
+    }
+    const st = this.state.stats;
+    st.blocksMined += n;
+    st.deepest = Math.max(st.deepest, -1 - y);
+    this.statsDirty = true;
+    if (cores) {
+      this.state.economy.energyCores += cores;
+      this.econDirty = true;
+    }
+    if (found.includes('duck')) this.notice(`🦆 ${pl.name} hat das Quietscheentchen gefunden! Quack!`, pl.id);
+    this.reply(pl.id, { t: 'reward', items: given, n, cores, found, block: block.key, depth: -1 - y, dropped: Object.keys(given).length < Object.keys(items).length || itemsCount(given) < itemsCount(items) });
+    this.net.broadcast({ t: 'fx', k: 'break', x, y, z, id, n, by: pl.id }, { includeLocal: true });
+  }
+
+  /** Belohnungen (Credits für die gemeinsame Kasse) – pro Spieler & Sitzung nur einmal */
+  claim(pl, key) {
+    pl.claimed = pl.claimed || new Set();
+    if (pl.claimed.has(key)) return false;
+    pl.claimed.add(key);
+    return true;
+  }
+
+  onAchievement(pl, msg) {
+    const a = ACH_BY_ID[msg.id];
+    if (!a || !this.claim(pl, 'a:' + a.id)) return;
+    if (a.reward) {
+      this.state.economy.credits += a.reward;
+      this.econDirty = true;
+    }
+    this.notice(`${a.icon} ${pl.name}: Errungenschaft „${a.name}“`, pl.id);
+  }
+
+  onQuestDone(pl, msg) {
+    const q = QUEST_BY_ID[String(msg.id)];
+    if (!q || !this.claim(pl, 'q:' + q.id)) return;
+    this.state.economy.credits += q.reward;
+    this.econDirty = true;
+  }
+
+  isMachineCell(x, y, z) {
+    for (const m of this.state.machines.values()) {
+      const s = MACHINES[m.type].size;
+      if (x >= m.x && x < m.x + s && z >= m.z && z < m.z + s && y > m.baseY && y <= m.baseY + 4) return true;
+    }
+    return false;
+  }
+
+  nearStation(pl, key, extra = 2.5) {
+    // Gebäude-Grundfläche (+2 m) plus Toleranz für Positions-Verzögerung
+    return this.game.env.stationDist(key, pl.p[0], pl.p[2]) <= 2 + extra;
+  }
+
+  sanitizeItems(items) {
+    const out = {};
+    for (const [k, n] of Object.entries(items || {})) {
+      const v = Math.floor(+n);
+      if (v > 0 && v < 1e9) out[k] = v;
+    }
+    return out;
+  }
+
+  onSell(pl, msg) {
+    if (!this.nearStation(pl, 'sell')) return this.fail(pl.id, 'Du musst an der Verkaufsstation stehen.');
+    const items = tradeable(this.sanitizeItems(msg.items));
+    const value = itemsValue(items);
+    if (!value) return;
+    const eco = this.state.economy;
+    eco.credits += value;
+    eco.totalEarned += value;
+    this.econDirty = true;
+    this.reply(pl.id, { t: 'sold', items, value });
+    this.notice(`${pl.name} hat Rohstoffe für ${fmt(value)} ¢ verkauft.`, pl.id);
+  }
+
+  onDeposit(pl, msg) {
+    const remote = !!msg.remote;
+    if (remote && !(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
+    if (!remote && !this.nearStation(pl, 'storage') && !this.nearStation(pl, 'sell')) return this.fail(pl.id, 'Du musst am Lager stehen.');
+    const items = tradeable(this.sanitizeItems(msg.items));
+    if (!itemsCount(items)) return;
+    const eco = this.state.economy;
+    let value = 0;
+    if (eco.autoSell) {
+      value = itemsValue(items);
+      eco.credits += value;
+      eco.totalEarned += value;
+    } else addItems(eco.storage, items);
+    this.econDirty = true;
+    this.reply(pl.id, { t: 'deposited', items, value, remote });
+  }
+
+  onSellStorage(pl, msg) {
+    const eco = this.state.economy;
+    const items = msg.key ? { [msg.key]: eco.storage[msg.key] || 0 } : { ...eco.storage };
+    const value = itemsValue(items);
+    if (!value) return this.fail(pl.id, 'Nichts zu verkaufen.');
+    for (const k of Object.keys(items)) delete eco.storage[k];
+    eco.credits += value;
+    eco.totalEarned += value;
+    this.econDirty = true;
+    this.notice(`${pl.name} hat Lagerbestände für ${fmt(value)} ¢ verkauft.`);
+  }
+
+  onBuy(pl, msg) {
+    const eco = this.state.economy;
+    let cost,
+      result,
+      label;
+    if (msg.kind === 'tool') {
+      const kind = msg.toolKind;
+      const level = msg.level | 0;
+      const tool = TOOL_KINDS[kind] && toolFor(kind, level);
+      const have = pl.loadout.tools[kind] || 0;
+      if (!tool || level > maxLevel(kind)) return;
+      if (level <= have) return this.fail(pl.id, 'Dieses Werkzeug besitzt du bereits.');
+      if (level > have + 1) return this.fail(pl.id, 'Erst die vorherige Ausbaustufe kaufen.');
+      cost = tool.cost;
+      result = { t: 'bought', kind: 'tool', toolKind: kind, level };
+      label = tool.name;
+    } else if (msg.kind === 'gear') {
+      const def = GEAR[msg.key];
+      if (!def) return;
+      cost = def.cost;
+      result = { t: 'bought', kind: 'gear', key: msg.key };
+      label = def.name;
+    } else if (msg.kind === 'upgrade') {
+      const u = UPGRADES[msg.key];
+      const level = pl.loadout.upgrades[msg.key] || 0;
+      if (!u || level >= u.max) return this.fail(pl.id, 'Maximale Stufe erreicht.');
+      cost = { credits: upgradeCost(msg.key, level) };
+      result = { t: 'bought', kind: 'upgrade', key: msg.key, level: level + 1 };
+      label = `${u.name} Stufe ${level + 1}`;
+    } else if (msg.kind === 'machine') {
+      const def = MACHINES[msg.type];
+      if (!def || !def.available) return this.fail(pl.id, 'Diese Maschine ist noch nicht verfügbar.');
+      cost = def.cost;
+      result = { t: 'bought', kind: 'machine', type: msg.type };
+      label = def.name;
+    } else return;
+
+    const missing = missingFor(eco, cost);
+    if (missing.length) return this.fail(pl.id, 'Nicht genug: ' + costLabel(Object.fromEntries(missing.map((m) => [m.key, m.need - m.have]))));
+    pay(eco, cost);
+    this.econDirty = true;
+    if (msg.kind === 'tool') {
+      pl.loadout.tools[result.toolKind] = result.level;
+      pl.loadout.active = result.toolKind;
+    }
+    if (msg.kind === 'upgrade') pl.loadout.upgrades[msg.key] = result.level;
+    if (msg.kind === 'machine') eco.kits[msg.type] = (eco.kits[msg.type] || 0) + 1;
+    this.reply(pl.id, result);
+    this.notice(`${pl.name} hat ${label} gekauft.`, pl.id);
+    this.game.snapshots?.requestSave('Kauf');
+  }
+
+  onPlaceMachine(pl, msg) {
+    const def = MACHINES[msg.type];
+    const eco = this.state.economy;
+    if (!def || !(eco.kits[msg.type] > 0)) return this.fail(pl.id, 'Kein Bausatz dieser Maschine im Lager.');
+    const x = msg.x | 0,
+      y = msg.y | 0,
+      z = msg.z | 0;
+    const err = checkPlacement(this.state, msg.type, x, y, z, pl.p);
+    if (err) return this.fail(pl.id, err);
+    const m = {
+      id: uid('m').slice(0, 11),
+      type: msg.type,
+      x,
+      z,
+      baseY: y,
+      headY: y,
+      level: 0,
+      progress: 0,
+      mined: 0,
+      status: 'active',
+      reason: '',
+      placedBy: pl.name,
+      placedAt: Date.now(),
+    };
+    this.state.machines.set(m.id, m);
+    eco.kits[msg.type]--;
+    if (eco.kits[msg.type] <= 0) delete eco.kits[msg.type];
+    this.econDirty = true;
+    this.events.push(['m+', { ...m }]);
+    this.notice(`${pl.name} hat einen ${def.name} aufgestellt.`);
+    this.game.snapshots?.requestSave('Maschine platziert');
+  }
+
+  onRemoveMachine(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    if (!m) return;
+    this.state.machines.delete(m.id);
+    const eco = this.state.economy;
+    eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
+    this.econDirty = true;
+    this.events.push(['m-', m.id]);
+    this.notice(`${pl.name} hat einen ${MACHINES[m.type].name} abgebaut (Bausatz zurück im Lager).`);
+    this.game.snapshots?.requestSave('Maschine entfernt');
+  }
+
+  onUpgradeMachine(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    if (!m) return;
+    if ((m.level || 0) >= 10) return this.fail(pl.id, 'Maximale Stufe erreicht.');
+    const st = machineStats(m);
+    const cost = { credits: st.upgradeCost };
+    if (!canAfford(this.state.economy, cost)) return this.fail(pl.id, `Nicht genug Credits (${fmt(st.upgradeCost)} ¢).`);
+    pay(this.state.economy, cost);
+    m.level = (m.level || 0) + 1;
+    m.status = 'active';
+    this.econDirty = true;
+    this.changedMachines.add(m.id);
+    this.notice(`${pl.name} hat einen ${st.def.name} auf Stufe ${m.level} verbessert.`);
+  }
+}

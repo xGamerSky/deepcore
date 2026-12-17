@@ -1,0 +1,205 @@
+/**
+ * DEEPCORE – Einstiegspunkt.
+ * Die App verwaltet Hauptmenü und Sitzungen (Welt erstellen, hosten, beitreten, importieren).
+ *
+ * Tipp zum Testen mit zwei Spielern im selben Browser: zweiten Tab mit ?profile=2 öffnen
+ * (eigenes Profil + eigener lokaler Speicher, wie ein zweiter Rechner).
+ */
+import { normalizeLoadout } from './progression/ToolRegistry.js';
+import './styles.css';
+import { Engine } from '@babylonjs/core';
+import { GameConfig } from './core/GameConfig.js';
+import { Game } from './core/Game.js';
+import { UI, setLoading } from './ui/UI.js';
+import { MainMenu } from './ui/MainMenu.js';
+import { SaveManager } from './save/SaveManager.js';
+import { WorldState } from './world/WorldState.js';
+import { createPlayerState } from './player/PlayerState.js';
+import { MultiplayerManager } from './multiplayer/MultiplayerManager.js';
+import { PROTOCOL_VERSION } from './multiplayer/Protocol.js';
+import { escapeHtml } from './core/util.js';
+import { RecoveryManager } from './save/RecoveryManager.js';
+
+class App {
+  constructor() {
+    this.canvas = document.getElementById('renderCanvas');
+    this.engine = new Engine(this.canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
+    this.ui = new UI();
+    const slot = new URLSearchParams(location.search).get('profile') || '';
+    this.saveManager = new SaveManager(slot.replace(/[^a-z0-9_-]/gi, '').slice(0, 12));
+    this.recovery = new RecoveryManager(this.saveManager);
+    this.game = null;
+    window.addEventListener('resize', () => this.engine.resize());
+  }
+
+  async init() {
+    this.profile = await this.saveManager.loadProfile();
+    this.menu = new MainMenu(this);
+    await this.menu.show();
+  }
+
+  showMenu() {
+    this.game = null;
+    this.menu.show();
+  }
+
+  async createWorld({ name, seed }) {
+    const state = WorldState.create({ name, seed, hostName: this.profile.name });
+    await this.saveManager.saveWorld(state.serialize());
+    await this.hostWorld(state.meta.worldId);
+  }
+
+  /** Eigene (lokale) Weltkopie laden und als Host starten */
+  async hostWorld(worldId) {
+    setLoading('Lade Welt…');
+    try {
+      let data = await this.saveManager.getWorld(worldId);
+      if (!data) throw new Error('Welt nicht gefunden.');
+      let playerState = await this.saveManager.getPlayer(worldId, this.profile.profileId);
+      // Ist der Wiederherstellungspunkt neuer (z. B. Tab geschlossen vor dem Speichern)? -> den nehmen
+      const rec = await this.saveManager.getRecovery(worldId).catch(() => null);
+      let fromRecovery = false;
+      if (rec?.world?.meta && rec.world.meta.rev > data.meta.rev) {
+        data = rec.world;
+        if (rec.player && rec.player.profileId === this.profile.profileId) playerState = rec.player;
+        fromRecovery = true;
+      }
+      if (data.meta.format > GameConfig.saveFormat) throw new Error('Dieser Spielstand stammt aus einer neueren Spielversion.');
+      const state = new WorldState(data);
+      playerState = playerState || createPlayerState(worldId, this.profile);
+      const net = new MultiplayerManager();
+      net.startHost();
+      this.menu.hide();
+      this.game = new Game(this);
+      await this.game.start({ state, playerState, net });
+      this.ui.toast(`Willkommen in „${state.meta.name}“! Klicke ins Bild, um zu spielen. [F1] Steuerung`, 'info', 6000);
+      if (fromRecovery) this.ui.toast('Neuester Stand aus dem Wiederherstellungspunkt geladen.', 'good', 6000);
+    } catch (e) {
+      console.error(e);
+      this.ui.toast('Fehler beim Laden: ' + e.message, 'bad', 6000);
+      this.showMenu();
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  /** Einer gehosteten Welt per Einladungscode beitreten */
+  async joinGame(code) {
+    setLoading('Verbinde mit Lobby-Server…');
+    const net = new MultiplayerManager();
+    const queue = [];
+    let waiter = null;
+    net.on('hostMessage', (m) => {
+      queue.push(m);
+      waiter?.();
+    });
+    net.on('progress', (p) => setLoading(`Empfange Weltstand… ${Math.round(p * 100)} %`));
+    const nextImportant = (timeoutMs = 60000) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error('Der Host antwortet nicht.')), timeoutMs);
+        const check = () => {
+          const i = queue.findIndex((m) => ['welcome', 'versionConflict', 'error'].includes(m.t));
+          if (i >= 0) {
+            clearTimeout(timer);
+            waiter = null;
+            resolve(queue.splice(0, i + 1).pop());
+          }
+        };
+        waiter = check;
+        check();
+      });
+    const offDisc = net.on('disconnected', (r) => {
+      queue.push({ t: 'error', msg: r });
+      waiter?.();
+    });
+
+    try {
+      const res = await net.join(code, this.profile.name);
+      setLoading(`Verbunden – lade „${res.worldName || 'Welt'}“…`);
+      const localMeta = await this.saveManager.getWorldMeta(res.worldId);
+      const localPlayer = await this.saveManager.getPlayer(res.worldId, this.profile.profileId);
+      const hello = (force) =>
+        net.sendToHost({
+          t: 'hello',
+          protocol: PROTOCOL_VERSION,
+          profileId: this.profile.profileId,
+          name: this.profile.name,
+          worldId: res.worldId,
+          localRev: localMeta ? localMeta.rev : -1,
+          loadout: normalizeLoadout(localPlayer ? { tools: localPlayer.tools, toolTier: localPlayer.toolTier, active: localPlayer.activeTool, upgrades: localPlayer.upgrades } : {}),
+          force,
+        });
+      hello(false);
+      let msg = await nextImportant();
+      if (msg.t === 'versionConflict') {
+        setLoading(null);
+        const ok = await this.ui.confirm({
+          title: '⚠️ Neuerer Stand auf deinem Gerät',
+          html: `<p>Deine lokale Kopie von „${escapeHtml(msg.worldName)}“ ist <b>neuer</b> (rev ${msg.yourRev}) als der Stand des Hosts ${escapeHtml(msg.hostName)} (rev ${msg.hostRev}).</p>
+                 <div class="notice">Empfehlung: Abbrechen und selbst hosten, damit keine Fortschritte verloren gehen.</div>
+                 <p class="muted">Wenn du trotzdem beitrittst, wird deine neuere Kopie vorher automatisch als Backup gesichert.</p>`,
+          ok: 'Trotzdem beitreten',
+          cancel: 'Abbrechen',
+          danger: true,
+        });
+        if (!ok) {
+          net.shutdown();
+          return this.showMenu();
+        }
+        setLoading('Lade Weltstand…');
+        // Neuere lokale Kopie explizit sichern
+        const cur = await this.saveManager.getWorld(res.worldId);
+        if (cur) await this.saveManager.addBackup(cur, 'vor Beitritt mit älterem Host-Stand');
+        hello(true);
+        msg = await nextImportant();
+      }
+      if (msg.t === 'error') throw new Error(msg.msg);
+      offDisc();
+      const state = new WorldState(msg.world);
+      const playerState = localPlayer || createPlayerState(state.meta.worldId, this.profile);
+      this.menu.hide();
+      this.game = new Game(this);
+      const pending = queue.splice(0);
+      await this.game.start({ state, playerState, net, pending, welcome: msg });
+      this.ui.toast(`Beigetreten: „${state.meta.name}“ von ${msg.hostName}. Klicke ins Bild, um zu spielen.`, 'good', 6000);
+    } catch (e) {
+      console.error(e);
+      net.shutdown();
+      this.ui.toast('Beitritt fehlgeschlagen: ' + e.message, 'bad', 7000);
+      this.showMenu();
+    } finally {
+      setLoading(null);
+    }
+  }
+
+  async importWorld(file) {
+    try {
+      const { data, existing } = await this.saveManager.readImportFile(file);
+      let html = `<p>„${escapeHtml(data.world.meta.name)}“ (rev ${data.world.meta.rev}) importieren?</p>`;
+      if (existing) {
+        html +=
+          existing.rev > data.world.meta.rev
+            ? `<div class="notice">Achtung: Du hast bereits einen <b>neueren</b> Stand dieser Welt (rev ${existing.rev}). Er wird vor dem Import als Backup gesichert.</div>`
+            : `<div class="notice info">Ein älterer Stand (rev ${existing.rev}) wird ersetzt und als Backup gesichert.</div>`;
+      }
+      const ok = await this.ui.confirm({ title: 'Welt importieren', html, ok: 'Importieren' });
+      if (!ok) return;
+      await this.saveManager.applyImport(data, this.profile.profileId);
+      this.ui.toast('Welt importiert.', 'good');
+    } catch (e) {
+      this.ui.toast('Import fehlgeschlagen: ' + e.message, 'bad', 6000);
+    }
+  }
+
+  async restoreRecovery(worldId) {
+    const meta = await this.recovery.restore(worldId, this.profile.profileId);
+    if (meta) this.ui.toast(`Wiederherstellungspunkt (rev ${meta.rev}) übernommen.`, 'good');
+  }
+}
+
+const app = new App();
+app.init().catch((e) => {
+  console.error(e);
+  document.body.insertAdjacentHTML('beforeend', `<pre style="position:fixed;inset:20px;color:#f88;z-index:999">${escapeHtml(e.stack || e.message)}</pre>`);
+});
+window.__app = app;

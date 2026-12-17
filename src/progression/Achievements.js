@@ -1,0 +1,294 @@
+/**
+ * Errungenschaften (inkl. versteckter Easter Eggs) und Aufträge fürs Early Game.
+ *
+ * Beides gehört zum persönlichen Spielstand (playerState.achievements / playerState.quest).
+ * Belohnungen (Credits) schreibt der Host der gemeinsamen Kasse gut (Koop-Vertrauensmodell).
+ */
+import { GameConfig } from '../core/GameConfig.js';
+import { itemsCount } from '../resources/Economy.js';
+
+/**
+ * hidden: erscheint bis zur Freischaltung als „???“ mit einem kleinen Rätsel-Hinweis (hint)
+ */
+// prettier-ignore
+export const ACHIEVEMENTS = [
+  // --- Abbau ---------------------------------------------------------------
+  { id: 'first_block', icon: '⛏', name: 'Erster Spatenstich', desc: 'Baue deinen ersten Block ab.', reward: 5 },
+  { id: 'blocks_100', icon: '⛏', name: 'Fleißiger Gräber', desc: 'Baue 100 Blöcke ab.', reward: 20 },
+  { id: 'blocks_1000', icon: '⛏', name: 'Maulwurf', desc: 'Baue 1.000 Blöcke ab.', reward: 100 },
+  { id: 'blocks_10000', icon: '⛏', name: 'Tunnelbohrer', desc: 'Baue 10.000 Blöcke ab.', reward: 1000 },
+  // --- Tiefe ---------------------------------------------------------------
+  { id: 'depth_10', icon: '⬇', name: 'Unter der Grasnarbe', desc: 'Erreiche 10 m Tiefe.', reward: 10 },
+  { id: 'depth_50', icon: '⬇', name: 'Felsenfest', desc: 'Erreiche 50 m Tiefe (Gestein).', reward: 50 },
+  { id: 'depth_150', icon: '⬇', name: 'Eisenzeit', desc: 'Erreiche 150 m Tiefe.', reward: 200 },
+  { id: 'depth_300', icon: '⬇', name: 'Edelmetallsucher', desc: 'Erreiche 300 m Tiefe.', reward: 500 },
+  { id: 'depth_600', icon: '⬇', name: 'Mantelbohrer', desc: 'Erreiche 600 m Tiefe.', reward: 2000 },
+  { id: 'depth_1000', icon: '⬇', name: 'Abyssal', desc: 'Erreiche 1.000 m Tiefe.', reward: 5000 },
+  { id: 'depth_2500', icon: '⬇', name: 'Xeno-Kern', desc: 'Erreiche 2.500 m Tiefe.', reward: 20000 },
+  // --- Erkunden ------------------------------------------------------------
+  { id: 'cave', icon: '🕳', name: 'Höhlenforscher', desc: 'Entdecke eine Höhle.', reward: 25 },
+  { id: 'fall', icon: '💨', name: 'Freier Fall', desc: 'Überstehe einen Sturz aus 25 m Höhe.', reward: 15 },
+  { id: 'ladder', icon: '🪜', name: 'Kletterkünstler', desc: 'Setze eine Leiter an eine Wand.', reward: 5 },
+  { id: 'hook', icon: '🪝', name: 'Seilschaft', desc: 'Zieh dich mit dem Enterhaken hoch.', reward: 10 },
+  { id: 'recall', icon: '🏠', name: 'Heimweh', desc: 'Kehre mit [H] zum Startpunkt zurück.', reward: 5 },
+  { id: 'backpack_full', icon: '🎒', name: 'Vollgepackt', desc: 'Fülle deinen Rucksack komplett.', reward: 10 },
+  // --- Wirtschaft ----------------------------------------------------------
+  { id: 'first_sale', icon: '💰', name: 'Erstes Geschäft', desc: 'Verkaufe Rohstoffe an der Verkaufsstation.', reward: 5 },
+  { id: 'earned_1k', icon: '💰', name: 'Kleinunternehmer', desc: 'Verdiene insgesamt 1.000 ¢.', reward: 50 },
+  { id: 'earned_100k', icon: '💰', name: 'Bergbaumagnat', desc: 'Verdiene insgesamt 100.000 ¢.', reward: 2000 },
+  { id: 'tool_pick', icon: '🛠', name: 'Werkzeugmacher', desc: 'Kaufe eine Spitzhacke.', reward: 10 },
+  { id: 'tool_stone', icon: '🛠', name: 'Steinzeit', desc: 'Kaufe ein Steinwerkzeug.', reward: 20 },
+  { id: 'tool_iron', icon: '🛠', name: 'Eisenhart', desc: 'Kaufe ein Eisenwerkzeug.', reward: 100 },
+  { id: 'tool_power', icon: '⚙', name: 'Maschinenzeitalter', desc: 'Kaufe ein Maschinenwerkzeug.', reward: 1000 },
+  { id: 'machine', icon: '⚙', name: 'Automatisierung', desc: 'Stelle eine Maschine auf.', reward: 50 },
+  // --- Ausrüstung & Elemente ------------------------------------------------
+  { id: 'torch', icon: '🔥', name: 'Licht ins Dunkel', desc: 'Setze deine erste Fackel.', reward: 5 },
+  { id: 'torches_50', icon: '🔥', name: 'Lichterkette', desc: 'Setze 50 Fackeln.', reward: 40 },
+  { id: 'bucket', icon: '🪣', name: 'Wasserträger', desc: 'Schöpfe Wasser oder Lava mit dem Eimer.', reward: 10 },
+  { id: 'scanner', icon: '📡', name: 'Röntgenblick', desc: 'Benutze den Erzscanner.', reward: 10 },
+  { id: 'blast', icon: '🧨', name: 'Kaboom!', desc: 'Zünde eine Stange Dynamit.', reward: 15 },
+  { id: 'blast_100', icon: '🧨', name: 'Sprengmeister', desc: 'Sprenge insgesamt 100 Blöcke.', reward: 60 },
+  { id: 'amber', icon: '🟠', name: 'Bernsteinzimmer', desc: 'Sammle 10 Bernstein.', reward: 40 },
+  { id: 'obsidian', icon: '🟣', name: 'Obsidianschmied', desc: 'Baue Obsidian ab (Wasser + Lavaquelle).', reward: 100 },
+  { id: 'swim', icon: '🏊', name: 'Seepferdchen', desc: 'Schwimme insgesamt 100 m.', reward: 20 },
+  { id: 'lava_seen', icon: '🌋', name: 'Feuerprobe', desc: 'Entdecke einen Lavasee in der Tiefe.', reward: 150 },
+  // --- Easter Eggs (versteckt) ----------------------------------------------
+  { id: 'duck', icon: '🦆', name: 'Quack!', desc: 'Du hast das Quietscheentchen gefunden – es gibt nur eins pro Welt.', reward: 500, hidden: true, hint: 'Irgendwo zwischen 20 und 50 m quakt es leise …' },
+  { id: 'treasure', icon: '🧰', name: 'Schatzsucher', desc: 'Öffne eine Schatztruhe.', reward: 100, hidden: true, hint: 'Höhlenböden lohnen einen zweiten Blick.' },
+  { id: 'fossil', icon: '🦴', name: 'Paläontologe', desc: 'Grabe ein Fossil aus.', reward: 50, hidden: true, hint: 'Lehm und Kalk bewahren uralte Geheimnisse.' },
+  { id: 'konami', icon: '🎮', name: 'Alte Schule', desc: '↑ ↑ ↓ ↓ ← → ← → B A', reward: 99, hidden: true, hint: 'Ein Code aus alten Konsolen-Zeiten.' },
+  { id: 'answer', icon: '🌌', name: 'Die Antwort', desc: '42 – die Antwort auf die Frage nach dem Leben, dem Universum und dem ganzen Rest.', reward: 42, hidden: true, hint: 'Was ist die Antwort auf alles? Sag es im Chat.' },
+  { id: 'world_end', icon: '🌍', name: 'Am Ende der Welt', desc: 'Du bist bis an den Rand der Welt gelaufen.', reward: 25, hidden: true, hint: 'Wie weit kann man eigentlich laufen?' },
+  { id: 'roof', icon: '🏠', name: 'Dachdecker', desc: 'Du standest auf dem Dach des Shops.', reward: 30, hidden: true, hint: 'Von oben sieht der Shop ganz anders aus.' },
+  { id: 'treetop', icon: '🌳', name: 'Baumkrone', desc: 'Du standest oben auf einem Baum.', reward: 30, hidden: true, hint: 'Klettern geht nicht nur in Schächten.' },
+  { id: 'bedrock', icon: '🔥', name: 'Ganz unten', desc: 'Du hast den Planetenkern berührt.', reward: 10000, hidden: true, hint: 'Tiefer geht es wirklich nicht.' },
+  { id: 'night_owl', icon: '🦉', name: 'Nachteule', desc: 'Du hast zwischen 0 und 4 Uhr gegraben.', reward: 20, hidden: true, hint: 'Manche graben, wenn andere schlafen.' },
+  { id: 'bunny', icon: '🐇', name: 'Häschen', desc: 'Du bist 500 Mal gesprungen.', reward: 25, hidden: true, hint: 'Hüpf, hüpf, hüpf …' },
+  { id: 'penny', icon: '🪙', name: 'Kleinvieh macht auch Mist', desc: 'Du hast genau einen Block Erde verkauft.', reward: 1, hidden: true, hint: 'Jeder Cent zählt.' },
+  { id: 'hot_feet', icon: '🥵', name: 'Heiße Sohlen', desc: 'Du bist in Lava gefallen – und wurdest gerettet.', reward: 50, hidden: true, hint: 'Manche Bäder sind viel zu heiß.' },
+  { id: 'mosquito', icon: '🦟', name: 'Urzeit-Mücke', desc: 'In einem Bernstein steckte eine uralte Mücke.', reward: 77, hidden: true, hint: 'Bernstein bewahrt manchmal mehr als nur Harz.' },
+];
+export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+/**
+ * Aufträge: führen neue Spieler Schritt für Schritt durch das Early Game.
+ * progress(ps, game) -> [aktuell, Ziel]
+ */
+const has = (ps, id) => !!ps.achievements?.[id];
+// prettier-ignore
+export const QUESTS = [
+  { id: 'dig', title: 'Grab dich ein', text: 'Baue 15 Blöcke mit der Schaufel ab.', reward: 10, progress: (ps) => [ps.stats.blocksMined, 15] },
+  { id: 'sell', title: 'Erster Verkauf', text: 'Verkaufe Rohstoffe an der Verkaufsstation [E].', reward: 10, progress: (ps) => [ps.stats.earned > 0 ? 1 : 0, 1] },
+  { id: 'compass', title: 'Orientierung', text: 'Kaufe im Shop (Ausrüstung) den Kompass – er zeigt dir immer den Weg zur Basis.', reward: 15, progress: (ps) => [ps.gear?.compass ? 1 : 0, 1] },
+  { id: 'pick', title: 'Bessere Ausrüstung', text: 'Kaufe im Shop die Holzspitzhacke.', reward: 15, progress: (ps) => [ps.tools.pickaxe > 0 ? 1 : 0, 1] },
+  { id: 'depth10', title: 'Ab in die Tiefe', text: 'Erreiche 10 m Tiefe – dort beginnt Lehm & Kalkstein.', reward: 15, progress: (ps) => [Math.min(10, ps.stats.deepest), 10] },
+  { id: 'torch', title: 'Licht ins Dunkel', text: 'Kaufe Fackeln und setze eine mit Taste [6] + Rechtsklick.', reward: 15, progress: (ps) => [has(ps, 'torch') ? 1 : 0, 1] },
+  { id: 'limestone', title: 'Kalk für Werkzeuge', text: 'Lagere 10 Kalkstein im gemeinsamen Lager ein.', reward: 20, progress: (ps, g) => [ps.tools.shovel > 1 || ps.tools.pickaxe > 1 ? 10 : Math.min(10, g.state.economy.storage.limestone || 0), 10] },
+  { id: 'stonetool', title: 'Steinzeit', text: 'Kaufe die Steinschaufel oder Steinspitzhacke.', reward: 30, progress: (ps) => [ps.tools.shovel > 1 || ps.tools.pickaxe > 1 ? 1 : 0, 1] },
+  { id: 'ladder', title: 'Sicher zurück', text: 'Kaufe Leitern (Shop → Ausrüstung) und setze eine an eine Wand.', reward: 10, progress: (ps) => [has(ps, 'ladder') ? 1 : 0, 1] },
+  { id: 'amber', title: 'Bernsteinjäger', text: 'Finde 3 Bernstein – orange Klumpen in Erde und Lehm.', reward: 30, progress: (ps) => [Math.min(3, ps.stats.mined?.amber || 0), 3] },
+  { id: 'backpack', title: 'Mehr Platz', text: 'Kaufe ein Rucksack-Upgrade.', reward: 30, progress: (ps) => [ps.upgrades.backpack > 0 ? 1 : 0, 1] },
+  { id: 'bucket', title: 'Wasserträger', text: 'Kaufe einen Eimer und schöpfe Wasser aus einem Teich [7].', reward: 25, progress: (ps) => [has(ps, 'bucket') ? 1 : 0, 1] },
+  { id: 'cave', title: 'Höhlenforscher', text: 'Finde eine Höhle – sie liegen überall im Untergrund.', reward: 40, progress: (ps) => [has(ps, 'cave') ? 1 : 0, 1] },
+  { id: 'scanner', title: 'Erzsucher', text: 'Kaufe den Erzscanner (180 ¢ + 5 Quarz) und scanne mit [R].', reward: 60, progress: (ps) => [has(ps, 'scanner') ? 1 : 0, 1] },
+  { id: 'machine', title: 'Automatisierung', text: 'Kaufe einen Automatischen Bagger und stelle ihn mit [B] auf.', reward: 80, progress: (ps) => [has(ps, 'machine') ? 1 : 0, 1] },
+  { id: 'dynamite', title: 'Sprengmeister', text: 'Kaufe Dynamit und wirf eine Stange mit [G].', reward: 50, progress: (ps) => [has(ps, 'blast') ? 1 : 0, 1] },
+  { id: 'depth50', title: 'Felsenfest', text: 'Erreiche 50 m Tiefe – das Gestein.', reward: 80, progress: (ps) => [Math.min(50, ps.stats.deepest), 50] },
+  { id: 'orevein', title: 'Erzader', text: 'Baue Kohle oder Kupfer ab.', reward: 100, progress: (ps) => [(ps.stats.mined?.coal || 0) + (ps.stats.mined?.copper || 0) > 0 ? 1 : 0, 1] },
+  { id: 'iron', title: 'Eisenzeit', text: 'Finde Eisenerz (ab 150 m).', reward: 250, progress: (ps) => [ps.stats.mined?.iron ? 1 : 0, 1] },
+];
+export const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
+/** Reihenfolge der alten, nummerierten Aufträge (Spielstände vor der Umstellung auf IDs) */
+const OLD_QUEST_ORDER = ['dig', 'sell', 'pick', 'depth10', 'limestone', 'stonetool', 'ladder', 'backpack', 'cave', 'machine', 'depth50', 'orevein', 'iron'];
+
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
+
+/** Verfolgt Fortschritt des lokalen Spielers und schaltet frei */
+export class AchievementTracker {
+  constructor(game) {
+    this.game = game;
+    const ps = game.playerState;
+    ps.achievements = ps.achievements || {};
+    // Aufträge: erledigte IDs (alte Spielstände hatten nur einen Zähler)
+    if (!ps.questsDone) {
+      ps.questsDone = {};
+      for (const id of OLD_QUEST_ORDER.slice(0, ps.quest || 0)) ps.questsDone[id] = 1;
+    }
+    ps.stats.torches = ps.stats.torches || 0;
+    ps.stats.blasted = ps.stats.blasted || 0;
+    ps.stats.swum = ps.stats.swum || 0;
+    ps.stats.mined = ps.stats.mined || {};
+    ps.stats.jumps = ps.stats.jumps || 0;
+    this.t = 0;
+    this.keys = [];
+    this.fallTop = null;
+    this.wasGround = true;
+    this._off = game.input.on('key', (code) => this.onKey(code));
+  }
+
+  get ps() {
+    return this.game.playerState;
+  }
+
+  unlock(id) {
+    const a = ACH_BY_ID[id];
+    if (!a || this.ps.achievements[id]) return;
+    const g = this.game;
+    this.ps.achievements[id] = Date.now();
+    g.ui.toast(`${a.icon} Errungenschaft: ${a.name}${a.reward ? ` (+${a.reward} ¢)` : ''}`, 'achievement', 5000);
+    g.sound.play('fanfare');
+    g.net.sendToHost({ t: 'achievement', id });
+    g.snapshots?.savePlayer();
+  }
+
+  // ------------------------------------------------------------------ Ereignisse aus dem Spiel
+
+  onKey(code) {
+    this.keys.push(code);
+    if (this.keys.length > KONAMI.length) this.keys.shift();
+    if (this.keys.length === KONAMI.length && this.keys.every((k, i) => k === KONAMI[i])) {
+      this.unlock('konami');
+      this.game.effects?.confetti?.(this.game.player.eye);
+    }
+  }
+
+  onReward(msg) {
+    const st = this.ps.stats;
+    if (msg.blast !== undefined) {
+      // Sprengung: Ausbeute zählt nach Ressourcen
+      st.blasted += msg.blast || 0;
+      for (const [k, v] of Object.entries(msg.items || {})) st.mined[k] = (st.mined[k] || 0) + v;
+      this.unlock('blast');
+      if (st.blasted >= 100) this.unlock('blast_100');
+    } else if (msg.block && msg.n) st.mined[msg.block] = (st.mined[msg.block] || 0) + msg.n;
+    for (const k of msg.found || []) this.unlock(k);
+    if ((st.mined.amber || 0) >= 10) this.unlock('amber');
+    if (st.mined.obsidian) this.unlock('obsidian');
+  }
+
+  onTorch() {
+    const st = this.ps.stats;
+    st.torches++;
+    this.unlock('torch');
+    if (st.torches >= 50) this.unlock('torches_50');
+  }
+
+  onBucket(msg) {
+    if (msg.fluid) this.unlock('bucket');
+  }
+
+  onScan() {
+    this.unlock('scanner');
+  }
+
+  onSold(items) {
+    this.unlock('first_sale');
+    const keys = Object.keys(items);
+    if (keys.length === 1 && keys[0] === 'dirt' && items.dirt === 1) this.unlock('penny');
+  }
+
+  onBought(msg) {
+    if (msg.kind !== 'tool') return;
+    if (msg.toolKind === 'pickaxe') this.unlock('tool_pick');
+    if (msg.toolKind === 'power') this.unlock('tool_power');
+    if (msg.toolKind !== 'power' && msg.level === 2) this.unlock('tool_stone');
+    if (msg.toolKind !== 'power' && msg.level === 3) this.unlock('tool_iron');
+  }
+
+  onChat(text) {
+    if (/(^|\D)42(\D|$)/.test(text)) this.unlock('answer');
+  }
+
+  // ------------------------------------------------------------------ laufende Prüfungen
+
+  update(dt) {
+    const g = this.game;
+    const pl = g.player;
+    // Sturzhöhe messen
+    if (pl.onGround || pl.onLadder || pl.grapple) {
+      if (!this.wasGround && this.fallTop !== null && this.fallTop - pl.pos.y >= 25) this.unlock('fall');
+      this.fallTop = null;
+    } else if (this.fallTop === null || pl.pos.y > this.fallTop) this.fallTop = pl.pos.y;
+    this.wasGround = pl.onGround || pl.onLadder;
+
+    this.t -= dt;
+    if (this.t > 0) return;
+    this.t = 0.5;
+    const ps = this.ps;
+    const st = ps.stats;
+    const u = (cond, id) => cond && this.unlock(id);
+    u(st.blocksMined >= 1, 'first_block');
+    u(st.blocksMined >= 100, 'blocks_100');
+    u(st.blocksMined >= 1000, 'blocks_1000');
+    u(st.blocksMined >= 10000, 'blocks_10000');
+    for (const d of [10, 50, 150, 300, 600, 1000, 2500]) u(st.deepest >= d, 'depth_' + d);
+    u(st.earned >= 1000, 'earned_1k');
+    u(st.earned >= 100000, 'earned_100k');
+    u(pl.depth >= GameConfig.world.coreDepth - 1, 'bedrock');
+    u(st.jumps >= 500, 'bunny');
+    u(g.inventory.count >= g.inventory.capacity && itemsCount(ps.inventory) > 0, 'backpack_full');
+    const hour = new Date().getHours();
+    u(hour < 4 && st.blocksMined > 0, 'night_owl');
+    // Höhle: Spieler steht in einer natürlich entstandenen Höhle
+    const x = Math.floor(pl.pos.x),
+      y = Math.floor(pl.pos.y + 0.5),
+      z = Math.floor(pl.pos.z);
+    const gen = g.state.world.gen;
+    if (pl.depth >= 3 && gen.inBounds(x, z) && gen.caveAt(x, y, z) && gen.caveAt(x, y + 1, z)) this.unlock('cave');
+    // Maschine aufgestellt
+    for (const m of g.state.machines.values()) if (m.placedBy === g.profile.name) this.unlock('machine');
+    // Orte
+    const R = GameConfig.world.roam;
+    u(pl.pos.x <= R.minX + 1 || pl.pos.x >= R.maxX - 1 || pl.pos.z <= R.minZ + 1 || pl.pos.z >= R.maxZ - 1, 'world_end');
+    const shop = g.env.stationRects.shop;
+    u(shop && pl.onGround && pl.pos.y >= 5 && pl.pos.x >= shop.x0 && pl.pos.x <= shop.x1 && pl.pos.z >= shop.z0 && pl.pos.z <= shop.z1, 'roof');
+    u(pl.onGround && pl.pos.y >= 8 && !gen.inBounds(x, z) && g.env.isSolid(x, Math.floor(pl.pos.y - 0.1), z) && !(shop && x >= shop.x0 - 1 && x <= shop.x1 + 1 && z >= shop.z0 - 1 && z <= shop.z1 + 1), 'treetop');
+
+    // Schwimmen & Lava
+    if (pl.inFluid === 1) st.swum += Math.hypot(pl.vel.x, pl.vel.z) * 0.5;
+    u(st.swum >= 100, 'swim');
+    if (pl.depth > 280 && this.lavaNear()) this.unlock('lava_seen');
+
+    this.updateQuest();
+  }
+
+  /** Lavafläche in Sichtweite? (Lichtanker der Chunks) */
+  lavaNear() {
+    return this.game.chunks.lavaLightsNear(this.game.player.pos, 18).length > 0;
+  }
+
+  /** Index des aktuellen Auftrags (erster nicht erledigter) */
+  questIndex() {
+    const done = this.ps.questsDone;
+    const i = QUESTS.findIndex((q) => !done[q.id]);
+    return i < 0 ? QUESTS.length : i;
+  }
+
+  /** Aktueller Auftrag (oder null, wenn alle erledigt) */
+  currentQuest() {
+    return QUESTS[this.questIndex()] || null;
+  }
+
+  updateQuest() {
+    const q = this.currentQuest();
+    if (!q) return;
+    const [cur, goal] = q.progress(this.ps, this.game);
+    if (cur < goal) return;
+    const g = this.game;
+    g.net.sendToHost({ t: 'questDone', id: q.id });
+    g.ui.toast(`✔ Auftrag erledigt: ${q.title} (+${q.reward} ¢)`, 'good', 4500);
+    g.sound.play('coin');
+    this.ps.questsDone[q.id] = Date.now();
+    this.ps.quest = this.questIndex();
+    g.snapshots?.savePlayer();
+  }
+
+  counts() {
+    const done = ACHIEVEMENTS.filter((a) => this.ps.achievements[a.id]).length;
+    return { done, total: ACHIEVEMENTS.length };
+  }
+
+  dispose() {
+    this._off?.();
+  }
+}

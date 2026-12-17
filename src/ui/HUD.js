@@ -1,0 +1,223 @@
+/**
+ * Spieloberfläche (HUD), nach Vorgabe aufgeteilt:
+ *  oben links  – Credits & Vermögen      oben rechts – Tiefe & Gesteinsschicht
+ *  Mitte       – Fadenkreuz & Blockinfo   unten links – Rucksack/Ressourcen
+ *  unten Mitte – Werkzeug & Schnellzugriff unten rechts – Maschinen, Energie, Speicherstatus, Spieler
+ * Aktualisiert DOM-Inhalte nur ~8× pro Sekunde (Performance).
+ */
+import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
+import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
+import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
+import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
+import { playerStats } from '../progression/UpgradeManager.js';
+import { MACHINES } from '../machines/MachineRegistry.js';
+import { planetByKey } from '../progression/PlanetManager.js';
+import { QUESTS } from '../progression/Achievements.js';
+import { HOT_ITEMS, itemIconKey } from '../player/Items.js';
+import { itemIcon, toolIcon } from '../world/BlockArt.js';
+import { GameConfig } from '../core/GameConfig.js';
+
+const $ = (id) => document.getElementById(id);
+
+export class HUD {
+  constructor(game) {
+    this.game = game;
+    this.el = $('hud');
+    this.t = 0;
+    this.flashKeys = new Set();
+    this.cache = {};
+  }
+
+  show(v) {
+    this.el.classList.toggle('hidden', !v);
+  }
+
+  set(id, html) {
+    if (this.cache[id] === html) return;
+    this.cache[id] = html;
+    $(id).innerHTML = html;
+  }
+
+  flashItems(items) {
+    for (const k of Object.keys(items)) this.flashKeys.add(k);
+    this.t = 0;
+  }
+
+  update(dt) {
+    this.t -= dt;
+    this.updateTarget();
+    if (this.t > 0) return;
+    this.t = 0.12;
+    const g = this.game;
+    const eco = g.state.economy;
+    const ps = g.playerState;
+    const stats = playerStats(ps);
+
+    // Oben links: Credits & Vermögen
+    this.set(
+      'hud-tl',
+      `<div class="label">Credits (gemeinsam)</div>
+       <div class="big credits">${fmt(eco.credits)} ¢</div>
+       <div class="muted" style="font-size:12.5px;margin-top:4px">Vermögen ${fmt(netWorth(eco))} ¢ · ✦ ${eco.energyCores || 0} Energiekerne</div>`,
+    );
+
+    // Darunter: aktueller Auftrag (Early-Game-Leitfaden)
+    this.set('hud-quest', this.questHtml());
+
+    // Oben rechts: Tiefe & Schicht
+    const depth = g.player.depth;
+    const onPlot = g.state.world.gen.inBounds(Math.floor(g.player.pos.x), Math.floor(g.player.pos.z));
+    const px = g.player.pos.x,
+      pz = g.player.pos.z;
+    const atBase = Math.abs(px) < 20 && pz > 31 && pz < 60;
+    const layer = depth > 0 ? layerAtDepth(depth).name : onPlot ? 'Oberfläche' : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    this.set(
+      'hud-tr',
+      `<div class="label">Tiefe</div><div class="depth">${depth} m</div>
+       <div>${escapeHtml(layer)}</div>
+       <div class="muted" style="font-size:12px;margin-top:4px">${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>`,
+    );
+
+    // Unten links: Rucksack
+    const inv = g.inventory;
+    const entries = Object.entries(tradeable(inv.items)).sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
+    const full = inv.count >= inv.capacity;
+    const rows = entries
+      .slice(0, 7)
+      .map(([k, n]) => `<span class="${this.flashKeys.has(k) ? 'flash' : ''}"><i class="dot" style="background:${resourceColor(k)}"></i>${escapeHtml(resourceName(k))}</span><span>${fmt(n)}</span>`)
+      .join('');
+    this.flashKeys.clear();
+    this.set(
+      'hud-bl',
+      `<div class="row"><div class="label grow">Rucksack</div><div class="${full ? 'bad' : ''}">${inv.count} / ${inv.capacity}</div></div>
+       <div class="bar ${full ? 'full' : ''}" style="margin-top:6px"><div style="width:${Math.min(100, (inv.count / inv.capacity) * 100)}%"></div></div>
+       <div class="items">${rows || '<span class="muted">leer – fang an zu graben!</span><span></span>'}</div>
+       ${entries.length ? `<div class="muted" style="font-size:12px;margin-top:6px">Wert: ${fmt(itemsValue(tradeable(inv.items)))} ¢${entries.length > 7 ? ` · +${entries.length - 7} weitere` : ''}</div>` : ''}`,
+    );
+
+    // Unten Mitte: Hotbar (Minecraft-Stil: Symbole, Name des aktiven Slots darüber)
+    this.set('hotbar', this.hotbarHtml(stats));
+    this.set('compass', this.compassHtml());
+
+    // Unten rechts: Maschinen, Energie, Speichern, Netzwerk
+    const mc = g.machines.counts();
+    const snap = g.snapshots.status;
+    let saveLine;
+    if (snap.error) saveLine = `<span class="bad">Speicherfehler: ${escapeHtml(snap.error)}</span>`;
+    else if (!snap.lastSavedAt) saveLine = '<span class="muted">Noch nicht gespeichert</span>';
+    else if (g.net.isHost) {
+      const ack = g.snapshots.ackStatus();
+      saveLine = `<span class="good">✓ Gespeichert</span> <span class="muted">${fmtAgo(snap.lastSavedAt)} · rev ${snap.rev}</span>${ack.total ? `<br><span class="${ack.current === ack.total ? 'good' : 'warn'}">Kopien bei Mitspielern: ${ack.current}/${ack.total} aktuell</span>` : ''}`;
+    } else saveLine = `<span class="good">✓ Lokale Weltkopie aktuell</span> <span class="muted">${fmtAgo(snap.lastSavedAt)} · rev ${snap.rev}</span>`;
+
+    const players = g.remotePlayers.list();
+    const net = g.net;
+    let netLine;
+    if (net.isHost) netLine = net.lobbyOpen ? `Host · Code <b class="mono" style="color:var(--accent)">${net.code}</b>` : 'Einzelspieler (Lobby geschlossen)';
+    else netLine = `Verbunden mit Host${net.connectionMode === 'relay' ? ' <span class="warn">(Relay)</span>' : ''}`;
+    this.set(
+      'hud-br',
+      `<div class="label">Maschinen & Energie</div>
+       <div>${mc.total ? `${mc.active || 0} aktiv${mc.blocked ? ` · <span class="warn">${mc.blocked} blockiert</span>` : ''}${mc.done ? ` · ${mc.done} fertig` : ''}` : '<span class="muted">keine Maschinen</span>'}</div>
+       <div class="muted" style="font-size:12px">Energie: Netz nicht benötigt (Generatoren folgen)</div>
+       <div style="margin-top:8px;font-size:12.5px">${saveLine}</div>
+       <div style="margin-top:8px;font-size:12.5px">${netLine}</div>
+       <div style="font-size:12.5px">${players.map((p) => `<span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${p.id === net.localId ? ' (du)' : ''}`).join('<br>')}</div>`,
+    );
+
+    // Interaktionshinweis
+    const prompt = g.interaction?.label || '';
+    this.set('prompt', prompt);
+  }
+
+  hotbarHtml(stats) {
+    const g = this.game;
+    const ps = g.playerState;
+    const build = g.build;
+    const kits = Object.entries(g.state.economy.kits || {}).filter(([, n]) => n > 0);
+    let label = '';
+    const slots = KIND_ORDER.map((kind) => {
+      const lvl = ps.tools[kind] || 0;
+      const tool = lvl ? toolFor(kind, lvl) : null;
+      const act = !build.active && !ps.activeItem && ps.activeTool === kind;
+      if (act && tool) label = `<b>${escapeHtml(tool.name)}</b> <span class="muted">· Kraft ${fmtDec(stats.power)}${stats.area ? ` · ${stats.area * 2 + 1}×${stats.area * 2 + 1}` : ''}</span>`;
+      if (!tool) return `<div class="slot empty" title="${escapeHtml(TOOL_KINDS[kind].name)} – ${kind === 'power' ? 'ab 600 m' : 'im Shop'}"><span class="n">${TOOL_KINDS[kind].slot}</span></div>`;
+      return `<div class="slot ${act ? 'active' : ''}" title="${escapeHtml(tool.name)}"><span class="n">${TOOL_KINDS[kind].slot}</span><img src="${toolIcon(kind, tool.color)}" alt=""></div>`;
+    });
+    for (const it of HOT_ITEMS) {
+      const have = it.has(ps) || ps.activeItem === it.key;
+      const act = !build.active && ps.activeItem === it.key;
+      if (act) label = `<b>${it.name}</b> <span class="muted">· ${escapeHtml(it.info(ps))}${it.count ? ' Stück' : ''}</span>`;
+      if (!have) continue;
+      slots.push(`<div class="slot ${act ? 'active' : ''}" title="${it.name}"><span class="n">${it.slot}</span><img src="${itemIcon(itemIconKey(it, ps))}" alt="">${it.count ? `<span class="c">${fmt(ps.inventory[it.key] || 0)}</span>` : ''}</div>`);
+    }
+    if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(MACHINES[build.type]?.name || '')} (Mausrad wechselt)</span>`;
+    slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits.length ? `<span class="c">${kits.reduce((a, [, n]) => a + n, 0)}</span>` : ''}</div>`);
+    return `<div class="hb-label">${label}</div><div class="hb-slots">${slots.join('')}</div>`;
+  }
+
+  /** Kompass (Ausrüstung): Himmelsrichtungen + Richtung & Entfernung zur Basis */
+  compassHtml() {
+    const g = this.game;
+    if (!g.playerState.gear?.compass) return '';
+    const pl = g.player;
+    const face = Math.PI - pl.yaw; // 0 = Norden (-z), 90° = Osten (+x)
+    const deg = (r) => ((((r * 180) / Math.PI) % 360) + 360) % 360;
+    const f = deg(face);
+    const marks = [];
+    const put = (b, html, cls = '') => {
+      let rel = b - f;
+      rel = ((rel + 540) % 360) - 180;
+      if (Math.abs(rel) > 80) return;
+      marks.push(`<span class="cm ${cls}" style="left:${50 + (rel / 80) * 50}%">${html}</span>`);
+    };
+    const names = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
+    for (let a = 0; a < 360; a += 15) put(a, a % 45 === 0 ? names[a / 45] : '', a % 90 === 0 ? 'major' : a % 45 === 0 ? 'minor' : 'tick');
+    const sp = GameConfig.world.spawn;
+    const dx = sp.x - pl.pos.x,
+      dz = sp.z - pl.pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 3) put(deg(Math.atan2(dx, -dz)), '🏠', 'home');
+    return `<div class="cstrip">${marks.join('')}<i class="cneedle"></i></div>
+      <div class="cinfo">${names[Math.round(f / 45) % 8]} ${Math.round(f)}° · Basis ${dist > 3 ? fmt(Math.round(dist)) + ' m' : 'hier'}${pl.depth > 0 ? ` · ${pl.depth} m tief` : ''}</div>`;
+  }
+
+  questHtml() {
+    const g = this.game;
+    const ps = g.playerState;
+    const ach = g.achievements;
+    const q = ach?.currentQuest();
+    const { done, total } = ach ? ach.counts() : { done: 0, total: 0 };
+    const foot = `<div class="q-foot"><span>🏆 ${done}/${total}</span><span><span class="key">J</span>Erfolge</span></div>`;
+    if (!q) return `<div class="label">Aufträge</div><div class="q-title good">Alle Aufträge erledigt!</div><div class="q-text">Jetzt bist du auf dich gestellt – tiefer, reicher, automatischer.</div>${foot}`;
+    const [cur, goal] = q.progress(ps, g);
+    const pct = Math.max(0, Math.min(100, (cur / goal) * 100));
+    return `<div class="row"><div class="label grow">Auftrag ${ach.questIndex() + 1}/${QUESTS.length}</div><div class="q-reward">+${fmt(q.reward)} ¢</div></div>
+      <div class="q-title">${escapeHtml(q.title)}</div>
+      <div class="q-text">${escapeHtml(q.text)}</div>
+      ${goal > 1 ? `<div class="q-prog"><div class="bar grow"><div style="width:${pct}%"></div></div><span>${fmt(Math.floor(cur))}/${fmt(goal)}</span></div>` : ''}
+      ${foot}`;
+  }
+
+  updateTarget() {
+    const g = this.game;
+    const m = g.mining;
+    let html = '';
+    if (g.build.active) {
+      const p = g.build.placement;
+      html = p ? (p.err ? `<span class="bad">${escapeHtml(p.err)}</span>` : '<span class="good">[Linksklick] platzieren</span>') : '';
+    } else if (m.machineTarget) {
+      const mt = m.machineTarget;
+      html = `<b>${escapeHtml(MACHINES[mt.type].name)}</b> · Stufe ${mt.level || 0}<br><span class="muted">[E] Details</span>`;
+    } else if (m.info) {
+      const b = m.info.block;
+      html = `<b>${escapeHtml(b.name)}</b>${b.value ? ` <span class="muted">· ${b.value} ¢</span>` : ''}<br>
+        ${m.info.tooHard ? `<span class="bad">${escapeHtml(m.info.need)}</span>` : `<span class="muted">Härte ${b.tier}${m.info.slow ? ' · langsam – Schaufel [1] ist schneller' : ''}</span>`}
+        ${m.info.progress > 0 ? `<div class="bar"><div style="width:${(m.info.progress * 100).toFixed(0)}%"></div></div>` : ''}`;
+    }
+    if (this.cache.target !== html) {
+      this.cache.target = html;
+      $('target-info').innerHTML = html;
+    }
+  }
+}

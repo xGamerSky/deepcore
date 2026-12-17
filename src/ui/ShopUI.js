@@ -1,0 +1,128 @@
+/**
+ * Shop: Werkzeuge, Upgrades und Maschinen-Bausätze.
+ * Gekauft wird mit gemeinsamen Credits (+ Materialien aus dem gemeinsamen Lager).
+ * Werkzeuge und Upgrades gehören danach dem kaufenden Spieler.
+ */
+import { TOOL_KINDS, KIND_ORDER, toolsOfKind } from '../progression/ToolRegistry.js';
+import { UPGRADES, upgradeCost, GEAR } from '../progression/UpgradeManager.js';
+import { MACHINES } from '../machines/MachineRegistry.js';
+import { canAfford, costLabel, missingFor } from '../resources/Economy.js';
+import { fmt, fmtDec, escapeHtml } from '../core/util.js';
+import { itemIcon } from '../world/BlockArt.js';
+
+/** Was eine Härtestufe umfasst (für die Beschreibung) */
+const HARDNESS_LABEL = {
+  2: 'Gestein, Kalkstein, Kohle, Kupfer, Quarz',
+  3: '+ Tiefengestein, Eisen, Zinn',
+  4: '+ Granit, Silber, Gold',
+  5: 'alles bis Basalt & Platin',
+  6: '+ Titan, Abyssit, Uran, Seltene Erden',
+  7: '+ Xenogestein, Xenit',
+  8: '+ Kernkristall (alles)',
+};
+
+export function openShop(game, tab = 'tools') {
+  const send = (msg) => {
+    game.net.sendToHost(msg);
+    game.sound.play('ui');
+  };
+  game.ui.openPanel({
+    key: 'shop',
+    title: '🛒 Shop',
+    live: true,
+    tab,
+    tabs: [
+      { key: 'tools', label: 'Werkzeuge' },
+      { key: 'gear', label: 'Ausrüstung' },
+      { key: 'upgrades', label: 'Upgrades' },
+      { key: 'machines', label: 'Maschinen' },
+    ],
+    headerExtra: () => `<div class="credits" style="font-weight:800">${fmt(game.state.economy.credits)} ¢</div>`,
+    render: (t) => {
+      const eco = game.state.economy;
+      const ps = game.playerState;
+      if (t === 'tools') {
+        const hard = (h) => HARDNESS_LABEL[h] || `Härte ${h}`;
+        return `<p class="muted" style="margin-top:0">Wie in Minecraft: <b>Schaufel</b> für weiche Böden, <b>Spitzhacke</b> für Gestein & Erze. Maschinenwerkzeuge braucht ihr erst in den fremdartigen Tiefen ab 600 m. Wechseln mit <span class="key">1</span> <span class="key">2</span> <span class="key">3</span> oder Mausrad.</p>
+        ${KIND_ORDER.map((kind) => {
+          const have = ps.tools[kind] || 0;
+          return `<div class="section-title" style="margin-top:14px">${TOOL_KINDS[kind].slot} · ${escapeHtml(TOOL_KINDS[kind].name)}</div>
+          <div class="muted" style="font-size:13px;margin-bottom:8px">${escapeHtml(TOOL_KINDS[kind].desc)}</div>
+          <div class="cards">${toolsOfKind(kind)
+            .map((tool) => {
+              const owned = tool.level <= have;
+              const next = tool.level === have + 1;
+              const afford = canAfford(eco, tool.cost);
+              return `<div class="card ${owned ? 'owned' : next ? '' : 'locked'}">
+                <h3><span class="dot" style="background:${tool.color}"></span>${escapeHtml(tool.name)}</h3>
+                <div class="stats">Kraft ${fmtDec(tool.power)} · Reichweite ${fmtDec(tool.reach)} m${tool.area ? ` · Fläche ${tool.area * 2 + 1}×${tool.area * 2 + 1}` : ''}${tool.energy ? ` · ${tool.energy} kW` : ''}</div>
+                <div class="desc">${kind === 'shovel' ? 'Weiche Böden' : 'Baut ab: ' + escapeHtml(hard(tool.hardness))}</div>
+                ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(tool.cost)}</div>
+                <button class="${next && afford ? 'primary' : ''}" ${next && afford ? '' : 'disabled'} data-act="tool" data-arg="${kind}:${tool.level}">${!next ? 'Vorherige Stufe nötig' : afford ? 'Kaufen' : 'Noch nicht genug'}</button>`}
+              </div>`;
+            })
+            .join('')}</div>`;
+        }).join('')}`;
+      }
+      if (t === 'gear') {
+        return `<p class="muted" style="margin-top:0">Nützliche Ausrüstung für unter Tage: Licht, Orientierung, Klettern, Wasser &amp; Lava und Sprengstoff. Festgesteckt? <span class="key">H</span> bringt dich jederzeit zum Startpunkt.</p>
+        <div class="cards">${Object.entries(GEAR)
+          .map(([key, d]) => {
+            const owned = d.once && ps.gear?.[key];
+            const afford = canAfford(eco, d.cost);
+            return `<div class="card ${owned ? 'owned' : ''}">
+              <h3 class="gear-h">${d.icon ? `<img class="gear-ic" src="${itemIcon(d.icon)}" alt="">` : ''}${escapeHtml(d.name)}</h3>
+              <div class="desc">${escapeHtml(d.desc)}</div>
+              ${d.item ? `<div class="stats">Im Rucksack: ${ps.inventory[d.item] || 0}</div>` : ''}
+              ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>
+              <button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="gear" data-arg="${key}">Kaufen</button>`}
+            </div>`;
+          })
+          .join('')}</div>`;
+      }
+      if (t === 'upgrades') {
+        return `<p class="muted" style="margin-top:0">Upgrades sind persönliche Ausrüstung, bezahlt aus der gemeinsamen Kasse.</p>
+        <div class="cards">${Object.entries(UPGRADES)
+          .map(([key, u]) => {
+            const lvl = ps.upgrades[key] || 0;
+            const maxed = lvl >= u.max;
+            const cost = upgradeCost(key, lvl);
+            const afford = eco.credits >= cost;
+            return `<div class="card">
+              <h3>${escapeHtml(u.name)} <span class="muted" style="font-weight:400">${lvl}/${u.max}</span></h3>
+              <div class="desc">${escapeHtml(u.desc)}</div>
+              ${maxed ? '<div class="good">Maximal</div>' : `<div class="cost ${afford ? '' : 'bad'}">${fmt(cost)} ¢</div>
+              <button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="upgrade" data-arg="${key}">Stufe ${lvl + 1} kaufen</button>`}
+            </div>`;
+          })
+          .join('')}</div>`;
+      }
+      // Maschinen
+      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen arbeiten, solange die Welt gehostet wird – auch ohne dich.</p>
+      <div class="cards">${Object.values(MACHINES)
+        .map((d) => {
+          const afford = canAfford(eco, d.cost);
+          const kits = eco.kits?.[d.key] || 0;
+          const miss = missingFor(eco, d.cost);
+          return `<div class="card ${d.available ? '' : 'locked'}">
+            <h3>${escapeHtml(d.name)}</h3>
+            <div class="desc">${escapeHtml(d.desc)}</div>
+            ${d.available ? `<div class="stats">Fläche ${d.size}×${d.size} · Kraft ${fmtDec(d.power)} · Härtestufe ${d.tier}–${d.maxTier} · bis ${d.maxDepth} m</div>` : ''}
+            <div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>
+            ${kits ? `<div class="good">${kits}× im Lager</div>` : ''}
+            ${d.available ? `<button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="machine" data-arg="${d.key}" title="${miss.length ? 'Fehlt: ' + escapeHtml(costLabel(Object.fromEntries(miss.map((m) => [m.key, m.need - m.have])))) : ''}">Bausatz kaufen</button>` : '<button disabled>Kommt in einer späteren Phase</button>'}
+          </div>`;
+        })
+        .join('')}</div>`;
+    },
+    actions: {
+      tool: (arg) => {
+        const [toolKind, level] = String(arg).split(':');
+        send({ t: 'buy', kind: 'tool', toolKind, level: +level });
+      },
+      upgrade: (key) => send({ t: 'buy', kind: 'upgrade', key }),
+      gear: (key) => send({ t: 'buy', kind: 'gear', key }),
+      machine: (type) => send({ t: 'buy', kind: 'machine', type }),
+    },
+  });
+}

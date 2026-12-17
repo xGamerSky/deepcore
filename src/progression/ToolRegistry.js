@@ -1,0 +1,110 @@
+/**
+ * Werkzeuge (persönliche Ausrüstung) – Minecraft-Prinzip:
+ *
+ *  - SCHAUFEL     gräbt weiche Böden (Härte 1: Gras, Erde, Sand, Lehm, Feuerstein) schnell ab,
+ *                 kann aber kein Gestein und keine Erze abbauen.
+ *  - SPITZHACKE   nötig für Gestein & Erze. Die Ausbaustufe entscheidet, wie harte Erze gehen:
+ *                 Holz -> Stein/Kohle/Kupfer, Stein -> Eisen/Zinn, Eisen & Stahl -> Silber/Gold.
+ *                 Weiche Böden gehen auch, aber langsam (wie in Minecraft).
+ *  - MASCHINENWERKZEUG  erst für die Tiefen, die nichts mehr mit Minecraft zu tun haben
+ *                 (ab dem Basaltmantel, 600 m): Presslufthammer, Bohrer, Laser, Plasma.
+ *                 Baut alles bis zu seiner Härtestufe ab.
+ *
+ * Jede Werkzeugart hat einen eigenen Hotbar-Platz (1 / 2 / 3) und eigene Ausbaustufen.
+ * hardness = maximale Härtestufe der Blöcke (siehe BlockRegistry, Spalte "tier")
+ * power    = Abbaukraft (HP pro Sekunde), reach = Reichweite (m), area = 0: 1 Block, 1: 3×3, 2: 5×5
+ * cost     = Credits + Materialien aus dem gemeinsamen Lager
+ */
+
+export const TOOL_KINDS = {
+  shovel: { key: 'shovel', name: 'Schaufel', slot: 1, desc: 'Gräbt weiche Böden schnell ab (Gras, Erde, Sand, Lehm, Feuerstein). Kein Gestein, keine Erze.' },
+  pickaxe: { key: 'pickaxe', name: 'Spitzhacke', slot: 2, desc: 'Für Gestein und Erze. Je besser das Material, desto härtere Erze. Weiche Böden gehen nur langsam.' },
+  power: { key: 'power', name: 'Maschinenwerkzeug', slot: 3, desc: 'Für die tiefen, fremdartigen Schichten ab 600 m. Baut alles bis zur eigenen Härtestufe ab.' },
+};
+export const KIND_ORDER = ['shovel', 'pickaxe', 'power'];
+
+/** Faktor, wenn eine Spitzhacke weichen Boden abbaut (wie in Minecraft deutlich langsamer) */
+export const PICK_ON_SOIL = 0.35;
+
+const T = (kind, level, key, name, hardness, power, reach, area, cost, color, extra = {}) => ({ kind, level, key, name, hardness, power, reach, area, cost, color, ...extra });
+
+export const TOOLS = [
+  // Schaufeln: nur Härte 1, jede Stufe schneller
+  T('shovel', 1, 'wood_shovel', 'Holzschaufel', 1, 0.9, 4.2, 0, { credits: 0 }, '#a0703c', { mat: 'wood' }),
+  T('shovel', 2, 'stone_shovel', 'Steinschaufel', 1, 1.5, 4.3, 0, { credits: 40, limestone: 10 }, '#8e9196', { mat: 'stone' }),
+  T('shovel', 3, 'iron_shovel', 'Eisenschaufel', 1, 2.4, 4.5, 0, { credits: 600, iron: 10 }, '#d6dbe0', { mat: 'iron' }),
+  T('shovel', 4, 'steel_shovel', 'Stahlschaufel', 1, 3.6, 4.8, 0, { credits: 5000, iron: 20, coal: 20 }, '#7f9bb3', { mat: 'steel' }),
+
+  // Spitzhacken: Material bestimmt die Härte
+  T('pickaxe', 1, 'wood_pickaxe', 'Holzspitzhacke', 2, 1.2, 4.2, 0, { credits: 30 }, '#a0703c', { mat: 'wood' }),
+  T('pickaxe', 2, 'stone_pickaxe', 'Steinspitzhacke', 3, 2.4, 4.3, 0, { credits: 150, limestone: 20 }, '#8e9196', { mat: 'stone' }),
+  T('pickaxe', 3, 'iron_pickaxe', 'Eisenspitzhacke', 4, 4.5, 4.5, 0, { credits: 1500, iron: 20 }, '#d6dbe0', { mat: 'iron' }),
+  T('pickaxe', 4, 'steel_pickaxe', 'Stahlspitzhacke', 4, 7.5, 4.8, 0, { credits: 10000, iron: 40, coal: 30 }, '#7f9bb3', { mat: 'steel' }),
+
+  // Maschinenwerkzeuge: erst für die nicht-Minecraft-Schichten
+  T('power', 1, 'jackhammer', 'Presslufthammer', 5, 12, 5, 0, { credits: 60000, silver: 30, gold: 10 }, '#f2b134', { energy: 2 }),
+  T('power', 2, 'motordrill', 'Motorbohrer', 6, 25, 5.5, 0, { credits: 300000, platinum: 30 }, '#e8622c', { energy: 5 }),
+  T('power', 3, 'industrialdrill', 'Industrieller Bohrer', 7, 50, 6, 1, { credits: 1500000, titanium: 30, rareearth: 10 }, '#ffcf33', { energy: 12 }),
+  T('power', 4, 'laserdrill', 'Laserbohrer', 8, 110, 8, 1, { credits: 6000000, xenite: 25, uranium: 5 }, '#ff3b6b', { energy: 30 }),
+  T('power', 5, 'plasmadrill', 'Plasmabohrer', 8, 240, 9, 2, { credits: 18000000, corecrystal: 10, energyCores: 5 }, '#7c4dff', { energy: 80 }),
+];
+TOOLS.forEach((t, i) => (t.code = i + 1)); // kompakte Nummer fürs Netzwerk
+
+export const TOOL_BY_KEY = Object.fromEntries(TOOLS.map((t) => [t.key, t]));
+export const toolsOfKind = (kind) => TOOLS.filter((t) => t.kind === kind);
+export const toolFor = (kind, level) => TOOLS.find((t) => t.kind === kind && t.level === level) || null;
+export const toolByCode = (code) => TOOLS[(code | 0) - 1] || TOOLS[0];
+export const maxLevel = (kind) => toolsOfKind(kind).length;
+
+/** Schwächstes Werkzeug, das einen Block abbauen kann (für Hinweise) */
+export function weakestToolFor(block) {
+  if (block.tier <= 1) return TOOLS[0];
+  return TOOLS.find((t) => t.kind !== 'shovel' && t.hardness >= block.tier) || null;
+}
+
+/**
+ * Kann dieses Werkzeug den Block abbauen?
+ * @returns {{ok:boolean, factor:number, why?:string}}
+ */
+export function mineCheck(tool, block) {
+  if (!block || block.unbreakable) return { ok: false, factor: 0, why: block ? `${block.name} ist unzerstörbar.` : '' };
+  if (!tool) return { ok: false, factor: 0, why: 'Kein Werkzeug ausgewählt.' };
+  if (tool.kind === 'shovel' && block.tier > 1) {
+    const need = weakestToolFor(block);
+    return { ok: false, factor: 0, why: `${block.name} braucht eine ${need?.kind === 'power' ? need.name : 'Spitzhacke'} – Schaufel geht nicht.` };
+  }
+  if (block.tier > tool.hardness) {
+    const need = weakestToolFor(block);
+    return { ok: false, factor: 0, why: `${block.name} braucht mindestens: ${need ? need.name : '?'}.` };
+  }
+  const factor = tool.kind === 'pickaxe' && block.tier <= 1 ? PICK_ON_SOIL : 1;
+  return { ok: true, factor };
+}
+
+/**
+ * Ausrüstung eines Spielers vereinheitlichen (auch alte Spielstände mit "toolTier").
+ * loadout = { tools: {shovel, pickaxe, power}, active: 'shovel'|'pickaxe'|'power', upgrades }
+ */
+export function normalizeLoadout(src = {}) {
+  let tools = src.tools && typeof src.tools === 'object' ? { ...src.tools } : null;
+  if (!tools) {
+    // Umstellung vom alten System (eine Werkzeugstufe 1–8)
+    const old = Math.max(1, Math.min(8, src.toolTier | 0 || 1));
+    tools = {
+      shovel: old >= 2 ? 3 : 1,
+      pickaxe: old >= 5 ? 4 : old >= 2 ? old - 1 : 0,
+      power: old >= 5 ? old - 4 : 0,
+    };
+  }
+  for (const k of KIND_ORDER) tools[k] = Math.max(k === 'shovel' ? 1 : 0, Math.min(maxLevel(k), tools[k] | 0));
+  let active = KIND_ORDER.includes(src.active) ? src.active : 'shovel';
+  if (!tools[active]) active = 'shovel';
+  return { tools, active, upgrades: { ...(src.upgrades || {}) } };
+}
+
+/** Aktives Werkzeug einer Ausrüstung */
+export function activeTool(loadout) {
+  const tools = loadout.tools || normalizeLoadout(loadout).tools;
+  const kind = loadout.active || loadout.activeTool || 'shovel';
+  return toolFor(kind, tools[kind]) || TOOLS[0];
+}
