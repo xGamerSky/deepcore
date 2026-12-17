@@ -5,6 +5,10 @@ import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
 import { PLANETS } from '../progression/PlanetManager.js';
 import { GameConfig } from '../core/GameConfig.js';
+import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
+
+/** Ergebnis des letzten Verbindungstests (bleibt beim Neuzeichnen erhalten) */
+let netTestResult = null;
 
 export const CONTROLS = [
   ['W A S D', 'Bewegen'],
@@ -175,7 +179,8 @@ export function openPauseMenu(game, tab = 'game') {
                   <td class="num">${local ? `rev ${game.state.meta.rev}` : ack ? `<span class="${cur ? 'good' : 'warn'}">${cur ? '✓ aktuell' : 'älter'}</span> <span class="muted">rev ${ack.rev}</span>` : '<span class="muted">noch keine</span>'}</td></tr>`;
               })
               .join('')}</table>
-            ${net.lobbyOpen ? '<div style="margin-top:12px"><button data-act="closeLobby">Lobby schließen</button></div>' : ''}`;
+            <div class="row" style="margin-top:12px">${net.lobbyOpen ? '<button data-act="closeLobby">Lobby schließen</button>' : ''}<button data-act="netTest">🔌 Verbindung testen</button></div>
+            ${netTestHtml(netTestResult)}`;
         }
         return `<div class="stack">
           <div>Verbunden mit Welt <b>${escapeHtml(meta.name)}</b>, Code <span class="mono">${net.code}</span></div>
@@ -224,6 +229,12 @@ export function openPauseMenu(game, tab = 'game') {
       exit: () => game.requestExit(),
       openLobby: () => game.openLobby(),
       closeLobby: () => game.closeLobby(),
+      netTest: async () => {
+        netTestResult = 'running';
+        game.ui.refresh();
+        netTestResult = await runNetTest();
+        game.ui.refresh();
+      },
       copy: () => {
         navigator.clipboard?.writeText(net.code).then(
           () => game.ui.toast('Code kopiert.', 'good'),

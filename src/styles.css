@@ -1890,3 +1890,10 @@ div.islot.empty {
 
 /* Live-Aktualisierung eines offenen Panels: keine erneute Einblend-Animation */
 .panel.still { animation: none; }
+
+/* Verbindungstest */
+.nettest { margin-top: 10px; font-size: 13px; }
+.nettest ul { margin: 6px 0 0; padding-left: 18px; }
+.nettest li { margin: 2px 0; }
+.notice.warn { border-color: rgba(255, 179, 71, 0.45); background: rgba(255, 179, 71, 0.08); }
+.notice.bad { border-color: rgba(255, 99, 99, 0.45); background: rgba(255, 99, 99, 0.08); }

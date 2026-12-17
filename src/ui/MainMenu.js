@@ -5,6 +5,7 @@
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { controlsHtml } from './MultiplayerUI.js';
+import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
 
 const TIPS = [
   'Die Schaufel ist auf Erde viel schneller als die Spitzhacke – wechsle mit [1] und [2].',
@@ -79,7 +80,7 @@ export class MainMenu {
       <div class="menu-grid">
         <section class="menu-card worlds-card">
           <div class="card-head"><h2>Deine Welten</h2><span class="badge">${worlds.length}</span>
-            <label class="push"><button class="small ghost" data-act="import">⤓ Importieren</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"/></label></div>
+            <div class="push row" style="gap:6px">${worlds.length ? '<button class="small ghost" data-act="exportAll" title="Alle Welten samt Fortschritt in eine Datei – z. B. zum Umziehen vom Browser in die App">⤒ Alle exportieren</button>' : ''}<label><button class="small ghost" data-act="import" title="Welt- oder Sammel-Datei laden">⤓ Importieren</button><input type="file" id="importFile" accept=".json,application/json" class="hidden"/></label></div></div>
           ${worlds.length
             ? `<div class="world-list">${worlds.map((w) => this.worldRow(w)).join('')}</div>`
             : `<div class="empty-state"><div class="es-icon">⛏</div><b>Noch keine Welten</b><p class="muted">Erstelle rechts eine neue Welt oder tritt einem Freund bei – du erhältst dann automatisch eine eigene Kopie seiner Welt.</p></div>`}
@@ -107,7 +108,8 @@ export class MainMenu {
                 <div class="muted small-note">Standard: Einladungscodes laufen verschlüsselt über öffentliche Gratis-Server – das Spiel selbst direkt zwischen den PCs. Nur für einen eigenen Lobby-Server etwas eintragen.</div>
                 <div class="field"><label>Eigener Lobby-Server (optional)</label><input id="sigUrl" value="${escapeHtml(localStorage.getItem('deepcore.signalingUrl') || '')}" placeholder="leer = öffentliche Gratis-Server (z. B. ws://192.168.0.10:47615/signal)"/></div>
                 <div class="field"><label>TURN-Server (JSON, optional)</label><input id="turnCfg" value="${escapeHtml(localStorage.getItem('deepcore.turn') || '')}" placeholder='{"urls":"turn:host:3478","username":"u","credential":"p"}'/></div>
-                <button data-act="saveNet">Netzwerk speichern</button>
+                <div class="row"><button data-act="saveNet">Netzwerk speichern</button><button data-act="netTest">🔌 Verbindung testen</button></div>
+                <div id="netTestOut"></div>
               </div>
             </details>
           </section>
@@ -158,8 +160,13 @@ export class MainMenu {
         this.render();
       },
       import: () => $('importFile').click(),
+      exportAll: () => app.exportAll(),
       dice: () => {
         $('newSeed').value = Math.random().toString(36).slice(2, 10);
+      },
+      netTest: async () => {
+        $('netTestOut').innerHTML = netTestHtml('running');
+        $('netTestOut').innerHTML = netTestHtml(await runNetTest());
       },
       saveNet: () => {
         const url = $('sigUrl').value.trim();

@@ -174,7 +174,9 @@ class App {
 
   async importWorld(file) {
     try {
-      const { data, existing } = await this.saveManager.readImportFile(file);
+      const read = await this.saveManager.readImportFile(file);
+      if (read.bundle) return await this.importBundle(read.data);
+      const { data, existing } = read;
       let html = `<p>„${escapeHtml(data.world.meta.name)}“ (rev ${data.world.meta.rev}) importieren?</p>`;
       if (existing) {
         html +=
@@ -188,6 +190,40 @@ class App {
       this.ui.toast('Welt importiert.', 'good');
     } catch (e) {
       this.ui.toast('Import fehlgeschlagen: ' + e.message, 'bad', 6000);
+    }
+  }
+
+  /** Mehrere Welten auf einmal übernehmen (Datei aus „Alle exportieren“) */
+  async importBundle(data) {
+    const rows = data.entries
+      .map((e) => {
+        const m = e.world.meta;
+        const note = e.existing ? (e.existing.rev > m.rev ? ' <span class="warn">– hier neuer vorhanden, wird gesichert</span>' : ' <span class="muted">– ersetzt älteren Stand</span>') : '';
+        return `<li><b>${escapeHtml(m.name)}</b> <span class="muted">(rev ${m.rev})</span>${note}</li>`;
+      })
+      .join('');
+    const takeName = data.profile?.name && /^Spieler\d+$/.test(this.profile.name || '');
+    const ok = await this.ui.confirm({
+      title: `${data.entries.length} Welt${data.entries.length === 1 ? '' : 'en'} übernehmen`,
+      html: `<ul>${rows}</ul><p class="muted">Vorhandene Stände werden vorher als Backup gesichert. Dein Fortschritt (Werkzeuge, Rucksack, Erfolge) wird mit übernommen.${takeName ? ` Spielername „${escapeHtml(data.profile.name)}“ wird übernommen.` : ''}</p>`,
+      ok: 'Übernehmen',
+    });
+    if (!ok) return;
+    for (const e of data.entries) await this.saveManager.applyImport(e, this.profile.profileId);
+    if (takeName) {
+      this.profile.name = String(data.profile.name).slice(0, 24);
+      if (data.profile.settings) this.profile.settings = { ...this.profile.settings, ...data.profile.settings };
+      await this.saveManager.saveProfile(this.profile);
+    }
+    this.ui.toast(`${data.entries.length} Welt${data.entries.length === 1 ? '' : 'en'} übernommen.`, 'good');
+  }
+
+  async exportAll() {
+    try {
+      const n = await this.saveManager.exportAll(this.profile);
+      this.ui.toast(`${n} Welt${n === 1 ? '' : 'en'} exportiert – die Datei liegt in deinen Downloads.`, 'good', 5000);
+    } catch (e) {
+      this.ui.toast(e.message, 'warn');
     }
   }
 

@@ -12,6 +12,8 @@ import { GameConfig } from '../core/GameConfig.js';
 import { uid, clone } from '../core/util.js';
 
 const EXPORT_FORMAT = 'deepcore-world';
+/** Alle Welten + persönliche Spielstände + Profil in einer Datei (Umzug Browser -> App, Backup) */
+const BUNDLE_FORMAT = 'deepcore-bundle';
 
 export class SaveManager {
   /** @param {string} slot – Profil-Slot (für mehrere Spieler im selben Browser, z. B. ?profile=2) */
@@ -148,6 +150,27 @@ export class SaveManager {
     }, 1000);
   }
 
+  /** Alle Welten dieses Profils in eine Datei – zum Umziehen (z. B. vom Browser in die App) oder als Backup */
+  async exportAll(profile) {
+    const worlds = await this.db.getAll('worlds');
+    if (!worlds.length) throw new Error('Keine Welten vorhanden.');
+    const entries = [];
+    for (const world of worlds) entries.push({ world, player: (await this.getPlayer(world.meta.worldId, profile.profileId)) || null });
+    const payload = { format: BUNDLE_FORMAT, version: GameConfig.saveFormat, exportedAt: Date.now(), profile: { name: profile.name, settings: profile.settings }, entries };
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const d = new Date();
+    a.download = `deepcore-alle-welten-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1000);
+    return entries.length;
+  }
+
   /** Liest eine Exportdatei und prüft sie. Speichert noch nichts. */
   async readImportFile(file) {
     const text = await file.text();
@@ -157,8 +180,14 @@ export class SaveManager {
     } catch {
       throw new Error('Die Datei ist kein gültiger DEEPCORE-Export.');
     }
-    if (data.format !== EXPORT_FORMAT || !data.world?.meta?.worldId) throw new Error('Unbekanntes Dateiformat.');
     if (data.version > GameConfig.saveFormat) throw new Error('Die Datei stammt aus einer neueren Spielversion.');
+    if (data.format === BUNDLE_FORMAT && Array.isArray(data.entries)) {
+      const entries = data.entries.filter((e) => e?.world?.meta?.worldId);
+      if (!entries.length) throw new Error('Die Datei enthält keine Welten.');
+      for (const e of entries) e.existing = await this.getWorldMeta(e.world.meta.worldId);
+      return { bundle: true, data: { ...data, entries } };
+    }
+    if (data.format !== EXPORT_FORMAT || !data.world?.meta?.worldId) throw new Error('Unbekanntes Dateiformat.');
     const existing = await this.getWorldMeta(data.world.meta.worldId);
     return { data, existing };
   }
