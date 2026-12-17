@@ -5,7 +5,6 @@
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { controlsHtml } from './MultiplayerUI.js';
-import { defaultSignalingUrl } from '../multiplayer/SignalingClient.js';
 
 const TIPS = [
   'Die Schaufel ist auf Erde viel schneller als die Spitzhacke – wechsle mit [1] und [2].',
@@ -105,7 +104,8 @@ export class MainMenu {
             <details><summary>⌨ Steuerung</summary><div style="margin-top:12px">${controlsHtml()}</div></details>
             <details><summary>🌐 Netzwerk (erweitert)</summary>
               <div class="stack" style="margin-top:12px">
-                <div class="field"><label>Lobby-/Signalisierungsserver</label><input id="sigUrl" value="${escapeHtml(localStorage.getItem('deepcore.signalingUrl') || '')}" placeholder="${escapeHtml(defaultSignalingUrl())}"/></div>
+                <div class="muted small-note">Standard: Einladungscodes laufen verschlüsselt über öffentliche Gratis-Server – das Spiel selbst direkt zwischen den PCs. Nur für einen eigenen Lobby-Server etwas eintragen.</div>
+                <div class="field"><label>Eigener Lobby-Server (optional)</label><input id="sigUrl" value="${escapeHtml(localStorage.getItem('deepcore.signalingUrl') || '')}" placeholder="leer = öffentliche Gratis-Server (z. B. ws://192.168.0.10:47615/signal)"/></div>
                 <div class="field"><label>TURN-Server (JSON, optional)</label><input id="turnCfg" value="${escapeHtml(localStorage.getItem('deepcore.turn') || '')}" placeholder='{"urls":"turn:host:3478","username":"u","credential":"p"}'/></div>
                 <button data-act="saveNet">Netzwerk speichern</button>
               </div>

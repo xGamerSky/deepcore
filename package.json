@@ -1,6 +1,6 @@
 {
   "name": "deepcore",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DEEPCORE – kooperatives First-Person-Mining-, Idle- und Automatisierungsspiel (Babylon.js)",
   "type": "module",
   "private": true,
@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
+    "mqtt": "^5.18.0",
     "ws": "^8.18.0"
   },
   "devDependencies": {

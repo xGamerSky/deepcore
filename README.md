@@ -60,15 +60,14 @@ PORT=3000 npm start
 2. **Mitspieler:** Hauptmenü → **Beitreten** → Code eingeben.
 3. Bis zu **4 Spieler** pro Welt.
 
-| Situation | Was ist nötig |
-|---|---|
-| Gleicher Rechner (Test) | Zweiten Tab mit `http://localhost:5173/?profile=2` öffnen (eigenes Profil + eigener Speicher) |
-| Gleiches Netzwerk (LAN) | Mitspieler öffnen `http://<IP-des-Host-Rechners>:5173` (Vite zeigt die Adresse als „Network“ an) |
-| Über das Internet | Der Lobby-Server muss für alle erreichbar sein: `npm run build && npm start` auf einem Server/VPS, per Portfreigabe oder Tunnel (z. B. cloudflared, ngrok) |
+Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 
-Die Spieldaten fließen direkt per **WebRTC** zwischen den Spielern (STUN: Google). Klappt keine direkte Verbindung
-(z. B. bei strengem NAT), schaltet das Spiel nach 7 s automatisch auf **Relay über den Lobby-Server** um.
-Einen eigenen **TURN-Server** und eine andere Lobby-Server-Adresse kann man im Hauptmenü unter *Netzwerk (erweitert)* eintragen.
+- **Einladungscode:** Host und Mitspieler finden sich über öffentliche Gratis-MQTT-Server (HiveMQ und EMQX, parallel genutzt, fällt einer aus, übernimmt der andere). Darüber laufen nur die Verbindungsdaten.
+- **Spiel:** läuft danach **direkt** zwischen den PCs per WebRTC (DTLS-verschlüsselt), nie über die öffentlichen Server.
+- **Sicherheit:** Raum-Kennung und Schlüssel werden per PBKDF2 aus dem Code abgeleitet, und alle Vermittlungsnachrichten sind AES-GCM-verschlüsselt. Wer den Code nicht kennt, sieht auf den öffentlichen Servern nur eine zufällige Kennung und unlesbare Daten. Der Host prüft weiterhin jede Aktion (autoritativ), und die Lobby schließt man im Menü.
+- **Grenzen:** Es gibt keine Weiterleitung (Relay) als Notlösung. In sehr strengen Netzen, etwa manchen Firmen- oder Uni-Netzen oder Mobilfunk-Hotspots, kann die direkte Verbindung scheitern. Dann hilft ein anderes Netzwerk oder ein eigener TURN-Server unter *Netzwerk (erweitert)*.
+- **Ohne Internet:** Sind die öffentlichen Server nicht erreichbar, nutzt das Spiel den lokalen Lobby-Server. Unter *Netzwerk (erweitert)* kann man außerdem einen eigenen Lobby-Server eintragen, z. B. `ws://<IP-des-Hosts>:47615/signal` im LAN. Dann ist auch das Server-Relay wieder verfügbar.
+- **Test auf einem Rechner:** einen zweiten Tab mit `http://localhost:5173/?profile=2` öffnen (eigenes Profil und eigener Speicher).
 
 ---
 
@@ -277,9 +276,7 @@ den Spielserver inkl. Lobby; Speicherstände liegen im Benutzerprofil.
 Der Installer lässt sich auch auf einem Mac mit Apple-Chip bauen (NSIS-Toolset 3.12, `build.toolsets.nsis` in `package.json`).
 Die App prüft beim Start über `electron-updater` die GitHub-Releases auf neue Versionen (siehe `electron/main.js`).
 
-**Multiplayer mit der App:** Im selben Netzwerk trägt der Mitspieler unter *Netzwerk (erweitert)*
-`ws://<IP-des-Hosts>:47615/signal` ein. Für Spiele übers Internet braucht es einen dauerhaft
-erreichbaren Lobby-Server (`npm start` auf einem VPS).
+**Multiplayer mit der App:** Der Einladungscode funktioniert direkt übers Internet (siehe *Mit Freunden spielen*).
 
 **Hinweis:** Ohne Code-Signatur zeigt Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ →
 „Weitere Informationen“ → „Trotzdem ausführen“.

@@ -12,7 +12,36 @@
  *   empfangsseitig:'hostMessage'(msg)  'disconnected'(reason)  'progress'(0..1)
  */
 import { Emitter } from '../core/util.js';
-import { SignalingClient } from './SignalingClient.js';
+import { SignalingClient, defaultSignalingUrl } from './SignalingClient.js';
+import { BrokerSignaling } from './BrokerSignaling.js';
+
+/**
+ * Verbindet mit der Lobby:
+ *  - eigener Server, falls unter „Netzwerk (erweitert)“ eingetragen
+ *  - sonst öffentliche Gratis-MQTT-Server (funktioniert übers Internet, ohne eigenen Server)
+ *  - sind die nicht erreichbar: lokaler Lobby-Server (nur dieser PC / eingetragenes Netzwerk)
+ */
+async function connectSignaling() {
+  if (localStorage.getItem('deepcore.signalingUrl')) {
+    const s = new SignalingClient();
+    await s.connect();
+    return s;
+  }
+  const b = new BrokerSignaling();
+  try {
+    await b.connect();
+    return b;
+  } catch (e) {
+    b.close();
+    try {
+      const s = new SignalingClient(defaultSignalingUrl());
+      await s.connect(3000);
+      return s;
+    } catch {
+      throw e;
+    }
+  }
+}
 import { PeerConnection } from './PeerManager.js';
 
 export const LOCAL_HOST_ID = 'host';
@@ -45,8 +74,7 @@ export class MultiplayerManager extends Emitter {
 
   /** Fragt beim Lobby-Server den neuesten bekannten Stand einer Welt ab */
   async checkWorld(worldId) {
-    const sig = this.signaling?.connected ? this.signaling : new SignalingClient();
-    if (!sig.connected) await sig.connect();
+    const sig = this.signaling?.connected ? this.signaling : await connectSignaling();
     try {
       const res = await sig.request({ t: 'checkWorld', worldId });
       return res.info;
@@ -60,8 +88,7 @@ export class MultiplayerManager extends Emitter {
     if (!this.isHost) throw new Error('Nur der Host kann eine Lobby öffnen.');
     this.lobbyInfo = info;
     if (!this.signaling || !this.signaling.connected) {
-      this.signaling = new SignalingClient();
-      await this.signaling.connect();
+      this.signaling = await connectSignaling();
       this.signaling.on('message', (m) => this._onHostSignal(m));
       this.signaling.on('close', (byUser) => this._onHostSignalingClosed(byUser));
     }
@@ -94,6 +121,7 @@ export class MultiplayerManager extends Emitter {
         peer.on('message', (msg) => this.emit('peerMessage', m.peerId, msg));
         peer.on('close', (reason) => {
           if (this.peers.get(m.peerId) === peer) this.peers.delete(m.peerId);
+          this.signaling?.forget?.(m.peerId);
           this.emit('peerClose', m.peerId, reason);
         });
         peer.start();
@@ -155,8 +183,8 @@ export class MultiplayerManager extends Emitter {
   async join(code, name) {
     this.role = 'client';
     this._disconnected = false;
-    this.signaling = new SignalingClient();
-    this.localId = await this.signaling.connect();
+    this.signaling = await connectSignaling();
+    this.localId = this.signaling.id;
     const res = await this.signaling.request({ t: 'join', code, name });
     this.code = res.code;
     this.joinInfo = res;
@@ -175,7 +203,17 @@ export class MultiplayerManager extends Emitter {
     peer.start();
 
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Verbindung zum Host konnte nicht aufgebaut werden.')), 25000);
+      const timer = setTimeout(
+        () =>
+          reject(
+            new Error(
+              this.signaling?.supportsRelay === false
+                ? 'Keine direkte Verbindung zum Host möglich – eines der Netzwerke blockiert sie (z. B. Firmen-/Uni-Netz oder Mobilfunk-Hotspot). Anderes Netzwerk probieren oder unter „Netzwerk (erweitert)“ einen TURN-Server eintragen.'
+                : 'Verbindung zum Host konnte nicht aufgebaut werden.',
+            ),
+          ),
+        30000,
+      );
       peer.on('open', () => {
         clearTimeout(timer);
         resolve();

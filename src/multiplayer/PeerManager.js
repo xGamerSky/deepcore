@@ -60,12 +60,18 @@ export class PeerConnection extends Emitter {
         .then(() => this.signaling.send({ t: 'signal', to: this.peerId, data: { sdp: pc.localDescription.toJSON() } }))
         .catch((e) => console.warn('[peer] Offer fehlgeschlagen', e));
       // Relay-Fallback, falls keine direkte Verbindung zustande kommt
+      // (nur mit eigenem Lobby-Server – über öffentliche Server wird nie Spielverkehr geleitet)
       this._relayTimer = setTimeout(() => {
-        if (this.mode === 'connecting') {
-          console.info('[peer] Keine direkte Verbindung – nutze Server-Relay für', this.peerId);
-          this.signaling.send({ t: 'relay', to: this.peerId, data: RELAY_SWITCH });
-          this._open('relay');
+        if (this.mode !== 'connecting') return;
+        if (this.signaling.supportsRelay === false) {
+          this._relayTimer = setTimeout(() => {
+            if (this.mode === 'connecting') this._closed('Keine direkte Verbindung möglich');
+          }, 25000);
+          return;
         }
+        console.info('[peer] Keine direkte Verbindung – nutze Server-Relay für', this.peerId);
+        this.signaling.send({ t: 'relay', to: this.peerId, data: RELAY_SWITCH });
+        this._open('relay');
       }, GameConfig.net.relayFallbackMs);
     } else {
       pc.ondatachannel = (e) => {
