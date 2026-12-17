@@ -13,15 +13,20 @@ export class InputManager extends Emitter {
     this.mouse = { left: false, right: false, dx: 0, dy: 0, wheel: 0, leftPressed: false, rightPressed: false };
     this.locked = false;
     this.enabled = true;
+    /** Tastenbelegung: physische Taste -> Standard-Taste ('' = ohne Funktion), siehe KeyBindings.js */
+    this.remap = {};
 
     this._onKeyDown = (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       if (e.code === 'Tab' || (this.locked && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'F5'))) e.preventDefault();
-      if (!this.keys.has(e.code)) this.pressed.add(e.code);
-      this.keys.add(e.code);
-      this.emit('key', e.code, e);
+      const code = this.map(e.code);
+      if (!code) return;
+      if (this.locked && code === 'Space') e.preventDefault();
+      if (!this.keys.has(code)) this.pressed.add(code);
+      this.keys.add(code);
+      this.emit('key', code, e);
     };
-    this._onKeyUp = (e) => this.keys.delete(e.code);
+    this._onKeyUp = (e) => this.keys.delete(this.map(e.code));
     this._onMouseMove = (e) => {
       if (!this.locked) return;
       this.mouse.dx += e.movementX || 0;
@@ -69,6 +74,16 @@ export class InputManager extends Emitter {
     window.addEventListener('blur', this._onBlur);
     document.addEventListener('pointerlockchange', this._onLockChange);
     canvas.addEventListener('contextmenu', this._ctx);
+  }
+
+  /** Physische Taste in die Standard-Taste übersetzen (eigene Tastenbelegung) */
+  map(code) {
+    return code in this.remap ? this.remap[code] : code;
+  }
+
+  setRemap(remap) {
+    this.remap = remap || {};
+    this.keys.clear();
   }
 
   requestLock() {

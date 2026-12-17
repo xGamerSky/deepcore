@@ -5,6 +5,7 @@
  * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
+import { buildRemap } from './KeyBindings.js';
 import { Color3 } from '@babylonjs/core';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { openMap } from '../ui/MapUI.js';
@@ -12,7 +13,7 @@ import { normalizeLoadout, TOOL_KINDS, KIND_ORDER } from '../progression/ToolReg
 import { SceneManager } from './SceneManager.js';
 import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
-import { GameConfig } from './GameConfig.js';
+import { GameConfig, QUALITY } from './GameConfig.js';
 import { Emitter, clamp, fmt, escapeHtml } from './util.js';
 import { Environment } from '../world/Environment.js';
 import { ItemDrops } from '../world/ItemDrops.js';
@@ -134,6 +135,7 @@ export class Game extends Emitter {
     this.worldFx = new WorldFx(this);
     this.ambience = new Ambience(this);
     this.weather = new Weather(this);
+    this.weather.density = (QUALITY[this.profile.settings.quality] || QUALITY.high).precip;
     this.heat = 0;
     this.fluidSoundT = 0;
     this.fluidOverlay = document.getElementById('fluid-overlay');
@@ -308,6 +310,15 @@ export class Game extends Emitter {
     this.sceneManager.camera.fov = (s.fov * Math.PI) / 180;
     if (this.sound) this.sound.volume = s.volume ?? 0.35;
     this.music?.setVolume(s.music ?? 0.4);
+    // Grafikqualität
+    const q = QUALITY[s.quality] || QUALITY.high;
+    GameConfig.render.surfaceRadius = q.surf;
+    GameConfig.render.deepRadius = q.deep;
+    this.engine.setHardwareScalingLevel(q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale);
+    if (this.weather) this.weather.density = q.precip;
+    this.showFps = !!s.fps;
+    // Tastenbelegung
+    this.input.setRemap(buildRemap(s.keys));
   }
 
   updateSettings(patch) {

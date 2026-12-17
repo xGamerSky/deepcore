@@ -2119,3 +2119,25 @@ div.islot.empty {
   flex-shrink: 0;
   border: 1px solid #000;
 }
+
+/* ---------------------------------------------------------------- Tastenbelegung */
+.keymap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+.km-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.km-row .key-btn {
+  min-width: 92px;
+  font-family: ui-monospace, monospace;
+}
+.km-row.bad .key-btn {
+  border-color: #ff5252;
+  color: #ff8a80;
+}

@@ -92,3 +92,14 @@ export const GameConfig = {
 
 /** Spielerfarben (Slot 0 = Host) */
 export const PLAYER_COLORS = ['#ffb347', '#4fc3f7', '#9ccc65', '#f06292'];
+
+/**
+ * Grafikqualität: Sichtweite (Chunks an der Oberfläche / unter Tage), Renderauflösung
+ * (scale: 'dpr' = volle Bildschirmauflösung, 1 = einfache Pixel, >1 = gröber) und Niederschlagsdichte.
+ */
+export const QUALITY = {
+  low: { name: 'Niedrig', surf: 4, deep: 2, scale: 1.5, precip: 0.4 },
+  medium: { name: 'Mittel', surf: 5, deep: 3, scale: 1, precip: 0.7 },
+  high: { name: 'Hoch', surf: 6, deep: 3, scale: 'dpr', precip: 1 },
+  ultra: { name: 'Ultra', surf: 8, deep: 4, scale: 'dpr', precip: 1 },
+};

@@ -55,6 +55,8 @@ export class Weather {
     this.flash = 0;
     this.biomeT = 0;
     this.precip = 'rain';
+    /** Anteil der Regentropfen (Grafikqualität) */
+    this.density = 1;
   }
 
   /** Hat die Kamera freien Himmel über sich? */
@@ -103,7 +105,7 @@ export class Weather {
       this.mat.alpha = snow ? 0.85 : 0.6;
     }
     const show = this.rain * (1 - this.cover) * (depth <= 1 ? 1 : 0);
-    const count = Math.floor(N * Math.min(1, show));
+    const count = Math.floor(N * Math.min(1, show) * this.density);
     if (count > 0) {
       const speed = snow ? 2.2 : 17;
       const b = this.buf;

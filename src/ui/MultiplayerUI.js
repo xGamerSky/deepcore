@@ -4,7 +4,8 @@
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
 import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
-import { GameConfig } from '../core/GameConfig.js';
+import { GameConfig, QUALITY } from '../core/GameConfig.js';
+import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
@@ -41,8 +42,45 @@ export const CONTROLS = [
   ['F1', 'Diese Hilfe'],
 ];
 
-export function controlsHtml() {
-  const keys = (k) => k.split(/ (·|\/) /).filter((x) => x !== '·' && x !== '/').map((x) => `<span class="key">${x}</span>`).join('');
+let keysOpen = false;
+let capturing = null;
+
+function keysHtml(s) {
+  const keys = s.keys || {};
+  const bad = conflicts(keys);
+  return `<div class="keymap">${ACTIONS.map((a) => `<div class="km-row ${bad.has(a.id) ? 'bad' : ''}"><span class="grow">${a.label}</span><button class="small key-btn" data-act="bindKey" data-arg="${a.id}">${capturing === a.id ? 'Taste drücken…' : escapeHtml(keyLabel(keyFor(keys, a.id)))}</button></div>`).join('')}</div>
+    ${bad.size ? '<div class="warn small-note">Rot markierte Aktionen teilen sich eine Taste – bitte eine davon ändern.</div>' : ''}
+    <div class="row" style="margin-top:8px"><span class="grow muted small-note">Esc, F1, F5, Tab und 1–9 sind fest belegt.</span><button class="small" data-act="keysReset">Standard</button></div>`;
+}
+
+/** Nächste Taste abfangen und der Aktion zuweisen (Esc bricht ab) */
+function captureKey(game, id) {
+  capturing = id;
+  game.ui.refresh();
+  const onKey = (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.removeEventListener('keydown', onKey, true);
+    capturing = null;
+    if (e.code === 'Escape' || RESERVED.has(e.code)) {
+      if (e.code !== 'Escape') game.ui.toast(`${keyLabel(e.code)} ist fest belegt.`, 'warn');
+      return game.ui.refresh();
+    }
+    const keys = { ...(game.profile.settings.keys || {}) };
+    if (e.code === ACTION_BY_ID[id].def) delete keys[id];
+    else keys[id] = e.code;
+    game.updateSettings({ keys });
+  };
+  window.addEventListener('keydown', onKey, true);
+}
+
+export function controlsHtml(game = null) {
+  // Eigene Tastenbelegung in der Übersicht anzeigen (Standard-Beschriftung -> neue Taste)
+  const custom = game?.profile?.settings?.keys || {};
+  const swap = {};
+  for (const a of ACTIONS) if (custom[a.id] && custom[a.id] !== a.def) swap[keyLabel(a.def)] = keyLabel(custom[a.id]);
+  const relabel = (x) => x.split(' ').map((t) => swap[t] || t).join(' ');
+  const keys = (k) => k.split(/ (·|\/) /).filter((x) => x !== '·' && x !== '/').map((x) => `<span class="key">${relabel(x)}</span>`).join('');
   return `<div class="kbd-grid">${CONTROLS.map(([k, d]) => `<div class="kk">${keys(k)}</div><div>${d}</div>`).join('')}</div>`;
 }
 
@@ -229,7 +267,12 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title">Steuerung</div>
           ${slider('Mausempfindlichkeit', s.sensitivity.toFixed(2), 'sens', 0.2, 3, 0.05, s.sensitivity)}
           <label class="setting toggle"><span class="grow">Maus-Y invertieren</span><input type="checkbox" data-act="invert" ${s.invertY ? 'checked' : ''}/><i class="sw"></i></label>
+          <div class="setting"><div class="row"><span class="grow">Tastenbelegung</span><button class="small" data-act="keysOpen">⌨ ${keysOpen ? 'Schließen' : 'Ändern'}</button></div>${keysOpen ? keysHtml(s) : ''}</div>
           <div class="section-title">Grafik & Ton</div>
+          <div class="setting"><div class="row"><span class="grow">Grafikqualität</span></div>
+            <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(QUALITY).map(([k, q]) => `<button class="small ${(s.quality || 'high') === k ? 'primary' : ''}" style="flex:1" data-act="quality" data-arg="${k}">${q.name}</button>`).join('')}</div>
+            <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops.</div></div>
+          <label class="setting toggle"><span class="grow">Bildrate (FPS) anzeigen</span><input type="checkbox" data-act="fps" ${s.fps ? 'checked' : ''}/><i class="sw"></i></label>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
           ${slider('Musik', Math.round((s.music ?? 0.4) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? 0.4)}
@@ -243,7 +286,7 @@ export function openPauseMenu(game, tab = 'game') {
           </div>
         </div>`;
       }
-      return controlsHtml();
+      return controlsHtml(game);
     },
     actions: {
       resume: () => game.resume(),
@@ -293,6 +336,14 @@ export function openPauseMenu(game, tab = 'game') {
       vol: (_, el) => game.updateSettings({ volume: +el.value }),
       mus: (_, el) => game.updateSettings({ music: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
+      quality: (k) => game.updateSettings({ quality: k }),
+      fps: (_, el) => game.updateSettings({ fps: el.checked }),
+      keysOpen: () => {
+        keysOpen = !keysOpen;
+        game.ui.refresh();
+      },
+      keysReset: () => game.updateSettings({ keys: {} }),
+      bindKey: (id) => captureKey(game, id),
       tutorial: (_, el) => (el.checked ? game.tutorial?.restart() : game.tutorial?.disable()),
       tutorialRestart: () => {
         game.tutorial?.restart();
@@ -316,5 +367,5 @@ export function openPauseMenu(game, tab = 'game') {
 }
 
 export function openHelp(game) {
-  game.ui.openPanel({ key: 'help', title: '⌨️ Steuerung', narrow: true, render: () => controlsHtml() + '<p class="muted" style="font-size:13px">Tipp: Grabe dich nach unten, verkaufe an der Verkaufsstation, kaufe bessere Werkzeuge und stelle Maschinen auf.</p>' });
+  game.ui.openPanel({ key: 'help', title: '⌨️ Steuerung', narrow: true, render: () => controlsHtml(game) + '<p class="muted" style="font-size:13px">Tipp: Grabe dich nach unten, verkaufe an der Verkaufsstation, kaufe bessere Werkzeuge und stelle Maschinen auf.</p>' });
 }
