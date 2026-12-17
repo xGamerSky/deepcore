@@ -6,6 +6,7 @@
  * Reichweite, Werkzeug, Kosten usw., wendet das Ergebnis an und verteilt die
  * Änderungen als kompakte, nummerierte Event-Pakete (rev).
  */
+import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
 import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
@@ -695,10 +696,21 @@ export class HostManager {
     meta.dayTime = (prevTime + dt) % DAY_LEN;
     if (meta.dayTime < prevTime) meta.day = (meta.day || 0) + 1;
     this.ensureContracts();
+    // Wetter: der Host würfelt, alle anderen bekommen nur die Art
+    let wx = meta.weather;
+    if (!wx || !WEATHERS[wx.k]) wx = meta.weather = { k: 'clear', t: weatherDuration('clear') };
+    wx.t -= dt;
+    let wxChanged = false;
+    if (wx.t <= 0) {
+      const k = nextWeather(wx.k);
+      meta.weather = { k, t: weatherDuration(k) };
+      setWeatherKind(k);
+      wxChanged = true;
+    }
     this.timeSync = (this.timeSync || 0) - dt;
-    if (this.timeSync <= 0 && this.net.peers.size) {
+    if ((this.timeSync <= 0 || wxChanged) && this.net.peers.size) {
       this.timeSync = 10;
-      this.net.broadcast({ t: 'time', v: +meta.dayTime.toFixed(2) });
+      this.net.broadcast({ t: 'time', v: +meta.dayTime.toFixed(2), w: meta.weather.k });
     }
     this.fluids.update(dt);
     // Dynamit

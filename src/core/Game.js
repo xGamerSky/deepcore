@@ -44,6 +44,8 @@ import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { Ambience } from '../world/Ambience.js';
 import { Music } from './Music.js';
+import { Weather } from '../world/Weather.js';
+import { setWeatherKind } from '../world/WeatherState.js';
 import { HOT_ITEMS, placeableKeys } from '../player/Items.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
@@ -91,6 +93,7 @@ export class Game extends Emitter {
     this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
     if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
     setResearch(state.research);
+    setWeatherKind(state.meta.weather?.k);
     this.chunks = new ChunkRenderer(this.scene, state.world);
     this.drops = new ItemDrops(this);
     this.falling = new FallingBlocks(this);
@@ -125,6 +128,7 @@ export class Game extends Emitter {
     };
     this.worldFx = new WorldFx(this);
     this.ambience = new Ambience(this);
+    this.weather = new Weather(this);
     this.heat = 0;
     this.fluidSoundT = 0;
     this.fluidOverlay = document.getElementById('fluid-overlay');
@@ -399,6 +403,7 @@ export class Game extends Emitter {
     this.effects.update(dt, this.sceneManager.camera.position);
     this.worldFx.update(dt);
     this.ambience.update(dt);
+    this.weather.update(dt);
     this.music.update(dt, this.player.depth, this.day.night);
     this.env.update(dt);
     this.chunks.updateView(this.player.pos);
@@ -838,6 +843,7 @@ export class Game extends Emitter {
     this.gear.dispose();
     this.worldFx?.dispose();
     this.ambience?.dispose();
+    this.weather?.dispose();
     this.music?.dispose();
     this.achievements.dispose();
     this.remotePlayers.dispose();

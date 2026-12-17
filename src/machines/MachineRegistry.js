@@ -85,7 +85,7 @@ export const MACHINES = {
     key: 'windmill',
     kind: 'generator',
     name: 'Windrad',
-    desc: 'Liefert ohne Brennstoff ein wenig Strom – nur an der Oberfläche. Mehrere Windräder ergänzen sich.',
+    desc: 'Liefert ohne Brennstoff ein wenig Strom – nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).',
     size: 1,
     power: 4,
     fuelless: true,
@@ -125,6 +125,7 @@ export function machineStats(m) {
 }
 
 import { bonus } from '../progression/Research.js';
+import { windFactor } from '../world/WeatherState.js';
 
 /** Strombedarf einer Maschine (kW), steigt mit der Stufe */
 export function machineDemand(m) {
@@ -149,7 +150,7 @@ export function gridInfo(machines) {
     if (!def) continue;
     if (def.kind === 'generator') {
       generators++;
-      if (m.status === 'active') supply += def.power * Math.pow(1.4, m.level || 0);
+      if (m.status === 'active') supply += def.power * Math.pow(1.4, m.level || 0) * (def.fuelless ? windFactor() : 1);
     } else if (m.status === 'active') demand += machineDemand(m);
   }
   supply *= 1 + bonus('grid');

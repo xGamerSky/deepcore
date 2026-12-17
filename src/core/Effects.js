@@ -162,6 +162,38 @@ export class Sound {
     src.start();
   }
 
+  /** Regenrauschen: level 0..1, muffled = unter Dach (dumpfer) */
+  setRain(level, muffled = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    if (!this.rainGain) {
+      if (level <= 0.01) return;
+      const len = ctx.sampleRate * 3;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      this.rainFilter = ctx.createBiquadFilter();
+      this.rainFilter.type = 'lowpass';
+      this.rainFilter.frequency.value = 5000;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 400;
+      this.rainGain = ctx.createGain();
+      this.rainGain.gain.value = 0;
+      src.connect(hp);
+      hp.connect(this.rainFilter);
+      this.rainFilter.connect(this.rainGain);
+      this.rainGain.connect(ctx.destination);
+      src.start();
+    }
+    const t = ctx.currentTime;
+    this.rainGain.gain.setTargetAtTime(Math.max(0, level) * 0.16 * this.volume, t, 0.6);
+    this.rainFilter.frequency.setTargetAtTime(muffled ? 900 : 5000, t, 0.4);
+  }
+
   /** echo 0..1 (Hall in Höhlen), rumble 0..1 (Grollen in großer Tiefe) */
   setAmbience(echo, rumble) {
     if (!this.ctx || !this.echoWet) return;
@@ -267,6 +299,11 @@ export class Sound {
       case 'lavapop':
         this._tone(t, 0.18, 'sine', 140, 60, v * 0.4);
         this._noise(t, 0.25, 'lowpass', 600, 150, v * 0.5, 2, 1);
+        break;
+      case 'thunder':
+        this._noise(t, 0.25, 'highpass', 1800, 900, v * 0.9, 1.5, 0.7);
+        this._noise(t + 0.05, 3.2, 'lowpass', 420, 60, v * 2.6, 1.3, 0.8);
+        this._noise(t + 0.6 + Math.random() * 0.5, 2.2, 'lowpass', 260, 50, v * 1.6, 1.6, 0.8);
         break;
       case 'bat':
         for (let i = 0; i < 2 + Math.floor(Math.random() * 3); i++) {

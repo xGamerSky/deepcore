@@ -15,6 +15,7 @@ const MOONLIGHT = new Color3(0.55, 0.65, 1);
 const SUNSET_LIGHT = new Color3(1, 0.72, 0.5);
 const WHITE = new Color3(1, 1, 1);
 const SKY_NIGHT = new Color3(0.07, 0.1, 0.22);
+const OVERCAST = new Color3(0.52, 0.56, 0.62);
 
 export class SceneManager {
   constructor(engine) {
@@ -58,6 +59,8 @@ export class SceneManager {
     this.createCelestial();
     /** Wolkenmaterial (gehört der Umgebung, wird nachts abgedunkelt) */
     this.cloudMat = null;
+    /** Wetter (von Weather.js): Bewölkung, Regen, Blitz – je 0..1 */
+    this.weather = { cloud: 0, rain: 0, flash: 0 };
     this.day = dayInfo(DAY_START);
   }
 
@@ -188,6 +191,20 @@ export class SceneManager {
     sky.infiniteDistance = true;
     sky.isPickable = false;
     this.sky = sky;
+    // Wolkendecke bei schlechtem Wetter: graue, halbtransparente Kuppel vor dem Himmel
+    const oc = MeshBuilder.CreateSphere('overcast', { diameter: 1560, segments: 12, sideOrientation: 1 }, this.scene);
+    const om = new StandardMaterial('overcastMat', this.scene);
+    om.disableLighting = true;
+    om.emissiveColor = new Color3(0.5, 0.53, 0.58);
+    om.diffuseColor = Color3.Black();
+    om.backFaceCulling = false;
+    om.fogEnabled = false;
+    om.alpha = 0;
+    oc.material = om;
+    oc.infiniteDistance = true;
+    oc.isPickable = false;
+    oc.isVisible = false;
+    this.overcast = oc;
   }
 
   /** Atmosphäre abhängig von Tiefe, Tageszeit und Flüssigkeit vor den Augen */
@@ -197,8 +214,11 @@ export class SceneManager {
     const L = day.light,
       dusk = day.dusk * (1 - t);
     // Himmels-/Nebelfarbe an der Oberfläche
+    const wx = this.weather;
+    const wc = wx.cloud * (1 - t);
     let surf = Color3.Lerp(NIGHT, SKY, L);
-    surf = Color3.Lerp(surf, DUSK, dusk * 0.5);
+    surf = Color3.Lerp(surf, DUSK, dusk * 0.5 * (1 - wc * 0.7));
+    surf = Color3.Lerp(surf, OVERCAST.scale(0.25 + 0.75 * L), wc * 0.7);
     // Sonne bzw. Mond als Richtungslicht
     const sunDir = new Vector3(Math.cos(day.angle), Math.sin(day.angle), 0.32).normalize();
     const up = sunDir.y > -0.05;
@@ -206,8 +226,8 @@ export class SceneManager {
     this.sun.direction.set(-lightDir.x, -Math.max(0.3, lightDir.y), -lightDir.z);
     this.sun.diffuse = up ? Color3.Lerp(WHITE, SUNSET_LIGHT, dusk) : MOONLIGHT;
     const sunI = up ? 0.75 * smoothUp(sunDir.y) : 0.16 * smoothUp(-sunDir.y);
-    this.sun.intensity = lerp(sunI, 0.0, t);
-    this.hemi.intensity = lerp(lerp(0.24, 0.75, L), 0.06, t);
+    this.sun.intensity = lerp(sunI * (1 - wc * 0.7), 0.0, t);
+    this.hemi.intensity = lerp(lerp(0.24, 0.75, L) * (1 - wc * 0.25), 0.06, t) + wx.flash * 1.4 * (1 - t);
     this.hemi.diffuse = Color3.Lerp(MOONLIGHT, WHITE, L);
     // Stirnlampe: unter Tage immer, an der Oberfläche nachts
     const under = clamp((depth - 1) / 8, 0, 1);
@@ -215,7 +235,7 @@ export class SceneManager {
     this.headlamp.range = lamp ? 34 : 22;
     this.headlamp.position.copyFrom(camPos);
     let fc = Color3.Lerp(surf, DEEP, t);
-    let density = lerp(lerp(0.012, 0.006, L), 0.045, t);
+    let density = lerp(lerp(0.012, 0.006, L) + wc * 0.004 + wx.rain * 0.009, 0.045, t);
     if (eyeFluid === 1) {
       fc = Color3.Lerp(new Color3(0.1, 0.3, 0.62).scale(0.35 + 0.65 * L), new Color3(0.02, 0.06, 0.16), t);
       density = 0.11;
@@ -229,18 +249,29 @@ export class SceneManager {
     const skyVis = t < 0.99 && !eyeFluid;
     this.sky.isVisible = skyVis;
     let skyCol = Color3.Lerp(SKY_NIGHT, WHITE, L);
-    skyCol = Color3.Lerp(skyCol, DUSK, dusk * 0.45);
+    skyCol = Color3.Lerp(skyCol, DUSK, dusk * 0.45 * (1 - wc));
+    skyCol = Color3.Lerp(skyCol, OVERCAST.scale(0.3 + 0.7 * L), wc * 0.75);
+    if (wx.flash > 0) skyCol = Color3.Lerp(skyCol, WHITE, Math.min(1, wx.flash));
+    const ocA = wx.cloud * 0.85;
+    this.overcast.isVisible = skyVis && ocA > 0.02;
+    this.overcast.material.alpha = ocA;
+    this.overcast.material.emissiveColor = Color3.Lerp(OVERCAST.scale(0.12 + 0.8 * L), WHITE, Math.min(1, wx.flash * 0.8));
     this.sky.material.emissiveColor = skyCol;
     // Sterne, Sonne, Mond
-    const starA = (1 - L) * (1 - t);
+    const starA = (1 - L) * (1 - t) * (1 - wc);
     this.stars.material.alpha = starA;
     this.stars.isVisible = skyVis && starA > 0.02;
     this.stars.rotation.y = day.angle * 0.25;
     this.placeBody(this.sunMesh, sunDir);
     this.placeBody(this.moonMesh, sunDir.scale(-1));
-    this.sunMesh.isVisible = skyVis && sunDir.y > -0.15;
-    this.moonMesh.isVisible = skyVis && sunDir.y < 0.15;
-    if (this.cloudMat) this.cloudMat.emissiveColor = Color3.Lerp(new Color3(0.12, 0.14, 0.22), new Color3(0.85, 0.87, 0.9), L).add(DUSK.scale(dusk * 0.25));
+    this.sunMesh.isVisible = skyVis && sunDir.y > -0.15 && wc < 0.7;
+    this.moonMesh.isVisible = skyVis && sunDir.y < 0.15 && wc < 0.7;
+    if (this.cloudMat) {
+      const cc = Color3.Lerp(new Color3(0.12, 0.14, 0.22), new Color3(0.85, 0.87, 0.9), L).add(DUSK.scale(dusk * 0.25));
+      this.cloudMat.emissiveColor = Color3.Lerp(cc, cc.scale(0.45), wx.cloud);
+      this.cloudMat.diffuseColor = WHITE.scale(1 - 0.65 * wx.cloud);
+      this.cloudMat.alpha = 0.88 + wx.cloud * 0.1;
+    }
   }
 }
 

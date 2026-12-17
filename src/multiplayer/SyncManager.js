@@ -4,6 +4,7 @@
  * Auf Clients spiegelt er den Weltzustand: Event-Pakete werden in Reihenfolge angewendet,
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
+import { WEATHERS, setWeatherKind } from '../world/WeatherState.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { resourceName, isPlaceable } from '../world/BlockRegistry.js';
 import { setResearch } from '../progression/Research.js';
@@ -35,6 +36,10 @@ export class SyncManager {
         break;
       case 'time':
         if (!this.net.isHost && Number.isFinite(msg.v)) g.state.meta.dayTime = msg.v;
+        if (!this.net.isHost && WEATHERS[msg.w]) {
+          g.state.meta.weather = { k: msg.w, t: 0 };
+          setWeatherKind(msg.w);
+        }
         break;
       case 'playerJoin':
         g.remotePlayers.add(msg.player);

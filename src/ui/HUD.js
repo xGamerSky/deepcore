@@ -5,6 +5,7 @@
  *  unten Mitte – Werkzeug & Schnellzugriff unten rechts – Maschinen, Energie, Speicherstatus, Spieler
  * Aktualisiert DOM-Inhalte nur ~8× pro Sekunde (Performance).
  */
+import { weatherDef } from '../world/WeatherState.js';
 import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
 import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
@@ -84,7 +85,7 @@ export class HUD {
       'hud-tr',
       `<div class="label">Tiefe</div><div class="depth">${depth} m</div>
        <div>${escapeHtml(layer)}</div>
-       <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>`,
+       <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon}${wxIcon(g)} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>`,
     );
 
     // Unten links: Rucksack
@@ -232,4 +233,12 @@ export class HUD {
       $('target-info').innerHTML = html;
     }
   }
+}
+
+/** Wetter-Symbol neben der Uhrzeit (Schnee statt Regen in kalten Biomen) */
+function wxIcon(g) {
+  const d = weatherDef();
+  if (!d.icon) return '';
+  const snow = g.weather?.precip === 'snow' && d.snowIcon;
+  return ' ' + (snow ? d.snowIcon : d.icon);
 }
