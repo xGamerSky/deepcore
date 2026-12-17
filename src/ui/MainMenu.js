@@ -2,6 +2,7 @@
  * Hauptmenü: Profil, Weltenliste (Hosten, Exportieren, Backups, Löschen),
  * neue Welt, Beitreten per Einladungscode, Import, Wiederherstellung.
  */
+import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { controlsHtml } from './MultiplayerUI.js';
@@ -74,6 +75,7 @@ export class MainMenu {
         <div class="profile-chip">
           <div class="avatar" style="background:${avatarColor(p.name)}">${escapeHtml((p.name || 'S').slice(0, 1).toUpperCase())}</div>
           <div class="field"><label>Spielername</label><input id="nameInput" maxlength="20" value="${escapeHtml(p.name)}" spellcheck="false"/></div>
+          <div class="lang-switch">${LANGUAGES.map((l) => `<button class="small ${language() === l.key ? 'primary' : ''}" data-act="lang" data-arg="${l.key}">${l.key.toUpperCase()}</button>`).join('')}</div>
         </div>
       </header>
 
@@ -138,6 +140,12 @@ export class MainMenu {
     });
 
     const actions = {
+      lang: (k) => {
+        app.profile.settings.lang = k;
+        app.saveManager.saveProfile(app.profile);
+        setLanguage(k);
+        this.render();
+      },
       create: () => app.createWorld({ name: $('newName').value.trim() || $('newName').placeholder, seed: $('newSeed').value.trim() }),
       join: () => {
         const code = $('joinCode').value.trim().toUpperCase();

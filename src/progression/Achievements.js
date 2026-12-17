@@ -38,7 +38,7 @@ export const ACHIEVEMENTS = [
   { id: 'bars_100', icon: '🔥', name: 'Gießerei', desc: 'Stellt gemeinsam 100 Barren her.', reward: 250 },
   { id: 'research', icon: '🔬', name: 'Wissenschaft!', desc: 'Euer Team hat die erste Forschung abgeschlossen.', reward: 50 },
   { id: 'research_all', icon: '🔬', name: 'Universalgelehrte', desc: 'Erforscht den kompletten Forschungsbaum.', reward: 5000 },
-  { id: 'planet_ignis', icon: '🌋', name: 'Feuerprobe', desc: 'Landet mit der Rakete auf dem Vulkanplaneten Ignis.', reward: 1000 },
+  { id: 'planet_ignis', icon: '🌋', name: 'Vulkanlandung', desc: 'Landet mit der Rakete auf dem Vulkanplaneten Ignis.', reward: 1000 },
   { id: 'planet_glacius', icon: '❄', name: 'Eiszeit', desc: 'Landet auf dem Eisplaneten Glacius.', reward: 3000 },
   { id: 'planet_nexaris', icon: '🪐', name: 'Erstkontakt', desc: 'Landet auf der fremden Welt Nexaris.', reward: 10000 },
   { id: 'contract', icon: '📋', name: 'Lieferant', desc: 'Erfülle einen Lieferauftrag.', reward: 15 },

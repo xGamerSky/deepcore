@@ -1,6 +1,7 @@
 /**
  * Pausemenü mit Multiplayer-Lobby, Planetenübersicht, Einstellungen und Steuerung.
  */
+import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
 import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
@@ -276,6 +277,7 @@ export function openPauseMenu(game, tab = 'game') {
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
           ${slider('Musik', Math.round((s.music ?? 0.4) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? 0.4)}
+          <div class="setting"><div class="row"><span class="grow">Sprache / Language</span>${LANGUAGES.map((l) => `<button class="small ${language() === l.key ? 'primary' : ''}" data-act="lang" data-arg="${l.key}">${l.name}</button>`).join(' ')}</div></div>
           <div class="section-title">Einsteiger</div>
           <label class="setting toggle"><span class="grow">Tutorial-Tipps anzeigen</span><input type="checkbox" data-act="tutorial" ${game.tutorial?.active ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="setting"><div class="row"><span class="grow muted small-note">Kurze Einführung: Laufen, Graben, Verkaufen, Shop.</span><button class="small" data-act="tutorialRestart">Neu starten</button></div></div>
@@ -337,6 +339,10 @@ export function openPauseMenu(game, tab = 'game') {
       mus: (_, el) => game.updateSettings({ music: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),
+      lang: (k) => {
+        setLanguage(k);
+        game.updateSettings({ lang: k });
+      },
       fps: (_, el) => game.updateSettings({ fps: el.checked }),
       keysOpen: () => {
         keysOpen = !keysOpen;

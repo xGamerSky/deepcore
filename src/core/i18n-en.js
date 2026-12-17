@@ -1,0 +1,756 @@
+/**
+ * Englische Übersetzungen (deutscher Text -> englischer Text).
+ * Schlüssel sind sichtbare Textstücke, wie sie im DOM stehen (ohne führende/folgende Leerzeichen).
+ */
+
+const PAIRS = `
+Spielen / Hosten|Play / Host
+▶ Spielen / Hosten|▶ Play / Host
+Kooperatives Bergbau-, Idle- & Automatisierungsspiel|Cooperative mining, idle & automation game
+Deine Welten|Your worlds
+Neue Welt|New world
+Welt erstellen & starten|Create & start world
+Keine Welten vorhanden.|No worlds yet.
+Noch keine Welten|No worlds yet
+Erstelle rechts eine neue Welt oder tritt einem Freund bei – du erhältst dann automatisch eine eigene Kopie seiner Welt.|Create a new world on the right or join a friend – you automatically get your own copy of their world.
+Welt importieren|Import world
+Welt exportieren|Export world
+⤓ Importieren|⤓ Import
+⤒ Alle exportieren|⤒ Export all
+Welt löschen?|Delete world?
+Welt importiert.|World imported.
+Beitreten|Join
+Einladungscode|Invite code
+Mit Code beitreten|Join with code
+Spielername|Player name
+Name gespeichert.|Name saved.
+Bitte einen 6-stelligen Einladungscode eingeben.|Please enter a 6-character invite code.
+Der Einladungscode hat 6 Zeichen.|The invite code has 6 characters.
+Den Einladungscode zeigt der Host im Menü unter „Multiplayer“.|The host finds the invite code in the menu under “Multiplayer”.
+🌐 Netzwerk (erweitert)|🌐 Network (advanced)
+Eigener Lobby-Server (optional)|Own lobby server (optional)
+TURN-Server (JSON, optional)|TURN server (JSON, optional)
+Netzwerk speichern|Save network
+Netzwerkeinstellungen gespeichert.|Network settings saved.
+⌨ Steuerung|⌨ Controls
+⌨️ Steuerung|⌨️ Controls
+Steuerung|Controls
+Seed|Seed
+– bestimmt Höhlen, Biome & Erzadern|– defines caves, biomes & ore veins
+Lade Welt…|Loading world…
+Lade Weltstand…|Loading world state…
+Lade…|Loading…
+Verbinde mit Lobby-Server…|Connecting to lobby server…
+Prüfe Weltversion beim Lobby-Server…|Checking world version with the lobby server…
+Öffne Lobby…|Opening lobby…
+
+Spiel|Game
+Erfolge|Achievements
+Multiplayer|Multiplayer
+Planeten|Planets
+Einstellungen|Settings
+Pause|Pause
+PAUSE|PAUSE
+Weiterspielen|Resume
+Jetzt speichern|Save now
+Zum Startpunkt|Back to spawn
+Zurück zum Startpunkt|Back to spawn
+⏻ Sitzung beenden|⏻ End session
+⏻ Welt verlassen|⏻ Leave world
+Sitzung beenden?|End session?
+Welt verlassen?|Leave world?
+Beenden & speichern|Quit & save
+Abbrechen|Cancel
+OK|OK
+Start!|Launch!
+Trotzdem beitreten|Join anyway
+Trotzdem hosten|Host anyway
+Trotzdem hosten?|Host anyway?
+Klicken zum Weiterspielen|Click to continue
+[Esc] Menü · [F1] Steuerung|[Esc] Menu · [F1] Controls
+Rückkehr zur Basis…|Returning to base…
+Nachricht… (Enter)|Message… (Enter)
+
+Lobby öffnen|Open lobby
+Lobby schließen|Close lobby
+Lobby geöffnet|Lobby open
+🔌 Verbindung testen|🔌 Test connection
+⏳ Teste Verbindung … (bis zu 8 s)|⏳ Testing connection … (up to 8 s)
+Code kopiert.|Code copied.
+Kopieren nicht möglich – bitte abschreiben.|Copying not possible – please write it down.
+Spieler|Players
+Spieler entfernen|Remove player
+Verbindung:|Connection:
+direkt (WebRTC)|direct (WebRTC)
+über Relay-Server|via relay server
+Verbunden mit Welt|Connected to world
+Lobby geschlossen. Die Welt läuft lokal weiter.|Lobby closed. The world keeps running locally.
+Online-Multiplayer sollte funktionieren.|Online multiplayer should work.
+Online-Multiplayer funktioniert wahrscheinlich, aber eingeschränkt.|Online multiplayer probably works, but limited.
+Keine Verbindung zum Lobby-Server.|No connection to the lobby server.
+Verbindung verloren|Connection lost
+Erneut verbinden|Reconnect
+Der Host hat die Sitzung beendet.|The host ended the session.
+Der Host hat die Sitzung verlassen.|The host left the session.
+Der Host antwortet nicht.|The host is not responding.
+
+Steuerung|Controls
+Mausempfindlichkeit|Mouse sensitivity
+Maus-Y invertieren|Invert mouse Y
+Tastenbelegung|Key bindings
+⌨ Ändern|⌨ Change
+⌨ Schließen|⌨ Close
+Standard|Default
+Taste drücken…|Press a key…
+Esc, F1, F5, Tab und 1–9 sind fest belegt.|Esc, F1, F5, Tab and 1–9 are fixed.
+Rot markierte Aktionen teilen sich eine Taste – bitte eine davon ändern.|Actions marked red share a key – please change one of them.
+Grafik & Ton|Graphics & sound
+Grafikqualität|Graphics quality
+Niedrig|Low
+Mittel|Medium
+Hoch|High
+Ultra|Ultra
+Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops.|Low/Medium: shorter view distance and resolution – helps on weak laptops.
+Bildrate (FPS) anzeigen|Show frame rate (FPS)
+Sichtfeld (FOV)|Field of view (FOV)
+Lautstärke|Volume
+Musik|Music
+Sprache|Language
+Einsteiger|Beginners
+Tutorial-Tipps anzeigen|Show tutorial tips
+Kurze Einführung: Laufen, Graben, Verkaufen, Shop.|Short intro: walking, digging, selling, shop.
+Neu starten|Restart
+Tutorial startet beim Weiterspielen von vorn.|The tutorial restarts when you continue.
+Hilfe bei Problemen|Troubleshooting
+DEEPCORE Version|DEEPCORE version
+📄 Fehlerprotokoll öffnen|📄 Open error log
+Bei Problemen diese Datei (deepcore.log) mitschicken – sie enthält nur technische Meldungen, keine Spielstände.|If something goes wrong, send this file (deepcore.log) – it only contains technical messages, no saves.
+Im Browser: Fehler stehen in der Entwicklerkonsole (F12).|In the browser: errors are in the developer console (F12).
+
+Vorwärts|Forward
+Rückwärts|Back
+Links|Left
+Rechts|Right
+Springen / Schwimmen|Jump / swim
+Sprinten / Festhalten|Sprint / hold on
+Interagieren|Interact
+Inventar|Inventory
+Aufträge & Erfolge|Quests & achievements
+Karte|Map
+Bau-Modus|Build mode
+Maschine abbauen|Remove machine
+Enterhaken|Grappling hook
+Dynamit werfen|Throw dynamite
+Erzscanner|Ore scanner
+Rohrpost|Pneumatic tube
+Chat|Chat
+Leertaste|Space
+Feststell|Caps
+
+Bewegen|Move
+Maus|Mouse
+Umsehen|Look around
+Springen (1 Block hoch / auf Blöcke hinauf)|Jump (1 block high / onto blocks)
+Sprinten|Sprint
+Linksklick (halten)|Left click (hold)
+Abbauen / im Bau-Modus platzieren|Mine / place in build mode
+1 / 2 / 3 · Mausrad|1 / 2 / 3 · Mouse wheel
+Schaufel / Spitzhacke / Maschinenwerkzeug wählen|Select shovel / pickaxe / machine tool
+Interagieren (Verkauf, Shop, Lager, Maschinen)|Interact (sell, shop, storage, machines)
+Inventar & gemeinsames Lager|Inventory & shared storage
+Karte & Wegpunkte|Map & waypoints
+Bau-Modus (Maschinen platzieren), Mausrad wechselt|Build mode (place machines), mouse wheel switches
+Anvisierte Maschine abbauen|Remove targeted machine
+Zurück zum Startpunkt (auch im Menü [Esc])|Back to spawn (also in the menu [Esc])
+Leiter an eine Wand setzen (Linksklick: abnehmen) · an Leiter: [W]/[Leertaste] hoch bis zum Leiterende, [Shift] festhalten|Place a ladder on a wall (left click: remove) · on a ladder: [W]/[Space] up to its end, [Shift] hold on
+Enterhaken schießen (bis 24 m), [Leertaste] lässt los|Shoot the grappling hook (up to 24 m), [Space] lets go
+Fackel setzen (Linksklick: abnehmen)|Place a torch (left click: remove)
+Eimer: Wasser-/Lavaquelle schöpfen bzw. ausgießen|Bucket: scoop or pour a water/lava source
+Dynamit werfen (Zündzeit 2,5 s)|Throw dynamite (2.5 s fuse)
+Bauen: Blöcke aus dem Rucksack setzen (Rechtsklick) · erneut 9 wechselt die Sorte|Build: place blocks from your backpack (right click) · press 9 again to switch type
+Erzscanner (Erze durch Wände sehen)|Ore scanner (see ores through walls)
+Leertaste im Wasser|Space in water
+Nach oben schwimmen|Swim up
+Rohrpost: Rucksack von überall einlagern (Upgrade)|Pneumatic tube: store your backpack from anywhere (upgrade)
+Speichern|Save
+Menü|Menu
+Diese Hilfe|This help
+Rechtsklick|Right click
+Tipp: Grabe dich nach unten, verkaufe an der Verkaufsstation, kaufe bessere Werkzeuge und stelle Maschinen auf.|Tip: dig down, sell at the selling station, buy better tools and set up machines.
+
+Credits (gemeinsam)|Credits (shared)
+Tiefe|Depth
+Oberfläche|Surface
+Basis|Base
+Rucksack|Backpack
+Wert:|Value:
+leer – fang an zu graben!|empty – start digging!
+Maschinen & Energie|Machines & power
+keine Maschinen|no machines
+Strom: kein Generator (Maschinen laufen normal)|Power: no generator (machines run normally)
+✓ Gespeichert|✓ Saved
+Noch nicht gespeichert|Not saved yet
+gerade eben|just now
+Einzelspieler (Lobby geschlossen)|Single player (lobby closed)
+(du)|(you)
+Aufträge|Quests
+Alle Aufträge erledigt!|All quests done!
+Jetzt bist du auf dich gestellt – tiefer, reicher, automatischer.|Now you're on your own – deeper, richer, more automated.
+Kein Werkzeug ausgewählt.|No tool selected.
+Kein Objekt|No object
+Zu weit entfernt|Too far away
+Zu weit entfernt.|Too far away.
+[E] Details|[E] Details
+[Linksklick] platzieren|[Left click] place
+Tipp: Festgesteckt? [H] bringt dich zum Startpunkt. Leitern & Enterhaken gibt es im Shop.|Tip: stuck? [H] takes you back to spawn. Ladders & grappling hooks are in the shop.
+
+Willkommen bei DEEPCORE!|Welcome to DEEPCORE!
+Schau dich mit der|Look around with the
+um und lauf mit|and walk with
+Springen|Jumping
+Mit|With
+springst du – praktisch, um aus flachen Löchern zu kommen.|you jump – handy for getting out of shallow holes.
+Graben|Digging
+Ziele auf den Boden und|Aim at the ground and
+halte die linke Maustaste|hold the left mouse button
+gedrückt. Die Schaufel|down. The shovel
+ist für Erde & Sand.|is for dirt & sand.
+Dein Rucksack|Your backpack
+Abgebautes landet im Rucksack (unten links).|Mined blocks go into your backpack (bottom left).
+zeigt Inventar & Ausrüstung.|shows inventory & equipment.
+Verkaufen|Selling
+Geh zur|Go to the
+Verkaufsstation|selling station
+💰 an der Basis und drück dort|💰 at the base and press
+bringt dich jederzeit zurück zur Basis.|takes you back to the base at any time.
+Ausrüsten|Gearing up
+Im|In the
+Shop|Shop
+am Gebäude) gibt es Spitzhacken, Fackeln, Leitern und Upgrades.|at the building) you'll find pickaxes, torches, ladders and upgrades.
+Los geht’s!|Let's go!
+Oben links steht immer dein|Top left always shows your
+nächster Auftrag|next quest
+. Tiefer = wertvoller.|. Deeper = more valuable.
+zeigt alle Tasten.|shows all keys.
+Überspringen|Skip
+Weiter|Next
+
+🛒 Shop|🛒 Shop
+💰 Verkaufsstation|💰 Selling station
+📦 Gemeinsames Lager|📦 Shared storage
+🎒 Inventar|🎒 Inventory
+🔥 Schmelzofen|🔥 Smelting furnace
+🔀 Erzsortierer|🔀 Ore sorter
+🗺 Karte|🗺 Map
+⚡ Stromerzeugung|⚡ Power generation
+⚙️ Maschine|⚙️ Machine
+Werkzeuge|Tools
+Upgrades|Upgrades
+Ausrüstung|Equipment
+Maschinen|Machines
+Forschung|Research
+Verkaufen|Sell
+Lieferaufträge|Delivery contracts
+Gemeinsames Lager|Shared storage
+Rucksack & Ausrüstung|Backpack & equipment
+Im Rucksack|In backpack
+Alles verkaufen|Sell everything
+Auswahl verkaufen|Sell selection
+Alles auswählen|Select all
+Auswahl leeren|Clear selection
+Auswahl ins Lager|Selection to storage
+Rucksack einlagern|Store backpack
+Rohstoffe einlagern|Store resources
+Alle ablegen|Drop all
+Alles nehmen|Take all
+Ins Lager|To storage
+Lager komplett verkaufen|Sell entire storage
+Lager verkaufen?|Sell storage?
+Erlös|Revenue
+Ausgewählt:|Selected:
+Kaufen|Buy
+Bausatz kaufen|Buy kit
+✓ Im Besitz|✓ Owned
+✓ Erforscht|✓ Researched
+Erforschen|Research
+Maximale Stufe erreicht.|Maximum level reached.
+Nicht genug:|Not enough:
+Maschinen-Bausätze|Machine kits
+Noch keine – siehe Shop.|None yet – see shop.
+Upgrades sind persönliche Ausrüstung, bezahlt aus der gemeinsamen Kasse.|Upgrades are personal equipment, paid from the shared funds.
+Härtestufe|Hardness tier
+Kraft|Power
+Ausbaustufe|Upgrade level
+Stufe|Level
+Verbessern|Upgrade
+Abbauen (Bausatz zurück)|Dismantle (kit returned)
+Aufgestellt von|Placed by
+Baut ab:|Mining:
+● arbeitet|● working
+● blockiert|● blocked
+● fertig|● finished
+● steht|● idle
+● wartet|● waiting
+● schmilzt|● smelting
+● liefert Strom|● supplying power
+⚙ Automatisch|⚙ Automatic
+Keine Kohle im Lager|No coal in storage
+Keine passenden Erze im Lager|No matching ores in storage
+Kohle im Lager|Coal in storage
+Netz gesamt|Grid total
+kein Netz|no grid
+Rezept|Recipe
+Filter|Filter
+Alle Erze & Funde|All ores & finds
+… oder ein bestimmter Rohstoff|… or a specific resource
+Die Kiste ist leer.|The chest is empty.
+Kiste|Chest
+Wegpunkte|Waypoints
+Meine Schicht|My layer
+📍 Hier setzen|📍 Set here
+Noch keine Wegpunkte.|No waypoints yet.
+Name (z. B. Goldader)|Name (e.g. gold vein)
+Im Kompass anzeigen|Show on compass
+Löschen|Delete
+
+Aufträge · Early Game|Quests · early game
+Easter Eggs|Easter eggs
+die Welt hat Geheimnisse|the world has secrets
+gut versteckt …|well hidden …
+Wird nach dem vorherigen Auftrag freigeschaltet.|Unlocked after the previous quest.
+bisher verdient|earned so far
+
+Rakete:|Rocket:
+🚀 Hinfliegen|🚀 Fly there
+🚀 Rakete bauen & starten|🚀 Build & launch rocket
+● Ihr seid hier|● You are here
+Ihr seid bereits hier.|You are already here.
+Benötigt die Forschung „Raumfahrt“.|Requires the “Spaceflight” research.
+Nur der Host kann die Rakete starten.|Only the host can launch the rocket.
+Die Welt wird gespeichert und auf dem neuen Planeten neu geladen. Mitspieler fliegen automatisch mit.|The world is saved and reloaded on the new planet. Other players come along automatically.
+Ausgangsplanet – Wälder, Wasser, normale Metalle und erste Technologien.|Home planet – forests, water, common metals and first technologies.
+Vulkanplanet – Asche statt Gras, Lavateiche, Schwefel, Rubine und Kobalt.|Volcanic planet – ash instead of grass, lava ponds, sulfur, rubies and cobalt.
+Eisplanet – Schnee, Packeis, Frostkristalle, Lithium und Saphire.|Ice planet – snow, pack ice, frost crystals, lithium and sapphires.
+Fremde Welt – violetter Boden, Leerenstein, Nexium und Plasmakristalle.|Alien world – violet soil, voidstone, nexium and plasma crystals.
+
+Kein Platz im Rucksack.|No room in the backpack.
+Keine Rohstoffe im Rucksack.|No resources in the backpack.
+Keine Rohstoffe im Rucksack – geh graben!|No resources in the backpack – go dig!
+Rucksack ist leer.|Backpack is empty.
+Rucksack voll – abgebaute Items bleiben liegen. Verkaufen oder einlagern!|Backpack full – mined items stay on the ground. Sell or store them!
+Nichts zu verkaufen.|Nothing to sell.
+Du musst am Lager stehen.|You need to stand at the storage.
+Du musst an der Verkaufsstation stehen.|You need to stand at the selling station.
+Speichern fehlgeschlagen!|Saving failed!
+Rohrpost-Upgrade im Shop kaufen, um von überall einzulagern.|Buy the pneumatic tube upgrade in the shop to store from anywhere.
+Leitern nur an Wände setzen.|Ladders only go on walls.
+Fackeln nur an Wände oder auf den Boden setzen.|Torches only go on walls or the floor.
+Blöcke brauchen einen Nachbarblock.|Blocks need a neighbouring block.
+Hier kann nicht gebaut werden.|You can't build here.
+Zu nah an einer anderen Maschine.|Too close to another machine.
+Kein fester Boden unter der Maschine.|No solid ground under the machine.
+Maschinen müssen auf dem Grundstück stehen.|Machines must be on the plot.
+Nur auf dem eigenen Grundstück.|Only on your own plot.
+Außerhalb des Abbaugebiets.|Outside the mining area.
+Zu weit – der Enterhaken reicht 24 m.|Too far – the grappling hook reaches 24 m.
+📡 Scanner: keine Erze im Umkreis von 14 m.|📡 Scanner: no ores within 14 m.
+🔥 Viel zu heiß! Du wurdest zur Basis gerettet – dein Rucksack ist unversehrt.|🔥 Way too hot! You were rescued to the base – your backpack is unharmed.
+📋 Neuer Tag – neue Lieferaufträge an der Verkaufsstation!|📋 New day – new delivery contracts at the selling station!
+Offline-Produktion|Offline production
+
+Klar|Clear
+Bewölkt|Cloudy
+Regen|Rain
+Gewitter|Thunderstorm
+
+Luft|Air
+Grasboden|Grass
+Erde|Dirt
+Sand|Sand
+Lehm|Clay
+Kalkstein|Limestone
+Gestein|Stone
+Kohle|Coal
+Kupfererz|Copper ore
+Kupfer|Copper
+Tiefengestein|Deepstone
+Eisenerz|Iron ore
+Eisen|Iron
+Zinnerz|Tin ore
+Zinn|Tin
+Granit|Granite
+Silbererz|Silver ore
+Silber|Silver
+Golderz|Gold ore
+Gold|Gold
+Basalt|Basalt
+Platinerz|Platinum ore
+Platin|Platinum
+Titanerz|Titanium ore
+Titan|Titanium
+Abyssit|Abyssite
+Uranerz|Uranium ore
+Uran|Uranium
+Seltene Erden|Rare earths
+Xenogestein|Xenostone
+Xenit|Xenite
+Kernkristall|Core crystal
+Planetenkern|Planet core
+Grundstücksgrenze|Plot border
+Feuerstein|Flint
+Quarz|Quartz
+Fossil|Fossil
+Schatztruhe|Treasure chest
+Quietscheentchen|Rubber duck
+Kies|Gravel
+Bernstein|Amber
+Obsidian|Obsidian
+Bruchstein|Cobblestone
+Förderband|Conveyor belt
+Erzsortierer|Ore sorter
+Asche|Ash
+Schlacke|Scoria
+Schwefel|Sulfur
+Glutgestein|Magma rock
+Rubin|Ruby
+Kobalterz|Cobalt ore
+Kobalt|Cobalt
+Schnee|Snow
+Packeis|Pack ice
+Permafrost|Permafrost
+Frostkristall|Frost crystal
+Lithiumerz|Lithium ore
+Lithium|Lithium
+Saphir|Sapphire
+Xeno-Erde|Xeno soil
+Leerenstein|Voidstone
+Nexium|Nexium
+Plasmakristall|Plasma crystal
+Wasser|Water
+Lava|Lava
+Leiter|Ladder
+Fackel|Torch
+Dynamit|Dynamite
+Kupferbarren|Copper bar
+Zinnbarren|Tin bar
+Eisenbarren|Iron bar
+Bronzebarren|Bronze bar
+Silberbarren|Silver bar
+Goldbarren|Gold bar
+Platinbarren|Platinum bar
+Titanbarren|Titanium bar
+
+Oberboden|Topsoil
+Lehm & Kalkstein|Clay & limestone
+Kohle- & Kupferschicht|Coal & copper layer
+Eisen- & Zinnschicht|Iron & tin layer
+Edelmetallschicht|Precious metal layer
+Basaltmantel|Basalt mantle
+Abyssische Kruste|Abyssal crust
+Xeno-Kern|Xeno core
+Aschefelder|Ash fields
+Schlackenkruste|Scoria crust
+Basaltschlund|Basalt gorge
+Schneedecke|Snow cover
+Gletschergrund|Glacier bed
+Xeno-Boden|Xeno ground
+Plasmaschicht|Plasma layer
+
+Holzschaufel|Wooden shovel
+Holzspitzhacke|Wooden pickaxe
+Steinschaufel|Stone shovel
+Steinspitzhacke|Stone pickaxe
+Eisenschaufel|Iron shovel
+Eisenspitzhacke|Iron pickaxe
+Stahlschaufel|Steel shovel
+Stahlspitzhacke|Steel pickaxe
+Spitzhacke|Pickaxe
+Schaufel|Shovel
+Presslufthammer|Jackhammer
+Motorbohrer|Power drill
+Industrieller Bohrer|Industrial drill
+Laserbohrer|Laser drill
+Plasmabohrer|Plasma drill
+Automatischer Bagger|Automatic excavator
+Steinbohrer|Stone drill
+Erzbohrer|Ore drill
+Schmelzofen|Smelting furnace
+Kohlegenerator|Coal generator
+Windrad|Wind turbine
+Großbohranlage|Large drilling rig
+Abbaugeschwindigkeit|Mining speed
+Ertrag|Yield
+Kritische Treffer|Critical hits
+Abbaufläche|Mining area
+Kompass|Compass
+Fackeln (16 Stück)|Torches (16)
+Leitern (16 Stück)|Ladders (16)
+Grubenlampe|Miner's lamp
+Eimer|Bucket
+Förderbänder (8 Stück)|Conveyor belts (8)
+Dynamit (4 Stück)|Dynamite (4)
+
+Gehärtete Klingen|Hardened blades
+Leichtbau-Rucksäcke|Lightweight backpacks
+Handelsabkommen|Trade agreement
+Getriebeöl|Gear oil
+Bronzebeschläge|Bronze fittings
+Erzaufbereitung|Ore processing
+Kundennetzwerk|Customer network
+Hochofentechnik|Blast furnace tech
+Effiziente Generatoren|Efficient generators
+Rohstoffbörse|Commodity exchange
+Platinlegierung|Platinum alloy
+Titanrahmen|Titanium frames
+Präzisionslager|Precision bearings
+Raumfahrt|Spaceflight
++10 % Abbaukraft für alle Spieler.|+10 % mining power for all players.
++20 Rucksackplätze für alle Spieler.|+20 backpack slots for all players.
++10 % auf alle Verkaufspreise.|+10 % on all selling prices.
+Alle Maschinen arbeiten 15 % schneller.|All machines work 15 % faster.
+Weitere +15 % Abbaukraft.|Another +15 % mining power.
++8 % Chance auf doppelte Ausbeute beim Abbau.|+8 % chance of double yield when mining.
+Ein vierter Lieferauftrag pro Tag.|A fourth delivery contract per day.
+Schmelzöfen arbeiten 25 % schneller.|Smelting furnaces work 25 % faster.
++25 % Leistung aller Generatoren und Windräder.|+25 % output for all generators and wind turbines.
+Weitere +15 % auf alle Verkaufspreise.|Another +15 % on all selling prices.
+Weitere +20 % Abbaukraft.|Another +20 % mining power.
+Weitere +40 Rucksackplätze.|Another +40 backpack slots.
+Alle Maschinen arbeiten weitere 25 % schneller.|All machines work another 25 % faster.
+Raketenbau: Reisen zu anderen Planeten (Menü → Planeten).|Rocket building: travel to other planets (menu → planets).
+
+Grab dich ein|Dig in
+Baue 15 Blöcke mit der Schaufel ab.|Mine 15 blocks with the shovel.
+Erster Verkauf|First sale
+Verkaufe Rohstoffe an der Verkaufsstation [E].|Sell resources at the selling station [E].
+Orientierung|Orientation
+Kaufe im Shop (Ausrüstung) den Kompass – er zeigt dir immer den Weg zur Basis.|Buy the compass in the shop (equipment) – it always shows the way to the base.
+Bessere Ausrüstung|Better gear
+Kaufe im Shop die Holzspitzhacke.|Buy the wooden pickaxe in the shop.
+Ab in die Tiefe|Into the depths
+Erreiche 10 m Tiefe – dort beginnt Lehm & Kalkstein.|Reach 10 m depth – clay & limestone start there.
+Licht ins Dunkel|Light in the dark
+Kaufe Fackeln und setze eine mit Taste [6] + Rechtsklick.|Buy torches and place one with key [6] + right click.
+Kalk für Werkzeuge|Lime for tools
+Lagere 10 Kalkstein im gemeinsamen Lager ein.|Store 10 limestone in the shared storage.
+Steinzeit|Stone age
+Kaufe die Steinschaufel oder Steinspitzhacke.|Buy the stone shovel or stone pickaxe.
+Sicher zurück|Safe return
+Kaufe Leitern (Shop → Ausrüstung) und setze eine an eine Wand.|Buy ladders (shop → equipment) and place one on a wall.
+Baumeister|Master builder
+Setze einen Block aus dem Rucksack: Taste [9] + Rechtsklick (z. B. um ein Loch zu schließen).|Place a block from your backpack: key [9] + right click (e.g. to close a hole).
+Bernsteinjäger|Amber hunter
+Finde 3 Bernstein – orange Klumpen in Erde und Lehm.|Find 3 amber – orange lumps in dirt and clay.
+Mehr Platz|More room
+Kaufe ein Rucksack-Upgrade.|Buy a backpack upgrade.
+Lieferant|Supplier
+Erfülle einen Lieferauftrag – Verkaufsstation [E] → Tab „Aufträge“.|Complete a delivery contract – selling station [E] → “Contracts” tab.
+Wasserträger|Water carrier
+Kaufe einen Eimer und schöpfe Wasser aus einem Teich [7].|Buy a bucket and scoop water from a pond [7].
+Höhlenforscher|Cave explorer
+Finde eine Höhle – sie liegen überall im Untergrund.|Find a cave – they are everywhere underground.
+Erzsucher|Prospector
+Kaufe den Erzscanner (180 ¢ + 5 Quarz) und scanne mit [R].|Buy the ore scanner (180 ¢ + 5 quartz) and scan with [R].
+Automatisierung|Automation
+Kaufe einen Automatischen Bagger und stelle ihn mit [B] auf.|Buy an automatic excavator and set it up with [B].
+Sprengmeister|Blaster
+Kaufe Dynamit und wirf eine Stange mit [G].|Buy dynamite and throw a stick with [G].
+Felsenfest|Rock solid
+Erreiche 50 m Tiefe – das Gestein.|Reach 50 m depth – the bedrock layer.
+Erzader|Ore vein
+Baue Kohle oder Kupfer ab.|Mine coal or copper.
+Eisenzeit|Iron age
+Finde Eisenerz (ab 150 m).|Find iron ore (from 150 m).
+Feuer und Flamme|All fired up
+Kauft einen Schmelzofen (Shop → Maschinen) und stellt ihn mit [B] auf.|Buy a smelting furnace (shop → machines) and set it up with [B].
+Gießerei|Foundry
+Stellt 10 Barren her – der Ofen holt sich Erz und Kohle aus dem gemeinsamen Lager.|Make 10 bars – the furnace takes ore and coal from the shared storage.
+Zwischenlager|Depot
+Stelle tiefer als 30 m eine Kiste auf (Shop → Ausrüstung, Taste [9]).|Place a chest deeper than 30 m (shop → equipment, key [9]).
+Eisenhart|Iron hard
+Kaufe ein Eisenwerkzeug.|Buy an iron tool.
+Bohrturm|Derrick
+Stellt einen Steinbohrer auf – er bohrt einen Schacht bis 1.000 m.|Set up a stone drill – it bores a shaft down to 1,000 m.
+Stammkunde|Regular customer
+Erfüllt als Team 5 Lieferaufträge.|Complete 5 delivery contracts as a team.
+Edelmetallsucher|Precious metal seeker
+Erreiche 300 m Tiefe – dort liegen Silber und Gold.|Reach 300 m depth – silver and gold are there.
+Goldrausch|Gold rush
+Baue 5 Golderz ab.|Mine 5 gold ore.
+Forschergeist|Inquiring mind
+Erforscht etwas im Shop → Tab „Forschung“ (kostet Barren).|Research something in the shop → “Research” tab (costs bars).
+Hochofen|Blast furnace
+Verbessert einen Schmelzofen auf Stufe 3.|Upgrade a smelting furnace to level 3.
+Goldreserve|Gold reserve
+Habt 5 Goldbarren gleichzeitig im gemeinsamen Lager.|Have 5 gold bars in the shared storage at once.
+Mantelbohrer|Mantle driller
+Erreiche 600 m Tiefe – den Basaltmantel.|Reach 600 m depth – the basalt mantle.
+Baue Platinerz ab.|Mine platinum ore.
+Maschinenzeitalter|Machine age
+Kaufe ein Maschinenwerkzeug.|Buy a machine tool.
+Großunternehmer|Tycoon
+Verdiene insgesamt 100.000 ¢.|Earn 100,000 ¢ in total.
+Abyssal|Abyssal
+Erreiche 1.000 m Tiefe.|Reach 1,000 m depth.
+Strahlend|Radiant
+Baue Uranerz ab – es leuchtet grün in der Abyssischen Kruste.|Mine uranium ore – it glows green in the abyssal crust.
+Erreiche 2.500 m Tiefe.|Reach 2,500 m depth.
+Reise zum Mittelpunkt|Journey to the center
+Berühre den Planetenkern ganz unten.|Touch the planet core at the very bottom.
+
+Erster Spatenstich|First dig
+Baue deinen ersten Block ab.|Mine your first block.
+Fleißiger Gräber|Busy digger
+Baue 100 Blöcke ab.|Mine 100 blocks.
+Maulwurf|Mole
+Baue 1.000 Blöcke ab.|Mine 1,000 blocks.
+Tunnelbohrer|Tunnel borer
+Baue 10.000 Blöcke ab.|Mine 10,000 blocks.
+Unter der Grasnarbe|Below the turf
+Erreiche 10 m Tiefe.|Reach 10 m depth.
+Erreiche 50 m Tiefe (Gestein).|Reach 50 m depth (stone).
+Erreiche 150 m Tiefe.|Reach 150 m depth.
+Erreiche 300 m Tiefe.|Reach 300 m depth.
+Erreiche 600 m Tiefe.|Reach 600 m depth.
+Entdecke eine Höhle.|Discover a cave.
+Freier Fall|Free fall
+Überstehe einen Sturz aus 25 m Höhe.|Survive a 25 m fall.
+Kletterkünstler|Climber
+Setze eine Leiter an eine Wand.|Place a ladder on a wall.
+Seilschaft|Roped up
+Zieh dich mit dem Enterhaken hoch.|Pull yourself up with the grappling hook.
+Heimweh|Homesick
+Kehre mit [H] zum Startpunkt zurück.|Return to spawn with [H].
+Vollgepackt|Fully packed
+Fülle deinen Rucksack komplett.|Fill your backpack completely.
+Feuer frei|Fire away
+Euer Schmelzofen hat den ersten Barren gegossen.|Your furnace cast its first bar.
+Stellt gemeinsam 100 Barren her.|Make 100 bars together.
+Wissenschaft!|Science!
+Euer Team hat die erste Forschung abgeschlossen.|Your team completed its first research.
+Universalgelehrte|Polymaths
+Erforscht den kompletten Forschungsbaum.|Research the entire research tree.
+Vulkanlandung|Volcano landing
+Landet mit der Rakete auf dem Vulkanplaneten Ignis.|Land on the volcanic planet Ignis with the rocket.
+Eiszeit|Ice age
+Landet auf dem Eisplaneten Glacius.|Land on the ice planet Glacius.
+Erstkontakt|First contact
+Landet auf der fremden Welt Nexaris.|Land on the alien world Nexaris.
+Erfülle einen Lieferauftrag.|Complete a delivery contract.
+Zuverlässiger Partner|Reliable partner
+Erfüllt als Team 10 Lieferaufträge.|Complete 10 delivery contracts as a team.
+Erstes Geschäft|First deal
+Verkaufe Rohstoffe an der Verkaufsstation.|Sell resources at the selling station.
+Kleinunternehmer|Small business
+Verdiene insgesamt 1.000 ¢.|Earn 1,000 ¢ in total.
+Bergbaumagnat|Mining magnate
+Werkzeugmacher|Toolmaker
+Kaufe eine Spitzhacke.|Buy a pickaxe.
+Kaufe ein Steinwerkzeug.|Buy a stone tool.
+Stelle eine Maschine auf.|Set up a machine.
+Setze deine erste Fackel.|Place your first torch.
+Lichterkette|String of lights
+Setze 50 Fackeln.|Place 50 torches.
+Schöpfe Wasser oder Lava mit dem Eimer.|Scoop water or lava with the bucket.
+Röntgenblick|X-ray vision
+Benutze den Erzscanner.|Use the ore scanner.
+Kaboom!|Kaboom!
+Zünde eine Stange Dynamit.|Light a stick of dynamite.
+Sprenge insgesamt 100 Blöcke.|Blast 100 blocks in total.
+Bernsteinzimmer|Amber room
+Sammle 10 Bernstein.|Collect 10 amber.
+Obsidianschmied|Obsidian smith
+Baue Obsidian ab (Wasser + Lavaquelle).|Mine obsidian (water + lava source).
+Seepferdchen|Seahorse
+Schwimme insgesamt 100 m.|Swim 100 m in total.
+Feuerprobe|Trial by fire
+Entdecke einen Lavasee in der Tiefe.|Discover a lava lake deep down.
+Quack!|Quack!
+Du hast das Quietscheentchen gefunden – es gibt nur eins pro Welt.|You found the rubber duck – there is only one per world.
+Schatzsucher|Treasure hunter
+Öffne eine Schatztruhe.|Open a treasure chest.
+Paläontologe|Palaeontologist
+Grabe ein Fossil aus.|Dig up a fossil.
+Alte Schule|Old school
+Die Antwort|The answer
+42 – die Antwort auf die Frage nach dem Leben, dem Universum und dem ganzen Rest.|42 – the answer to life, the universe and everything.
+Am Ende der Welt|At the end of the world
+Du bist bis an den Rand der Welt gelaufen.|You walked to the edge of the world.
+Dachdecker|Roofer
+Du standest auf dem Dach des Shops.|You stood on the shop's roof.
+Baumkrone|Treetop
+Du standest oben auf einem Baum.|You stood on top of a tree.
+Ganz unten|Rock bottom
+Du hast den Planetenkern berührt.|You touched the planet core.
+Nachteule|Night owl
+Du hast zwischen 0 und 4 Uhr gegraben.|You dug between midnight and 4 am.
+Häschen|Bunny
+Du bist 500 Mal gesprungen.|You jumped 500 times.
+Kleinvieh macht auch Mist|Every little helps
+Du hast genau einen Block Erde verkauft.|You sold exactly one block of dirt.
+Heiße Sohlen|Hot soles
+Du bist in Lava gefallen – und wurdest gerettet.|You fell into lava – and were rescued.
+Urzeit-Mücke|Ancient mosquito
+In einem Bernstein steckte eine uralte Mücke.|An ancient mosquito was stuck in an amber.
+
+💡 Die Schaufel ist auf Erde viel schneller als die Spitzhacke – wechsle mit [1] und [2].|💡 The shovel is much faster on dirt than the pickaxe – switch with [1] and [2].
+💡 Ab 10 m Tiefe findest du Kalkstein – daraus werden Steinwerkzeuge.|💡 From 10 m down you'll find limestone – it makes stone tools.
+💡 Jeder Seed erzeugt eigene Höhlensysteme. Höhlen sparen viel Grabarbeit!|💡 Every seed creates its own cave systems. Caves save a lot of digging!
+💡 Leitern [4] bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.|💡 Ladders [4] bring you back up safely, [H] teleports you to spawn.
+💡 Manche Errungenschaften sind versteckt. Augen (und Ohren) offen halten …|💡 Some achievements are hidden. Keep your eyes (and ears) open …
+💡 Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.|💡 A full backpack is no problem: blocks drop as items on the ground.
+💡 Maschinen arbeiten weiter, während du offline bist.|💡 Machines keep working while you are offline.
+💡 Auf Höhlenböden liegt manchmal etwas Wertvolles.|💡 Sometimes something valuable lies on cave floors.
+bis 4 Spieler|up to 4 players
+zufällig|random
+Name|Name
+Backups|Backups
+Export|Export
+Keine Backups vorhanden.|No backups yet.
+Zurückspielen|Restore
+`;
+
+export const EN = {};
+for (const line of PAIRS.split('\n')) {
+  const i = line.indexOf('|');
+  if (i > 0) EN[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+}
+
+const t = (s) => EN[s] ?? s;
+const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW: 'NW' };
+
+/** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
+export const EN_PATTERNS = [
+  [/^Auftrag (\d+)\/(\d+)$/, 'Quest $1/$2'],
+  [/^⚙ (\d+) Maschinen?$/, '⚙ $1 machines'],
+  [/^Wert: (.+)$/, 'Value: $1'],
+  [/^(.+) \(du\)$/, '$1 (you)'],
+  [/^(N|NO|O|SO|S|SW|W|NW) (\d+)° · (.+)$/, (d, deg, rest) => `${DIRS[d]} ${deg}° · ${rest.replace(/^Basis/, 'Base').replace(/ hier/, ' here').replace(/ m tief$/, ' m deep')}`],
+  [/^(NO|O|SO)$/, (d) => DIRS[d]],
+  [/^gespeichert vor (.+) · zuletzt gehostet von (.+) · rev (\d+)$/, 'saved $1 ago · last hosted by $2 · rev $3'],
+  [/^Profil-Slot (.+)$/, 'profile slot $1'],
+  [/^Vermögen (.+) · ✦ (\d+) Energiekerne$/, 'Net worth $1 · ✦ $2 energy cores'],
+  [/^Biom: (.+)$/, (b) => 'Biome: ' + t(b)],
+  [/^Nicht genug: (.+)$/, 'Not enough: $1'],
+  [/^Nicht genug für die Rakete: (.+)$/, 'Not enough for the rocket: $1'],
+  [/^· Kraft (.+)$/, '· Power $1'],
+  [/^(.+) ist beigetreten\.$/, '$1 joined.'],
+  [/^(.+) hat die Welt verlassen\.$/, '$1 left the world.'],
+  [/^Willkommen in „(.+)“! Klicke ins Bild, um zu spielen\. \[F1\] Steuerung$/, 'Welcome to “$1”! Click the screen to play. [F1] Controls'],
+  [/^Offline-Produktion: Maschinen haben (\d+) Blöcke abgebaut \((.+)\)\.$/, 'Offline production: machines mined $1 blocks ($2).'],
+  [/^(\d+) aktiv$/, '$1 active'],
+  [/^Gespeichert vor (.+) · rev (\d+)$/, 'Saved $1 ago · rev $2'],
+  [/^gerade eben · rev (\d+)$/, 'just now · rev $1'],
+  [/^(\d+) m entfernt$/, '$1 m away'],
+  [/^(.+) m Höhe$/, '$1 m height'],
+  [/^von (.+)$/, 'by $1'],
+  [/^Punkt (\d+)$/, 'Point $1'],
+  [/^Erze: (.+)$/, (list) => 'Ores: ' + list.split(', ').map(t).join(', ')],
+  [/^🚀 Reise nach (.+)$/, '🚀 Journey to $1'],
+  [/^🚀 Start! Reise nach (.+)…$/, '🚀 Liftoff! Travelling to $1…'],
+  [/^(.+) Willkommen auf (.+)!$/, '$1 Welcome to $2!'],
+  [/^Errungenschaft: (.+)$/, (a) => 'Achievement: ' + t(a)],
+  [/^Auftrag erledigt: (.+)$/, (a) => 'Quest complete: ' + t(a)],
+  [/^Stufe (\d+)$/, 'Level $1'],
+  [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
+];

@@ -5,6 +5,7 @@
  * Tipp zum Testen mit zwei Spielern im selben Browser: zweiten Tab mit ?profile=2 öffnen
  * (eigenes Profil + eigener lokaler Speicher, wie ein zweiter Rechner).
  */
+import { setLanguage } from './core/i18n.js';
 import { normalizeLoadout } from './progression/ToolRegistry.js';
 import './styles.css';
 import { Engine } from '@babylonjs/core';
@@ -40,6 +41,7 @@ class App {
       window.addEventListener('unhandledrejection', (e) => window.deepcoreDesktop.log(`Promise-Fehler: ${e.reason?.stack || e.reason}`));
     }
     this.profile = await this.saveManager.loadProfile();
+    setLanguage(this.profile.settings?.lang || 'de');
     this.menu = new MainMenu(this);
     await this.menu.show();
   }

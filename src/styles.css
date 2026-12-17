@@ -2141,3 +2141,9 @@ div.islot.empty {
   border-color: #ff5252;
   color: #ff8a80;
 }
+
+.lang-switch {
+  display: flex;
+  gap: 4px;
+  align-self: flex-end;
+}
