@@ -739,6 +739,8 @@ export class HostManager {
       this.posTimer = 1 / GameConfig.net.posRate;
       const l = [...this.players.values()].map((p) => [p.id, +p.p[0].toFixed(2), +p.p[1].toFixed(2), +p.p[2].toFixed(2), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.m, this.toolCode(p)]);
       this.net.broadcast({ t: 'players', l }, { unreliable: true });
+      // auch die eigene Ansicht des Hosts aktualisieren (Avatare der Mitspieler)
+      this.game.remotePlayers.applyList(l, this.net.localId);
     }
   }
 

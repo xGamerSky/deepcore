@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.4.1**
+- Behoben: Der Host sah Mitspieler nicht laufen (ihre Figur blieb am Startpunkt stehen). Jetzt bewegen sich alle Spieler für alle sichtbar.
+
 **Neu in 0.4.0**
 - Automatisierung: Förderbänder, Erzsortierer mit Filtern, Stromnetz (Kohlegenerator, Windrad), Großbohranlage (5×5 bis zum Kern) und Erzbohrer
 - Forschungsbaum: 13 Teamforschungen gegen Credits und Barren
