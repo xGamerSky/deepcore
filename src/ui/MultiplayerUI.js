@@ -216,6 +216,7 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title">Grafik & Ton</div>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
+          ${slider('Musik', Math.round((s.music ?? 0.4) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? 0.4)}
           <div class="section-title">Einsteiger</div>
           <label class="setting toggle"><span class="grow">Tutorial-Tipps anzeigen</span><input type="checkbox" data-act="tutorial" ${game.tutorial?.active ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="setting"><div class="row"><span class="grow muted small-note">Kurze Einführung: Laufen, Graben, Verkaufen, Shop.</span><button class="small" data-act="tutorialRestart">Neu starten</button></div></div>
@@ -262,6 +263,7 @@ export function openPauseMenu(game, tab = 'game') {
       sens: (_, el) => game.updateSettings({ sensitivity: +el.value }),
       fov: (_, el) => game.updateSettings({ fov: +el.value }),
       vol: (_, el) => game.updateSettings({ volume: +el.value }),
+      mus: (_, el) => game.updateSettings({ music: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       tutorial: (_, el) => (el.checked ? game.tutorial?.restart() : game.tutorial?.disable()),
       tutorialRestart: () => {
@@ -271,8 +273,8 @@ export function openPauseMenu(game, tab = 'game') {
     },
     // Schieberegler wirken sofort beim Ziehen (Anzeige + Wirkung); gespeichert wird beim Loslassen
     afterRender: (root) => {
-      const FMT = { sens: (v) => (+v).toFixed(2), fov: (v) => v + '°', vol: (v) => Math.round(v * 100) + ' %' };
-      const KEY = { sens: 'sensitivity', fov: 'fov', vol: 'volume' };
+      const FMT = { sens: (v) => (+v).toFixed(2), fov: (v) => v + '°', vol: (v) => Math.round(v * 100) + ' %', mus: (v) => Math.round(v * 100) + ' %' };
+      const KEY = { sens: 'sensitivity', fov: 'fov', vol: 'volume', mus: 'music' };
       root.querySelectorAll('.setting input[type=range]').forEach((el) =>
         el.addEventListener('input', () => {
           const a = el.dataset.act;

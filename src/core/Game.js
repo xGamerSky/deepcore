@@ -43,6 +43,7 @@ import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { Ambience } from '../world/Ambience.js';
+import { Music } from './Music.js';
 import { HOT_ITEMS, placeableKeys } from '../player/Items.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
@@ -99,6 +100,8 @@ export class Game extends Emitter {
     this.applySettings();
     this.sound = new Sound();
     this.sound.volume = this.profile.settings.volume ?? 0.35;
+    this.music = new Music(this.sound);
+    this.music.volume = this.profile.settings.music ?? 0.4;
     this.effects = new Effects(this.scene, this.sound);
     this.footsteps = new Footsteps(this);
     this.remotePlayers = new RemotePlayers(this.scene);
@@ -295,6 +298,7 @@ export class Game extends Emitter {
     this.player.invertY = s.invertY;
     this.sceneManager.camera.fov = (s.fov * Math.PI) / 180;
     if (this.sound) this.sound.volume = s.volume ?? 0.35;
+    this.music?.setVolume(s.music ?? 0.4);
   }
 
   updateSettings(patch) {
@@ -395,6 +399,7 @@ export class Game extends Emitter {
     this.effects.update(dt, this.sceneManager.camera.position);
     this.worldFx.update(dt);
     this.ambience.update(dt);
+    this.music.update(dt, this.player.depth, this.day.night);
     this.env.update(dt);
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
@@ -833,6 +838,7 @@ export class Game extends Emitter {
     this.gear.dispose();
     this.worldFx?.dispose();
     this.ambience?.dispose();
+    this.music?.dispose();
     this.achievements.dispose();
     this.remotePlayers.dispose();
     this.effects.dispose();
