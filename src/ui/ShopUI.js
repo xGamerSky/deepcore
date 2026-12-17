@@ -22,6 +22,23 @@ const HARDNESS_LABEL = {
   8: '+ Kernkristall (alles)',
 };
 
+/**
+ * Materialien aus dem Rucksack, die die Lücke im gemeinsamen Lager schließen.
+ * {} = Lager reicht, null = auch mit Rucksack nicht genug.
+ */
+function packFor(game, cost) {
+  const inv = game.playerState.inventory || {};
+  const pack = {};
+  for (const m of missingFor(game.state.economy, cost)) {
+    if (m.key === 'credits' || m.key === 'energyCores') return null;
+    const need = m.need - m.have;
+    if ((inv[m.key] || 0) < need) return null;
+    pack[m.key] = need;
+  }
+  return pack;
+}
+const packHint = (pack) => (pack && Object.keys(pack).length ? `<div class="muted" style="font-size:12px">🎒 ${escapeHtml(costLabel(pack))} kommt aus deinem Rucksack</div>` : '');
+
 export function openShop(game, tab = 'tools') {
   const send = (msg) => {
     game.net.sendToHost(msg);
@@ -54,12 +71,13 @@ export function openShop(game, tab = 'tools') {
             .map((tool) => {
               const owned = tool.level <= have;
               const next = tool.level === have + 1;
-              const afford = canAfford(eco, tool.cost);
+              const pack = packFor(game, tool.cost);
+              const afford = !!pack;
               return `<div class="card ${owned ? 'owned' : next ? '' : 'locked'}">
                 <h3><span class="dot" style="background:${tool.color}"></span>${escapeHtml(tool.name)}</h3>
                 <div class="stats">Kraft ${fmtDec(tool.power)} · Reichweite ${fmtDec(tool.reach)} m${tool.area ? ` · Fläche ${tool.area * 2 + 1}×${tool.area * 2 + 1}` : ''}${tool.energy ? ` · ${tool.energy} kW` : ''}</div>
                 <div class="desc">${kind === 'shovel' ? 'Weiche Böden' : 'Baut ab: ' + escapeHtml(hard(tool.hardness))}</div>
-                ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(tool.cost)}</div>
+                ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(tool.cost)}</div>${next ? packHint(pack) : ''}
                 <button class="${next && afford ? 'primary' : ''}" ${next && afford ? '' : 'disabled'} data-act="tool" data-arg="${kind}:${tool.level}">${!next ? 'Vorherige Stufe nötig' : afford ? 'Kaufen' : 'Noch nicht genug'}</button>`}
               </div>`;
             })
@@ -71,12 +89,13 @@ export function openShop(game, tab = 'tools') {
         <div class="cards">${Object.entries(GEAR)
           .map(([key, d]) => {
             const owned = d.once && ps.gear?.[key];
-            const afford = canAfford(eco, d.cost);
+            const pack = packFor(game, d.cost);
+            const afford = !!pack;
             return `<div class="card ${owned ? 'owned' : ''}">
               <h3 class="gear-h">${d.icon ? `<img class="gear-ic" src="${itemIcon(d.icon)}" alt="">` : ''}${escapeHtml(d.name)}</h3>
               <div class="desc">${escapeHtml(d.desc)}</div>
               ${d.item ? `<div class="stats">Im Rucksack: ${ps.inventory[d.item] || 0}</div>` : ''}
-              ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>
+              ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>${packHint(pack)}
               <button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="gear" data-arg="${key}">Kaufen</button>`}
             </div>`;
           })
@@ -125,14 +144,15 @@ export function openShop(game, tab = 'tools') {
       return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen arbeiten, solange die Welt gehostet wird – auch ohne dich. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.</p>
       <div class="cards">${Object.values(MACHINES)
         .map((d) => {
-          const afford = canAfford(eco, d.cost);
+          const pack = packFor(game, d.cost);
+          const afford = !!pack;
           const kits = eco.kits?.[d.key] || 0;
           const miss = missingFor(eco, d.cost);
           return `<div class="card ${d.available ? '' : 'locked'}">
             <h3>${escapeHtml(d.name)}</h3>
             <div class="desc">${escapeHtml(d.desc)}</div>
             ${d.available ? `<div class="stats">${d.kind === 'generator' ? `Fläche ${d.size}×${d.size} · ${d.power} kW${d.fuelless ? ' · ohne Brennstoff' : ` · 1 Kohle je ${d.burn} s`}` : d.kind === 'smelter' ? `Fläche ${d.size}×${d.size} · ${d.cycle} s pro Barren · ${d.demand} kW` : `Fläche ${d.size}×${d.size} · Kraft ${fmtDec(d.power)} · Härtestufe ${d.tier}–${d.maxTier} · bis ${d.maxDepth} m${d.scan ? ` · Umkreis ${d.scan} m` : ''} · ${d.demand} kW`}</div>` : ''}
-            <div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>
+            <div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>${d.available ? packHint(pack) : ''}
             ${kits ? `<div class="good">${kits}× im Lager</div>` : ''}
             ${d.available ? `<button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="machine" data-arg="${d.key}" title="${miss.length ? 'Fehlt: ' + escapeHtml(costLabel(Object.fromEntries(miss.map((m) => [m.key, m.need - m.have])))) : ''}">Bausatz kaufen</button>` : '<button disabled>Kommt in einer späteren Phase</button>'}
           </div>`;
@@ -142,11 +162,12 @@ export function openShop(game, tab = 'tools') {
     actions: {
       tool: (arg) => {
         const [toolKind, level] = String(arg).split(':');
-        send({ t: 'buy', kind: 'tool', toolKind, level: +level });
+        const tool = toolsOfKind(toolKind).find((t) => t.level === +level);
+        send({ t: 'buy', kind: 'tool', toolKind, level: +level, pack: tool ? packFor(game, tool.cost) : null });
       },
       upgrade: (key) => send({ t: 'buy', kind: 'upgrade', key }),
-      gear: (key) => send({ t: 'buy', kind: 'gear', key }),
-      machine: (type) => send({ t: 'buy', kind: 'machine', type }),
+      gear: (key) => send({ t: 'buy', kind: 'gear', key, pack: GEAR[key] ? packFor(game, GEAR[key].cost) : null }),
+      machine: (type) => send({ t: 'buy', kind: 'machine', type, pack: MACHINES[type] ? packFor(game, MACHINES[type].cost) : null }),
       research: (id) => send({ t: 'research', id }),
     },
   });

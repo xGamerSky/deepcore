@@ -281,6 +281,7 @@ export class SyncManager {
     const g = this.game;
     g.achievements?.onBought(msg);
     const ps = g.playerState;
+    if (msg.pack) g.inventory.remove(msg.pack); // aus dem Rucksack beigesteuerte Materialien
     if (msg.kind === 'tool') {
       ps.tools[msg.toolKind] = msg.level;
       ps.activeTool = msg.toolKind;

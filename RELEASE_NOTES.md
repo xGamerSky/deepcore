@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.4.2**
+- Neue Schaufel und Spitzhacke in der Hand: detaillierte Modelle mit Holzstiel, Griff, Beschlägen und Texturen je nach Material (Holz, Stein, Eisen, Stahl)
+- Schönere Werkzeug-Symbole in Hotbar und Inventar
+- Kaufen mit Rucksack-Material: Fehlt etwas im Lager (z. B. Kalkstein für Steinwerkzeuge), wird es direkt aus deinem Rucksack genommen
+
 **Neu in 0.4.1**
 - Behoben: Der Host sah Mitspieler nicht laufen (ihre Figur blieb am Startpunkt stehen). Jetzt bewegen sich alle Spieler für alle sichtbar.
 

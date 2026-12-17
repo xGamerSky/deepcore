@@ -1145,9 +1145,16 @@ export class HostManager {
       label = def.name;
     } else return;
 
+    // Materialien, die im Lager fehlen, darf der Käufer direkt aus seinem Rucksack beisteuern
+    const pack = msg.pack ? tradeable(this.sanitizeItems(msg.pack)) : null;
+    if (pack) addItems(eco.storage, pack);
     const missing = missingFor(eco, cost);
-    if (missing.length) return this.fail(pl.id, 'Nicht genug: ' + costLabel(Object.fromEntries(missing.map((m) => [m.key, m.need - m.have]))));
+    if (missing.length) {
+      if (pack) for (const [k, n] of Object.entries(pack)) if ((eco.storage[k] -= n) <= 0) delete eco.storage[k];
+      return this.fail(pl.id, 'Nicht genug: ' + costLabel(Object.fromEntries(missing.map((m) => [m.key, m.need - m.have]))));
+    }
     pay(eco, cost);
+    if (pack && itemsCount(pack)) result.pack = pack;
     this.econDirty = true;
     if (msg.kind === 'tool') {
       pl.loadout.tools[result.toolKind] = result.level;

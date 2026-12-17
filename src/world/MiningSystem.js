@@ -9,6 +9,7 @@ import { MeshBuilder, StandardMaterial, Color3, Vector3, Vector4, TransformNode,
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
 import { raycastVoxel } from './VoxelRaycast.js';
+import { buildToolModel } from '../player/ToolModels.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
 
@@ -201,23 +202,23 @@ export class MiningSystem {
         prong.position.set(Math.cos(a) * 0.05, 0.1 + Math.sin(a) * 0.05, 0.33);
         prong.rotation.set(-Math.sin(a) * 0.7, Math.cos(a) * 0.7, 0);
       }
-    } else if (tool.kind === 'shovel') {
-      // Schaufel
-      const h = add(MeshBuilder.CreateCylinder('vmH', { diameter: 0.05, height: 0.7, tessellation: 6 }, scene));
-      h.material = this.vmMats.handle;
-      h.rotation.x = Math.PI / 2.6;
-      const b = add(MeshBuilder.CreateBox('vmB', { width: 0.2, height: 0.02, depth: 0.24 }, scene));
-      b.material = this.vmMats.head;
-      b.position.set(0, 0.13, 0.36);
-      b.rotation.x = -0.5;
-    } else if (tool.kind === 'pickaxe') {
-      // Spitzhacke
-      const h = add(MeshBuilder.CreateCylinder('vmH', { diameter: 0.05, height: 0.6, tessellation: 6 }, scene));
-      h.material = this.vmMats.handle;
-      h.rotation.x = Math.PI / 2.4;
-      const b = add(MeshBuilder.CreateBox('vmB', { width: 0.5, height: 0.06, depth: 0.06 }, scene));
-      b.material = this.vmMats.head;
-      b.position.set(0, 0.12, 0.28);
+    } else if (tool.kind === 'shovel' || tool.kind === 'pickaxe') {
+      // Detailmodelle mit Texturen (ToolModels.js)
+      const model = buildToolModel(scene, tool, this.vm, (m) => {
+        m.isPickable = false;
+        m.renderingGroupId = 1;
+      });
+      this.vmParts.push(...model.parts, model.root);
+      const r = model.root;
+      if (tool.kind === 'shovel') {
+        r.scaling.setAll(0.9);
+        r.position.set(0.07, -0.07, -0.12);
+        r.rotation.set(Math.PI / 2.6, 0.12, 0.12);
+      } else {
+        r.scaling.setAll(0.82);
+        r.position.set(0.06, -0.08, -0.06);
+        r.rotation.set(Math.PI / 2.5, -0.5, 0.2);
+      }
     } else {
       // Bohrer / Hammer
       const body = add(MeshBuilder.CreateBox('vmBody', { width: 0.16, height: 0.18, depth: 0.42 }, scene));
