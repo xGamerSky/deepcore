@@ -161,6 +161,12 @@ export class SyncManager {
         case 'b':
           st.world.setBlock(e[1], e[2], e[3], e[4]);
           break;
+        case 'fb':
+          g.falling?.start(e[1], e[2], e[3], e[4], e[5]);
+          break;
+        case 'fl':
+          g.falling?.land(e[1], e[2]);
+          break;
         case 'eco':
           st.economy = e[1];
           break;

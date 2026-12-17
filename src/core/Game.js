@@ -35,6 +35,7 @@ import { ChatUI } from '../ui/ChatUI.js';
 import { openShop } from '../ui/ShopUI.js';
 import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine } from '../ui/MachineUI.js';
+import { FallingBlocks } from '../world/FallingBlocks.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
@@ -84,6 +85,7 @@ export class Game extends Emitter {
     if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
     this.chunks = new ChunkRenderer(this.scene, state.world);
     this.drops = new ItemDrops(this);
+    this.falling = new FallingBlocks(this);
     this.player = new Player(this.sceneManager.camera, state.world, () => this.colliders(), (x, y, z) => this.env.isSolid(x, y, z));
     if (playerState.position) this.player.setPosition(playerState.position);
     this.gear = new Gear(this);
@@ -361,6 +363,7 @@ export class Game extends Emitter {
     this.day = dayInfo(this.state.meta.dayTime);
     this.machines.update(dt);
     this.drops.update(dt);
+    this.falling.update(dt);
     this.remotePlayers.update(dt);
     this.effects.update(dt, this.sceneManager.camera.position);
     this.worldFx.update(dt);
@@ -791,6 +794,7 @@ export class Game extends Emitter {
     this.mining.dispose();
     this.machines.dispose();
     this.drops.dispose();
+    this.falling.dispose();
     this.gear.dispose();
     this.worldFx?.dispose();
     this.achievements.dispose();

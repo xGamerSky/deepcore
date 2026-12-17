@@ -19,7 +19,7 @@ const DEFS = [
   [0,  'air',          'Luft',              'air',     0,    0,    0,     '#000000', null],
   [1,  'grass',        'Grasboden',         'soil',    0.6,  1,    1,     '#6db644', 'grass',   { drop: 'dirt' }],
   [2,  'dirt',         'Erde',              'soil',    0.8,  1,    1,     '#8a5a36', 'noise'],
-  [3,  'sand',         'Sand',              'soil',    0.7,  1,    1,     '#e3c88a', 'noise'],
+  [3,  'sand',         'Sand',              'soil',    0.7,  1,    1,     '#e3c88a', 'noise',   { gravity: true }],
   [4,  'clay',         'Lehm',              'soil',    1.4,  1,    2,     '#b5683f', 'strata'],
   [5,  'limestone',    'Kalkstein',         'rock',    2.2,  2,    4,     '#d9d2bd', 'cracks'],
   [6,  'stone',        'Gestein',           'rock',    3.0,  2,    3,     '#8b8d92', 'cracks'],
@@ -49,7 +49,7 @@ const DEFS = [
   [29, 'treasure',     'Schatztruhe',       'loot',    1.2,  1,    0,     '#8a5a2b', 'chest',   { spot: '#ffd23f', loot: true }],
   [30, 'duck',         'Quietscheentchen',  'loot',    0.4,  1,    1000,  '#ffd23f', 'duck',    { spot: '#ff8c1a' }],
   // Early Game & Flüssigkeits-Reaktionen
-  [31, 'gravel',       'Kies',              'soil',    0.9,  1,    2,     '#8e8a85', 'gravel'],
+  [31, 'gravel',       'Kies',              'soil',    0.9,  1,    2,     '#8e8a85', 'gravel',  { gravity: true }],
   [32, 'amber',        'Bernstein',         'ore',     1.3,  1,    35,    '#8a5a36', 'amber',   { spot: '#ffa21f' }],
   [33, 'obsidian',     'Obsidian',          'rock',    40,   4,    30,    '#1b1528', 'obsidian',{ spot: '#5b3d8f' }],
   [34, 'cobble',       'Bruchstein',        'rock',    2.6,  2,    2,     '#7d7f85', 'cobble'],
@@ -96,6 +96,8 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     fluid: extra.fluid || null,
     /** 0 = Quelle, 1–7 = fließend, 8 = fallend */
     level: extra.level ?? 0,
+    /** fällt wie in Minecraft, wenn darunter nichts Festes ist (Sand, Kies) */
+    gravity: !!extra.gravity,
     solid: id !== 0 && !extra.fluid,
   };
   BLOCKS[id] = b;
@@ -110,7 +112,10 @@ export const SOLID = new Uint8Array(256);
 export const FLUID = new Uint8Array(256);
 /** Fluid-Level (0 Quelle … 7, 8 = fallend) */
 export const FLUID_LEVEL = new Uint8Array(256);
+/** 1 = fällt herunter (Sand, Kies) */
+export const GRAVITY = new Uint8Array(256);
 for (const b of BLOCKS) {
+  GRAVITY[b.id] = b.gravity ? 1 : 0;
   SOLID[b.id] = b.solid ? 1 : 0;
   FLUID[b.id] = b.fluid === 'water' ? 1 : b.fluid === 'lava' ? 2 : 0;
   FLUID_LEVEL[b.id] = b.level;

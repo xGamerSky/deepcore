@@ -19,7 +19,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { SOLID, FLUID, FLUID_LEVEL, fluidId } from '../world/BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -40,6 +40,10 @@ export class HostManager {
     this.kickedProfiles = new Set();
     this.events = [];
     this.changedMachines = new Set();
+    /** fallende Blöcke (Sand, Kies): { fid, id, x, z, y, vy } */
+    this.falling = [];
+    this.fallChecks = [];
+    this.fallSeq = 0;
     this.econDirty = false;
     this.statsDirty = false;
     this.posTimer = 0;
@@ -136,6 +140,10 @@ export class HostManager {
     if (this.state.world.setBlock(x, y, z, id)) {
       this.events.push(['b', x, y, z, id]);
       this.fluids.onChange(x, y, z);
+      // Sand & Kies in der Nachbarschaft prüfen (fallen, wenn darunter nichts Festes ist)
+      if (!SOLID[id]) {
+        this.fallChecks.push([x, y + 1, z], [x + 1, y, z], [x - 1, y, z], [x, y, z + 1], [x, y, z - 1]);
+      }
       if (!id) {
         this.dropsFall(x, y, z);
         // Leitern, die an diesem Block hingen, fallen als Item herunter
@@ -443,8 +451,74 @@ export class HostManager {
     this.game.snapshots?.markDirty();
   }
 
+  // ------------------------------------------------------------------ fallende Blöcke
+
+  /** Prüft gesammelte Zellen: Sand/Kies ohne festen Untergrund beginnt zu fallen */
+  processFallChecks() {
+    const w = this.state.world;
+    let budget = 96;
+    while (this.fallChecks.length && budget-- > 0 && this.falling.length < 400) {
+      const [x, y, z] = this.fallChecks.shift();
+      const id = w.getBlock(x, y, z);
+      if (!GRAVITY[id] || SOLID[w.getBlock(x, y - 1, z)]) continue;
+      const fid = ++this.fallSeq;
+      this.falling.push({ fid, id, x, z, y, vy: 0 });
+      this.events.push(['fb', fid, x, y, z, id]);
+      this.game.falling?.start(fid, x, y, z, id);
+      this.setBlock(x, y, z, 0); // stößt die Prüfung der Nachbarn (Säule darüber) an
+    }
+  }
+
+  updateFalling(dt) {
+    if (this.fallChecks.length) this.processFallChecks();
+    if (!this.falling.length) return;
+    const w = this.state.world;
+    const bottom = -GameConfig.world.coreDepth - 2;
+    for (let i = this.falling.length - 1; i >= 0; i--) {
+      const f = this.falling[i];
+      f.vy = Math.min(30, f.vy + 25 * dt);
+      const ny = f.y - f.vy * dt;
+      let land = null;
+      for (let c = Math.ceil(f.y) - 1; c >= Math.floor(ny); c--) {
+        if (c < bottom || SOLID[w.getBlock(f.x, c, f.z)]) {
+          land = c + 1;
+          break;
+        }
+      }
+      if (land === null) {
+        f.y = ny;
+        continue;
+      }
+      this.falling.splice(i, 1);
+      this.landFalling(f, land);
+    }
+  }
+
+  landFalling(f, y) {
+    const w = this.state.world;
+    while (SOLID[w.getBlock(f.x, y, f.z)]) y++;
+    this.events.push(['fl', f.fid, y]);
+    this.game.falling?.land(f.fid, y);
+    const block = BLOCKS[f.id];
+    // Spieler oder Maschine im Weg -> zerfällt zu einem Item (niemand wird eingeschlossen)
+    const hitsPlayer = [...this.players.values()].some((pl) => pl.p && Math.abs(pl.p[0] - (f.x + 0.5)) < 0.8 && Math.abs(pl.p[2] - (f.z + 0.5)) < 0.8 && pl.p[1] < y + 1 && pl.p[1] + 1.8 > y);
+    if (hitsPlayer || this.isMachineCell(f.x, y, f.z)) {
+      this.spawnDrop(block.drop, 1, f.x, y, f.z);
+      return;
+    }
+    const k = `${f.x},${y},${f.z}`;
+    if (this.state.torches.has(k)) this.dropTorch(k);
+    if (this.state.ladders.has(k)) {
+      this.state.ladders.delete(k);
+      this.events.push(['l-', k]);
+      this.spawnDrop('ladder', 1, f.x, y, f.z);
+    }
+    this.setBlock(f.x, y, f.z, f.id);
+  }
+
   update(dt) {
     this.production.tick(dt);
+    this.updateFalling(dt);
     // Tag-/Nacht-Zyklus (Host ist die Uhr)
     const meta = this.state.meta;
     const prevTime = Number.isFinite(meta.dayTime) ? meta.dayTime : DAY_START;
