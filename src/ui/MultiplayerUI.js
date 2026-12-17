@@ -216,6 +216,9 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title">Grafik & Ton</div>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
+          <div class="section-title">Einsteiger</div>
+          <label class="setting toggle"><span class="grow">Tutorial-Tipps anzeigen</span><input type="checkbox" data-act="tutorial" ${game.tutorial?.active ? 'checked' : ''}/><i class="sw"></i></label>
+          <div class="setting"><div class="row"><span class="grow muted small-note">Kurze Einführung: Laufen, Graben, Verkaufen, Shop.</span><button class="small" data-act="tutorialRestart">Neu starten</button></div></div>
           <div class="section-title">Hilfe bei Problemen</div>
           <div class="setting"><div class="row"><span class="grow">DEEPCORE Version <b>${GameConfig.version}</b></span>
             ${window.deepcoreDesktop ? '<button class="small" data-act="openLogs">📄 Fehlerprotokoll öffnen</button>' : ''}</div>
@@ -260,6 +263,11 @@ export function openPauseMenu(game, tab = 'game') {
       fov: (_, el) => game.updateSettings({ fov: +el.value }),
       vol: (_, el) => game.updateSettings({ volume: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
+      tutorial: (_, el) => (el.checked ? game.tutorial?.restart() : game.tutorial?.disable()),
+      tutorialRestart: () => {
+        game.tutorial?.restart();
+        game.ui.toast('Tutorial startet beim Weiterspielen von vorn.', 'info');
+      },
     },
     // Schieberegler wirken sofort beim Ziehen (Anzeige + Wirkung); gespeichert wird beim Loslassen
     afterRender: (root) => {

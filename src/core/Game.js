@@ -36,6 +36,7 @@ import { openShop } from '../ui/ShopUI.js';
 import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
+import { Tutorial } from '../ui/Tutorial.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
@@ -102,6 +103,7 @@ export class Game extends Emitter {
     this.mining = new MiningSystem(this);
     this.build = new BuildSystem(this);
     this.hud = new HUD(this);
+    this.tutorial = new Tutorial(this);
     this.achievements = new AchievementTracker(this);
     this.player.onJump = () => (this.playerState.stats.jumps = (this.playerState.stats.jumps || 0) + 1);
     this.player.onFluidEnter = (t, vy) => {
@@ -392,6 +394,7 @@ export class Game extends Emitter {
     this.sceneManager.updateAtmosphere(this.player.depth, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
     this.snapshots.update(dt);
     this.hud.update(dt);
+    this.tutorial.update(dt);
     this.playerState.stats.playTimeS += dt;
 
     this.refreshT -= dt;
@@ -812,6 +815,7 @@ export class Game extends Emitter {
     this.input.releaseLock();
     this.input.dispose();
     this.chat.dispose();
+    this.tutorial?.dispose();
     this.hud.show(false);
     this.build.dispose();
     this.mining.dispose();
