@@ -79,6 +79,7 @@ export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
  * progress(ps, game) -> [aktuell, Ziel]
  */
 const has = (ps, id) => !!ps.achievements?.[id];
+const machinesOf = (g, type) => [...g.state.machines.values()].filter((m) => m.type === type);
 // prettier-ignore
 export const QUESTS = [
   { id: 'dig', title: 'Grab dich ein', text: 'Baue 15 Blöcke mit der Schaufel ab.', reward: 10, progress: (ps) => [ps.stats.blocksMined, 15] },
@@ -90,8 +91,10 @@ export const QUESTS = [
   { id: 'limestone', title: 'Kalk für Werkzeuge', text: 'Lagere 10 Kalkstein im gemeinsamen Lager ein.', reward: 20, progress: (ps, g) => [ps.tools.shovel > 1 || ps.tools.pickaxe > 1 ? 10 : Math.min(10, g.state.economy.storage.limestone || 0), 10] },
   { id: 'stonetool', title: 'Steinzeit', text: 'Kaufe die Steinschaufel oder Steinspitzhacke.', reward: 30, progress: (ps) => [ps.tools.shovel > 1 || ps.tools.pickaxe > 1 ? 1 : 0, 1] },
   { id: 'ladder', title: 'Sicher zurück', text: 'Kaufe Leitern (Shop → Ausrüstung) und setze eine an eine Wand.', reward: 10, progress: (ps) => [has(ps, 'ladder') ? 1 : 0, 1] },
+  { id: 'build', title: 'Baumeister', text: 'Setze einen Block aus dem Rucksack: Taste [9] + Rechtsklick (z. B. um ein Loch zu schließen).', reward: 10, progress: (ps) => [Math.min(1, ps.stats.placed || 0), 1] },
   { id: 'amber', title: 'Bernsteinjäger', text: 'Finde 3 Bernstein – orange Klumpen in Erde und Lehm.', reward: 30, progress: (ps) => [Math.min(3, ps.stats.mined?.amber || 0), 3] },
   { id: 'backpack', title: 'Mehr Platz', text: 'Kaufe ein Rucksack-Upgrade.', reward: 30, progress: (ps) => [ps.upgrades.backpack > 0 ? 1 : 0, 1] },
+  { id: 'contract', title: 'Lieferant', text: 'Erfülle einen Lieferauftrag – Verkaufsstation [E] → Tab „Aufträge“.', reward: 40, progress: (ps) => [has(ps, 'contract') ? 1 : 0, 1] },
   { id: 'bucket', title: 'Wasserträger', text: 'Kaufe einen Eimer und schöpfe Wasser aus einem Teich [7].', reward: 25, progress: (ps) => [has(ps, 'bucket') ? 1 : 0, 1] },
   { id: 'cave', title: 'Höhlenforscher', text: 'Finde eine Höhle – sie liegen überall im Untergrund.', reward: 40, progress: (ps) => [has(ps, 'cave') ? 1 : 0, 1] },
   { id: 'scanner', title: 'Erzsucher', text: 'Kaufe den Erzscanner (180 ¢ + 5 Quarz) und scanne mit [R].', reward: 60, progress: (ps) => [has(ps, 'scanner') ? 1 : 0, 1] },
@@ -100,6 +103,26 @@ export const QUESTS = [
   { id: 'depth50', title: 'Felsenfest', text: 'Erreiche 50 m Tiefe – das Gestein.', reward: 80, progress: (ps) => [Math.min(50, ps.stats.deepest), 50] },
   { id: 'orevein', title: 'Erzader', text: 'Baue Kohle oder Kupfer ab.', reward: 100, progress: (ps) => [(ps.stats.mined?.coal || 0) + (ps.stats.mined?.copper || 0) > 0 ? 1 : 0, 1] },
   { id: 'iron', title: 'Eisenzeit', text: 'Finde Eisenerz (ab 150 m).', reward: 250, progress: (ps) => [ps.stats.mined?.iron ? 1 : 0, 1] },
+  // --- Mittleres Spiel ------------------------------------------------------
+  { id: 'smelter', title: 'Feuer und Flamme', text: 'Kauft einen Schmelzofen (Shop → Maschinen) und stellt ihn mit [B] auf.', reward: 120, progress: (ps, g) => [machinesOf(g, 'smelter').length ? 1 : 0, 1] },
+  { id: 'bars', title: 'Gießerei', text: 'Stellt 10 Barren her – der Ofen holt sich Erz und Kohle aus dem gemeinsamen Lager.', reward: 150, progress: (ps, g) => [Math.min(10, g.state.stats.bars || 0), 10] },
+  { id: 'chest', title: 'Zwischenlager', text: 'Stelle tiefer als 30 m eine Kiste auf (Shop → Ausrüstung, Taste [9]).', reward: 60, progress: (ps, g) => [[...g.state.chests.keys()].some((k) => +k.split(',')[1] < -30) ? 1 : 0, 1] },
+  { id: 'irontool', title: 'Eisenhart', text: 'Kaufe ein Eisenwerkzeug.', reward: 200, progress: (ps) => [has(ps, 'tool_iron') ? 1 : 0, 1] },
+  { id: 'stonedrill', title: 'Bohrturm', text: 'Stellt einen Steinbohrer auf – er bohrt einen Schacht bis 1.000 m.', reward: 200, progress: (ps, g) => [machinesOf(g, 'stonedrill').length ? 1 : 0, 1] },
+  { id: 'contracts5', title: 'Stammkunde', text: 'Erfüllt als Team 5 Lieferaufträge.', reward: 300, progress: (ps, g) => [Math.min(5, g.state.economy.contracts?.done || 0), 5] },
+  { id: 'depth300', title: 'Edelmetallsucher', text: 'Erreiche 300 m Tiefe – dort liegen Silber und Gold.', reward: 400, progress: (ps) => [Math.min(300, ps.stats.deepest), 300] },
+  { id: 'gold', title: 'Goldrausch', text: 'Baue 5 Golderz ab.', reward: 500, progress: (ps) => [Math.min(5, ps.stats.mined?.gold || 0), 5] },
+  { id: 'smelter3', title: 'Hochofen', text: 'Verbessert einen Schmelzofen auf Stufe 3.', reward: 600, progress: (ps, g) => [Math.min(3, Math.max(0, ...machinesOf(g, 'smelter').map((m) => m.level || 0))), 3] },
+  { id: 'goldbar', title: 'Goldreserve', text: 'Habt 5 Goldbarren gleichzeitig im gemeinsamen Lager.', reward: 800, progress: (ps, g) => [Math.min(5, g.state.economy.storage.gold_bar || 0), 5] },
+  // --- Spätes Spiel ---------------------------------------------------------
+  { id: 'depth600', title: 'Mantelbohrer', text: 'Erreiche 600 m Tiefe – den Basaltmantel.', reward: 1500, progress: (ps) => [Math.min(600, ps.stats.deepest), 600] },
+  { id: 'platinum', title: 'Platin', text: 'Baue Platinerz ab.', reward: 2000, progress: (ps) => [ps.stats.mined?.platinum ? 1 : 0, 1] },
+  { id: 'power', title: 'Maschinenzeitalter', text: 'Kaufe ein Maschinenwerkzeug.', reward: 3000, progress: (ps) => [has(ps, 'tool_power') ? 1 : 0, 1] },
+  { id: 'earned100k', title: 'Großunternehmer', text: 'Verdiene insgesamt 100.000 ¢.', reward: 5000, progress: (ps) => [Math.min(100000, ps.stats.earned || 0), 100000] },
+  { id: 'depth1000', title: 'Abyssal', text: 'Erreiche 1.000 m Tiefe.', reward: 8000, progress: (ps) => [Math.min(1000, ps.stats.deepest), 1000] },
+  { id: 'uranium', title: 'Strahlend', text: 'Baue Uranerz ab – es leuchtet grün in der Abyssischen Kruste.', reward: 10000, progress: (ps) => [ps.stats.mined?.uranium ? 1 : 0, 1] },
+  { id: 'depth2500', title: 'Xeno-Kern', text: 'Erreiche 2.500 m Tiefe.', reward: 20000, progress: (ps) => [Math.min(2500, ps.stats.deepest), 2500] },
+  { id: 'core', title: 'Reise zum Mittelpunkt', text: 'Berühre den Planetenkern ganz unten.', reward: 50000, progress: (ps) => [has(ps, 'bedrock') ? 1 : 0, 1] },
 ];
 export const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
 /** Reihenfolge der alten, nummerierten Aufträge (Spielstände vor der Umstellung auf IDs) */

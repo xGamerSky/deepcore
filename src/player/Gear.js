@@ -167,6 +167,7 @@ export class Gear {
   /** Antwort des Hosts: Block wurde gesetzt (Rucksack bereits abgezogen) */
   onPlaced(key) {
     const ps = this.game.playerState;
+    ps.stats.placed = (ps.stats.placed || 0) + 1;
     if (ps.inventory[key] > 0) return;
     // Sorte aufgebraucht -> nächste Sorte oder Werkzeug
     const keys = placeableKeys(ps);
