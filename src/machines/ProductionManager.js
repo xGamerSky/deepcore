@@ -54,6 +54,7 @@ export class ProductionManager {
           if (src.coal <= 0) delete src.coal;
           m.fuel += def.burn;
           m.burned = (m.burned || 0) + 1;
+          this.hooks.machineChanged(m); // neuer Brennstoff-Stand an alle (Timer bei Mitspielern)
           if (src !== m.input) this.hooks.econChanged?.();
         } else m.fuel = 0;
       }

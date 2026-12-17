@@ -138,6 +138,10 @@ function powerTxt(game, m) {
   return `${fmtDec(machineDemand(m))} kW · ${gr.supply ? `<span class="${pct >= 100 ? 'good' : 'warn'}">Versorgung ${pct} %</span>` : '<span class="bad">kein Strom</span>'}`;
 }
 
+const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
+/** Restzeit als m:ss */
+const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} min`;
+
 /** Generator / Windrad */
 function openGenerator(game, machineId) {
   game.ui.openPanel({
@@ -156,7 +160,7 @@ function openGenerator(game, machineId) {
         <table class="list">
           <tr><td>Status</td><td class="num">${statusTxt}</td></tr>
           <tr><td>Leistung</td><td class="num">${fmtDec(st.kw)} kW</td></tr>
-          ${st.def.fuelless ? '' : `<tr><td>Brennstoff</td><td class="num">1 Kohle je ${st.def.burn} s · noch ${fmt(m.fuel || 0)} s</td></tr>
+          ${st.def.fuelless ? '' : `<tr><td>Brennstoff</td><td class="num">1 Kohle je ${fmtSec(st.def.burn)} · noch ${m.status === 'active' ? fmtClock(m.fuel || 0) : '–'}</td></tr>
           <tr><td>Kohle im Lager</td><td class="num">${fmt(game.state.economy.storage.coal || 0)}${m.input?.coal ? ` · ${fmt(m.input.coal)} per Band` : ''}</td></tr>
           <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} Kohle</td></tr>`}
           <tr><td>Netz gesamt</td><td class="num">${fmtDec(gr.supply)} kW Erzeugung / ${fmtDec(gr.demand)} kW Bedarf</td></tr>

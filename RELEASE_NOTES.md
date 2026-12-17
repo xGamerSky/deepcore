@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.4.5**
+- Kohlegenerator: 1 Kohle reicht jetzt 2 Minuten (statt 30 s)
+- Mitspieler sehen den Brennstoff-Timer des Generators (Restzeit als m:ss)
+- Platschen beim Sprung ins Wasser deutlich leiser und nicht mehr bei jedem kleinen Hüpfer
+
 **Neu in 0.4.4**
 - Team-Statistik (Menü → Team): Gesamtwerte der Welt und Rangliste pro Spieler – abgebaut, verdient, tiefster Punkt, Aufträge, Maschinen, gesetzte Blöcke, Spielzeit
 - Spielerfarbe frei wählbar (Einstellungen, 8 Farben) – für Figur, Chat, Karte und Rangliste, auch mitten im Spiel

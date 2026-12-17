@@ -75,7 +75,7 @@ export const MACHINES = {
     desc: 'Verbrennt Kohle aus dem Lager (oder per Förderband) und speist 15 kW ins Netz. Maschinen brauchen Strom – voll versorgt arbeiten sie mit Höchsttempo.',
     size: 2,
     power: 15,
-    burn: 30,
+    burn: 120, // Sekunden pro Kohle
     cost: { credits: 2500, copper: 10 },
     upgradeBase: 1200,
     color: '#3f7a4a',

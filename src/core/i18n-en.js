@@ -778,6 +778,7 @@ export const EN_PATTERNS = [
   [/^(\d+) aktiv$/, '$1 active'],
   [/^([\d.]+) Blöcke$/, '$1 blocks'],
   [/^1 Block$/, '1 block'],
+  [/^1 Kohle je (.+) · noch (.+)$/, '1 coal per $1 · $2 left'],
   [/^(\d+) h (\d+) min$/, '$1 h $2 min'],
   [/^Gespeichert vor (.+) · rev (\d+)$/, 'Saved $1 ago · rev $2'],
   [/^gerade eben · rev (\d+)$/, 'just now · rev $1'],

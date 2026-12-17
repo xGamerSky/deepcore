@@ -256,8 +256,8 @@ export class Sound {
     const v = this.volume * gain;
     switch (kind) {
       case 'splash':
-        this._noise(t, 0.5, 'bandpass', 1400, 380, v * 1.1, 2.2, 0.8);
-        for (let i = 0; i < 5; i++) this._tone(t + 0.05 + i * 0.06 + Math.random() * 0.04, 0.07, 'sine', 500 + Math.random() * 700, 1200 + Math.random() * 600, v * 0.12);
+        this._noise(t, 0.45, 'bandpass', 1300, 380, v * 0.42, 2.2, 0.8);
+        for (let i = 0; i < 4; i++) this._tone(t + 0.05 + i * 0.06 + Math.random() * 0.04, 0.06, 'sine', 500 + Math.random() * 700, 1200 + Math.random() * 600, v * 0.045);
         break;
       case 'swim':
         this._noise(t, 0.25, 'bandpass', 900, 500, v * 0.35, 2, 1.2);

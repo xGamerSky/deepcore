@@ -125,7 +125,10 @@ export class Game extends Emitter {
     this.player.onFluidEnter = (t, vy) => {
       const p = this.player.pos;
       if (t === 1) {
-        this.sound.playFx('splash', Math.min(1, 0.35 + Math.abs(vy) / 9));
+        // leiser und nicht bei jedem kleinen Hüpfer erneut
+        const now = performance.now();
+        if (now - (this._splashT || 0) > 700) this.sound.playFx('splash', Math.min(0.8, 0.15 + Math.abs(vy) / 14));
+        this._splashT = now;
         this.effects.burst(p.x, p.y + 0.3, p.z, '#9cc8ff', 14, 1.2);
       } else {
         this.sound.playFx('sizzle', 1);
@@ -413,6 +416,9 @@ export class Game extends Emitter {
     if (!this.host) this.state.meta.dayTime = (this.state.meta.dayTime + dt) % DAY_LEN;
     this.day = dayInfo(this.state.meta.dayTime);
     this.machines.update(dt);
+    // Mitspieler: Brennstoff-Timer der Generatoren lokal weiterlaufen lassen (der Host korrigiert bei jeder neuen Kohle)
+    if (!this.host)
+      for (const m of this.state.machines.values()) if (m.type === 'generator' && m.status === 'active' && m.fuel > 0) m.fuel = Math.max(0, m.fuel - dt);
     this.drops.update(dt);
     this.falling.update(dt);
     this.remotePlayers.update(dt);
