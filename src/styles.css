@@ -1897,3 +1897,24 @@ div.islot.empty {
 .nettest li { margin: 2px 0; }
 .notice.warn { border-color: rgba(255, 179, 71, 0.45); background: rgba(255, 179, 71, 0.08); }
 .notice.bad { border-color: rgba(255, 99, 99, 0.45); background: rgba(255, 99, 99, 0.08); }
+
+/* Auftragstafel */
+.card.contract {
+  position: relative;
+}
+.card.contract .ct-tier {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+.card.contract.tier-easy .ct-tier { color: #7bd88f; }
+.card.contract.tier-mid .ct-tier { color: #f2c14e; }
+.card.contract.tier-hard .ct-tier { color: #ff7a59; }
+.card.contract .bar {
+  margin: 8px 0 4px;
+}

@@ -101,6 +101,16 @@ export class SyncManager {
         g.ui.toast(`Verkauft für +${fmt(msg.value)} ¢`, 'good');
         g.ui.refresh();
         break;
+      case 'delivered': {
+        g.inventory.remove(msg.items);
+        if (msg.bonus) g.inventory.add(msg.bonus);
+        g.playerState.stats.earned += msg.reward;
+        g.achievements?.onContract(msg.total);
+        g.ui.toast(`📋 Auftrag erfüllt: +${fmt(msg.reward)} ¢${msg.bonus ? ' + Bonus' : ''}`, 'good');
+        g.sound.play('coin', 0.6);
+        g.ui.refresh();
+        break;
+      }
       case 'deposited':
         g.inventory.remove(msg.items);
         g.ui.toast(msg.value ? `Eingelagert & automatisch verkauft: +${fmt(msg.value)} ¢` : `${msg.remote ? 'Per Rohrpost' : 'Ins Lager'} eingelagert.`, 'good');

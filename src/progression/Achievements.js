@@ -33,6 +33,8 @@ export const ACHIEVEMENTS = [
   { id: 'recall', icon: '🏠', name: 'Heimweh', desc: 'Kehre mit [H] zum Startpunkt zurück.', reward: 5 },
   { id: 'backpack_full', icon: '🎒', name: 'Vollgepackt', desc: 'Fülle deinen Rucksack komplett.', reward: 10 },
   // --- Wirtschaft ----------------------------------------------------------
+  { id: 'contract', icon: '📋', name: 'Lieferant', desc: 'Erfülle einen Lieferauftrag.', reward: 15 },
+  { id: 'contracts_10', icon: '📋', name: 'Zuverlässiger Partner', desc: 'Erfüllt als Team 10 Lieferaufträge.', reward: 150 },
   { id: 'first_sale', icon: '💰', name: 'Erstes Geschäft', desc: 'Verkaufe Rohstoffe an der Verkaufsstation.', reward: 5 },
   { id: 'earned_1k', icon: '💰', name: 'Kleinunternehmer', desc: 'Verdiene insgesamt 1.000 ¢.', reward: 50 },
   { id: 'earned_100k', icon: '💰', name: 'Bergbaumagnat', desc: 'Verdiene insgesamt 100.000 ¢.', reward: 2000 },
@@ -179,6 +181,11 @@ export class AchievementTracker {
 
   onScan() {
     this.unlock('scanner');
+  }
+
+  onContract(total) {
+    this.unlock('contract');
+    if (total >= 10) this.unlock('contracts_10');
   }
 
   onSold(items) {

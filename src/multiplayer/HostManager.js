@@ -22,6 +22,7 @@ import { FluidSim } from '../world/FluidSim.js';
 import { SOLID, FLUID, FLUID_LEVEL, fluidId } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
+import { generateContracts } from '../resources/Contracts.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
@@ -430,7 +431,10 @@ export class HostManager {
     this.production.tick(dt);
     // Tag-/Nacht-Zyklus (Host ist die Uhr)
     const meta = this.state.meta;
-    meta.dayTime = ((Number.isFinite(meta.dayTime) ? meta.dayTime : DAY_START) + dt) % DAY_LEN;
+    const prevTime = Number.isFinite(meta.dayTime) ? meta.dayTime : DAY_START;
+    meta.dayTime = (prevTime + dt) % DAY_LEN;
+    if (meta.dayTime < prevTime) meta.day = (meta.day || 0) + 1;
+    this.ensureContracts();
     this.timeSync = (this.timeSync || 0) - dt;
     if (this.timeSync <= 0 && this.net.peers.size) {
       this.timeSync = 10;
@@ -515,6 +519,8 @@ export class HostManager {
           return this.onDropItems(pl, msg);
         case 'sell':
           return this.onSell(pl, msg);
+        case 'deliver':
+          return this.onDeliver(pl, msg);
         case 'deposit':
           return this.onDeposit(pl, msg);
         case 'sellStorage':
@@ -718,6 +724,40 @@ export class HostManager {
       if (v > 0 && v < 1e9) out[k] = v;
     }
     return out;
+  }
+
+  /** Neue Lieferaufträge bei Tageswechsel (oder wenn noch keine existieren) */
+  ensureContracts() {
+    const eco = this.state.economy;
+    const day = this.state.meta.day || 0;
+    if (eco.contracts && eco.contracts.day === day) return;
+    const first = !eco.contracts;
+    eco.contracts = { day, done: eco.contracts?.done || 0, list: generateContracts(this.state.meta.seed, day, this.state.stats.deepest || 0) };
+    this.econDirty = true;
+    if (!first) this.notice('📋 Neuer Tag – neue Lieferaufträge an der Verkaufsstation!');
+  }
+
+  onDeliver(pl, msg) {
+    if (!this.nearStation(pl, 'sell')) return this.fail(pl.id, 'Du musst an der Verkaufsstation stehen.');
+    const eco = this.state.economy;
+    const c = eco.contracts?.list.find((x) => x.id === msg.id);
+    if (!c) return this.fail(pl.id, 'Diesen Auftrag gibt es nicht mehr.');
+    if (c.done) return this.fail(pl.id, `Auftrag bereits erfüllt (${c.by}).`);
+    const fromInv = Math.max(0, Math.min(c.n, Math.floor(+msg.have) || 0));
+    const fromStore = c.n - fromInv;
+    if ((eco.storage[c.key] || 0) < fromStore) return this.fail(pl.id, `Nicht genug ${resourceName(c.key)} (Rucksack + Lager).`);
+    if (fromStore) {
+      eco.storage[c.key] -= fromStore;
+      if (eco.storage[c.key] <= 0) delete eco.storage[c.key];
+    }
+    c.done = true;
+    c.by = pl.name;
+    eco.contracts.done = (eco.contracts.done || 0) + 1;
+    eco.credits += c.reward;
+    eco.totalEarned += c.reward;
+    this.econDirty = true;
+    this.reply(pl.id, { t: 'delivered', id: c.id, items: fromInv ? { [c.key]: fromInv } : {}, reward: c.reward, bonus: c.bonus || null, total: eco.contracts.done });
+    this.notice(`📋 ${pl.name} hat einen Auftrag erfüllt: ${c.n}× ${resourceName(c.key)} für ${fmt(c.reward)} ¢.`, pl.id);
   }
 
   onSell(pl, msg) {

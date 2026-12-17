@@ -7,6 +7,8 @@ import { blockIconUrl } from '../world/TextureAtlas.js';
 import { itemIcon, toolIcon } from '../world/BlockArt.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
+import { tierLabel } from '../resources/Contracts.js';
+import { DAY_LEN } from '../core/DayCycle.js';
 import { playerStats, UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 
@@ -205,7 +207,7 @@ function dropItems(game, key, n) {
 }
 
 /** Verkaufsstation [E] */
-export function openSell(game) {
+export function openSell(game, tab = 'sell') {
   /** Auswahl: Ressource -> Anzahl, die verkauft werden soll */
   const sel = {};
   // Leitern & andere Ausrüstung werden nicht verkauft
@@ -221,7 +223,13 @@ export function openSell(game) {
     key: 'sell',
     title: '💰 Verkaufsstation',
     live: true,
-    render: () => {
+    tab,
+    tabs: [
+      { key: 'sell', label: 'Verkaufen' },
+      { key: 'contracts', label: `Aufträge${openContracts(game) ? ` (${openContracts(game)})` : ''}` },
+    ],
+    render: (t) => {
+      if (t === 'contracts') return renderContracts(game);
       clampSel();
       const entries = Object.entries(inv()).sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
       if (!entries.length) return '<p class="muted">Keine Rohstoffe im Rucksack – geh graben!</p>';
@@ -247,7 +255,8 @@ export function openSell(game) {
           <button class="small" data-act="selAll">Alles auswählen</button> <button class="small" data-act="selNone">Auswahl leeren</button></div>
           <div class="big credits">${fmt(itemsValue(pick))} ¢</div></div>`;
     },
-    footer: () => {
+    footer: (t) => {
+      if (t === 'contracts') return '';
       const has = itemsCount(inv()) > 0;
       const any = itemsCount(chosen()) > 0;
       return `<button data-act="deposit" ${any ? '' : 'disabled'}>Auswahl ins Lager</button>
@@ -285,6 +294,12 @@ export function openSell(game) {
         for (const k of Object.keys(items)) delete sel[k];
       },
       sellAll: () => game.net.sendToHost({ t: 'sell', items: { ...inv() } }),
+      deliver: (id) => {
+        const c = game.state.economy.contracts?.list.find((x) => x.id === id);
+        if (!c) return;
+        game.net.sendToHost({ t: 'deliver', id, have: Math.min(c.n, game.playerState.inventory[c.key] || 0) });
+        game.sound.play('ui');
+      },
       deposit: () => {
         const items = chosen();
         if (!itemsCount(items)) return;
@@ -293,6 +308,43 @@ export function openSell(game) {
       },
     },
   });
+}
+
+/** Anzahl offener Lieferaufträge */
+function openContracts(game) {
+  return (game.state.economy.contracts?.list || []).filter((c) => !c.done).length;
+}
+
+/** Auftragstafel */
+function renderContracts(game) {
+  const ct = game.state.economy.contracts;
+  if (!ct?.list?.length) return '<p class="muted">Noch keine Aufträge – sie erscheinen in Kürze.</p>';
+  const eco = game.state.economy;
+  const day = game.day;
+  const left = day ? Math.max(0, Math.round(((1 - day.p) * DAY_LEN) / 60)) : null;
+  return `<p class="muted" style="margin-top:0">Kunden bestellen jeden Tag neue Rohstoffe – und zahlen deutlich mehr als beim normalen Verkauf.
+      Geliefert wird aus deinem Rucksack, der Rest kommt automatisch aus dem gemeinsamen Lager.${left !== null ? ` Neue Aufträge in ca. <b>${left} min</b> (bei Sonnenaufgang).` : ''}</p>
+    <div class="cards contracts">${ct.list
+      .map((c) => {
+        const inv = game.playerState.inventory[c.key] || 0;
+        const store = eco.storage[c.key] || 0;
+        const have = Math.min(c.n, inv + store);
+        const ok = have >= c.n;
+        const pct = Math.round((have / c.n) * 100);
+        const plain = resourceValue(c.key) * c.n;
+        const bonus = c.bonus ? Object.entries(c.bonus).map(([k, n]) => `${n}× ${escapeHtml(resourceName(k))}`).join(', ') : '';
+        return `<div class="card contract ${c.done ? 'owned' : ''} tier-${c.tier}">
+          <div class="ct-tier">${tierLabel(c.tier)}</div>
+          <h3><img class="gear-ic" src="${resIcon(c.key) || ''}" alt="">${c.n}× ${escapeHtml(resourceName(c.key))}</h3>
+          <div class="desc">${escapeHtml(c.client || '')}</div>
+          <div class="stats">Lohn <b class="credits">${fmt(c.reward)} ¢</b> <span class="muted">(Verkauf: ${fmt(plain)} ¢)</span>${bonus ? `<br>Bonus: ${bonus}` : ''}</div>
+          ${c.done ? `<div class="good">✓ Erfüllt${c.by ? ` von ${escapeHtml(c.by)}` : ''}</div>` : `<div class="bar"><div style="width:${pct}%"></div></div>
+          <div class="muted" style="font-size:12px">Rucksack ${fmt(inv)} · Lager ${fmt(store)} · ${fmt(have)}/${fmt(c.n)}</div>
+          <button class="${ok ? 'primary' : ''}" ${ok ? '' : 'disabled'} data-act="deliver" data-arg="${c.id}">${ok ? 'Liefern' : 'Noch nicht genug'}</button>`}
+        </div>`;
+      })
+      .join('')}</div>
+    <p class="muted" style="font-size:12px">Erfüllte Aufträge insgesamt: <b>${fmt(ct.done || 0)}</b></p>`;
 }
 
 /** Lager [E] – gemeinsame Lagerverwaltung */
