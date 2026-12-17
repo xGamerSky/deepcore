@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.4.3**
+- Maschinen brauchen jetzt Strom: Ohne Windrad oder Kohlegenerator stehen sie still, bei teilweiser Versorgung laufen sie langsamer, voll versorgt mit Höchsttempo
+- Windrad günstiger und früh baubar: 700 ¢ + 10 Kalkstein (4 kW reichen für einen Bagger)
+- Neuer Auftrag „Strom fürs Team“ direkt nach dem ersten Bagger
+- Offline: Windräder laufen weiter, Kohlegeneratoren solange die Kohle im Lager reicht
+- Deutliche Warnung im HUD und an der Maschine, wenn der Strom fehlt
+
 **Neu in 0.4.2**
 - Neue Schaufel und Spitzhacke in der Hand: detaillierte Modelle mit Holzstiel, Griff, Beschlägen und Texturen je nach Material (Holz, Stein, Eisen, Stahl)
 - Schönere Werkzeug-Symbole in Hotbar und Inventar

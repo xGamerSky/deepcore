@@ -148,7 +148,7 @@ export class MachineView {
   setData(data) {
     this.data = data;
     const M = mats(this.scene);
-    this.lamp.material = data.status === 'active' ? M.lampOn : data.status === 'blocked' ? M.lampWarn : M.lampOff;
+    this.lamp.material = data.status === 'active' && !this.unpowered ? M.lampOn : data.status === 'blocked' || this.unpowered ? M.lampWarn : M.lampOff;
     // Kopf sitzt auf der aktuell bearbeiteten Schicht
     const headLocalY = data.headY + 1 - (data.baseY + 1);
     this._targetHeadY = headLocalY + 0.02;
@@ -169,7 +169,7 @@ export class MachineView {
   }
 
   update(dt) {
-    const active = this.data.status === 'active';
+    const active = this.data.status === 'active' && !this.unpowered;
     // Kopf weich nachführen
     const cur = this.head.position.y;
     const target = this._targetHeadY ?? 0;
@@ -294,8 +294,8 @@ export class SmelterView {
   setData(data) {
     this.data = data;
     const M = mats(this.scene);
-    const active = data.status === 'active';
-    this.lamp.material = active ? M.lampOn : data.status === 'blocked' ? M.lampWarn : M.lampOff;
+    const active = data.status === 'active' && !this.unpowered;
+    this.lamp.material = active ? M.lampOn : data.status === 'blocked' || this.unpowered ? M.lampWarn : M.lampOff;
     for (const g of this.mouths) g.material = active ? this.glowMat : M.glowOff;
   }
 
@@ -314,7 +314,7 @@ export class SmelterView {
 
   update(dt) {
     this.t += dt;
-    const active = this.data.status === 'active';
+    const active = this.data.status === 'active' && !this.unpowered;
     if (active) {
       const f = 0.75 + Math.sin(this.t * 5.3) * 0.12 + Math.sin(this.t * 12.7) * 0.08;
       this.glowMat.emissiveColor.set(1.0 * f, 0.45 * f, 0.08 * f);

@@ -7,7 +7,7 @@
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
 import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
-import { machineStats, gridInfo } from './MachineRegistry.js';
+import { machineStats, gridInfo, machineDemand, GRID_BOOST } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 
@@ -26,14 +26,14 @@ export class ProductionManager {
     this._recheck -= dt;
     const recheck = this._recheck <= 0;
     if (recheck) this._recheck = 2;
-    // Stromnetz: voll versorgt -> Maschinen bis zu 75 % schneller
-    const boost = gridInfo(this.state.machines).boost * (1 + bonus('machines'));
+    // Stromnetz: ohne Strom stehen Maschinen, teilweise versorgt laufen sie anteilig langsamer
+    const boost = gridInfo(this.state.machines).speed * (1 + bonus('machines'));
     const smeltBoost = 1 + bonus('smelt');
     for (const m of this.state.machines.values()) {
       // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
       if (m.status !== 'active' && !recheck) continue;
       if (machineStats(m).def.kind === 'generator') this.generate(m, dt);
-      else this.simulate(m, dt * boost * (machineStats(m).def.kind === 'smelter' ? smeltBoost : 1));
+      else if (boost > 0) this.simulate(m, dt * boost * (machineStats(m).def.kind === 'smelter' ? smeltBoost : 1));
     }
   }
 
@@ -205,14 +205,40 @@ export class ProductionManager {
     const seconds = ms / 1000;
     let total = 0;
     if (seconds < 5) return 0;
+    // Stromversorgung im Mittel über die Offline-Zeit: Windräder laufen durch,
+    // Kohlegeneratoren so lange, wie die Kohle im Lager reicht (und verbrauchen sie).
+    const eco = this.state.economy;
+    let supply = 0,
+      demand = 0;
     for (const m of this.state.machines.values()) {
-      if (machineStats(m).def.kind === 'generator') continue; // Generatoren laufen offline nicht
+      const st = machineStats(m);
+      if (st.def.kind === 'generator') {
+        if (st.def.fuelless) {
+          if (m.baseY >= -2) supply += st.kw;
+          continue;
+        }
+        const need = Math.ceil(seconds / st.def.burn);
+        const have = Math.min(need, eco.storage.coal || 0);
+        if (have > 0) {
+          eco.storage.coal -= have;
+          if (eco.storage.coal <= 0) delete eco.storage.coal;
+          m.burned = (m.burned || 0) + have;
+        }
+        supply += st.kw * (have / need);
+      } else demand += machineDemand(m);
+    }
+    supply *= 1 + bonus('grid');
+    const ratio = demand ? Math.min(1, supply / demand) : 0;
+    const speed = ratio * (1 + GRID_BOOST) * (1 + bonus('machines'));
+    if (speed <= 0) return 0;
+    for (const m of this.state.machines.values()) {
+      if (machineStats(m).def.kind === 'generator') continue;
       m.status = 'active';
       // in Etappen simulieren, damit Blockaden korrekt erkannt werden
       let left = seconds;
       const step = 60;
       while (left > 0) {
-        const n = this.simulate(m, Math.min(step, left), 5000);
+        const n = this.simulate(m, Math.min(step, left) * speed, 5000);
         total += n;
         left -= step;
         if (m.status !== 'active') break;

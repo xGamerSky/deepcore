@@ -188,6 +188,21 @@ leer – fang an zu graben!|empty – start digging!
 Maschinen & Energie|Machines & power
 keine Maschinen|no machines
 Strom: kein Generator (Maschinen laufen normal)|Power: no generator (machines run normally)
+⚡ Kein Strom – Maschinen stehen! Windrad oder Kohlegenerator bauen.|⚡ No power – machines are stopped! Build a wind turbine or coal generator.
+● kein Strom|● no power
+Windrad oder Kohlegenerator bauen|Build a wind turbine or coal generator
+kein Strom|no power
+kein Verbraucher|no consumers
+Versorgung|Supply
+Strom|power
+Strom fürs Team|Power for the team
+Maschinen brauchen Strom: Stellt ein Windrad auf (Shop → Maschinen, 700 ¢ + 10 Kalkstein) – 4 kW reichen für einen Bagger.|Machines need power: put up a wind turbine (Shop → Machines, 700 ¢ + 10 limestone) – 4 kW is enough for an excavator.
+Maschinen brauchen Strom: Ohne Netz stehen sie, bei teilweiser Versorgung laufen sie anteilig langsamer. Offline laufen Windräder weiter, Kohlegeneratoren solange die Kohle im Lager reicht.|Machines need power: without a grid they stop, with partial supply they run proportionally slower. Offline, wind turbines keep running and coal generators run as long as the coal in storage lasts.
+Verbrennt Kohle aus dem Lager (oder per Förderband) und speist 15 kW ins Netz. Maschinen brauchen Strom – voll versorgt arbeiten sie mit Höchsttempo.|Burns coal from storage (or via conveyor) and feeds 15 kW into the grid. Machines need power – fully supplied they work at top speed.
+Liefert ohne Brennstoff 4 kW – genug für einen Bagger. Nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).|Provides 4 kW without fuel – enough for an excavator. Surface only. Wind, rain and storms make it spin faster (up to +70 %).
+Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit|Purchased kits are kept in shared storage. Place them with
+. Maschinen brauchen|. Machines need
+– stellt ein Windrad oder einen Kohlegenerator dazu. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.|– put up a wind turbine or coal generator. Conveyors and ore sorters are under “Gear”.
 ✓ Gespeichert|✓ Saved
 Noch nicht gespeichert|Not saved yet
 gerade eben|just now

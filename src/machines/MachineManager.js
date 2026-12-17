@@ -3,6 +3,7 @@
  * Läuft bei allen Spielern; die Simulation selbst macht nur der Host (ProductionManager).
  */
 import { createMachineView } from './Machine.js';
+import { gridInfo, MACHINES } from './MachineRegistry.js';
 import { rayAabb } from '../world/VoxelRaycast.js';
 
 export class MachineManager {
@@ -21,10 +22,13 @@ export class MachineManager {
         this.views.delete(id);
       }
     }
+    // ohne Strom stehen Verbraucher still (Animation aus, Warnlampe)
+    const unpowered = !gridInfo(machines).supply;
     for (const [id, m] of machines) {
       let v = this.views.get(id);
       if (!v) this.views.set(id, (v = createMachineView(this.scene, m)));
-      else v.setData(m);
+      v.unpowered = unpowered && MACHINES[m.type]?.kind !== 'generator';
+      v.setData(m);
       v.update(dt);
     }
   }

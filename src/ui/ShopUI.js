@@ -141,7 +141,7 @@ export function openShop(game, tab = 'tools') {
           .join('')}`;
       }
       // Maschinen
-      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen arbeiten, solange die Welt gehostet wird – auch ohne dich. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.</p>
+      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen brauchen <b>Strom</b> – stellt ein Windrad oder einen Kohlegenerator dazu. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.</p>
       <div class="cards">${Object.values(MACHINES)
         .map((d) => {
           const pack = packFor(game, d.cost);

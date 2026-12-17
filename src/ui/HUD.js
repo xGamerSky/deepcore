@@ -16,10 +16,11 @@ import { MACHINES, gridInfo } from '../machines/MachineRegistry.js';
 
 /** Stromnetz-Zeile fürs HUD */
 function gridLine(gr) {
-  if (!gr.generators) return '<span class="muted">Strom: kein Generator (Maschinen laufen normal)</span>';
-  const pct = Math.round((gr.boost - 1) * 100);
-  const cls = gr.ratio >= 1 ? 'good' : gr.ratio > 0 ? 'warn' : 'muted';
-  return `⚡ <span class="${cls}">${fmtDec(gr.supply)} / ${fmtDec(gr.demand)} kW</span> <span class="muted">· Maschinen +${pct} %</span>`;
+  if (!gr.demand) return gr.generators ? `⚡ <span class="good">${fmtDec(gr.supply)} kW</span> <span class="muted">· kein Verbraucher</span>` : '';
+  if (!gr.supply) return '<span class="bad">⚡ Kein Strom – Maschinen stehen! Windrad oder Kohlegenerator bauen.</span>';
+  const pct = Math.round(gr.ratio * 100);
+  const cls = gr.ratio >= 1 ? 'good' : 'warn';
+  return `⚡ <span class="${cls}">${fmtDec(gr.supply)} / ${fmtDec(gr.demand)} kW</span> <span class="muted">· Versorgung ${pct} %</span>`;
 }
 import { planetByKey } from '../progression/PlanetManager.js';
 import { QUESTS } from '../progression/Achievements.js';

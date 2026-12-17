@@ -1,7 +1,7 @@
 /**
  * Detailansicht einer Maschine: Status, Tiefe, Ausbeute, Upgrade und Abbau.
  */
-import { machineStats, MACHINES, gridInfo, machineDemand, GRID_BOOST } from '../machines/MachineRegistry.js';
+import { machineStats, MACHINES, gridInfo, machineDemand } from '../machines/MachineRegistry.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
@@ -20,7 +20,8 @@ export function openMachine(game, machineId) {
       const m = game.state.machines.get(machineId);
       if (!m) return '<p class="muted">Diese Maschine existiert nicht mehr.</p>';
       const st = machineStats(m);
-      const statusTxt = m.status === 'active' ? '<span class="good">● arbeitet</span>' : m.status === 'blocked' ? `<span class="warn">● blockiert</span> – ${escapeHtml(m.reason)}` : `<span class="muted">● fertig</span> – ${escapeHtml(m.reason)}`;
+      const unpowered = m.status === 'active' && !gridInfo(game.state.machines).supply;
+      const statusTxt = unpowered ? '<span class="bad">● kein Strom</span> – Windrad oder Kohlegenerator bauen' : m.status === 'active' ? '<span class="good">● arbeitet</span>' : m.status === 'blocked' ? `<span class="warn">● blockiert</span> – ${escapeHtml(m.reason)}` : `<span class="muted">● fertig</span> – ${escapeHtml(m.reason)}`;
       return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
         <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
         <table class="list">
@@ -81,8 +82,9 @@ function openSmelter(game, machineId) {
       const storage = game.state.economy.storage;
       const choice = m.recipe || 'auto';
       const cur = m.cur && RECIPE_BY_KEY[m.cur];
-      const statusTxt =
-        m.status === 'active'
+      const statusTxt = m.status === 'active' && !gridInfo(game.state.machines).supply
+        ? '<span class="bad">● kein Strom</span> – Windrad oder Kohlegenerator bauen'
+        : m.status === 'active'
           ? `<span class="good">● schmilzt</span>${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`
           : `<span class="warn">● wartet</span> – ${escapeHtml(m.reason || '')}`;
       const can = (r) => Object.entries(r.in).every(([k, n]) => (storage[k] || 0) >= n);
@@ -132,8 +134,8 @@ function openSmelter(game, machineId) {
 /** Strombedarf + aktueller Netz-Bonus */
 function powerTxt(game, m) {
   const gr = gridInfo(game.state.machines);
-  const pct = Math.round((gr.boost - 1) * 100);
-  return `${fmtDec(machineDemand(m))} kW · ${gr.generators ? `<span class="${pct ? 'good' : 'muted'}">Tempo +${pct} %</span>` : '<span class="muted">kein Netz</span>'}`;
+  const pct = Math.round(gr.ratio * 100);
+  return `${fmtDec(machineDemand(m))} kW · ${gr.supply ? `<span class="${pct >= 100 ? 'good' : 'warn'}">Versorgung ${pct} %</span>` : '<span class="bad">kein Strom</span>'}`;
 }
 
 /** Generator / Windrad */
@@ -158,9 +160,9 @@ function openGenerator(game, machineId) {
           <tr><td>Kohle im Lager</td><td class="num">${fmt(game.state.economy.storage.coal || 0)}${m.input?.coal ? ` · ${fmt(m.input.coal)} per Band` : ''}</td></tr>
           <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} Kohle</td></tr>`}
           <tr><td>Netz gesamt</td><td class="num">${fmtDec(gr.supply)} kW Erzeugung / ${fmtDec(gr.demand)} kW Bedarf</td></tr>
-          <tr><td>Bonus für Maschinen</td><td class="num"><b class="good">+${Math.round((gr.boost - 1) * 100)} %</b> <span class="muted">(max. ${Math.round(GRID_BOOST * 100)} %)</span></td></tr>
+          <tr><td>Versorgung</td><td class="num"><b class="${gr.ratio >= 1 ? 'good' : 'warn'}">${Math.round(gr.ratio * 100)} %</b></td></tr>
         </table>
-        <p class="muted small-note">Strom ist ein Bonus: Ohne Netz arbeiten Maschinen normal, mit voll gedecktem Bedarf ${Math.round(GRID_BOOST * 100)} % schneller. Generatoren laufen nicht offline.</p>`;
+        <p class="muted small-note">Maschinen brauchen Strom: Ohne Netz stehen sie, bei teilweiser Versorgung laufen sie anteilig langsamer. Offline laufen Windräder weiter, Kohlegeneratoren solange die Kohle im Lager reicht.</p>`;
     },
     footer: () => {
       const m = game.state.machines.get(machineId);

@@ -72,7 +72,7 @@ export const MACHINES = {
     key: 'generator',
     kind: 'generator',
     name: 'Kohlegenerator',
-    desc: 'Verbrennt Kohle aus dem Lager (oder per Förderband) und speist Strom ins Netz. Mit genug Strom arbeiten alle Maschinen bis zu 75 % schneller.',
+    desc: 'Verbrennt Kohle aus dem Lager (oder per Förderband) und speist 15 kW ins Netz. Maschinen brauchen Strom – voll versorgt arbeiten sie mit Höchsttempo.',
     size: 2,
     power: 15,
     burn: 30,
@@ -85,11 +85,11 @@ export const MACHINES = {
     key: 'windmill',
     kind: 'generator',
     name: 'Windrad',
-    desc: 'Liefert ohne Brennstoff ein wenig Strom – nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).',
+    desc: 'Liefert ohne Brennstoff 4 kW – genug für einen Bagger. Nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).',
     size: 1,
     power: 4,
     fuelless: true,
-    cost: { credits: 900, copper: 4 },
+    cost: { credits: 700, limestone: 10 },
     upgradeBase: 600,
     color: '#d9dde3',
     available: true,
@@ -133,7 +133,10 @@ export function machineDemand(m) {
   return def.demand ? def.demand * (1 + 0.25 * (m.level || 0)) : 0;
 }
 
-/** Maximaler Tempo-Bonus bei voll versorgtem Netz */
+/**
+ * Maschinen brauchen Strom: Tempo = Versorgungsgrad × (1 + GRID_BOOST).
+ * Ohne Strom stehen sie, voll versorgt laufen sie mit 175 % des Grundtempos.
+ */
 export const GRID_BOOST = 0.75;
 
 /**
@@ -155,5 +158,5 @@ export function gridInfo(machines) {
   }
   supply *= 1 + bonus('grid');
   const ratio = demand ? Math.min(1, supply / demand) : supply ? 1 : 0;
-  return { supply, demand, ratio, boost: 1 + GRID_BOOST * ratio, generators };
+  return { supply, demand, ratio, speed: ratio * (1 + GRID_BOOST), generators };
 }
