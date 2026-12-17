@@ -50,6 +50,13 @@ class App {
   }
 
   /** Eigene (lokale) Weltkopie laden und als Host starten */
+  /** Host-Übergabe: eigene (aktuelle) Weltkopie hosten und die Lobby mit demselben Code öffnen */
+  async takeOverWorld(worldId, code, message) {
+    if (!(await this.hostWorld(worldId))) return;
+    await this.game.openLobby({ code, silent: true });
+    this.ui.toast(`${message} Einladungscode bleibt ${code}.`, 'good', 9000);
+  }
+
   async hostWorld(worldId) {
     setLoading('Lade Welt…');
     try {
@@ -74,10 +81,12 @@ class App {
       await this.game.start({ state, playerState, net });
       this.ui.toast(`Willkommen in „${state.meta.name}“! Klicke ins Bild, um zu spielen. [F1] Steuerung`, 'info', 6000);
       if (fromRecovery) this.ui.toast('Neuester Stand aus dem Wiederherstellungspunkt geladen.', 'good', 6000);
+      return true;
     } catch (e) {
       console.error(e);
       this.ui.toast('Fehler beim Laden: ' + e.message, 'bad', 6000);
       this.showMenu();
+      return false;
     } finally {
       setLoading(null);
     }
@@ -85,7 +94,7 @@ class App {
 
   /** Einer gehosteten Welt per Einladungscode beitreten */
   /** @returns {Promise<boolean>} true, wenn das Spiel gestartet wurde */
-  async joinGame(code, { quiet = false } = {}) {
+  async joinGame(code, { quiet = false, force = false } = {}) {
     setLoading('Verbinde mit Lobby-Server…');
     const net = new MultiplayerManager();
     const queue = [];
@@ -134,7 +143,7 @@ class App {
       let msg = await nextImportant();
       if (msg.t === 'versionConflict') {
         setLoading(null);
-        const ok = await this.ui.confirm({
+        const ok = force || await this.ui.confirm({
           title: '⚠️ Neuerer Stand auf deinem Gerät',
           html: `<p>Deine lokale Kopie von „${escapeHtml(msg.worldName)}“ ist <b>neuer</b> (rev ${msg.yourRev}) als der Stand des Hosts ${escapeHtml(msg.hostName)} (rev ${msg.hostRev}).</p>
                  <div class="notice">Empfehlung: Abbrechen und selbst hosten, damit keine Fortschritte verloren gehen.</div>

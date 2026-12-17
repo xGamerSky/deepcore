@@ -580,15 +580,18 @@ export class Game extends Emitter {
     await this.saveManager.exportWorld(this.state.meta.worldId, this.profile.profileId);
   }
 
-  async openLobby() {
+  async openLobby({ code = null, silent = false } = {}) {
     const meta = this.state.meta;
-    setLoading('Prüfe Weltversion beim Lobby-Server…');
-    let check;
-    try {
-      check = await checkBeforeHosting({ meta, saveManager: this.saveManager, net: this.net });
-    } finally {
-      setLoading(null);
+    let check = { warnings: [] };
+    if (!silent) {
+      setLoading('Prüfe Weltversion beim Lobby-Server…');
+      try {
+        check = await checkBeforeHosting({ meta, saveManager: this.saveManager, net: this.net });
+      } finally {
+        setLoading(null);
+      }
     }
+    if (code) this.net.code = code;
     if (check.registryError) {
       this.ui.toast(check.registryError + ' Läuft der Server (npm run dev)?', 'bad', 6000);
       openPauseMenu(this, 'mp');
@@ -607,16 +610,21 @@ export class Game extends Emitter {
       setLoading('Öffne Lobby…');
       await this.snapshots.snapshot('Lobby geöffnet');
       const code = await this.net.openLobby({ worldId: meta.worldId, worldName: meta.name, rev: meta.rev, snapshotId: meta.snapshotId, name: this.profile.name });
-      this.ui.toast(`Lobby offen! Einladungscode: ${code}`, 'good', 8000);
+      if (!silent) this.ui.toast(`Lobby offen! Einladungscode: ${code}`, 'good', 8000);
     } catch (e) {
       this.ui.toast('Lobby konnte nicht geöffnet werden: ' + e.message, 'bad', 6000);
     } finally {
       setLoading(null);
     }
-    openPauseMenu(this, 'mp');
+    if (!silent) openPauseMenu(this, 'mp');
   }
 
-  closeLobby() {
+  async closeLobby() {
+    // Mitspieler endgültig verabschieden (sonst würde ein Nachfolger die Welt übernehmen)
+    if (this.net.peers.size) {
+      this.net.broadcast({ t: 'sessionEnd', reason: `${this.profile.name} hat die Lobby geschlossen.` });
+      await new Promise((r) => setTimeout(r, 300));
+    }
     this.net.closeLobby();
     this.ui.toast('Lobby geschlossen. Die Welt läuft lokal weiter.', 'info');
     this.ui.refresh();
@@ -626,7 +634,9 @@ export class Game extends Emitter {
     const ok = await this.ui.confirm({
       title: this.net.isHost ? 'Sitzung beenden?' : 'Welt verlassen?',
       html: this.net.isHost
-        ? 'Die Welt wird gespeichert und alle Mitspieler erhalten den finalen Stand. Danach kann jeder Mitspieler die Welt mit seiner Kopie selbst hosten.'
+        ? this.net.peers.size && this.net.lobbyOpen
+          ? `Die Welt wird gespeichert. <b>${escapeHtml(this.host.successionOrder()[0]?.name || 'Ein Mitspieler')}</b> übernimmt automatisch als Host – die anderen spielen mit demselben Einladungscode weiter.`
+          : 'Die Welt wird gespeichert und alle Mitspieler erhalten den finalen Stand. Danach kann jeder Mitspieler die Welt mit seiner Kopie selbst hosten.'
         : 'Deine lokale Weltkopie und dein persönlicher Spielstand werden gespeichert.',
       ok: this.net.isHost ? 'Beenden & speichern' : 'Verlassen',
     });
@@ -645,7 +655,10 @@ export class Game extends Emitter {
         for (let i = 0; i < 100 && this.snapshots.saving; i++) await new Promise((r) => setTimeout(r, 50));
         await this.snapshots.snapshot('Sitzungsende', { backup: true });
         if (this.net.peers.size) {
-          this.net.broadcast({ t: 'sessionEnd', reason: `${this.profile.name} hat die Sitzung beendet.` });
+          // Host-Übergabe: der am längsten verbundene Mitspieler übernimmt die Welt mit demselben Code
+          const next = this.host.successionOrder()[0];
+          const handover = next && this.net.lobbyOpen ? { profileId: next.profileId, name: next.name, code: this.net.code } : null;
+          this.net.broadcast({ t: 'sessionEnd', handover, reason: handover ? `${this.profile.name} hat die Welt verlassen – ${next.name} übernimmt als Host.` : `${this.profile.name} hat die Sitzung beendet.` });
           // kurz auf Bestätigungen der Mitspieler warten
           const t0 = performance.now();
           while (performance.now() - t0 < 3000) {
@@ -687,6 +700,31 @@ export class Game extends Emitter {
     });
   }
 
+  /** Der Host hat die Welt geordnet verlassen und einen Nachfolger bestimmt */
+  async onHandover(handover, reason) {
+    if (this.exiting) return;
+    this.exiting = true;
+    await new Promise((r) => setTimeout(r, 300)); // finaler Snapshot kam direkt davor
+    await this.snapshots.saveLocalCopy();
+    const worldId = this.state.meta.worldId;
+    this.dispose();
+    if (handover.profileId === this.profile.profileId) {
+      return this.app.takeOverWorld(worldId, handover.code, reason + ' Du bist jetzt Host.');
+    }
+    // Andere: dem neuen Host mit demselben Code folgen
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      setLoading(`${handover.name} übernimmt als Host – verbinde (${attempt}/8)…`);
+      await new Promise((r) => setTimeout(r, attempt === 1 ? 2500 : 2500));
+      if (await this.app.joinGame(handover.code, { quiet: true, force: true })) {
+        this.ui.toast(reason, 'info', 7000);
+        return;
+      }
+    }
+    setLoading(null);
+    this.app.showMenu();
+    this.ui.toast(`${handover.name} konnte die Welt nicht übernehmen. Deine Weltkopie ist gespeichert – du kannst sie selbst hosten.`, 'warn', 9000);
+  }
+
   /** Verbindung zum Host verloren (Client) */
   async onDisconnected(reason) {
     if (this.exiting || this.net.isHost) return;
@@ -695,13 +733,28 @@ export class Game extends Emitter {
     const code = this.net.code;
     const meta = { ...this.state.meta };
     this.dispose();
-    // Kurze Aussetzer (WLAN, Router): automatisch neu verbinden – außer der Host hat beendet oder entfernt
-    const final = /verlassen|entfernt|beendet/i.test(reason);
+    // Kurze Aussetzer (WLAN, Router): automatisch neu verbinden – außer der Host hat dich entfernt
+    const final = /entfernt|beendet/i.test(reason);
     if (!final && code) {
+      const succ = this.succession;
+      const iAmNext = succ?.order?.[0]?.profileId === this.profile.profileId;
       for (let attempt = 1; attempt <= 3; attempt++) {
         setLoading(`Verbindung verloren – verbinde neu (Versuch ${attempt}/3)…`);
         await new Promise((r) => setTimeout(r, 1500 * attempt));
-        if (await this.app.joinGame(code, { quiet: true })) return;
+        if (await this.app.joinGame(code, { quiet: true, force: true })) return;
+        // Host nicht mehr erreichbar und ich bin als Nachfolger dran -> Welt übernehmen
+        if (iAmNext) {
+          setLoading(null);
+          return this.app.takeOverWorld(meta.worldId, code, 'Der Host ist nicht mehr erreichbar – du übernimmst die Welt als Host.');
+        }
+      }
+      // Andere warten etwas länger, falls gerade ein Mitspieler die Welt übernimmt
+      if (succ?.order?.length) {
+        for (let attempt = 1; attempt <= 5; attempt++) {
+          setLoading(`${succ.order[0].name} übernimmt vermutlich als Host – verbinde (${attempt}/5)…`);
+          await new Promise((r) => setTimeout(r, 3000));
+          if (await this.app.joinGame(code, { quiet: true, force: true })) return;
+        }
       }
       setLoading(null);
     }

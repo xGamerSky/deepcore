@@ -29,6 +29,9 @@ export class SyncManager {
       case 'players':
         g.remotePlayers.applyList(msg.l, this.net.localId);
         break;
+      case 'succ':
+        g.succession = { order: Array.isArray(msg.order) ? msg.order : [], code: msg.code || g.net.code };
+        break;
       case 'time':
         if (!this.net.isHost && Number.isFinite(msg.v)) g.state.meta.dayTime = msg.v;
         break;
@@ -130,7 +133,8 @@ export class SyncManager {
         g.net._clientLost('Der Host hat dich aus der Welt entfernt.');
         break;
       case 'sessionEnd':
-        g.onSessionEnded(msg.reason || 'Der Host hat die Sitzung beendet.');
+        if (msg.handover) g.onHandover(msg.handover, msg.reason);
+        else g.onSessionEnded(msg.reason || 'Der Host hat die Sitzung beendet.');
         break;
       case 'error':
         g.ui.toast(msg.msg, 'warn');

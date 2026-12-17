@@ -83,7 +83,17 @@ export class HostManager {
       joinedAt: Date.now(),
     };
     this.players.set(id, pl);
+    queueMicrotask(() => this.broadcastSuccession());
     return pl;
+  }
+
+  /** Nachfolge-Reihenfolge (nach Beitrittszeit) – übernimmt die Welt, falls der Host geht oder ausfällt */
+  successionOrder() {
+    return [...this.players.values()].filter((p) => p.id !== this.net.localId && p.profileId).map((p) => ({ profileId: p.profileId, name: p.name }));
+  }
+
+  broadcastSuccession() {
+    if (this.net.peers.size) this.net.broadcast({ t: 'succ', order: this.successionOrder(), code: this.net.code });
   }
 
   /** Nummer des aktiven Werkzeugs (für die Darstellung bei anderen Spielern) */
@@ -112,6 +122,7 @@ export class HostManager {
     if (!pl) return;
     this.players.delete(id);
     this.net.broadcast({ t: 'playerLeave', id, name: pl.name }, { includeLocal: true });
+    this.broadcastSuccession();
     this.game.snapshots?.forgetAck(id);
   }
 
