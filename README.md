@@ -79,7 +79,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | W A S D · Maus | Bewegen · Umsehen |
 | Leertaste · Shift | Springen (1 Block hoch, auf Blöcke hinauf) · Sprinten (1-Block-Stufen werden beim Laufen automatisch erstiegen) |
 | Linksklick halten | Abbauen · im Bau-Modus: platzieren |
-| E | Interagieren (Verkaufsstation, Shop, Lager, Maschine) |
+| E | Interagieren (Verkaufsstation, Shop, Lager, Maschine, Kiste) |
 | Tab / I | Inventar & gemeinsames Lager |
 | J | Aufträge & Erfolge |
 | 1 / 2 / 3 · Mausrad | Schaufel / Spitzhacke / Maschinenwerkzeug |
@@ -91,6 +91,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | 6 · Rechts-/Linksklick | Fackel setzen / abnehmen |
 | 7 · Rechtsklick | Eimer: Wasser-/Lavaquelle schöpfen bzw. ausgießen |
 | 8 · G | Dynamit werfen (Zündzeit 2,5 s) |
+| 9 · Rechtsklick | Bauen: Blöcke aus dem Rucksack setzen · erneut 9 wechselt die Sorte · Rechtsklick auf eine Kiste öffnet sie |
 | R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) |
 | Leertaste im Wasser | Nach oben schwimmen |
 | V | Rohrpost: Rucksack von überall einlagern (Upgrade) |
@@ -104,7 +105,13 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 ## Spielablauf
 
 - Start mit Holzschaufel, 25 ¢ und 60 Rucksackplätzen auf einem **320 × 320 m** großen Abbaugebiet (25-mal so groß wie das ursprüngliche 64 × 64-m-Grundstück). Es schließt direkt an die Basis an. Gerendert wird nur die Umgebung des Spielers, die Ferne zeigt einfache Grasflächen im Nebel.
-- **Aufträge (Early Game):** 19 aufeinander aufbauende Aufträge führen durch den Einstieg. Sie reichen vom ersten Spatenstich über Verkauf, Kompass, Holzspitzhacke, Fackeln, Kalkstein und Steinwerkzeuge bis zu Leitern, Bernstein, Rucksack, Eimer, Höhlen, Erzscanner, dem ersten Bagger, Dynamit, Kohle/Kupfer und Eisen. Der aktuelle Auftrag steht links oben im HUD. Jeder Auftrag bringt Credits.
+- **Tutorial:** Neue Spieler bekommen 7 kurze Tipps (Laufen, Springen, Graben, Rucksack, Verkaufen, Shop, Aufträge), die sich selbst abhaken. Abschalten oder neu starten in den Einstellungen.
+- **Aufträge:** 39 aufeinander aufbauende Aufträge führen vom ersten Spatenstich über Verkauf, Werkzeuge, Höhlen, Bagger, Dynamit und Eisen weiter zu Schmelzofen, Barren, Kisten, Steinbohrer, Gold, Platin, Maschinenwerkzeugen und bis zum Planetenkern. Der aktuelle Auftrag steht links oben im HUD. Jeder Auftrag bringt Credits.
+- **Lieferaufträge (Verkaufsstation → Tab „Aufträge“):** Jeden Spieltag bestellen Kunden drei Rohstoffe (leicht / mittel / schwer) passend zur bisher erreichten Tiefe und zahlen das 1,6- bis 2,6-Fache des Verkaufspreises, teils mit Bonus (Fackeln, Dynamit). Geliefert wird aus dem Rucksack, der Rest kommt aus dem gemeinsamen Lager. Mit Schmelzofen werden auch Barren bestellt.
+- **Schmelzofen (Shop → Maschinen):** Holt sich Erz und Kohle selbst aus dem gemeinsamen Lager und gießt Barren (Kupfer, Zinn, Eisen, Bronze, Silber, Gold, Platin, Titan) – rund 40 % mehr wert als die Zutaten. Rezept wählbar oder automatisch das lohnendste. Upgrades machen ihn schneller.
+- **Bauen [9]:** Abgebaute Blöcke wieder setzen, z. B. um Löcher zu schließen oder Treppen zu bauen. Selbst gesetzte Blöcke ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus).
+- **Kisten:** Gemeinsame Zwischenlager zum Selbst-Aufstellen (Shop → Ausrüstung, 40 ¢), ideal tief in der Mine. Wird eine Kiste abgebaut oder gesprengt, fällt der Inhalt heraus.
+- **Sand & Kies fallen** wie in Minecraft, wenn darunter nichts Festes mehr ist – auch ganze Höhlendecken können einstürzen. Landet ein Block auf einem Spieler, zerfällt er zu einem Item.
 - **Steinwerkzeuge** kosten Credits **und Kalkstein** aus dem gemeinsamen Lager (Schaufel 10, Spitzhacke 20). Kalkstein gibt es ab 10 m Tiefe.
 - **Höhlensysteme wie in Minecraft:** Jeder Seed erzeugt ein anderes Höhlennetz.
   - Spaghetti-Tunnel, die mit der Tiefe dichter werden.
@@ -119,7 +126,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 - **Werkzeuge wie in Minecraft:** Schaufel (weiche Böden, 4 Stufen: Holz/Stein/Eisen/Stahl), Spitzhacke (Gestein & Erze, 4 Stufen – das Material bestimmt, welche Erze gehen) und ab 600 m Maschinenwerkzeuge (Presslufthammer bis Plasmabohrer). Wechseln mit 1/2/3 oder Mausrad.
 - **Shop:** Werkzeuge, 6 Upgrades (Geschwindigkeit, Ertrag, kritische Treffer, Rucksack, Abbaufläche 3×3/5×5, Rohrpost) und Maschinen-Bausätze. **Verkaufsstation:** frei wählen, was und wie viel verkauft wird.
 - **Voller Rucksack:** Abgebaute Blöcke bleiben als kleine Items liegen (für alle sichtbar) und werden beim Drüberlaufen aufgehoben, sobald Platz ist. Sie verschwinden nach 20 Minuten Spielzeit.
-- **Maschinen:** *Automatischer Bagger* (3×3, Erde/Lehm) und *Steinbohrer* (1×1, bis Härte 5). Sie arbeiten sichtbar, liefern ins gemeinsame Lager, sind aufrüstbar und produzieren beim nächsten Hosten offline weiter (max. 8 h). Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
+- **Maschinen:** *Automatischer Bagger* (3×3, Erde/Lehm), *Steinbohrer* (1×1, bis Härte 5) und *Schmelzofen*. Sie arbeiten sichtbar, liefern ins gemeinsame Lager, sind aufrüstbar und produzieren beim nächsten Hosten offline weiter (max. 8 h). Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
 - **Aus Löchern herauskommen:** Leitern (16 Stück für 15 ¢), Enterhaken (150 ¢) oder [H] / Menü „Zurück zum Startpunkt“.
 - **Ausrüstung (Shop → Ausrüstung):**
   - Kompass mit Richtung und Entfernung zur Basis.
@@ -247,14 +254,13 @@ Versionsprüfung, Backups, Export/Import und Wiederherstellung.
 **Als Nächstes geplant:**
 
 1. Förderbänder mit sichtbarem Ressourcentransport
-2. Erzsortierer und Schmelzofen (Erze → Metalle)
+2. Erzsortierer
 3. Generatoren und Energienetz
 4. Forschungsbaum
 5. Großbohranlage
-6. Raumfahrt und weitere Planeten (Ignis, Glacius, Nexaris)
-7. Echte Modelle (Sounds sind bereits blockweise synthetisiert)
-9. Weitere Aufträge für das Mid-/Late-Game
-8. Host-Übergabe während einer laufenden Sitzung
+6. Höhlen-Atmosphäre, Musik und Wetter
+7. Karte & Wegpunkte
+8. Raumfahrt und weitere Planeten (Ignis, Glacius, Nexaris)
 
 **Bekannte Einschränkungen:**
 
