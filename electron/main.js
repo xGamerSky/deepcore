@@ -12,13 +12,37 @@
  * neue Version gibt, lädt sie herunter, installiert sie und startet neu – bevor das Spiel öffnet.
  * Ohne Internet oder bei Fehlern geht es nach kurzer Wartezeit einfach mit der aktuellen Version weiter.
  */
-import { app, BrowserWindow, dialog, shell } from 'electron';
+import { app, BrowserWindow, dialog, shell, ipcMain } from 'electron';
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import updaterPkg from 'electron-updater';
 import { startServer } from '../server/app.js';
 
 const { autoUpdater } = updaterPkg;
+
+// ---------------------------------------------------------------- Fehlerprotokoll
+// %APPDATA%/DEEPCORE/logs/deepcore.log – Warnungen/Fehler aus App und Spiel, max. ~1 MB (dann rotiert)
+
+const LOG_DIR = path.join(app.getPath('userData'), 'logs');
+const LOG_FILE = path.join(LOG_DIR, 'deepcore.log');
+function log(level, text) {
+  try {
+    fs.mkdirSync(LOG_DIR, { recursive: true });
+    if (fs.existsSync(LOG_FILE) && fs.statSync(LOG_FILE).size > 1024 * 1024) fs.renameSync(LOG_FILE, LOG_FILE + '.1');
+    fs.appendFileSync(LOG_FILE, `[${new Date().toISOString()}] [${level}] ${String(text).replace(/\s+$/, '')}\n`);
+  } catch {}
+}
+log('info', `DEEPCORE ${app.getVersion()} startet (${process.platform} ${process.arch}, Electron ${process.versions.electron})`);
+process.on('uncaughtException', (e) => log('error', 'Hauptprozess: ' + (e?.stack || e)));
+process.on('unhandledRejection', (e) => log('error', 'Hauptprozess (Promise): ' + (e?.stack || e)));
+ipcMain.handle('deepcore:open-logs', () => {
+  fs.mkdirSync(LOG_DIR, { recursive: true });
+  if (!fs.existsSync(LOG_FILE)) fs.writeFileSync(LOG_FILE, '');
+  shell.showItemInFolder(LOG_FILE);
+});
+ipcMain.handle('deepcore:log-path', () => LOG_FILE);
+ipcMain.on('deepcore:log', (_e, text) => log('game', text));
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 47615;
@@ -83,8 +107,14 @@ function checkForUpdates() {
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.on('checking-for-update', () => splashStatus('Suche nach Updates …'));
-    autoUpdater.on('update-not-available', () => done(false));
-    autoUpdater.on('error', () => done(false));
+    autoUpdater.on('update-not-available', () => {
+      log('info', 'Update-Prüfung: aktuell');
+      done(false);
+    });
+    autoUpdater.on('error', (e) => {
+      log('warn', 'Update-Prüfung fehlgeschlagen: ' + (e?.message || e));
+      done(false);
+    });
     autoUpdater.on('update-available', (info) => {
       clearTimeout(timer);
       timer = setTimeout(() => done(false), 10 * 60 * 1000);
@@ -92,6 +122,7 @@ function checkForUpdates() {
     });
     autoUpdater.on('download-progress', (p) => splashStatus(`Update wird geladen … ${Math.round(p.percent)} %`, p.percent));
     autoUpdater.on('update-downloaded', (info) => {
+      log('info', `Update ${info.version} geladen – installiere`);
       splashStatus(`Installiere Version ${info.version} …`, 100);
       done(true);
       setTimeout(() => autoUpdater.quitAndInstall(true, true), 600);
@@ -134,6 +165,7 @@ async function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      preload: path.join(__dirname, 'preload.cjs'),
       backgroundThrottling: false, // Host-Simulation läuft auch im Hintergrund weiter
     },
   });
@@ -150,6 +182,15 @@ async function createWindow() {
       e.preventDefault();
     }
   });
+
+  // Warnungen und Fehler des Spiels mitschreiben
+  win.webContents.on('console-message', (e) => {
+    const lvl = e.level ?? e.message?.level;
+    const text = e.message ?? '';
+    if (lvl === 'warning' || lvl === 'error' || lvl >= 2) log(lvl === 'warning' || lvl === 2 ? 'warn' : 'error', `${text} (${e.sourceId || ''}:${e.lineNumber || ''})`);
+  });
+  win.webContents.on('render-process-gone', (_e, d) => log('error', `Spielprozess beendet: ${d.reason} (Code ${d.exitCode})`));
+  win.webContents.on('unresponsive', () => log('warn', 'Spiel reagiert nicht'));
 
   // Externe Links im Standardbrowser öffnen
   win.webContents.setWindowOpenHandler(({ url }) => {

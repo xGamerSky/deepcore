@@ -33,6 +33,12 @@ class App {
   }
 
   async init() {
+    // Desktop-App: unerwartete Fehler zusätzlich ins Fehlerprotokoll schreiben
+    if (window.deepcoreDesktop) {
+      window.deepcoreDesktop.log(`Spiel geladen (v${GameConfig.version}, ${navigator.userAgent.match(/Chrome\/[\d.]+/)?.[0] || ''}, WebGL2: ${!!document.createElement('canvas').getContext('webgl2')})`);
+      window.addEventListener('error', (e) => window.deepcoreDesktop.log(`Fehler: ${e.message} @ ${e.filename}:${e.lineno}`));
+      window.addEventListener('unhandledrejection', (e) => window.deepcoreDesktop.log(`Promise-Fehler: ${e.reason?.stack || e.reason}`));
+    }
     this.profile = await this.saveManager.loadProfile();
     this.menu = new MainMenu(this);
     await this.menu.show();

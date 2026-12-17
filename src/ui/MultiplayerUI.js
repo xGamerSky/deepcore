@@ -215,6 +215,11 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title">Grafik & Ton</div>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
+          <div class="section-title">Hilfe bei Problemen</div>
+          <div class="setting"><div class="row"><span class="grow">DEEPCORE Version <b>${GameConfig.version}</b></span>
+            ${window.deepcoreDesktop ? '<button class="small" data-act="openLogs">📄 Fehlerprotokoll öffnen</button>' : ''}</div>
+            <div class="muted small-note" style="margin-top:6px">${window.deepcoreDesktop ? 'Bei Problemen diese Datei (deepcore.log) mitschicken – sie enthält nur technische Meldungen, keine Spielstände.' : 'Im Browser: Fehler stehen in der Entwicklerkonsole (F12).'}</div>
+          </div>
         </div>`;
       }
       return controlsHtml();
@@ -230,6 +235,7 @@ export function openPauseMenu(game, tab = 'game') {
       exit: () => game.requestExit(),
       openLobby: () => game.openLobby(),
       closeLobby: () => game.closeLobby(),
+      openLogs: () => window.deepcoreDesktop?.openLogs(),
       kick: async (pid) => {
         const p = game.host?.players.get(pid);
         if (!p) return;
