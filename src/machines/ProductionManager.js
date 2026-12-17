@@ -162,6 +162,22 @@ export class ProductionManager {
       }
       let hard = null,
         open = 0;
+      // Erzbohrer: sucht im Umkreis nur Erze, alles andere bleibt stehen
+      if (def.oresOnly) {
+        const r = def.scan || 0;
+        for (let dz = -r; dz < def.size + r; dz++)
+          for (let dx = -r; dx < def.size + r; dx++) {
+            const x = m.x + dx,
+              z = m.z + dz;
+            if (!world.gen.inBounds(x, z)) continue;
+            const id = world.getBlock(x, m.headY, z);
+            const b = id && BLOCKS[id];
+            if (!b || b.type !== 'ore' || b.tier > tier) continue;
+            return { x, y: m.headY, z, id };
+          }
+        m.headY--;
+        continue;
+      }
       for (let dz = 0; dz < def.size; dz++)
         for (let dx = 0; dx < def.size; dx++) {
           const x = m.x + dx,

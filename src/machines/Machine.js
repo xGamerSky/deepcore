@@ -106,6 +106,26 @@ export class MachineView {
         t.rotation.x = Math.PI / 4;
       }
       plate.rotation.y = 0;
+    } else if (data.type === 'bigdrill') {
+      // Großbohranlage: breiter Bohrkopf mit Zähnen
+      const disk = MeshBuilder.CreateCylinder('bdDisk', { diameter: s - 0.7, height: 0.35, tessellation: 16 }, scene);
+      disk.material = bodyMat(scene, data.type);
+      disk.parent = this.head;
+      disk.position.y = 0.3;
+      disk.isPickable = false;
+      own.push(disk);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const r = (s - 1) / 2;
+        const t = box('bdTooth', 0.26, 0.4, 0.26, M.bit, Math.cos(a) * r, 0.05, Math.sin(a) * r, this.head);
+        t.rotation.y = -a;
+      }
+      const cone = MeshBuilder.CreateCylinder('bdCone', { diameterTop: 1.2, diameterBottom: 0.1, height: 0.8, tessellation: 8 }, scene);
+      cone.material = M.bit;
+      cone.parent = this.head;
+      cone.position.y = 0.05;
+      cone.isPickable = false;
+      own.push(cone);
     } else {
       const bit = MeshBuilder.CreateCylinder('bit', { diameterTop: 0.75, diameterBottom: 0.05, height: 0.9, tessellation: 6 }, scene);
       bit.material = M.bit;
@@ -159,7 +179,7 @@ export class MachineView {
     this.shaft.scaling.y = len;
     this.shaft.position.y = top - len / 2;
     if (active) {
-      this.spin += dt * (this.data.type === 'excavator' ? 2 : 14);
+      this.spin += dt * (this.data.type === 'excavator' ? 2 : this.data.type === 'bigdrill' ? 3 : 14);
       this.head.rotation.y = this.data.type === 'excavator' ? Math.sin(this.spin) * 0.15 : this.spin;
       this.head.position.x = this.data.type === 'excavator' ? Math.sin(this.spin * 3) * 0.04 : 0;
     }
