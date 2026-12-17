@@ -24,6 +24,7 @@ export const GEAR = {
   hook: { name: 'Enterhaken', icon: 'hook', desc: 'Taste 5 + Rechtsklick oder jederzeit [F]: an einen Block bis 24 m entfernt schießen und hochziehen lassen.', hint: 'Taste [5] + Rechtsklick oder jederzeit [F].', cost: { credits: 150 }, once: true },
   scanner: { name: 'Erzscanner', icon: 'scanner', desc: '[R]: zeigt 12 s lang alle Erze, Fossilien und Truhen im Umkreis von 14 m durch die Wände an. Abklingzeit 20 s.', hint: 'drücke [R] zum Scannen.', cost: { credits: 180, quartz: 5 }, once: true },
   chest: { name: 'Kiste', icon: 'chest', item: 'chest', desc: 'Gemeinsames Zwischenlager zum Selbst-Aufstellen: Taste 9 (Bauen) + Rechtsklick setzt sie, [E] öffnet sie. Ideal tief unten in der Mine.', hint: 'Taste [9] wählen (ggf. mehrmals bis „Kiste“), Rechtsklick zum Aufstellen.', cost: { credits: 40 }, amount: 1 },
+  belts: { name: 'Förderbänder (8 Stück)', icon: 'belt', item: 'belt', desc: 'Taste 9 + Rechtsklick: laufen in Blickrichtung. Transportieren Items zu Kisten, ins Lager, zur Verkaufsstation oder in den Schmelzofen. Maschinen legen ihre Ausbeute auf ein Band, das von ihnen wegführt.', hint: 'Taste [9] (ggf. mehrmals bis „Förderband“), Rechtsklick – das Band läuft in Blickrichtung.', cost: { credits: 80, copper: 4 }, amount: 8 },
   dynamite: { name: 'Dynamit (4 Stück)', icon: 'dynamite', item: 'dynamite', desc: '[G] werfen: sprengt nach 2,5 s einen Krater (Radius 2,6 m) bis Härtestufe 3. Die Ausbeute landet im Rucksack.', hint: 'Taste [8] oder [G] zum Werfen.', cost: { credits: 60 }, amount: 4 },
 };
 

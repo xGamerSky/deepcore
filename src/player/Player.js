@@ -8,7 +8,7 @@
 import { Vector3 } from '@babylonjs/core';
 import { GameConfig } from '../core/GameConfig.js';
 import { clamp } from '../core/util.js';
-import { FLUID, FLUID_LEVEL, SOLID } from '../world/BlockRegistry.js';
+import { FLUID, FLUID_LEVEL, SOLID, BELT_DIR } from '../world/BlockRegistry.js';
 
 const EPS = 0.001;
 
@@ -201,8 +201,16 @@ export class Player {
     const speed = (sprint ? cfg.sprintSpeed : cfg.walkSpeed) * fluidSlow;
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
-    const wx = (fz * sin + fx * cos) * speed;
-    const wz = (fz * cos - fx * sin) * speed;
+    let wx = (fz * sin + fx * cos) * speed;
+    let wz = (fz * cos - fx * sin) * speed;
+    // Auf einem Förderband wird man mitgenommen
+    if (this.onGround) {
+      const belt = BELT_DIR[this.world.getBlock(Math.floor(this.pos.x), Math.floor(this.pos.y - 0.1), Math.floor(this.pos.z))];
+      if (belt) {
+        wx += belt[0] * 1.6;
+        wz += belt[1] * 1.6;
+      }
+    }
 
     // Beschleunigung (am Boden direkt, in der Luft etwas träger)
     const accel = this.inFluid ? 6 : this.onGround ? 14 : 4;

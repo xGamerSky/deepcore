@@ -160,8 +160,11 @@ export class Gear {
     // nicht in sich selbst bauen
     const p = g.player.pos;
     if (Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + 1 && p.y + 1.8 > y) return;
-    g.net.sendToHost({ t: 'placeBlock', x, y, z, key });
-    g.sound.playBlock(BLOCK_BY_KEY[key], 'hit', 0.5);
+    // Förderbänder laufen in Blickrichtung (vom Spieler weg)
+    const f = g.player.forward;
+    const dir = Math.abs(f.x) > Math.abs(f.z) ? (f.x > 0 ? 'e' : 'w') : f.z > 0 ? 'n' : 's';
+    g.net.sendToHost({ t: 'placeBlock', x, y, z, key, dir });
+    g.sound.playBlock(BLOCK_BY_KEY[key] || BLOCK_BY_KEY.belt_n, 'hit', 0.5);
   }
 
   /** Antwort des Hosts: Block wurde gesetzt (Rucksack bereits abgezogen) */

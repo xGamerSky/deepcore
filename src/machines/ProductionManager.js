@@ -60,7 +60,7 @@ export class ProductionManager {
       m.progress -= block.hp;
       this.hooks.setBlock(target.x, target.y, target.z, 0);
       const out = blockYield(block);
-      this.hooks.addOutput(out, block);
+      this.hooks.addOutput(out, block, m);
       m.mined = (m.mined || 0) + 1;
       mined++;
     }
@@ -82,7 +82,10 @@ export class ProductionManager {
     m.progress = (m.progress || 0) + dt;
     while (made < maxBars) {
       if (!m.cur) {
-        const { recipe, reason } = pickRecipe(m.recipe || 'auto', storage);
+        // Zuerst, was per Förderband angeliefert wurde, sonst aus dem gemeinsamen Lager
+        let src = m.input && Object.keys(m.input).length ? m.input : storage;
+        let { recipe, reason } = pickRecipe(m.recipe || 'auto', src);
+        if (!recipe && src !== storage) ({ recipe, reason } = pickRecipe(m.recipe || 'auto', (src = storage)));
         if (!recipe) {
           m.status = 'blocked';
           m.reason = reason;
@@ -90,8 +93,8 @@ export class ProductionManager {
           break;
         }
         for (const [k, n] of Object.entries(recipe.in)) {
-          storage[k] -= n;
-          if (storage[k] <= 0) delete storage[k];
+          src[k] -= n;
+          if (src[k] <= 0) delete src[k];
         }
         m.cur = recipe.key;
         this.hooks.econChanged?.();
@@ -103,7 +106,7 @@ export class ProductionManager {
       const r = RECIPE_BY_KEY[m.cur];
       m.cur = null;
       if (r) {
-        this.hooks.addProduct({ [r.key]: r.out });
+        this.hooks.addProduct({ [r.key]: r.out }, m);
         m.mined = (m.mined || 0) + r.out;
       }
       made++;

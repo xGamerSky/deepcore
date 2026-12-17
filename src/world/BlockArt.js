@@ -202,7 +202,53 @@ function crystalPrism(d, cx, cy, h, rgb, tilt = 0) {
   }
 }
 
+/** Förderband-Oberseite: Gummiband mit gelben Pfeilen; Richtung 'n' zeigt im Bild nach oben */
+function beltTop(dir) {
+  const rot = {
+    n: (x, y) => [x, y],
+    e: (x, y) => [15 - y, x],
+    s: (x, y) => [15 - x, 15 - y],
+    w: (x, y) => [y, 15 - x],
+  }[dir];
+  return (d) => {
+    const P = (x, y, c) => d.P(...rot(x, y), c);
+    const rubber = C('#2b2d33');
+    for (let y = 0; y < 16; y++)
+      for (let x = 0; x < 16; x++) {
+        const rail = x < 2 || x > 13;
+        P(x, y, rail ? shade(C('#8b9099'), x === 0 || x === 15 ? 0.7 : 1.05) : shade(rubber, y % 4 === 0 ? 0.75 : 0.95 + d.R() * 0.1));
+      }
+    // Pfeile (Laufrichtung)
+    for (const r of [2, 8, 14])
+      for (let i = 0; i < 4; i++) {
+        P(7 - i, r + i - 1, '#ffc531');
+        P(8 + i, r + i - 1, '#ffc531');
+      }
+    // Schrauben an den Schienen
+    for (const y of [3, 11]) {
+      P(0, y, '#c9ced6');
+      P(15, y, '#c9ced6');
+    }
+  };
+}
+
 export const ART = {
+  belt_n: beltTop('n'),
+  belt_e: beltTop('e'),
+  belt_s: beltTop('s'),
+  belt_w: beltTop('w'),
+  belt_side(d) {
+    const m = C('#6b7079');
+    d.base(m, 0.06);
+    for (let x = 0; x < 16; x++) {
+      d.P(x, 0, '#2b2d33');
+      d.P(x, 1, '#2b2d33');
+      d.P(x, 2, shade(m, 1.25));
+      d.P(x, 15, shade(m, 0.6));
+    }
+    for (const x of [1, 7, 14]) for (let y = 3; y < 15; y++) d.P(x, y, shade(m, 0.75));
+    for (const x of [2, 8, 15]) d.P(x, 5, '#c9ced6');
+  },
   // ------------------------------------------------------------------ Böden
   grass(d) {
     const g = C('#6db644');
@@ -515,6 +561,10 @@ const PIX = {
   chest: {
     pal: { d: '#5e3b1b', w: '#a0703c', l: '#c89058', m: '#e3e7ee', k: '#3a3f47' },
     art: ['................', '................', '..kkkkkkkkkkkk..', '..kllllllllllk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kkkkkmmkkkkk..', '..kwwwwmmwwwwk..', '..kwwwwwwwwwwk..', '..kddddddddddk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kddddddddddk..', '..kkkkkkkkkkkk..', '................', '................'],
+  },
+  belt: {
+    pal: { k: '#2b2d33', r: '#8b9099', y: '#ffc531', g: '#4a4e57' },
+    art: ['................', '................', '..rkkkkkkkkkkr..', '..rkkkkyykkkkr..', '..rkkkyyyykkkr..', '..rkkyykkyykkr..', '..rkyykkkkyykr..', '..rkkkkyykkkkr..', '..rkkkyyyykkkr..', '..rkkyykkyykkr..', '..rkyykkkkyykr..', '..rkkkkkkkkkkr..', '..gggggggggggg..', '...g..g..g..g...', '................', '................'],
   },
   bucket_water: null,
   bucket_lava: null,

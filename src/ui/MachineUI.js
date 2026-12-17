@@ -92,7 +92,9 @@ function openSmelter(game, machineId) {
           <tr><td>Dauer pro Durchgang</td><td class="num">${fmtDec(st.cycle)} s · Stufe ${m.level || 0}</td></tr>
           <tr><td>Hergestellte Barren</td><td class="num">${fmt(m.mined || 0)}</td></tr>
           <tr><td>Kohle im Lager</td><td class="num">${fmt(storage.coal || 0)}</td></tr>
+          ${m.input && Object.keys(m.input).length ? `<tr><td>Per Förderband angeliefert</td><td class="num">${ing(m.input)}</td></tr>` : ''}
         </table>
+        <p class="muted small-note">Tipp: Ein Förderband, das vom Ofen wegführt, nimmt die Barren mit. Bänder, die in den Ofen laufen, liefern Erz und Kohle direkt an.</p>
         <div class="section-title" style="margin-top:14px">Rezept</div>
         <div class="recipes">
           <button class="recipe ${choice === 'auto' ? 'active' : ''}" data-act="recipe" data-arg="auto">

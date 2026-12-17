@@ -19,7 +19,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY, BELT_DIR, BELT_ID } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -50,9 +50,9 @@ export class HostManager {
 
     this.production = new ProductionManager(this.state, {
       setBlock: (x, y, z, id) => this.setBlock(x, y, z, id),
-      addOutput: (items, block) => this.addMachineOutput(items, block),
+      addOutput: (items, block, m) => this.addMachineOutput(items, block, m),
       machineChanged: (m) => this.changedMachines.add(m.id),
-      addProduct: (items) => this.addProduct(items),
+      addProduct: (items, m) => this.addProduct(items, m),
       econChanged: () => (this.econDirty = true),
     });
 
@@ -408,26 +408,28 @@ export class HostManager {
     for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, x, y, z);
   }
 
-  /** Erzeugnisse (z. B. Barren aus dem Schmelzofen) ins Lager bzw. Auto-Verkauf */
-  addProduct(items) {
+  /** Ins gemeinsame Lager (oder bei Auto-Verkauf direkt zu Credits) */
+  toStorage(items) {
     const eco = this.state.economy;
     if (eco.autoSell) {
       const v = itemsValue(items);
       eco.credits += v;
       eco.totalEarned += v;
     } else addItems(eco.storage, items);
-    this.state.stats.bars = (this.state.stats.bars || 0) + itemsCount(items);
     this.econDirty = true;
-    this.statsDirty = true;
   }
 
-  addMachineOutput(items, block) {
+  /** Erzeugnisse (z. B. Barren aus dem Schmelzofen): aufs Förderband oder ins Lager */
+  addProduct(items, m) {
+    this.state.stats.bars = (this.state.stats.bars || 0) + itemsCount(items);
+    this.statsDirty = true;
+    if (m && this.outputToBelt(m, items)) return;
+    this.toStorage(items);
+  }
+
+  addMachineOutput(items, block, m) {
     const eco = this.state.economy;
-    if (eco.autoSell) {
-      const v = itemsValue(items);
-      eco.credits += v;
-      eco.totalEarned += v;
-    } else addItems(eco.storage, items);
+    if (!(m && this.outputToBelt(m, items))) this.toStorage(items);
     if (block.coreChance && Math.random() < block.coreChance) eco.energyCores++;
     this.state.stats.machineBlocks = (this.state.stats.machineBlocks || 0) + 1;
     this.econDirty = true;
@@ -438,7 +440,7 @@ export class HostManager {
     if (this.changedMachines.size) {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
-        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto' }]);
+        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', input: m.input || null }]);
       }
       this.changedMachines.clear();
     }
@@ -458,6 +460,140 @@ export class HostManager {
     this.events = [];
     this.net.broadcast(msg);
     this.game.snapshots?.markDirty();
+  }
+
+  // ------------------------------------------------------------------ Förderbänder
+
+  /**
+   * Förderband neben einer Maschine (auf Bodenhöhe, Laufrichtung weg von der Maschine)?
+   * Dann landen deren Erzeugnisse als Items auf dem Band statt direkt im Lager.
+   */
+  outputToBelt(m, items) {
+    const s = MACHINES[m.type].size;
+    const w = this.state.world;
+    const y = m.baseY;
+    let found = null;
+    for (let i = -1; i <= s && !found; i++)
+      for (const [x, z, ax, az] of [
+        [m.x + i, m.z - 1, 0, -1],
+        [m.x + i, m.z + s, 0, 1],
+        [m.x - 1, m.z + i, -1, 0],
+        [m.x + s, m.z + i, 1, 0],
+      ]) {
+        const dir = BELT_DIR[w.getBlock(x, y, z)];
+        if (dir && dir[0] === ax && dir[1] === az && !SOLID[w.getBlock(x, y + 1, z)]) {
+          found = [x, z];
+          break;
+        }
+      }
+    if (!found) return false;
+    // Stau am Bandanfang -> lieber ins Lager, statt Items zu verlieren
+    let queued = 0;
+    for (const d of this.state.drops.values()) if (Math.floor(d.x) === found[0] && Math.floor(d.z) === found[1] && d.y === y + 1) queued += d.n;
+    if (queued > 200) return false;
+    for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, found[0], y + 1, found[1]);
+    return true;
+  }
+
+  /** Items auf Förderbändern bewegen und am Bandende abliefern */
+  updateBelts(dt) {
+    const w = this.state.world;
+    const SPEED = 1.6;
+    this.beltSync = (this.beltSync || 0) - dt;
+    const sync = this.beltSync <= 0;
+    if (sync) this.beltSync = 0.2;
+    for (const d of this.state.drops.values()) {
+      const cx = Math.floor(d.x),
+        cz = Math.floor(d.z);
+      const dir = BELT_DIR[w.getBlock(cx, d.y - 1, cz)];
+      if (!dir) {
+        if (d.mv) {
+          d.mv = 0;
+          this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), 0, 0]);
+        }
+        continue;
+      }
+      d.age = 0;
+      // zur Bandmitte ziehen
+      if (dir[0]) d.z += (cz + 0.5 - d.z) * Math.min(1, dt * 6);
+      else d.x += (cx + 0.5 - d.x) * Math.min(1, dt * 6);
+      let nx = d.x + dir[0] * SPEED * dt,
+        nz = d.z + dir[1] * SPEED * dt;
+      // Vorderkante des Items erreicht die nächste Zelle?
+      const fx = Math.floor(d.x + dir[0] * 0.55),
+        fz = Math.floor(d.z + dir[1] * 0.55);
+      if (fx !== cx || fz !== cz) {
+        const res = this.beltDeliver(d, fx, d.y, fz);
+        if (res === 'gone') continue;
+        if (res === 'blocked') {
+          nx = d.x;
+          nz = d.z;
+        }
+      }
+      const moved = nx !== d.x || nz !== d.z;
+      d.x = nx;
+      d.z = nz;
+      // in eine neue Zelle gerutscht: ggf. herunterfallen
+      const ncx = Math.floor(d.x),
+        ncz = Math.floor(d.z);
+      if ((ncx !== cx || ncz !== cz) && !SOLID[w.getBlock(ncx, d.y - 1, ncz)]) d.y = this.restY(ncx, d.y, ncz);
+      d.mv = moved ? 1 : 0;
+      if (sync || !moved) this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), moved ? dir[0] * SPEED : 0, moved ? dir[1] * SPEED : 0]);
+    }
+  }
+
+  /**
+   * Item erreicht die Zelle (x,y,z) vor dem Band.
+   * @returns 'gone' (abgeliefert) | 'blocked' (Wand) | 'free' (weiterrollen)
+   */
+  beltDeliver(d, x, y, z) {
+    const w = this.state.world;
+    const id = w.getBlock(x, y, z);
+    const k = `${x},${y},${z}`;
+    const remove = () => {
+      this.state.drops.delete(d.id);
+      this.events.push(['d-', d.id]);
+      return 'gone';
+    };
+    // Kiste
+    const chest = this.state.chests.get(k);
+    if (chest) {
+      chest.items[d.k] = (chest.items[d.k] || 0) + d.n;
+      this.events.push(['ch', k, chest.items, chest.by]);
+      return remove();
+    }
+    // Maschine: Schmelzofen nimmt Zutaten an
+    for (const m of this.state.machines.values()) {
+      const s = MACHINES[m.type].size;
+      if (x < m.x || x >= m.x + s || z < m.z || z >= m.z + s || y <= m.baseY || y > m.baseY + 4) continue;
+      if (MACHINES[m.type].kind === 'smelter') {
+        m.input = m.input || {};
+        m.input[d.k] = (m.input[d.k] || 0) + d.n;
+        if (m.status !== 'active') m.status = 'active';
+        this.changedMachines.add(m.id);
+        return remove();
+      }
+      return 'blocked';
+    }
+    // Stationsgebäude: Lager bzw. Verkauf
+    if (y >= -1) {
+      const env = this.game.env;
+      if (env.stationDist('storage', x + 0.5, z + 0.5) < 0.6) {
+        this.toStorage({ [d.k]: d.n });
+        return remove();
+      }
+      if (env.stationDist('sell', x + 0.5, z + 0.5) < 0.6) {
+        const v = itemsValue(tradeable({ [d.k]: d.n }));
+        const eco = this.state.economy;
+        if (v) {
+          eco.credits += v;
+          eco.totalEarned += v;
+          this.econDirty = true;
+        } else addItems(eco.storage, { [d.k]: d.n });
+        return remove();
+      }
+    }
+    return SOLID[id] ? 'blocked' : 'free';
   }
 
   // ------------------------------------------------------------------ fallende Blöcke
@@ -528,6 +664,7 @@ export class HostManager {
   update(dt) {
     this.production.tick(dt);
     this.updateFalling(dt);
+    this.updateBelts(dt);
     // Tag-/Nacht-Zyklus (Host ist die Uhr)
     const meta = this.state.meta;
     const prevTime = Number.isFinite(meta.dayTime) ? meta.dayTime : DAY_START;
@@ -1005,7 +1142,8 @@ export class HostManager {
 
   onPlaceBlock(pl, msg) {
     const key = String(msg.key || '');
-    const block = BLOCK_BY_KEY[key];
+    // Förderband: Richtung kommt vom Client (Blickrichtung beim Setzen)
+    const block = key === 'belt' ? BLOCKS[BELT_ID[msg.dir] || BELT_ID.n] : BLOCK_BY_KEY[key];
     const x = msg.x | 0,
       y = msg.y | 0,
       z = msg.z | 0;

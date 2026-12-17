@@ -155,7 +155,8 @@ export class MiningSystem {
       hd.rotation.z = Math.PI / 2;
     } else if (item && item.startsWith('block:')) {
       // Block in der Hand (kleiner Würfel mit der Blocktextur)
-      const id = BLOCK_BY_KEY[item.slice(6)]?.id ?? 2;
+      const bk = item.slice(6);
+      const id = (BLOCK_BY_KEY[bk] || BLOCK_BY_KEY[bk + '_n'])?.id ?? 2;
       const [top, side, bottom] = this.game.chunks.tiles[id] || [0, 0, 0];
       const uv = (t) => {
         const c = (t ?? 0) % ATLAS_COLS,

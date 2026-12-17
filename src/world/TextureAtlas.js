@@ -220,7 +220,11 @@ export function createBlockAtlas(scene) {
   };
   for (const b of BLOCKS) {
     if (!b.solid) continue;
-    if (b.key === 'grass') {
+    if (b.key.startsWith('belt_')) {
+      // Förderband: Pfeil oben, Metallrahmen an den Seiten
+      tiles.beltSide ??= place('belt_side', b.color, null, 777);
+      tiles[b.id] = [place(b.key, b.color, null, b.id), tiles.beltSide, tiles.beltSide];
+    } else if (b.key === 'grass') {
       const top = place('grass', b.color, null, b.id);
       const side = place('grassSide', b.color, null, b.id + 100);
       tiles[b.id] = [top, side, null];

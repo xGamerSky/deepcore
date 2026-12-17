@@ -55,6 +55,11 @@ const DEFS = [
   [34, 'cobble',       'Bruchstein',        'rock',    2.6,  2,    2,     '#7d7f85', 'cobble'],
   // Von Spielern gebaut (35–52 sind Flüssigkeiten)
   [53, 'chest',        'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6' }],
+  // Förderbänder (Richtung im Block: n = +z, e = +x, s = −z, w = −x)
+  [54, 'belt_n',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
+  [55, 'belt_e',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
+  [56, 'belt_s',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
+  [57, 'belt_w',       'Förderband',        'soil',    0.6,  1,    0,     '#2b2d33', 'belt',    { drop: 'belt' }],
 ];
 
 /**
@@ -151,9 +156,17 @@ RESOURCES.ladder = { key: 'ladder', name: 'Leiter', value: 1, color: '#a0703c', 
 RESOURCES.torch = { key: 'torch', name: 'Fackel', value: 1, color: '#ffb347', item: true };
 RESOURCES.dynamite = { key: 'dynamite', name: 'Dynamit', value: 5, color: '#e53935', item: true };
 RESOURCES.chest = { key: 'chest', name: 'Kiste', value: 5, color: '#a0703c', item: true };
+RESOURCES.belt = { key: 'belt', name: 'Förderband', value: 5, color: '#2b2d33', item: true };
+
+/** Förderband-Richtungen: Block-ID -> [dx, dz] und Richtung -> Block-ID */
+export const BELT_DIR = [];
+export const BELT_ID = { n: 54, e: 55, s: 56, w: 57 };
+for (const [d, id] of Object.entries(BELT_ID)) BELT_DIR[id] = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] }[d];
+export const isBelt = (id) => !!BELT_DIR[id];
 
 /** Blöcke, die Spieler aus dem Rucksack wieder setzen können */
 export function isPlaceable(key) {
+  if (key === 'belt') return true;
   const b = BLOCK_BY_KEY[key];
   return !!b && b.solid && !b.unbreakable && b.type !== 'loot' && b.type !== 'special';
 }

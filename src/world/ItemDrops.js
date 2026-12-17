@@ -61,6 +61,11 @@ export class ItemDrops {
   update(dt) {
     const drops = this.game.state.drops;
     this.time += dt;
+    // Förderband: zwischen den Host-Meldungen weiterrollen lassen (beim Host bewegt der HostManager selbst)
+    if (!this.game.host) for (const d of drops.values()) if (d.mv) {
+      d.x += (d.vx || 0) * dt;
+      d.z += (d.vz || 0) * dt;
+    }
     // neue Items
     for (const d of drops.values()) {
       let v = this.views.get(d.id);
@@ -111,6 +116,7 @@ export class ItemDrops {
     const now = performance.now();
     for (const d of drops.values()) {
       if (free <= 0 && !isGearItem(d.k)) continue; // Rucksack voll – Werkzeug-Items passen trotzdem
+      if (d.mv) continue; // Items auf laufenden Förderbändern nicht einsammeln
       if (this.suppress && this.suppress.k === d.k && now < this.suppress.until) continue;
       const pend = this.pending.get(d.id);
       if (pend && now - pend < 1500) continue;

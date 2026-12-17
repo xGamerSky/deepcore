@@ -226,6 +226,19 @@ export class SyncManager {
         case 'd-':
           st.drops.delete(e[1]);
           break;
+        case 'dm': {
+          // Item auf einem Förderband (Position + Geschwindigkeit zum Weiterrechnen)
+          const d = st.drops.get(e[1]);
+          if (d) {
+            d.x = e[2];
+            d.y = e[3];
+            d.z = e[4];
+            d.vx = e[5];
+            d.vz = e[6];
+            d.mv = e[5] || e[6] ? 1 : 0;
+          }
+          break;
+        }
         case 'd~': {
           const d = st.drops.get(e[1]);
           if (d) {
