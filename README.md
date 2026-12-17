@@ -4,13 +4,17 @@ Kooperatives First-Person-Bergbau-, Idle- und Automatisierungsspiel im Browser.
 Ihr grabt euch gemeinsam in den Planeten Terra, verkauft Rohstoffe, kauft bessere Werkzeuge
 und stellt Maschinen auf, die auch ohne euch weiterarbeiten.
 
+### ⬇️ [Jetzt herunterladen: DEEPCORE-Setup.exe (Windows)](https://github.com/xGamerSky/deepcore/releases/latest/download/DEEPCORE-Setup.exe)
+
+Download → Doppelklick → spielen. Updates kommen beim Start automatisch.
+
 **Technik:** Babylon.js 9 · JavaScript (ES Modules) · Vite · WebRTC DataChannels · Node.js (Lobby/Signalisierung) · IndexedDB
 
 ---
 
 ## Spielen (Windows)
 
-1. Unter **[Releases](https://github.com/xGamerSky/deepcore/releases/latest)** die Datei **`DEEPCORE-Setup.exe`** herunterladen.
+1. **[DEEPCORE-Setup.exe herunterladen](https://github.com/xGamerSky/deepcore/releases/latest/download/DEEPCORE-Setup.exe)** (immer die neueste Version; alle Versionen unter [Releases](https://github.com/xGamerSky/deepcore/releases)).
 2. Doppelklick, dann installiert sich das Spiel automatisch und startet. Auf dem Desktop erscheint ein **DEEPCORE**-Symbol.
    Meldet Windows *„Der Computer wurde durch Windows geschützt“*, auf **Weitere Informationen → Trotzdem ausführen** klicken. Die Meldung kommt, weil die App (noch) nicht kostenpflichtig signiert ist.
 
