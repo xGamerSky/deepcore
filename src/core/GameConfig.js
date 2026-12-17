@@ -4,7 +4,8 @@
  * (BlockRegistry, ToolRegistry, MachineRegistry), verweisen aber hierher.
  */
 export const GameConfig = {
-  version: '0.1.0',
+  // eslint-disable-next-line no-undef
+  version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
   /** Format der Speicherstände – bei inkompatiblen Änderungen erhöhen */
   saveFormat: 1,
   protocolVersion: 1,

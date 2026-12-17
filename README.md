@@ -8,21 +8,27 @@ und stellt Maschinen auf, die auch ohne euch weiterarbeiten.
 
 ---
 
-## Spielen – ohne Programmierkenntnisse
+## Spielen (Windows)
 
-1. **Einmalig [Node.js LTS](https://nodejs.org/de/download) installieren.** Das ist kostenlos und wird für den kleinen Spielserver gebraucht.
-2. **Spiel herunterladen:**
-   - Auf GitHub **Code → Download ZIP** wählen und die ZIP entpacken.
-   - Oder mit automatischen Updates: `git clone https://github.com/xGamerSky/deepcore.git`
-3. **Starte das Spiel mit der Start-Datei:**
-   - **Windows:** Doppelklick auf **`DEEPCORE-Starten.bat`**.
-   - **macOS:** Doppelklick auf **`DEEPCORE-Starten.command`**. Beim allerersten Mal Rechtsklick → *Öffnen*.
+1. Unter **[Releases](https://github.com/xGamerSky/deepcore/releases/latest)** die Datei **`DEEPCORE-Setup.exe`** herunterladen.
+2. Doppelklick, dann installiert sich das Spiel automatisch und startet. Auf dem Desktop erscheint ein **DEEPCORE**-Symbol.
+   Meldet Windows *„Der Computer wurde durch Windows geschützt“*, auf **Weitere Informationen → Trotzdem ausführen** klicken. Die Meldung kommt, weil die App (noch) nicht kostenpflichtig signiert ist.
 
-Die Start-Datei richtet beim ersten Start alles ein (einige Sekunden) und öffnet das Spiel im Browser unter **http://localhost:8080**. Das schwarze Fenster bleibt offen, solange gespielt wird. Freunde im selben Netzwerk können über die Adresse beitreten, die im Fenster angezeigt wird.
+Man braucht nichts weiter zu installieren, der Spielserver steckt in der App.
 
-- **Updates:** Wurde das Spiel per `git clone` geladen, holt die Start-Datei bei jedem Start automatisch die neueste Version. Bei der ZIP-Variante lädt man einfach die neue ZIP herunter.
-- **Spielstände** liegen im Browser (IndexedDB) unter `localhost:8080` und bleiben bei Updates erhalten. Wichtig: denselben Browser verwenden.
-- Das fertig gebaute Spiel liegt im Ordner `dist/` direkt im Repository. Es muss nichts kompiliert werden.
+- **Updates kommen automatisch:** Bei jedem Start sucht DEEPCORE nach einer neuen Version, lädt sie herunter, installiert sie und startet neu. Ohne Internet startet einfach die vorhandene Version.
+- **Spielstände** liegen im Benutzerprofil und bleiben bei Updates erhalten.
+- Deinstallieren geht wie bei jedem Programm über *Einstellungen → Apps*.
+
+### Neue Version veröffentlichen (Entwickler)
+
+1. Die Versionsnummer in `package.json` erhöhen (z. B. `0.2.0` → `0.3.0`). Spiel und Update-Prüfung lesen sie von dort.
+2. Ausführen:
+   ```bash
+   GH_TOKEN=$(gh auth token) npm run release:win
+   ```
+   Das baut `DEEPCORE-Setup.exe` und legt sie samt `latest.yml` als GitHub-Release an.
+3. Alle installierten Spiele holen sich das Update beim nächsten Start.
 
 ---
 
@@ -265,12 +271,11 @@ den Spielserver inkl. Lobby; Speicherstände liegen im Benutzerprofil.
 | Befehl | Ergebnis |
 |---|---|
 | `npm run app` | App lokal testen (Mac/Windows) |
-| `npm run dist:win:zip` | `release/DEEPCORE-<version>-Windows.zip` – entpacken, `DEEPCORE.exe` starten |
-| `npm run dist:win` | zusätzlich Installer `DEEPCORE-Setup-<version>.exe` (auf Windows oder per GitHub Actions) |
+| `npm run dist:win` | Installer `release/DEEPCORE-Setup.exe` bauen, ohne ihn zu veröffentlichen |
+| `GH_TOKEN=$(gh auth token) npm run release:win` | Installer bauen und als GitHub-Release veröffentlichen (Auto-Update) |
 
-Auf einem Mac mit Apple-Chip kann der Installer nicht lokal gebaut werden (das NSIS-Werkzeug gibt es nur für Intel) –
-dafür baut der Workflow `.github/workflows/build-windows.yml` Installer + ZIP auf GitHub
-(Actions → „Windows-Build“ → „Run workflow“, oder automatisch bei einem Tag `v*`).
+Der Installer lässt sich auch auf einem Mac mit Apple-Chip bauen (NSIS-Toolset 3.12, `build.toolsets.nsis` in `package.json`).
+Die App prüft beim Start über `electron-updater` die GitHub-Releases auf neue Versionen (siehe `electron/main.js`).
 
 **Multiplayer mit der App:** Im selben Netzwerk trägt der Mitspieler unter *Netzwerk (erweitert)*
 `ws://<IP-des-Hosts>:47615/signal` ein. Für Spiele übers Internet braucht es einen dauerhaft
