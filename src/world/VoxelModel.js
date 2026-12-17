@@ -6,7 +6,7 @@
  * - Leuchtende Blöcke (Laternen, Bildschirme) landen in einem separaten Mesh mit Emissive-Material.
  * - isSolid() liefert die Kollision für den Spieler.
  */
-import { Mesh, VertexData } from '@babylonjs/core';
+import { Mesh, VertexData } from '../core/babylon.js';
 import { TILE } from './TextureAtlas.js';
 import { DECOR, DECOR_COLS, DECOR_ROWS } from './DecorBlocks.js';
 import { hash3 } from './Noise.js';

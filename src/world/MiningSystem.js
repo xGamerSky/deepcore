@@ -5,7 +5,7 @@
  * Abbaufortschritt aufbauen (lokales Feedback) -> bei 100 % Abbauanfrage an den Host.
  * Erst wenn der Host bestätigt, verschwindet der Block (bei allen Spielern gleichzeitig).
  */
-import { MeshBuilder, StandardMaterial, Color3, Vector3, Vector4, TransformNode, Mesh } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3, Vector3, Vector4, TransformNode, Mesh } from '../core/babylon.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
 import { raycastVoxel } from './VoxelRaycast.js';

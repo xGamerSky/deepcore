@@ -3,7 +3,7 @@
  * Jede Blockart bekommt eine 32×32-Kachel im stilisierten Pixel-Look.
  * Später können hier echte Texturen aus public/assets/textures geladen werden.
  */
-import { DynamicTexture, Texture } from '@babylonjs/core';
+import { DynamicTexture, Texture } from '../core/babylon.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ART, makeDraw, isoBlockIcon } from './BlockArt.js';
 

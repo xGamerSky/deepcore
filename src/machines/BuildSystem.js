@@ -3,7 +3,7 @@
  * Zeigt eine Vorschau (grün = möglich, rot = nicht möglich). Die eigentliche
  * Platzierung entscheidet der Host mit denselben Regeln (Placement.js).
  */
-import { MeshBuilder, StandardMaterial, Color3 } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3 } from '../core/babylon.js';
 import { MACHINES } from './MachineRegistry.js';
 import { checkPlacement, footprintOrigin } from './Placement.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';

@@ -3,7 +3,7 @@
  * Nebel, Blitze mit Donner und Regenrauschen. Die Wetterart kommt vom Host (WeatherState).
  * Unter Tage und unter einem Dach fällt nichts; das Rauschen klingt dann gedämpft.
  */
-import { MeshBuilder, StandardMaterial, Color3, Matrix } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3, Matrix } from '../core/babylon.js';
 import { SOLID } from './BlockRegistry.js';
 import { weatherDef } from './WeatherState.js';
 

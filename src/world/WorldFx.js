@@ -4,7 +4,7 @@
  *  - Erzscanner: leuchtende Umrisse durch die Wände (eigene Render-Gruppe = immer sichtbar)
  *  - Dynamit: fliegende Stange mit Funken, Explosion mit Druckwelle
  */
-import { MeshBuilder, StandardMaterial, Color3, Matrix, Vector3, Quaternion } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3, Matrix, Vector3, Quaternion } from '../core/babylon.js';
 import { BLOCKS } from './BlockRegistry.js';
 import { simulateThrow, throwPosAt, DYNAMITE } from '../player/Dynamite.js';
 

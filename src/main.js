@@ -8,7 +8,7 @@
 import { setLanguage } from './core/i18n.js';
 import { normalizeLoadout } from './progression/ToolRegistry.js';
 import './styles.css';
-import { Engine } from '@babylonjs/core';
+import { Engine } from './core/babylon.js';
 import { GameConfig } from './core/GameConfig.js';
 import { Game } from './core/Game.js';
 import { UI, setLoading } from './ui/UI.js';

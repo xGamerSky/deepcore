@@ -5,7 +5,7 @@
  * Box-Kollider (Stationen, Maschinen). Automatisches Hochsteigen um 1 Block,
  * damit man in selbst gegrabenen Treppen nicht ständig springen muss.
  */
-import { Vector3 } from '@babylonjs/core';
+import { Vector3 } from '../core/babylon.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { clamp } from '../core/util.js';
 import { FLUID, FLUID_LEVEL, SOLID, BELT_DIR } from '../world/BlockRegistry.js';

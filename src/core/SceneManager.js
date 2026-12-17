@@ -3,7 +3,7 @@
  * An der Oberfläche: helles Tageslicht. Unter Tage wird Umgebungslicht schwächer
  * und die Stirnlampe des Spielers übernimmt.
  */
-import { Scene, Color3, Color4, Vector3, HemisphericLight, DirectionalLight, PointLight, MeshBuilder, StandardMaterial, VertexBuffer, FreeCamera, Mesh, VertexData, DynamicTexture, Texture } from '@babylonjs/core';
+import { Scene, Color3, Color4, Vector3, HemisphericLight, DirectionalLight, PointLight, MeshBuilder, StandardMaterial, VertexBuffer, FreeCamera, Mesh, VertexData, DynamicTexture, Texture } from './babylon.js';
 import { clamp, lerp } from './util.js';
 import { dayInfo, DAY_START } from './DayCycle.js';
 

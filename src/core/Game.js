@@ -6,7 +6,7 @@
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
 import { buildRemap } from './KeyBindings.js';
-import { Color3 } from '@babylonjs/core';
+import { Color3 } from './babylon.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';

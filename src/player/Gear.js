@@ -8,7 +8,7 @@
  *
  * Leitern gehören zur gemeinsamen Welt (Host verwaltet state.ladders, verteilt Events 'l+' / 'l-').
  */
-import { MeshBuilder, StandardMaterial, DynamicTexture, Texture, Color3, Vector3 } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, DynamicTexture, Texture, Color3, Vector3 } from '../core/babylon.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { placeableKeys } from './Items.js';

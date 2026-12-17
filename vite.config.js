@@ -26,5 +26,5 @@ export default defineConfig({
   // Versionsnummer kommt aus package.json (gleich für Spiel, Installer und Update-Prüfung)
   define: { __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync('package.json', 'utf8')).version) },
   server: { port: 5173, host: true },
-  build: { target: 'es2022', chunkSizeWarningLimit: 8000 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 2500 },
 });

@@ -6,7 +6,7 @@
  * Alle Deko-Blöcke liegen in einer VoxelBatch -> wenige zusammengefasste Meshes,
  * Kollision exakt pro Block über isSolid().
  */
-import { MeshBuilder, StandardMaterial, Color3, DynamicTexture, Texture, Mesh } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3, DynamicTexture, Texture, Mesh } from '../core/babylon.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { createTileTexture } from './TextureAtlas.js';
 import { createDecorAtlas, DECOR_ID } from './DecorBlocks.js';

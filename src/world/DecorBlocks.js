@@ -5,7 +5,7 @@
  * Jeder Block: key, tiles {top, side, bottom} (Texturnamen), glow (leuchtet), solid (Kollision).
  * Texturen werden prozedural gezeichnet (Platzhalter) – siehe TEXTURES unten.
  */
-import { DynamicTexture, Texture } from '@babylonjs/core';
+import { DynamicTexture, Texture } from '../core/babylon.js';
 import { TILE } from './TextureAtlas.js';
 
 export const DECOR_COLS = 16;

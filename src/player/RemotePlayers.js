@@ -2,7 +2,7 @@
  * Darstellung der Mitspieler: stilisierter Bergarbeiter mit Helm, Stirnlampe,
  * Werkzeug und Namensschild. Positionen werden weich interpoliert.
  */
-import { MeshBuilder, StandardMaterial, Color3, TransformNode, DynamicTexture, Mesh } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3, TransformNode, DynamicTexture, Mesh } from '../core/babylon.js';
 import { toolByCode } from '../progression/ToolRegistry.js';
 
 class Avatar {

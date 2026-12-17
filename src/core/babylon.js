@@ -1,0 +1,26 @@
+/**
+ * Gezielte Babylon.js-Importe (statt des kompletten '@babylonjs/core'-Pakets).
+ * So landet nur das im Bundle, was DEEPCORE wirklich nutzt – das Spiel lädt deutlich schneller.
+ * Neue Babylon-Klassen bitte hier ergänzen und von hier importieren.
+ */
+export { Engine } from '@babylonjs/core/Engines/engine.js';
+export { Scene } from '@babylonjs/core/scene.js';
+export { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
+export { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+export { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+export { PointLight } from '@babylonjs/core/Lights/pointLight.js';
+export { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+export { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+export { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+export { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+export { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+export { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+export { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+export { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
+export { Vector3, Vector4, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector.js';
+export { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+
+// Seiteneffekte: Instanzen, Thin Instances, dynamische Texturen
+import '@babylonjs/core/Meshes/instancedMesh.js';
+import '@babylonjs/core/Meshes/thinInstanceMesh.js';
+import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture.js';

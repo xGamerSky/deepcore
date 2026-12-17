@@ -5,7 +5,7 @@
  * - Dieser Renderer gleicht jeden Frame die Meshes mit state.drops ab.
  * - Aufheben: Wer nah genug dran ist und Platz im Rucksack hat, fragt beim Host an ("pickup").
  */
-import { MeshBuilder, Vector4, StandardMaterial, Color3 } from '@babylonjs/core';
+import { MeshBuilder, Vector4, StandardMaterial, Color3 } from '../core/babylon.js';
 import { BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
 import { isGearItem } from '../resources/Economy.js';

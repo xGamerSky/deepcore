@@ -6,7 +6,7 @@
  *  - baut nach Blockänderungen nur betroffene Chunks neu (inkl. Nachbarn an Rändern),
  *  - verteilt den Neuaufbau über mehrere Frames (Zeitbudget).
  */
-import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Matrix } from '@babylonjs/core';
+import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Matrix } from '../core/babylon.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { CS, chunkKey, keyToChunk, toChunk, toLocal } from './Chunk.js';
 import { buildChunkGeometry } from './ChunkMesher.js';

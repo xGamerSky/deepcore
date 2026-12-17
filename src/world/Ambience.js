@@ -5,7 +5,7 @@
  *  - Fledermaus-Schwärme flattern durch größere Höhlen
  *  - Echo und tiefes Grollen werden mit der Tiefe stärker
  */
-import { MeshBuilder, StandardMaterial, Color3, Color4, Vector3, TransformNode } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3, Color4, Vector3, TransformNode } from '../core/babylon.js';
 import { SOLID, FLUID } from './BlockRegistry.js';
 
 const MAX_P = 160;

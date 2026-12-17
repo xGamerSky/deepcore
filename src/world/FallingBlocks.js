@@ -5,7 +5,7 @@
  * Hier wird nur die Bewegung mit derselben Physik nachgespielt, damit der Fall flüssig
  * aussieht; trifft der Block lokal schon auf Grund, wartet er dort auf die Landung.
  */
-import { MeshBuilder, Vector4 } from '@babylonjs/core';
+import { MeshBuilder, Vector4 } from '../core/babylon.js';
 import { SOLID, BLOCKS } from './BlockRegistry.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
 

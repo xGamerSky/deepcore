@@ -1,7 +1,7 @@
 /**
  * Visuelle Effekte (Abbau-Partikel) und einfache, synthetisierte Platzhalter-Sounds.
  */
-import { MeshBuilder, StandardMaterial, Color3, Color4, Vector3 } from '@babylonjs/core';
+import { MeshBuilder, StandardMaterial, Color3, Color4, Vector3 } from './babylon.js';
 import { BLOCKS } from '../world/BlockRegistry.js';
 import { playBlockSound } from './BlockSounds.js';
 

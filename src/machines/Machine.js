@@ -3,7 +3,7 @@
  * Die Maschinen arbeiten sichtbar: Bohrkopf rotiert und fährt mit dem Schacht nach unten,
  * Statuslampe zeigt aktiv (grün) / blockiert (orange) / fertig (grau).
  */
-import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '@babylonjs/core';
+import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '../core/babylon.js';
 import { MACHINES } from './MachineRegistry.js';
 
 let sharedMats = null;
