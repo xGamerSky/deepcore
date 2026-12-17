@@ -5,7 +5,7 @@ import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
 import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
-import { GameConfig, QUALITY } from '../core/GameConfig.js';
+import { GameConfig, QUALITY, PLAYER_COLORS } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
@@ -88,11 +88,69 @@ export function controlsHtml(game = null) {
 const PAUSE_TABS = [
   { key: 'game', label: 'Spiel', icon: '▶' },
   { key: 'ach', label: 'Erfolge', icon: '🏆' },
+  { key: 'team', label: 'Team', icon: '📊' },
   { key: 'mp', label: 'Multiplayer', icon: '👥' },
   { key: 'planets', label: 'Planeten', icon: '🪐' },
   { key: 'settings', label: 'Einstellungen', icon: '⚙' },
   { key: 'help', label: 'Steuerung', icon: '⌨' },
 ];
+
+/* ------------------------------------------------------------ Team-Statistik */
+
+const TEAM_CATS = [
+  { key: 'mined', label: 'Abgebaut', fmt: (v) => fmt(v) + (v === 1 ? ' Block' : ' Blöcke') },
+  { key: 'earned', label: 'Verdient', fmt: (v) => fmt(v) + ' ¢' },
+  { key: 'deepest', label: 'Tiefster Punkt', fmt: (v) => fmt(v) + ' m' },
+  { key: 'contracts', label: 'Aufträge', fmt: (v) => fmt(v) },
+  { key: 'machines', label: 'Maschinen gebaut', fmt: (v) => fmt(v) },
+  { key: 'placed', label: 'Blöcke gesetzt', fmt: (v) => fmt(v) },
+  { key: 'playS', label: 'Spielzeit', fmt: (v) => fmtDur(v) },
+];
+let teamSort = 'mined';
+
+function fmtDur(s) {
+  const m = Math.floor((s || 0) / 60);
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+}
+
+export function teamHtml(game) {
+  const st = game.state;
+  const eco = st.economy;
+  const team = Object.entries(st.team || {}).map(([pid, t]) => ({ pid, ...t }));
+  const online = new Set(game.teamOnline || []);
+  const cat = TEAM_CATS.find((c) => c.key === teamSort) || TEAM_CATS[0];
+  team.sort((a, b) => (b[cat.key] || 0) - (a[cat.key] || 0));
+  const top = Math.max(1, ...team.map((t) => t[cat.key] || 0));
+  const totalPlay = team.reduce((s, t) => s + (t.playS || 0), 0);
+  const medal = ['🥇', '🥈', '🥉'];
+  const rows = team
+    .map((t, i) => {
+      const v = t[cat.key] || 0;
+      const me = t.pid === game.profile.profileId;
+      return `<div class="lb-row ${me ? 'me' : ''}">
+        <span class="lb-rank">${v && i < 3 ? medal[i] : i + 1}</span>
+        <span class="lb-dot" style="background:${escapeHtml(t.color || '#888')}"></span>
+        <span class="lb-name">${escapeHtml(t.name || 'Spieler')}${me ? ' <span class="muted">(du)</span>' : ''}${online.has(t.pid) ? ' <span class="good" title="online">●</span>' : ''}</span>
+        <span class="lb-bar"><i style="width:${Math.round((v / top) * 100)}%;background:${escapeHtml(t.color || '#888')}"></i></span>
+        <b class="lb-val">${cat.fmt(v)}</b>
+      </div>`;
+    })
+    .join('');
+  return `<div class="tiles">
+      ${tile('Abgebaut', fmt(st.stats.blocksMined || 0), 'Blöcke von Hand & Dynamit')}
+      ${tile('Verdient', `${fmt(eco.totalEarned || 0)} ¢`, 'insgesamt', 'gold')}
+      ${tile('Tiefster Punkt', `${fmt(st.stats.deepest || 0)} m`, 'des Teams')}
+      ${tile('Aufträge', fmt(eco.contracts?.done || 0), 'erfüllt')}
+      ${tile('Maschinen', fmt(st.stats.machineBlocks || 0), 'Blöcke automatisch abgebaut')}
+      ${tile('Barren', fmt(st.stats.bars || 0), 'geschmolzen')}
+      ${tile('Forschung', `${Object.keys(st.research || {}).length}`, 'abgeschlossen')}
+      ${tile('Spielzeit', fmtDur(totalPlay), 'aller Spieler zusammen')}
+    </div>
+    <div class="section-title" style="margin-top:14px">Rangliste</div>
+    <div class="lb-cats">${TEAM_CATS.map((c) => `<button class="small ${c.key === cat.key ? 'primary' : ''}" data-act="teamSort" data-arg="${c.key}">${c.label}</button>`).join('')}</div>
+    <div class="lb">${rows || '<p class="muted">Noch keine Daten – einfach losgraben!</p>'}</div>
+    <p class="muted small-note">Gezählt wird pro Spieler, seit es die Statistik gibt (ab Version 0.4.4). Die Werte speichert der Host in der Welt.</p>`;
+}
 
 function tile(label, value, sub = '', cls = '') {
   return `<div class="tile ${cls}"><div class="label">${label}</div><div class="tv">${value}</div>${sub ? `<div class="ts">${sub}</div>` : ''}</div>`;
@@ -169,6 +227,7 @@ export function openPauseMenu(game, tab = 'game') {
       const meta = game.state.meta;
       const snap = game.snapshots.status;
       if (t === 'ach') return achievementsHtml(game);
+      if (t === 'team') return teamHtml(game);
       if (t === 'game') {
         const ps = game.playerState;
         const eco = game.state.economy;
@@ -277,6 +336,9 @@ export function openPauseMenu(game, tab = 'game') {
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
           ${slider('Musik', Math.round((s.music ?? 0.4) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? 0.4)}
+          <div class="setting"><div class="row"><span class="grow">Spielerfarbe</span></div>
+            <div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" title="${c}"></button>`).join('')}</div>
+            <div class="muted small-note" style="margin-top:6px">Für deine Figur, den Chat, die Karte und die Rangliste. Ist die Farbe schon vergeben, bekommst du eine freie.</div></div>
           <div class="setting"><div class="row"><span class="grow">Sprache / Language</span>${LANGUAGES.map((l) => `<button class="small ${language() === l.key ? 'primary' : ''}" data-act="lang" data-arg="${l.key}">${l.name}</button>`).join(' ')}</div></div>
           <div class="section-title">Einsteiger</div>
           <label class="setting toggle"><span class="grow">Tutorial-Tipps anzeigen</span><input type="checkbox" data-act="tutorial" ${game.tutorial?.active ? 'checked' : ''}/><i class="sw"></i></label>
@@ -339,6 +401,14 @@ export function openPauseMenu(game, tab = 'game') {
       mus: (_, el) => game.updateSettings({ music: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),
+      pcolor: (c) => {
+        game.updateSettings({ color: c });
+        game.net.sendToHost({ t: 'pcolor', color: c });
+      },
+      teamSort: (k) => {
+        teamSort = k;
+        game.ui.refresh();
+      },
       lang: (k) => {
         setLanguage(k);
         game.updateSettings({ lang: k });

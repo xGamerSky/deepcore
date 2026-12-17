@@ -81,12 +81,15 @@ export class HostManager {
     const used = new Set([...this.players.values()].map((p) => p.slot));
     let slot = 0;
     while (used.has(slot)) slot++;
+    // Wunschfarbe, falls frei – sonst die erste freie Farbe
+    const taken = new Set([...this.players.values()].filter((p) => p.profileId !== info.profileId).map((p) => p.color));
+    const color = PLAYER_COLORS.includes(info.color) && !taken.has(info.color) ? info.color : PLAYER_COLORS.find((c) => !taken.has(c)) || PLAYER_COLORS[slot % PLAYER_COLORS.length];
     const pl = {
       id,
       profileId: info.profileId,
       name: String(info.name || 'Spieler').slice(0, 20),
       slot,
-      color: PLAYER_COLORS[slot % PLAYER_COLORS.length],
+      color,
       p: info.p || [GameConfig.world.spawn.x, GameConfig.world.spawn.y, GameConfig.world.spawn.z],
       yaw: 0,
       pitch: 0,
@@ -95,8 +98,38 @@ export class HostManager {
       joinedAt: Date.now(),
     };
     this.players.set(id, pl);
+    this.teamOf(pl);
     queueMicrotask(() => this.broadcastSuccession());
     return pl;
+  }
+
+  /** Koop-Statistik-Eintrag eines Spielers (je Profil, in der Welt gespeichert) */
+  teamOf(pl) {
+    if (!pl?.profileId) return null;
+    const T = (this.state.team ||= {});
+    let t = T[pl.profileId];
+    if (!t) t = T[pl.profileId] = { name: pl.name, color: pl.color, mined: 0, earned: 0, deepest: 0, placed: 0, machines: 0, contracts: 0, playS: 0 };
+    t.name = pl.name;
+    t.color = pl.color;
+    this.teamDirty = true;
+    return t;
+  }
+
+  /** Statistik an alle verteilen (gedrosselt; zählt nicht als Weltänderung) */
+  broadcastTeam() {
+    const online = [...this.players.values()].map((p) => p.profileId).filter(Boolean);
+    this.game.teamOnline = online;
+    if (this.net.peers.size) this.net.broadcast({ t: 'team', team: this.state.team, online });
+  }
+
+  onColor(pl, msg) {
+    const c = msg.color;
+    if (!PLAYER_COLORS.includes(c)) return;
+    if ([...this.players.values()].some((p) => p !== pl && p.color === c)) return this.fail(pl.id, 'Diese Farbe trägt schon ein Mitspieler.');
+    pl.color = c;
+    this.teamOf(pl);
+    this.net.broadcast({ t: 'pcolor', id: pl.id, color: c }, { includeLocal: true });
+    this.broadcastTeam();
   }
 
   /** Nachfolge-Reihenfolge (nach Beitrittszeit) – übernimmt die Welt, falls der Host geht oder ausfällt */
@@ -403,6 +436,11 @@ export class HostManager {
         this.econDirty = true;
       }
     }
+    const tm = n && this.teamOf(pl);
+    if (tm) {
+      tm.mined += n;
+      tm.deepest = Math.max(tm.deepest, deepest);
+    }
     if (pl) this.reply(pl.id, { t: 'reward', items: given, n, cores, found, blast: n, depth: deepest, dropped: itemsCount(given) < itemsCount(items) });
     this.net.broadcast({ t: 'fx', k: 'boom', id: b.id, x: lx, y: ly, z: lz, n }, { includeLocal: true });
   }
@@ -690,6 +728,17 @@ export class HostManager {
 
   update(dt) {
     this.production.tick(dt);
+    for (const pl of this.players.values()) {
+      const t = pl.profileId && this.state.team?.[pl.profileId];
+      if (t) t.playS += dt;
+      else this.teamOf(pl);
+    }
+    this._teamT = (this._teamT ?? 5) - dt;
+    if (this._teamT <= 0) {
+      this._teamT = 5;
+      this.broadcastTeam();
+      this.teamDirty = false;
+    }
     this.updateFalling(dt);
     this.updateBelts(dt);
     // Tag-/Nacht-Zyklus (Host ist die Uhr)
@@ -803,6 +852,8 @@ export class HostManager {
           return this.onSellStorage(pl, msg);
         case 'buy':
           return this.onBuy(pl, msg);
+        case 'pcolor':
+          return this.onColor(pl, msg);
         case 'placeMachine':
           return this.onPlaceMachine(pl, msg);
         case 'removeMachine':
@@ -976,6 +1027,11 @@ export class HostManager {
     st.blocksMined += n;
     st.deepest = Math.max(st.deepest, -1 - y);
     this.statsDirty = true;
+    const tm = this.teamOf(pl);
+    if (tm) {
+      tm.mined += n;
+      tm.deepest = Math.max(tm.deepest, -1 - y);
+    }
     if (cores) {
       this.state.economy.energyCores += cores;
       this.econDirty = true;
@@ -1061,6 +1117,11 @@ export class HostManager {
     eco.contracts.done = (eco.contracts.done || 0) + 1;
     eco.credits += c.reward;
     eco.totalEarned += c.reward;
+    const tmd = this.teamOf(pl);
+    if (tmd) {
+      tmd.contracts++;
+      tmd.earned += c.reward;
+    }
     this.econDirty = true;
     this.reply(pl.id, { t: 'delivered', id: c.id, items: fromInv ? { [c.key]: fromInv } : {}, reward: c.reward, bonus: c.bonus || null, total: eco.contracts.done });
     this.notice(`📋 ${pl.name} hat einen Auftrag erfüllt: ${c.n}× ${resourceName(c.key)} für ${fmt(c.reward)} ¢.`, pl.id);
@@ -1075,6 +1136,8 @@ export class HostManager {
     eco.credits += value;
     eco.totalEarned += value;
     this.econDirty = true;
+    const tms = this.teamOf(pl);
+    if (tms) tms.earned += value;
     this.reply(pl.id, { t: 'sold', items, value });
     this.notice(`${pl.name} hat Rohstoffe für ${fmt(value)} ¢ verkauft.`, pl.id);
   }
@@ -1091,6 +1154,8 @@ export class HostManager {
       value = itemsValue(items);
       eco.credits += value;
       eco.totalEarned += value;
+      const tma = this.teamOf(pl);
+      if (tma) tma.earned += value;
     } else addItems(eco.storage, items);
     this.econDirty = true;
     this.reply(pl.id, { t: 'deposited', items, value, remote });
@@ -1104,6 +1169,8 @@ export class HostManager {
     for (const k of Object.keys(items)) delete eco.storage[k];
     eco.credits += value;
     eco.totalEarned += value;
+    const tmx = this.teamOf(pl);
+    if (tmx) tmx.earned += value;
     this.econDirty = true;
     this.notice(`${pl.name} hat Lagerbestände für ${fmt(value)} ¢ verkauft.`);
   }
@@ -1192,6 +1259,8 @@ export class HostManager {
       placedAt: Date.now(),
     };
     this.state.machines.set(m.id, m);
+    const tmm = this.teamOf(pl);
+    if (tmm) tmm.machines++;
     eco.kits[msg.type]--;
     if (eco.kits[msg.type] <= 0) delete eco.kits[msg.type];
     this.econDirty = true;
@@ -1231,6 +1300,8 @@ export class HostManager {
     for (const k2 of Object.keys(GameConfig.stations)) if (this.game.env.stationDist(k2, x + 0.5, z + 0.5) < 0.3 && y >= -1) return no('Da steht ein Gebäude.');
     this.setBlock(x, y, z, block.id);
     this.state.placed.add(k);
+    const tmp = this.teamOf(pl);
+    if (tmp) tmp.placed++;
     if (key === 'chest') {
       this.state.chests.set(k, { items: {}, by: pl.name });
       this.events.push(['ch', k, {}, pl.name]);

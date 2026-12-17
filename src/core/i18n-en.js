@@ -194,6 +194,28 @@ Windrad oder Kohlegenerator bauen|Build a wind turbine or coal generator
 kein Strom|no power
 kein Verbraucher|no consumers
 Versorgung|Supply
+Team|Team
+Abgebaut|Mined
+Verdient|Earned
+Tiefster Punkt|Deepest point
+Spielzeit|Play time
+Rangliste|Leaderboard
+Barren|Bars
+Maschinen gebaut|Machines built
+Blöcke gesetzt|Blocks placed
+erfüllt|completed
+insgesamt|in total
+des Teams|of the team
+geschmolzen|smelted
+abgeschlossen|completed
+Blöcke von Hand & Dynamit|blocks by hand & dynamite
+Blöcke automatisch abgebaut|blocks mined automatically
+aller Spieler zusammen|all players combined
+Spielerfarbe|Player color
+Für deine Figur, den Chat, die Karte und die Rangliste. Ist die Farbe schon vergeben, bekommst du eine freie.|For your character, chat, map and leaderboard. If the color is taken, you get a free one.
+Noch keine Daten – einfach losgraben!|No data yet – just start digging!
+Gezählt wird pro Spieler, seit es die Statistik gibt (ab Version 0.4.4). Die Werte speichert der Host in der Welt.|Counted per player since statistics exist (version 0.4.4+). The host stores the values in the world.
+Diese Farbe trägt schon ein Mitspieler.|Another player already uses this color.
 Strom|power
 Strom fürs Team|Power for the team
 Maschinen brauchen Strom: Stellt ein Windrad auf (Shop → Maschinen, 700 ¢ + 10 Kalkstein) – 4 kW reichen für einen Bagger.|Machines need power: put up a wind turbine (Shop → Machines, 700 ¢ + 10 limestone) – 4 kW is enough for an excavator.
@@ -754,6 +776,9 @@ export const EN_PATTERNS = [
   [/^Willkommen in „(.+)“! Klicke ins Bild, um zu spielen\. \[F1\] Steuerung$/, 'Welcome to “$1”! Click the screen to play. [F1] Controls'],
   [/^Offline-Produktion: Maschinen haben (\d+) Blöcke abgebaut \((.+)\)\.$/, 'Offline production: machines mined $1 blocks ($2).'],
   [/^(\d+) aktiv$/, '$1 active'],
+  [/^([\d.]+) Blöcke$/, '$1 blocks'],
+  [/^1 Block$/, '1 block'],
+  [/^(\d+) h (\d+) min$/, '$1 h $2 min'],
   [/^Gespeichert vor (.+) · rev (\d+)$/, 'Saved $1 ago · rev $2'],
   [/^gerade eben · rev (\d+)$/, 'just now · rev $1'],
   [/^(\d+) m entfernt$/, '$1 m away'],

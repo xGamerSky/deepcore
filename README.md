@@ -97,11 +97,14 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | 8 · G | Dynamit werfen (Zündzeit 2,5 s) |
 | 9 · Rechtsklick | Bauen: Blöcke aus dem Rucksack setzen · erneut 9 wechselt die Sorte · Rechtsklick auf eine Kiste öffnet sie |
 | R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) |
+| M | Karte & Wegpunkte (Klick auf die Karte setzt einen Wegpunkt, 🧭 = Navigation im Kompass) |
 | Leertaste im Wasser | Nach oben schwimmen |
 | V | Rohrpost: Rucksack von überall einlagern (Upgrade) |
 | Enter | Chat |
 | F5 | Speichern |
-| Esc | Menü (Spiel, Erfolge, Multiplayer, Planeten, Einstellungen, Steuerung) |
+| Esc | Menü (Spiel, Erfolge, Team, Multiplayer, Planeten, Einstellungen, Steuerung) |
+
+Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern.
 | F1 | Steuerungshilfe |
 
 ---
@@ -110,13 +113,13 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 
 - Start mit Holzschaufel, 25 ¢ und 60 Rucksackplätzen auf einem **320 × 320 m** großen Abbaugebiet (25-mal so groß wie das ursprüngliche 64 × 64-m-Grundstück). Es schließt direkt an die Basis an. Gerendert wird nur die Umgebung des Spielers, die Ferne zeigt einfache Grasflächen im Nebel.
 - **Tutorial:** Neue Spieler bekommen 7 kurze Tipps (Laufen, Springen, Graben, Rucksack, Verkaufen, Shop, Aufträge), die sich selbst abhaken. Abschalten oder neu starten in den Einstellungen.
-- **Aufträge:** 39 aufeinander aufbauende Aufträge führen vom ersten Spatenstich über Verkauf, Werkzeuge, Höhlen, Bagger, Dynamit und Eisen weiter zu Schmelzofen, Barren, Kisten, Steinbohrer, Gold, Platin, Maschinenwerkzeugen und bis zum Planetenkern. Der aktuelle Auftrag steht links oben im HUD. Jeder Auftrag bringt Credits.
+- **Aufträge:** 40 aufeinander aufbauende Aufträge führen vom ersten Spatenstich über Verkauf, Werkzeuge, Höhlen, Bagger, Windrad, Dynamit und Eisen weiter zu Schmelzofen, Barren, Kisten, Steinbohrer, Gold, Platin, Maschinenwerkzeugen und bis zum Planetenkern. Der aktuelle Auftrag steht links oben im HUD. Jeder Auftrag bringt Credits.
 - **Lieferaufträge (Verkaufsstation → Tab „Aufträge“):** Jeden Spieltag bestellen Kunden drei Rohstoffe (leicht / mittel / schwer) passend zur bisher erreichten Tiefe und zahlen das 1,6- bis 2,6-Fache des Verkaufspreises, teils mit Bonus (Fackeln, Dynamit). Geliefert wird aus dem Rucksack, der Rest kommt aus dem gemeinsamen Lager. Mit Schmelzofen werden auch Barren bestellt.
 - **Schmelzofen (Shop → Maschinen):** Holt sich Erz und Kohle selbst aus dem gemeinsamen Lager und gießt Barren (Kupfer, Zinn, Eisen, Bronze, Silber, Gold, Platin, Titan) – rund 40 % mehr wert als die Zutaten. Rezept wählbar oder automatisch das lohnendste. Upgrades machen ihn schneller.
 - **Bauen [9]:** Abgebaute Blöcke wieder setzen, z. B. um Löcher zu schließen oder Treppen zu bauen. Selbst gesetzte Blöcke ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus).
 - **Kisten:** Gemeinsame Zwischenlager zum Selbst-Aufstellen (Shop → Ausrüstung, 40 ¢), ideal tief in der Mine. Wird eine Kiste abgebaut oder gesprengt, fällt der Inhalt heraus.
 - **Sand & Kies fallen** wie in Minecraft, wenn darunter nichts Festes mehr ist – auch ganze Höhlendecken können einstürzen. Landet ein Block auf einem Spieler, zerfällt er zu einem Item.
-- **Steinwerkzeuge** kosten Credits **und Kalkstein** aus dem gemeinsamen Lager (Schaufel 10, Spitzhacke 20). Kalkstein gibt es ab 10 m Tiefe.
+- **Steinwerkzeuge** kosten Credits **und Kalkstein** (Schaufel 10, Spitzhacke 20). Kalkstein gibt es ab 10 m Tiefe. Fehlt Material im gemeinsamen Lager, wird es beim Kauf direkt aus dem Rucksack genommen.
 - **Höhlensysteme wie in Minecraft:** Jeder Seed erzeugt ein anderes Höhlennetz.
   - Spaghetti-Tunnel, die mit der Tiefe dichter werden.
   - Große Kammern ab 25 m.
@@ -130,7 +133,16 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 - **Werkzeuge wie in Minecraft:** Schaufel (weiche Böden, 4 Stufen: Holz/Stein/Eisen/Stahl), Spitzhacke (Gestein & Erze, 4 Stufen – das Material bestimmt, welche Erze gehen) und ab 600 m Maschinenwerkzeuge (Presslufthammer bis Plasmabohrer). Wechseln mit 1/2/3 oder Mausrad.
 - **Shop:** Werkzeuge, 6 Upgrades (Geschwindigkeit, Ertrag, kritische Treffer, Rucksack, Abbaufläche 3×3/5×5, Rohrpost) und Maschinen-Bausätze. **Verkaufsstation:** frei wählen, was und wie viel verkauft wird.
 - **Voller Rucksack:** Abgebaute Blöcke bleiben als kleine Items liegen (für alle sichtbar) und werden beim Drüberlaufen aufgehoben, sobald Platz ist. Sie verschwinden nach 20 Minuten Spielzeit.
-- **Maschinen:** *Automatischer Bagger* (3×3, Erde/Lehm), *Steinbohrer* (1×1, bis Härte 5) und *Schmelzofen*. Sie arbeiten sichtbar, liefern ins gemeinsame Lager, sind aufrüstbar und produzieren beim nächsten Hosten offline weiter (max. 8 h). Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
+- **Maschinen:** *Automatischer Bagger* (3×3, Erde/Lehm), *Steinbohrer* (1×1, bis Härte 5), *Erzbohrer* (holt nur Erze im Umkreis von 3 m), *Großbohranlage* (5×5 bis zum Kern) und *Schmelzofen*. Sie arbeiten sichtbar, liefern ins gemeinsame Lager, sind aufrüstbar und produzieren beim nächsten Hosten offline weiter (max. 8 h). Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
+- **Strom:** Maschinen brauchen Strom. *Windrad* (4 kW, nur an der Oberfläche, mehr bei Wind und Sturm) und *Kohlegenerator* (15 kW, verbrennt Kohle aus Lager oder vom Band). Ohne Strom stehen Maschinen, bei Teilversorgung laufen sie anteilig langsamer, voll versorgt mit Höchsttempo. Offline laufen Windräder weiter, Kohlegeneratoren solange die Kohle im Lager reicht.
+- **Förderbänder & Erzsortierer:** Bänder transportieren Items sichtbar von Maschinen zu Kiste, Lager, Verkaufsstation oder Schmelzofen. Sortierer leiten nach Filter (Erze, Metalle, Barren, Kohle oder einzelne Rohstoffe) ab.
+- **Forschung (Shop → Forschung):** 13 Teamforschungen in 3 Stufen (Abbau, Rucksack, Handel, Maschinen, Strom, Aufträge, Raumfahrt) gegen Credits und Barren – gelten für alle Mitspieler.
+- **Planeten (Menü → Planeten):** Nach der Forschung *Raumfahrt* fliegt der Host das Team mit der Rakete zu **Ignis** (Asche, Lava, Rubin, Kobalt), **Glacius** (Schnee, Eis, Lithium, Saphir) und **Nexaris** (Xeno-Boden, Nexium, Plasmakristall). Jeder Planet hat ein eigenes Grundstück, eigene Schichten, Biome und Himmel; Maschinen und Wegpunkte bleiben pro Planet erhalten.
+- **Karte [M]:** Oberfläche oder die eigene Schicht, drei Zoomstufen, Maschinen, Basis, Mitspieler und gemeinsame Wegpunkte mit Navigation im Kompass.
+- **Atmosphäre:** Wetter (Wolken, Regen, Schnee, Gewitter mit Blitz und Donner, Asche auf Ignis), Höhlen-Ambiente (Tropfen, Lavafunken, Fledermäuse, Echo, Grollen) und generative Hintergrundmusik für Tag, Nacht, Höhle und Tiefe.
+- **Team-Statistik (Menü → Team):** Gesamtwerte der Welt und eine Rangliste pro Spieler (abgebaut, verdient, tiefster Punkt, Aufträge, Maschinen, gesetzte Blöcke, Spielzeit). Der Host zählt mit und speichert alles in der Welt.
+- **Spielerfarben:** In den Einstellungen wählbar (8 Farben) – für Figur, Chat, Karte und Rangliste.
+- **Einstellungen:** Grafikqualität Niedrig bis Ultra, FPS-Anzeige, Sichtfeld, Lautstärke, Musik, frei belegbare Tasten und Sprache **Deutsch / Englisch**.
 - **Aus Löchern herauskommen:** Leitern (16 Stück für 15 ¢), Enterhaken (150 ¢) oder [H] / Menü „Zurück zum Startpunkt“.
 - **Ausrüstung (Shop → Ausrüstung):**
   - Kompass mit Richtung und Entfernung zur Basis.
@@ -218,11 +230,13 @@ server/
   server.js           Produktionsserver (dist/ + /signal)
 src/
   main.js             App: Hauptmenü, Welt erstellen/hosten/beitreten/importieren
-  core/               Game (Sitzung & Spielschleife), GameConfig, SceneManager, InputManager, Effects, util
+  core/               Game (Sitzung & Spielschleife), GameConfig, SceneManager, InputManager, Effects, Music,
+                      KeyBindings (Tastenbelegung), i18n + i18n-en (Englisch), babylon.js (gezielte Importe), util
   world/              World (Voxel + Änderungen), Chunk, ChunkMesher (Face-Culling + AO), ChunkRenderer,
                       TerrainGenerator, Noise (deterministisch), BlockRegistry (Blöcke & Schichten),
-                      TextureAtlas (prozedurale Platzhalter), VoxelRaycast, MiningSystem, Environment, WorldState
-  player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare)
+                      TextureAtlas (prozedurale Platzhalter), VoxelRaycast, MiningSystem, Environment, WorldState,
+                      meshWorker (Gelände & Meshing im Worker), Weather, Ambience (Höhlen-Atmosphäre)
+  player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare), ToolModels (Werkzeuge in der Hand)
   resources/          Economy (Preise, Kosten, Bezahlen)
   machines/           MachineRegistry, Machine (3D-Ansicht), MachineManager, ProductionManager (zeitbasierte Simulation),
                       BuildSystem (Bau-Modus), Placement (gemeinsame Regeln für Host & Client)
@@ -230,7 +244,7 @@ src/
                       HostManager (autoritativ), SyncManager, SnapshotManager, WorldVersionManager, Protocol
   progression/        ToolRegistry, UpgradeManager, PlanetManager, Achievements (Erfolge & Aufträge)
   save/               SaveManager, LocalSaveManager (IndexedDB), RecoveryManager
-  ui/                 UI (Panels/Toasts/Dialoge), HUD, MainMenu, ShopUI, InventoryUI, MachineUI, MultiplayerUI (Pausemenü), ChatUI
+  ui/                 UI (Panels/Toasts/Dialoge), HUD, MainMenu, ShopUI, InventoryUI, MachineUI, MapUI, MultiplayerUI (Pausemenü, Team), ChatUI
 public/assets/        Platz für echte Texturen, Modelle, Icons und Sounds (aktuell prozedurale Platzhalter)
 ```
 
@@ -239,6 +253,8 @@ public/assets/        Platz für echte Texturen, Modelle, Icons und Sounds (aktu
 - Ein Mesh pro 16³-Chunk, nur sichtbare Flächen, Ambient Occlusion als Vertexfarbe.
 - Neuaufbau nur betroffener Chunks (plus Nachbarn an Rändern), über mehrere Frames verteilt (Zeitbudget 6 ms).
 - Gerendert werden nur die Oberfläche und ein Tiefenfenster um den Spieler (−3/+2 Chunk-Ebenen).
+- Gelände-Erzeugung und Chunk-Meshing laufen in Web Workern (`src/world/meshWorker.js`); nur Blockänderungen beim Graben werden sofort im Hauptthread gebaut.
+- Gezielte Babylon-Importe (`src/core/babylon.js`) halten das Spiel-Paket bei rund 2 MB.
 - Voxel-Raycast (DDA) statt Mesh-Picking; Partikel als Instanzen; 18 Baumarten, per Welten-Seed über Klimazonen verteilt (src/world/Trees.js).
 
 ### Debugging
@@ -249,28 +265,19 @@ In der Browserkonsole stehen `window.__deepcore` (laufende Sitzung) und `window.
 
 ## Stand & nächste Schritte
 
-**Umgesetzt (Phasen 1–4 und 6, Phase 5 als Grundlage):** Babylon-Grundgerüst, stilisierte Welt, First-Person-Steuerung,
-Lobby mit Einladungscode, WebRTC mit Relay-Fallback, sichtbare Mitspieler, Chunk-Terrain mit 8 Schichten,
-autoritativer Abbau mit Sync, Wirtschaft (Verkauf, gemeinsames Lager, Shop, Werkzeuge, Upgrades), zwei Maschinentypen
-mit zeitbasierter Simulation und Offline-Produktion, IndexedDB-Speicherung mit Snapshots, Bestätigungen,
-Versionsprüfung, Backups, Export/Import und Wiederherstellung.
+**Umgesetzt:** Babylon-Grundgerüst, stilisierte Welt, First-Person-Steuerung, Lobby mit Einladungscode, WebRTC,
+sichtbare Mitspieler, Chunk-Terrain mit Schichten und Höhlen, autoritativer Abbau mit Sync, Wirtschaft, Werkzeuge, Upgrades,
+Lieferaufträge, Schmelzofen, Förderbänder, Erzsortierer, Stromnetz, Forschung, fünf Maschinentypen mit Offline-Produktion,
+drei weitere Planeten, Karte & Wegpunkte, Wetter, Höhlen-Atmosphäre, Musik, Team-Statistik mit Rangliste, Spielerfarben,
+Einstellungen inkl. Tastenbelegung und Englisch, IndexedDB-Speicherung mit Snapshots, Host-Übergabe, Backups, Export/Import
+sowie Windows-Installer mit automatischen Updates.
 
-**Als Nächstes geplant:**
-
-1. Förderbänder mit sichtbarem Ressourcentransport
-2. Erzsortierer
-3. Generatoren und Energienetz
-4. Forschungsbaum
-5. Großbohranlage
-6. Höhlen-Atmosphäre, Musik und Wetter
-7. Karte & Wegpunkte
-8. Raumfahrt und weitere Planeten (Ignis, Glacius, Nexaris)
+**Mögliche nächste Schritte:** Mac-Version, weitere Maschinen und Planeten-Inhalte, Spielerwünsche aus den Tests.
 
 **Bekannte Einschränkungen:**
 
 - Konflikterkennung vergleicht Revisionsnummern. Zwei getrennt weitergespielte Kopien werden nicht zusammengeführt, es wird nur gewarnt.
 - Persönliche Werte wie die Werkzeugstufe meldet der Client selbst (Koop-Vertrauensmodell).
-- Das Client-Bundle ist groß (ganz `@babylonjs/core`). Gezielte Imports würden es deutlich verkleinern.
 
 ## Desktop-App (Windows)
 

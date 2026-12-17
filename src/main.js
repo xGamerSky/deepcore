@@ -142,6 +142,7 @@ class App {
           protocol: PROTOCOL_VERSION,
           profileId: this.profile.profileId,
           name: this.profile.name,
+          color: this.profile.settings?.color,
           worldId: res.worldId,
           localRev: localMeta ? localMeta.rev : -1,
           loadout: normalizeLoadout(localPlayer ? { tools: localPlayer.tools, toolTier: localPlayer.toolTier, active: localPlayer.activeTool, upgrades: localPlayer.upgrades } : {}),

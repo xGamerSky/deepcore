@@ -25,6 +25,8 @@ export class WorldState {
     this.research = data.research || {};
     this.planets = data.planets || { current: 'terra', unlocked: ['terra'] };
     this.stats = data.stats || { blocksMined: 0, deepest: 0 };
+    /** Koop-Statistik je Spielerprofil: { profileId: {name, color, mined, earned, deepest, placed, machines, contracts, playS} } */
+    this.team = data.team || {};
     /** Gespeicherte Grundstücke der Planeten, auf denen ihr gerade NICHT seid: { key: {machines, terrain, …} } */
     this.planetData = data.planetData || {};
     this.meta.planet = this.meta.planet || 'terra';
@@ -106,6 +108,7 @@ export class WorldState {
       waypoints: this.waypoints.map((w) => ({ ...w })),
       planets: JSON.parse(JSON.stringify(this.planets)),
       stats: { ...this.stats },
+      team: JSON.parse(JSON.stringify(this.team || {})),
       machines: [...this.machines.values()].map((m) => ({ ...m })),
       drops: [...this.drops.values()].map((d) => ({ ...d })),
       ladders: [...this.ladders.values()].map((l) => ({ ...l })),

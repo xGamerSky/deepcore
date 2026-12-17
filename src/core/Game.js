@@ -146,7 +146,7 @@ export class Game extends Emitter {
     this.sync = new SyncManager(this);
     if (net.isHost) {
       this.host = new HostManager(this);
-      const me = this.host.addPlayer(net.localId, { profileId: this.profile.profileId, name: this.profile.name, loadout: this.loadout(), p: this.posArray() });
+      const me = this.host.addPlayer(net.localId, { profileId: this.profile.profileId, name: this.profile.name, color: this.profile.settings.color, loadout: this.loadout(), p: this.posArray() });
       this.remotePlayers.add(this.host.publicPlayer(me));
       // Offline-Produktion nachholen
       const elapsed = Math.min(GameConfig.save.maxOfflineMs, Date.now() - (state.meta.savedAt || Date.now()));

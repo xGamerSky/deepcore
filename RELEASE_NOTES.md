@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.4.4**
+- Team-Statistik (Menü → Team): Gesamtwerte der Welt und Rangliste pro Spieler – abgebaut, verdient, tiefster Punkt, Aufträge, Maschinen, gesetzte Blöcke, Spielzeit
+- Spielerfarbe frei wählbar (Einstellungen, 8 Farben) – für Figur, Chat, Karte und Rangliste, auch mitten im Spiel
+
 **Neu in 0.4.3**
 - Maschinen brauchen jetzt Strom: Ohne Windrad oder Kohlegenerator stehen sie still, bei teilweiser Versorgung laufen sie langsamer, voll versorgt mit Höchsttempo
 - Windrad günstiger und früh baubar: 700 ¢ + 10 Kalkstein (4 kW reichen für einen Bagger)

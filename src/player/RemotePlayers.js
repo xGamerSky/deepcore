@@ -184,6 +184,14 @@ export class RemotePlayers {
     this.avatars.get(id)?.setTool(tier);
   }
 
+  /** Spielerfarbe geändert (Avatar-Kleidung, Karte, Chat) */
+  setColor(id, color) {
+    const inf = this.info.get(id);
+    if (inf) inf.color = color;
+    const a = this.avatars.get(id);
+    if (a) a.mats[0].diffuseColor = Color3.FromHexString(color);
+  }
+
   update(dt) {
     for (const a of this.avatars.values()) a.update(dt);
   }

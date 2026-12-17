@@ -41,6 +41,13 @@ export class SyncManager {
           setWeatherKind(msg.w);
         }
         break;
+      case 'team':
+        if (msg.team && typeof msg.team === 'object') g.state.team = msg.team;
+        g.teamOnline = Array.isArray(msg.online) ? msg.online : [];
+        break;
+      case 'pcolor':
+        g.remotePlayers.setColor(msg.id, msg.color);
+        break;
       case 'playerJoin':
         g.remotePlayers.add(msg.player);
         g.ui.toast(`${msg.player.name} ist beigetreten.`, 'info');

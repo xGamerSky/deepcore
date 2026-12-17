@@ -91,7 +91,8 @@ export const GameConfig = {
 };
 
 /** Spielerfarben (Slot 0 = Host) */
-export const PLAYER_COLORS = ['#ffb347', '#4fc3f7', '#9ccc65', '#f06292'];
+/** Spielerfarben (Avatar, Chat, Karte, Rangliste) – frei wählbar in den Einstellungen */
+export const PLAYER_COLORS = ['#ffb347', '#4fc3f7', '#9ccc65', '#f06292', '#ba68c8', '#ffd54f', '#4db6ac', '#ff7043'];
 
 /**
  * Grafikqualität: Sichtweite (Chunks an der Oberfläche / unter Tage), Renderauflösung
