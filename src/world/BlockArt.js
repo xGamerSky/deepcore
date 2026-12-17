@@ -512,6 +512,10 @@ const PIX = {
     pal: { a: '#5a5f6a', b: '#9aa3ad', c: '#d6dbe3', d: '#3b3f47' },
     art: ['................', '....dddddddd....', '...d........d...', '..d..........d..', '..abbbbbbbbbba..', '..accccccccccа..'.replace('а', 'a'), '..abbbbbbbbbba..', '...abbbbbbbba...', '...abbbbbbbba...', '...abbbbbbbba...', '...abbbbbbbba...', '....abbbbbba....', '....abbbbbba....', '....aaaaaaaa....', '................', '................'],
   },
+  chest: {
+    pal: { d: '#5e3b1b', w: '#a0703c', l: '#c89058', m: '#e3e7ee', k: '#3a3f47' },
+    art: ['................', '................', '..kkkkkkkkkkkk..', '..kllllllllllk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kkkkkmmkkkkk..', '..kwwwwmmwwwwk..', '..kwwwwwwwwwwk..', '..kddddddddddk..', '..kwwwwwwwwwwk..', '..kwwwwwwwwwwk..', '..kddddddddddk..', '..kkkkkkkkkkkk..', '................', '................'],
+  },
   bucket_water: null,
   bucket_lava: null,
   lamp: {

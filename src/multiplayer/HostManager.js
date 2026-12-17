@@ -19,7 +19,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId } from '../world/BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -137,8 +137,17 @@ export class HostManager {
   // ------------------------------------------------------------------ Welt-API (nur Host)
 
   setBlock(x, y, z, id) {
+    const k0 = `${x},${y},${z}`;
+    const chest = this.state.chests.get(k0);
     if (this.state.world.setBlock(x, y, z, id)) {
       this.events.push(['b', x, y, z, id]);
+      this.state.placed.delete(k0);
+      // Kiste zerstört (Abbau, Sprengung …) -> Inhalt fällt als Items heraus
+      if (chest) {
+        this.state.chests.delete(k0);
+        this.events.push(['ch-', k0]);
+        for (const [k, n] of Object.entries(chest.items)) if (n > 0) this.spawnDrop(k, n, x, y, z);
+      }
       this.fluids.onChange(x, y, z);
       // Sand & Kies in der Nachbarschaft prüfen (fallen, wenn darunter nichts Festes ist)
       if (!SOLID[id]) {
@@ -625,6 +634,12 @@ export class HostManager {
           return this.onUpgradeMachine(pl, msg);
         case 'machineRecipe':
           return this.onMachineRecipe(pl, msg);
+        case 'placeBlock':
+          return this.onPlaceBlock(pl, msg);
+        case 'chestPut':
+          return this.onChestPut(pl, msg);
+        case 'chestTake':
+          return this.onChestTake(pl, msg);
         case 'autoSell':
           this.state.economy.autoSell = !!msg.on;
           this.econDirty = true;
@@ -734,7 +749,14 @@ export class HostManager {
       const b = BLOCKS[bid];
       if (!bid || !mineCheck(stats.tool, b).ok || !world.gen.inBounds(cx, cz)) continue;
       if (this.isMachineCell(cx, cy, cz)) continue;
+      const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
       this.setBlock(cx, cy, cz, 0);
+      if (wasPlaced) {
+        // selbst gesetzter Block: genau 1 Stück zurück, keine Funde / Energiekerne
+        items[b.drop] = (items[b.drop] || 0) + 1;
+        n++;
+        continue;
+      }
       if (b.loot) {
         // Schatztruhe: Beute statt Block
         for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
@@ -977,6 +999,82 @@ export class HostManager {
     this.events.push(['m+', { ...m }]);
     this.notice(`${pl.name} hat einen ${def.name} aufgestellt.`);
     this.game.snapshots?.requestSave('Maschine platziert');
+  }
+
+  // ------------------------------------------------------------------ Blöcke setzen & Kisten
+
+  onPlaceBlock(pl, msg) {
+    const key = String(msg.key || '');
+    const block = BLOCK_BY_KEY[key];
+    const x = msg.x | 0,
+      y = msg.y | 0,
+      z = msg.z | 0;
+    const no = (why) => this.reply(pl.id, { t: 'placeFail', key, why });
+    if (!isPlaceable(key)) return no('Das lässt sich nicht setzen.');
+    const w = this.state.world;
+    if (!w.gen.inBounds(x, z) || w.gen.isBorder(x, z)) return no('Nur auf dem eigenen Grundstück.');
+    if (y > 60 || y < -GameConfig.world.coreDepth) return no('Hier kann nicht gebaut werden.');
+    const ex = pl.p[0],
+      ey = pl.p[1] + GameConfig.player.eye,
+      ez = pl.p[2];
+    if (Math.hypot(x + 0.5 - ex, y + 0.5 - ey, z + 0.5 - ez) > 8) return no('Zu weit entfernt.');
+    const cur = w.getBlock(x, y, z);
+    if (SOLID[cur]) return no('');
+    const k = `${x},${y},${z}`;
+    if (this.state.torches.has(k) || this.state.ladders.has(k)) return no('Da hängt schon etwas.');
+    if (this.isMachineCell(x, y, z)) return no('Da steht eine Maschine.');
+    const hasNeighbour = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([dx, dy, dz]) => SOLID[w.getBlock(x + dx, y + dy, z + dz)]);
+    if (!hasNeighbour) return no('Blöcke brauchen einen Nachbarblock.');
+    for (const p of this.players.values()) {
+      if (p.p && Math.abs(p.p[0] - (x + 0.5)) < 0.8 && Math.abs(p.p[2] - (z + 0.5)) < 0.8 && p.p[1] < y + 1 && p.p[1] + 1.8 > y) return no('Da steht jemand.');
+    }
+    for (const k2 of Object.keys(GameConfig.stations)) if (this.game.env.stationDist(k2, x + 0.5, z + 0.5) < 0.3 && y >= -1) return no('Da steht ein Gebäude.');
+    this.setBlock(x, y, z, block.id);
+    this.state.placed.add(k);
+    if (key === 'chest') {
+      this.state.chests.set(k, { items: {}, by: pl.name });
+      this.events.push(['ch', k, {}, pl.name]);
+    }
+    if (block.gravity) this.fallChecks.push([x, y, z]);
+    this.reply(pl.id, { t: 'placedBlock', key });
+  }
+
+  chestNear(pl, k) {
+    const c = this.state.chests.get(String(k));
+    if (!c) return null;
+    const [x, y, z] = String(k).split(',').map(Number);
+    if (Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - (pl.p[1] + 1), z + 0.5 - pl.p[2]) > 7) return null;
+    return c;
+  }
+
+  onChestPut(pl, msg) {
+    const c = this.chestNear(pl, msg.k);
+    if (!c) return this.fail(pl.id, 'Die Kiste ist zu weit weg.');
+    const items = this.sanitizeItems(msg.items);
+    if (!itemsCount(items)) return;
+    addItems(c.items, items);
+    this.events.push(['ch', String(msg.k), c.items, c.by]);
+    this.reply(pl.id, { t: 'chestPut', items });
+  }
+
+  onChestTake(pl, msg) {
+    const c = this.chestNear(pl, msg.k);
+    if (!c) return this.fail(pl.id, 'Die Kiste ist zu weit weg.');
+    const want = this.sanitizeItems(msg.items);
+    let room = msg.room === undefined ? Infinity : Math.max(0, msg.room | 0);
+    const given = {};
+    for (const [k, n] of Object.entries(want)) {
+      let take = Math.min(n, c.items[k] || 0);
+      if (!isGearItem(k)) take = Math.min(take, room);
+      if (take <= 0) continue;
+      if (!isGearItem(k)) room -= take;
+      given[k] = take;
+      c.items[k] -= take;
+      if (c.items[k] <= 0) delete c.items[k];
+    }
+    if (!itemsCount(given)) return this.fail(pl.id, 'Kein Platz im Rucksack.');
+    this.events.push(['ch', String(msg.k), c.items, c.by]);
+    this.reply(pl.id, { t: 'chestTook', items: given });
   }
 
   onMachineRecipe(pl, msg) {

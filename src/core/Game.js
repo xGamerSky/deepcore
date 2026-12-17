@@ -40,7 +40,9 @@ import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
-import { HOT_ITEMS } from '../player/Items.js';
+import { HOT_ITEMS, placeableKeys } from '../player/Items.js';
+import { openChest } from '../ui/ChestUI.js';
+import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo, DAY_START, DAY_LEN } from './DayCycle.js';
 
 /** Reichweite (m) um ein Stationsgebäude, in der [E] funktioniert */
@@ -231,6 +233,16 @@ export class Game extends Emitter {
       this.ui.toast(`Keine ${item === 'torch' ? 'Fackeln' : 'Dynamitstangen'} – im Shop [E] unter „Ausrüstung“ kaufen.`, 'warn');
       return false;
     }
+    if (item === 'block') {
+      const keys = placeableKeys(ps);
+      if (!keys.length) {
+        this.ui.toast('Keine Blöcke im Rucksack – grab erst welche ab (Erde, Stein, Sand …).', 'warn');
+        return false;
+      }
+      // erneut [9]: nächste Blocksorte
+      if (ps.activeItem === 'block' && keys.includes(ps.placeBlock)) ps.placeBlock = keys[(keys.indexOf(ps.placeBlock) + 1) % keys.length];
+      else if (!keys.includes(ps.placeBlock)) ps.placeBlock = keys[0];
+    }
     if (item === 'bucket' && !ps.gear?.bucket) {
       this.ui.toast('Kein Eimer – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
       return false;
@@ -290,6 +302,13 @@ export class Game extends Emitter {
     const p = this.player.pos;
     const mt = this.mining.machineTarget;
     if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
+    // Kiste im Blick?
+    if (this.state.chests.size) {
+      const e = this.player.eye,
+        f = this.player.forward;
+      const hit = raycastVoxel(this.state.world, e.x, e.y, e.z, f.x, f.y, f.z, 5);
+      if (hit && hit.id === BLOCK_BY_KEY.chest.id) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
+    }
     const st = GameConfig.stations;
     const labels = { sell: 'Verkaufsstation', shop: 'Shop', storage: 'Gemeinsames Lager' };
     let best = null;
@@ -321,7 +340,7 @@ export class Game extends Emitter {
     this.footsteps.update(dt);
     this.achievements.update(dt);
     this.updateDuck(dt);
-    this.mining.update(dt, this.input, locked && !this.build.active && !this.playerState.activeItem);
+    this.mining.update(dt, this.input, locked && !this.build.active && (!this.playerState.activeItem || this.playerState.activeItem === 'block'));
     this.gear.update(dt, this.input, locked && !this.build.active);
     // Einmaliger Tipp, wenn man sich tiefer eingegraben hat
     if (!this.stuckHintShown && this.player.depth >= 4) {
@@ -488,6 +507,7 @@ export class Game extends Emitter {
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);
+        else if (it.kind === 'chest') openChest(this, it.id);
         break;
       }
       case 'Tab':
@@ -512,6 +532,9 @@ export class Game extends Emitter {
         break;
       case 'Digit8':
         this.selectItem('dynamite');
+        break;
+      case 'Digit9':
+        this.selectItem('block');
         break;
       case 'KeyB':
         this.build.toggle();

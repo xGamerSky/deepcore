@@ -15,6 +15,7 @@ import { planetByKey } from '../progression/PlanetManager.js';
 import { QUESTS } from '../progression/Achievements.js';
 import { HOT_ITEMS, itemIconKey } from '../player/Items.js';
 import { itemIcon, toolIcon } from '../world/BlockArt.js';
+import { blockIconUrl } from '../world/TextureAtlas.js';
 import { GameConfig } from '../core/GameConfig.js';
 
 const $ = (id) => document.getElementById(id);
@@ -149,7 +150,10 @@ export class HUD {
       const act = !build.active && ps.activeItem === it.key;
       if (act) label = `<b>${it.name}</b> <span class="muted">· ${escapeHtml(it.info(ps))}${it.count ? ' Stück' : ''}</span>`;
       if (!have) continue;
-      slots.push(`<div class="slot ${act ? 'active' : ''}" title="${it.name}"><span class="n">${it.slot}</span><img src="${itemIcon(itemIconKey(it, ps))}" alt="">${it.count ? `<span class="c">${fmt(ps.inventory[it.key] || 0)}</span>` : ''}</div>`);
+      const ik = itemIconKey(it, ps);
+      const icon = itemIcon(ik) || blockIconUrl(ik);
+      const cnt = it.countOf ? it.countOf(ps) : it.count ? ps.inventory[it.key] || 0 : null;
+      slots.push(`<div class="slot ${act ? 'active' : ''}" title="${it.name}"><span class="n">${it.slot}</span><img src="${icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`);
     }
     if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(MACHINES[build.type]?.name || '')} (Mausrad wechselt)</span>`;
     slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits.length ? `<span class="c">${kits.reduce((a, [, n]) => a + n, 0)}</span>` : ''}</div>`);

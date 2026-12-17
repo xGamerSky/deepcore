@@ -1958,3 +1958,15 @@ div.islot.empty {
 .recipe .r-val {
   font-size: 12px;
 }
+
+/* Kiste */
+.chest-table .ci {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+  vertical-align: -4px;
+  margin-right: 6px;
+}
+.chest-table button.small {
+  margin-left: 2px;
+}

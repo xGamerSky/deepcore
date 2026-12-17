@@ -1,0 +1,75 @@
+/**
+ * Kiste: ein gesetzter Lagerblock (gehört allen). Inhalt verwaltet der Host (state.chests).
+ * Praktisch als Zwischenlager tief unten in der Mine – kein Weg zurück zur Oberfläche nötig.
+ */
+import { resourceName, resourceValue } from '../world/BlockRegistry.js';
+import { tradeable, itemsCount, itemsValue } from '../resources/Economy.js';
+import { fmt, escapeHtml } from '../core/util.js';
+import { resIcon } from './InventoryUI.js';
+
+function rows(items, dir) {
+  const list = Object.entries(items || {})
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
+  if (!list.length) return `<p class="muted">${dir === 'put' ? 'Rucksack ist leer.' : 'Die Kiste ist leer.'}</p>`;
+  const arrow = dir === 'put' ? '→' : '←';
+  return `<table class="list chest-table">${list
+    .map(
+      ([k, n]) => `<tr><td><img class="ci" src="${resIcon(k) || ''}" alt="">${escapeHtml(resourceName(k))}</td>
+        <td class="num">${fmt(n)}</td>
+        <td class="num"><button class="small" data-act="${dir}" data-arg="${k}:1">${arrow} 1</button>
+        ${n > 1 ? `<button class="small" data-act="${dir}" data-arg="${k}:${n}">${arrow} Alle</button>` : ''}</td></tr>`,
+    )
+    .join('')}</table>`;
+}
+
+export function openChest(game, key) {
+  const chest = () => game.state.chests.get(key);
+  const put = (items) => {
+    if (itemsCount(items)) game.net.sendToHost({ t: 'chestPut', k: key, items });
+  };
+  const take = (items) => {
+    if (itemsCount(items)) game.net.sendToHost({ t: 'chestTake', k: key, items, room: game.inventory.free });
+  };
+  game.ui.openPanel({
+    key: 'chest',
+    title: '🧰 Kiste',
+    live: true,
+    render: () => {
+      const c = chest();
+      if (!c) return '<p class="muted">Diese Kiste gibt es nicht mehr.</p>';
+      const inv = game.playerState.inventory;
+      return `<p class="muted" style="margin-top:0">Gemeinsame Kiste${c.by ? ` von <b>${escapeHtml(c.by)}</b>` : ''} – alle Mitspieler können sie benutzen.
+          Wird sie abgebaut, fällt der Inhalt heraus.</p>
+        <div class="two-col">
+          <div><div class="section-title">Dein Rucksack · ${fmt(game.inventory.count)}/${fmt(game.inventory.capacity)}</div>${rows(inv, 'put')}</div>
+          <div><div class="section-title">Kiste · ${fmt(itemsValue(c.items))} ¢</div>${rows(c.items, 'take')}</div>
+        </div>`;
+    },
+    footer: () => {
+      const c = chest();
+      if (!c) return '';
+      return `<button data-act="takeAll" ${itemsCount(c.items) ? '' : 'disabled'}>Alles nehmen</button>
+        <button class="primary" data-act="putAll" ${itemsCount(tradeable(game.playerState.inventory)) ? '' : 'disabled'}>Rohstoffe einlagern</button>`;
+    },
+    actions: {
+      put: (arg) => {
+        const [k, n] = arg.split(':');
+        put({ [k]: Math.min(+n, game.playerState.inventory[k] || 0) });
+      },
+      take: (arg) => {
+        const [k, n] = arg.split(':');
+        take({ [k]: +n });
+      },
+      putAll: () => put(tradeable(game.playerState.inventory)),
+      takeAll: () => {
+        const c = chest();
+        if (!c) return;
+        // Ausrüstung immer, Rohstoffe so viele in den Rucksack passen (prüft der Host)
+        const items = {};
+        for (const [k, n] of Object.entries(c.items)) if (n > 0) items[k] = n;
+        take(items);
+      },
+    },
+  });
+}

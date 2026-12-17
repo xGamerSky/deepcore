@@ -53,6 +53,8 @@ const DEFS = [
   [32, 'amber',        'Bernstein',         'ore',     1.3,  1,    35,    '#8a5a36', 'amber',   { spot: '#ffa21f' }],
   [33, 'obsidian',     'Obsidian',          'rock',    40,   4,    30,    '#1b1528', 'obsidian',{ spot: '#5b3d8f' }],
   [34, 'cobble',       'Bruchstein',        'rock',    2.6,  2,    2,     '#7d7f85', 'cobble'],
+  // Von Spielern gebaut (35–52 sind Flüssigkeiten)
+  [53, 'chest',        'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6' }],
 ];
 
 /**
@@ -148,6 +150,13 @@ for (const b of BLOCKS) {
 RESOURCES.ladder = { key: 'ladder', name: 'Leiter', value: 1, color: '#a0703c', item: true };
 RESOURCES.torch = { key: 'torch', name: 'Fackel', value: 1, color: '#ffb347', item: true };
 RESOURCES.dynamite = { key: 'dynamite', name: 'Dynamit', value: 5, color: '#e53935', item: true };
+RESOURCES.chest = { key: 'chest', name: 'Kiste', value: 5, color: '#a0703c', item: true };
+
+/** Blöcke, die Spieler aus dem Rucksack wieder setzen können */
+export function isPlaceable(key) {
+  const b = BLOCK_BY_KEY[key];
+  return !!b && b.solid && !b.unbreakable && b.type !== 'loot' && b.type !== 'special';
+}
 // Barren aus dem Schmelzofen (Rohstoffe, die nicht abgebaut, sondern hergestellt werden)
 // Wert ≈ 1,4 × (Erze + Kohle) – Schmelzen lohnt sich also gegenüber dem Rohverkauf.
 const coalV = RESOURCES.coal.value;

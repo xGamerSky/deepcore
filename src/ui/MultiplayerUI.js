@@ -28,6 +28,7 @@ export const CONTROLS = [
   ['6 · Rechtsklick', 'Fackel setzen (Linksklick: abnehmen)'],
   ['7 · Rechtsklick', 'Eimer: Wasser-/Lavaquelle schöpfen bzw. ausgießen'],
   ['8 / G', 'Dynamit werfen (Zündzeit 2,5 s)'],
+  ['9', 'Bauen: Blöcke aus dem Rucksack setzen (Rechtsklick) · erneut 9 wechselt die Sorte'],
   ['R', 'Erzscanner (Erze durch Wände sehen)'],
   ['Leertaste im Wasser', 'Nach oben schwimmen'],
   ['V', 'Rohrpost: Rucksack von überall einlagern (Upgrade)'],

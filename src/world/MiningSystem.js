@@ -5,8 +5,9 @@
  * Abbaufortschritt aufbauen (lokales Feedback) -> bei 100 % Abbauanfrage an den Host.
  * Erst wenn der Host bestätigt, verschwindet der Block (bei allen Spielern gleichzeitig).
  */
-import { MeshBuilder, StandardMaterial, Color3, Vector3, TransformNode, Mesh } from '@babylonjs/core';
-import { BLOCKS } from './BlockRegistry.js';
+import { MeshBuilder, StandardMaterial, Color3, Vector3, Vector4, TransformNode, Mesh } from '@babylonjs/core';
+import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
+import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
 import { raycastVoxel } from './VoxelRaycast.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
@@ -152,6 +153,20 @@ export class MiningSystem {
       hd.material = this.vmMat('bucketH', '#5a5f6a');
       hd.position.set(0, 0.07, 0.32);
       hd.rotation.z = Math.PI / 2;
+    } else if (item && item.startsWith('block:')) {
+      // Block in der Hand (kleiner Würfel mit der Blocktextur)
+      const id = BLOCK_BY_KEY[item.slice(6)]?.id ?? 2;
+      const [top, side, bottom] = this.game.chunks.tiles[id] || [0, 0, 0];
+      const uv = (t) => {
+        const c = (t ?? 0) % ATLAS_COLS,
+          r = Math.floor((t ?? 0) / ATLAS_COLS);
+        return new Vector4(c / ATLAS_COLS, r / ATLAS_ROWS, (c + 1) / ATLAS_COLS, (r + 1) / ATLAS_ROWS);
+      };
+      const sd = uv(side);
+      const b = add(MeshBuilder.CreateBox('vmBlock', { size: 0.17, faceUV: [sd, sd, sd, sd, uv(top), uv(bottom ?? top)] }, scene));
+      b.material = this.game.chunks.material;
+      b.position.set(0.02, 0, 0.32);
+      b.rotation.set(0.2, 0.6, 0);
     } else if (item === 'dynamite') {
       const d = add(MeshBuilder.CreateCylinder('vmD', { diameter: 0.06, height: 0.24, tessellation: 8 }, scene));
       d.material = this.vmMat('dyn', '#d32f2f');
@@ -225,7 +240,7 @@ export class MiningSystem {
     const g = this.game;
     const ps = g.playerState;
     const stats = playerStats(ps);
-    this.updateViewModelTool(stats.tool, ps.activeItem === 'bucket' ? 'bucket:' + (ps.bucket || '') : ps.activeItem);
+    this.updateViewModelTool(stats.tool, ps.activeItem === 'bucket' ? 'bucket:' + (ps.bucket || '') : ps.activeItem === 'block' ? 'block:' + (ps.placeBlock || '') : ps.activeItem);
 
     const eye = g.player.eye;
     const f = g.player.forward;

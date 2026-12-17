@@ -30,6 +30,10 @@ export class WorldState {
     this.ladders = new Map((data.ladders || []).map((l) => [`${l.x},${l.y},${l.z}`, l]));
     /** Fackeln: "x,y,z" -> { x, y, z, nx, ny, nz } (Normale zeigt vom Halteblock weg) */
     this.torches = new Map((data.torches || []).map((t) => [`${t.x},${t.y},${t.z}`, t]));
+    /** Kisten: "x,y,z" -> { items:{}, by } */
+    this.chests = new Map((data.chests || []).map((c) => [c.k, { items: c.items || {}, by: c.by || '' }]));
+    /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
+    this.placed = new Set(data.placed || []);
     this.world = new World(this.meta.seed);
     this.world.loadMods(data.terrain || {});
   }
@@ -73,6 +77,8 @@ export class WorldState {
       drops: [...this.drops.values()].map((d) => ({ ...d })),
       ladders: [...this.ladders.values()].map((l) => ({ ...l })),
       torches: [...this.torches.values()].map((t) => ({ ...t })),
+      chests: [...this.chests].map(([k, c]) => ({ k, items: { ...c.items }, by: c.by })),
+      placed: [...this.placed],
       terrain: this.world.serializeMods(),
     };
   }

@@ -5,7 +5,7 @@
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
 import { MACHINES } from '../machines/MachineRegistry.js';
-import { resourceName } from '../world/BlockRegistry.js';
+import { resourceName, isPlaceable } from '../world/BlockRegistry.js';
 import { fmt } from '../core/util.js';
 import { toolFor } from '../progression/ToolRegistry.js';
 import { UPGRADES, GEAR } from '../progression/UpgradeManager.js';
@@ -111,6 +111,23 @@ export class SyncManager {
         g.ui.refresh();
         break;
       }
+      case 'placedBlock':
+        g.inventory.remove({ [msg.key]: 1 });
+        g.gear?.onPlaced(msg.key);
+        break;
+      case 'placeFail':
+        if (msg.why) g.ui.toast(msg.why, 'warn');
+        break;
+      case 'chestPut':
+        g.inventory.remove(msg.items);
+        g.ui.refresh();
+        break;
+      case 'chestTook': {
+        const over = g.inventory.add(msg.items);
+        if (Object.values(over).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: over });
+        g.ui.refresh();
+        break;
+      }
       case 'deposited':
         g.inventory.remove(msg.items);
         g.ui.toast(msg.value ? `Eingelagert & automatisch verkauft: +${fmt(msg.value)} ¢` : `${msg.remote ? 'Per Rohrpost' : 'Ins Lager'} eingelagert.`, 'good');
@@ -160,6 +177,13 @@ export class SyncManager {
       switch (e[0]) {
         case 'b':
           st.world.setBlock(e[1], e[2], e[3], e[4]);
+          break;
+        case 'ch':
+          st.chests.set(e[1], { items: e[2] || {}, by: e[3] || '' });
+          break;
+        case 'ch-':
+          st.chests.delete(e[1]);
+          st.placed?.delete(e[1]);
           break;
         case 'fb':
           g.falling?.start(e[1], e[2], e[3], e[4], e[5]);
@@ -231,7 +255,11 @@ export class SyncManager {
         const overflow = g.inventory.add({ [item]: def.amount });
         if (Object.values(overflow).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: overflow });
         g.build.stop();
-        g.playerState.activeItem = item;
+        // Kiste & Co. werden über den Bau-Slot (9) gesetzt
+        if (isPlaceable(item)) {
+          g.playerState.activeItem = 'block';
+          g.playerState.placeBlock = item;
+        } else g.playerState.activeItem = item;
         g.ui.toast(`${def.name} gekauft – ${def.hint}`, 'good');
       } else {
         ps.gear = { ...(ps.gear || {}), [msg.key]: 1 };

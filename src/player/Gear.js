@@ -10,7 +10,9 @@
  */
 import { MeshBuilder, StandardMaterial, DynamicTexture, Texture, Color3, Vector3 } from '@babylonjs/core';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
-import { BLOCKS, SOLID, FLUID } from '../world/BlockRegistry.js';
+import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
+import { placeableKeys } from './Items.js';
+import { openChest } from '../ui/ChestUI.js';
 import { DYNAMITE } from './Dynamite.js';
 import { fmt } from '../core/util.js';
 
@@ -109,6 +111,7 @@ export class Gear {
       if (input.mouse.leftPressed) this.removeTorch();
     }
     if (locked && item === 'bucket' && input.mouse.rightPressed) this.useBucket();
+    if (locked && item === 'block' && input.mouse.rightPressed) this.placeBlock();
     if (locked && item === 'dynamite' && (input.mouse.rightPressed || input.mouse.leftPressed)) this.throwDynamite();
     this.scanCooldown = (this.scanCooldown || 0) - dt;
     this.dynCooldown = (this.dynCooldown || 0) - dt;
@@ -136,6 +139,39 @@ export class Gear {
     if (!t) return;
     const k = ladderKey(t.x + t.nx, t.y + t.ny, t.z + t.nz);
     if (this.game.state.torches.has(k)) this.game.net.sendToHost({ t: 'removeTorch', key: k, room: this.game.inventory.free });
+  }
+
+  // ------------------------------------------------------------------ Blöcke setzen
+
+  placeBlock() {
+    const g = this.game;
+    const ps = g.playerState;
+    const t = this.aim(6);
+    if (!t) return;
+    // Rechtsklick auf eine Kiste öffnet sie (wie in Minecraft)
+    if (t.id === BLOCK_BY_KEY.chest.id) return openChest(g, `${t.x},${t.y},${t.z}`);
+    const key = ps.placeBlock;
+    if (!key || !(ps.inventory[key] > 0)) return;
+    if ((this.placeCd || 0) > performance.now()) return;
+    this.placeCd = performance.now() + 120;
+    const x = t.x + t.nx,
+      y = t.y + t.ny,
+      z = t.z + t.nz;
+    // nicht in sich selbst bauen
+    const p = g.player.pos;
+    if (Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + 1 && p.y + 1.8 > y) return;
+    g.net.sendToHost({ t: 'placeBlock', x, y, z, key });
+    g.sound.playBlock(BLOCK_BY_KEY[key], 'hit', 0.5);
+  }
+
+  /** Antwort des Hosts: Block wurde gesetzt (Rucksack bereits abgezogen) */
+  onPlaced(key) {
+    const ps = this.game.playerState;
+    if (ps.inventory[key] > 0) return;
+    // Sorte aufgebraucht -> nächste Sorte oder Werkzeug
+    const keys = placeableKeys(ps);
+    if (keys.length) ps.placeBlock = keys[0];
+    else if (ps.activeItem === 'block') ps.activeItem = null;
   }
 
   // ------------------------------------------------------------------ Eimer
