@@ -444,7 +444,7 @@ export class HostManager {
     if (this.changedMachines.size) {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
-        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', input: m.input || null }]);
+        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', input: m.input || null, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -588,7 +588,8 @@ export class HostManager {
     for (const m of this.state.machines.values()) {
       const s = MACHINES[m.type].size;
       if (x < m.x || x >= m.x + s || z < m.z || z >= m.z + s || y <= m.baseY || y > m.baseY + 4) continue;
-      if (MACHINES[m.type].kind === 'smelter') {
+      const kind = MACHINES[m.type].kind;
+      if (kind === 'smelter' || (kind === 'generator' && d.k === 'coal' && !MACHINES[m.type].fuelless)) {
         m.input = m.input || {};
         m.input[d.k] = (m.input[d.k] || 0) + d.n;
         if (m.status !== 'active') m.status = 'active';

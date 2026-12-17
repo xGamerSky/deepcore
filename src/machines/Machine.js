@@ -322,7 +322,160 @@ export class SmelterView {
   }
 }
 
+/** Grundgerüst für einfache Maschinen-Ansichten (Generator, Windrad) */
+class SimpleView {
+  constructor(scene, data) {
+    this.scene = scene;
+    this.size = MACHINES[data.type].size;
+    this.root = new TransformNode('machine_' + data.id, scene);
+    this.root.position.set(data.x + this.size / 2, data.baseY + 1, data.z + this.size / 2);
+    this.meshes = [];
+    this.t = Math.random() * 10;
+  }
+  mat(name, hex, emissive = 0) {
+    const M = mats(this.scene);
+    M.extra = M.extra || {};
+    if (!M.extra[name]) {
+      const m = new StandardMaterial('mX_' + name, this.scene);
+      m.diffuseColor = Color3.FromHexString(hex);
+      m.specularColor = new Color3(0.12, 0.12, 0.12);
+      if (emissive) m.emissiveColor = Color3.FromHexString(hex).scale(emissive);
+      M.extra[name] = m;
+    }
+    return M.extra[name];
+  }
+  box(name, w, h, d, mat, x, y, z, parent = this.root) {
+    const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, this.scene);
+    b.material = mat;
+    b.position.set(x, y, z);
+    b.parent = parent;
+    b.isPickable = false;
+    this.meshes.push(b);
+    return b;
+  }
+  lampAt(x, y, z) {
+    this.lamp = MeshBuilder.CreateSphere('lamp', { diameter: 0.2, segments: 6 }, this.scene);
+    this.lamp.parent = this.root;
+    this.lamp.position.set(x, y, z);
+    this.lamp.isPickable = false;
+    this.meshes.push(this.lamp);
+  }
+  setData(data) {
+    this.data = data;
+    const M = mats(this.scene);
+    if (this.lamp) this.lamp.material = data.status === 'active' ? M.lampOn : data.status === 'blocked' ? M.lampWarn : M.lampOff;
+  }
+  get aabb() {
+    const p = this.root.position,
+      h = this.size / 2 + 0.05;
+    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + this.height, p.z + h] };
+  }
+  get collider() {
+    const p = this.root.position,
+      h = this.size / 2 - 0.02;
+    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + this.solidHeight, p.z + h] };
+  }
+  dispose() {
+    for (const m of this.meshes) m.dispose();
+    for (const n of this.nodes || []) n.dispose();
+    this.root.dispose();
+  }
+}
+
+/** Kohlegenerator: Gehäuse, Schwungrad, Auspuff mit Rauch */
+export class GeneratorView extends SimpleView {
+  constructor(scene, data) {
+    super(scene, data);
+    const s = this.size;
+    this.height = 2.6;
+    this.solidHeight = 1.4;
+    const body = this.mat('genBody', MACHINES[data.type].color);
+    const dark = mats(scene).dark;
+    const steel = mats(scene).steel;
+    this.box('gBase', s, 0.2, s, dark, 0, 0.1, 0);
+    this.box('gBody', s - 0.3, 1.2, s - 0.5, body, 0, 0.8, 0.1);
+    this.box('gGrill', s - 0.25, 0.5, 0.06, dark, 0, 0.8, -s / 2 + 0.22);
+    this.box('gPipe', 0.22, 1.3, 0.22, steel, s / 2 - 0.35, 2.0, s / 2 - 0.45);
+    // Schwungrad an der Seite
+    this.wheel = MeshBuilder.CreateCylinder('gWheel', { diameter: 0.9, height: 0.12, tessellation: 12 }, scene);
+    this.wheel.material = steel;
+    this.wheel.parent = this.root;
+    this.wheel.rotation.z = Math.PI / 2;
+    this.wheel.position.set(-s / 2 + 0.08, 0.85, 0.1);
+    this.wheel.isPickable = false;
+    this.meshes.push(this.wheel);
+    this.spoke = this.box('gSpoke', 0.06, 0.8, 0.1, dark, 0, 0, 0, this.wheel);
+    this.spoke.position.y = 0.07;
+    this.glow = this.box('gGlow', 0.5, 0.18, 0.04, this.mat('genGlow', '#ff8a2a', 0.9), 0, 0.8, -s / 2 + 0.18);
+    this.lampAt(s / 2 - 0.3, 1.5, -s / 2 + 0.35);
+    this.puffs = [];
+    const smoke = this.mat('genSmoke', '#8a8a8a');
+    for (let i = 0; i < 4; i++) {
+      const p = this.box('gPuff', 0.22, 0.22, 0.22, smoke, s / 2 - 0.35, 2.7, s / 2 - 0.45);
+      p.setEnabled(false);
+      this.puffs.push({ mesh: p, t: i * 0.7 });
+    }
+    this.setData(data);
+  }
+  update(dt) {
+    this.t += dt;
+    const active = this.data.status === 'active';
+    if (active) this.wheel.rotation.x += dt * 9;
+    this.glow.setEnabled(active);
+    for (const p of this.puffs) {
+      if (!active) {
+        p.mesh.setEnabled(false);
+        continue;
+      }
+      p.t = (p.t + dt) % 2.8;
+      const k = p.t / 2.8;
+      p.mesh.setEnabled(true);
+      p.mesh.position.y = 2.7 + k * 2;
+      const sc = 0.6 + k * 1.8;
+      p.mesh.scaling.set(sc, sc, sc);
+      p.mesh.visibility = 0.8 * (1 - k);
+    }
+  }
+}
+
+/** Windrad: Mast mit drehendem Rotor */
+export class WindmillView extends SimpleView {
+  constructor(scene, data) {
+    super(scene, data);
+    this.height = 6.2;
+    this.solidHeight = 5.2;
+    const white = this.mat('wmWhite', '#e9edf2');
+    const dark = mats(scene).dark;
+    this.box('wBase', 0.9, 0.3, 0.9, dark, 0, 0.15, 0);
+    this.box('wMast', 0.3, 5, 0.3, white, 0, 2.8, 0);
+    this.box('wNacelle', 0.45, 0.45, 0.9, white, 0, 5.4, 0.1);
+    this.hub = new TransformNode('wHub', scene);
+    this.hub.parent = this.root;
+    this.hub.position.set(0, 5.4, -0.4);
+    this.nodes = [this.hub];
+    for (let i = 0; i < 3; i++) {
+      const arm = new TransformNode('wArm', scene);
+      arm.parent = this.hub;
+      arm.rotation.z = (i / 3) * Math.PI * 2;
+      this.nodes.push(arm);
+      const blade = this.box('wBlade', 0.22, 1.9, 0.05, white, 0, 1.05, 0, arm);
+      blade.rotation.y = 0.25;
+    }
+    this.box('wCap', 0.25, 0.25, 0.2, dark, 0, 0, 0, this.hub);
+    this.lampAt(0.2, 5.75, 0.3);
+    this.setData(data);
+  }
+  update(dt) {
+    this.t += dt;
+    const speed = this.data.status === 'active' ? 1.6 + Math.sin(this.t * 0.3) * 0.4 : 0;
+    this.hub.rotation.z += dt * speed;
+  }
+}
+
 /** Passende 3D-Ansicht je Maschinentyp */
 export function createMachineView(scene, data) {
-  return MACHINES[data.type]?.kind === 'smelter' ? new SmelterView(scene, data) : new MachineView(scene, data);
+  const def = MACHINES[data.type];
+  if (def?.kind === 'smelter') return new SmelterView(scene, data);
+  if (def?.kind === 'generator') return def.fuelless ? new WindmillView(scene, data) : new GeneratorView(scene, data);
+  return new MachineView(scene, data);
 }

@@ -1,7 +1,7 @@
 /**
  * Detailansicht einer Maschine: Status, Tiefe, Ausbeute, Upgrade und Abbau.
  */
-import { machineStats, MACHINES } from '../machines/MachineRegistry.js';
+import { machineStats, MACHINES, gridInfo, machineDemand, GRID_BOOST } from '../machines/MachineRegistry.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
@@ -10,6 +10,7 @@ import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   if (m0 && MACHINES[m0.type]?.kind === 'smelter') return openSmelter(game, machineId);
+  if (m0 && MACHINES[m0.type]?.kind === 'generator') return openGenerator(game, machineId);
   game.ui.openPanel({
     key: 'machine',
     title: '⚙️ Maschine',
@@ -28,6 +29,7 @@ export function openMachine(game, machineId) {
           <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
           <tr><td>Abbaukraft</td><td class="num">${st.power.toFixed(1)} HP/s</td></tr>
           <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ''}</td></tr>
+          <tr><td>Strombedarf</td><td class="num">${powerTxt(game, m)}</td></tr>
           <tr><td>Aufgestellt von</td><td class="num">${escapeHtml(m.placedBy || '–')}</td></tr>
         </table>
         <p class="muted" style="font-size:13px">Ausbeute geht direkt ins gemeinsame Lager. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
@@ -91,6 +93,7 @@ function openSmelter(game, machineId) {
           <tr><td>Status</td><td class="num">${statusTxt}</td></tr>
           <tr><td>Dauer pro Durchgang</td><td class="num">${fmtDec(st.cycle)} s · Stufe ${m.level || 0}</td></tr>
           <tr><td>Hergestellte Barren</td><td class="num">${fmt(m.mined || 0)}</td></tr>
+          <tr><td>Strombedarf</td><td class="num">${powerTxt(game, m)}</td></tr>
           <tr><td>Kohle im Lager</td><td class="num">${fmt(storage.coal || 0)}</td></tr>
           ${m.input && Object.keys(m.input).length ? `<tr><td>Per Förderband angeliefert</td><td class="num">${ing(m.input)}</td></tr>` : ''}
         </table>
@@ -114,6 +117,60 @@ function openSmelter(game, machineId) {
         game.net.sendToHost({ t: 'machineRecipe', id: machineId, recipe: r });
         game.sound.play('ui');
       },
+      upgrade: () => {
+        game.net.sendToHost({ t: 'upgradeMachine', id: machineId });
+        game.sound.play('ui');
+      },
+      remove: () => {
+        game.net.sendToHost({ t: 'removeMachine', id: machineId });
+        game.ui.closePanel();
+      },
+    },
+  });
+}
+
+/** Strombedarf + aktueller Netz-Bonus */
+function powerTxt(game, m) {
+  const gr = gridInfo(game.state.machines);
+  const pct = Math.round((gr.boost - 1) * 100);
+  return `${fmtDec(machineDemand(m))} kW · ${gr.generators ? `<span class="${pct ? 'good' : 'muted'}">Tempo +${pct} %</span>` : '<span class="muted">kein Netz</span>'}`;
+}
+
+/** Generator / Windrad */
+function openGenerator(game, machineId) {
+  game.ui.openPanel({
+    key: 'machine',
+    title: '⚡ Stromerzeugung',
+    narrow: true,
+    live: true,
+    render: () => {
+      const m = game.state.machines.get(machineId);
+      if (!m) return '<p class="muted">Diese Maschine existiert nicht mehr.</p>';
+      const st = machineStats(m);
+      const gr = gridInfo(game.state.machines);
+      const statusTxt = m.status === 'active' ? '<span class="good">● liefert Strom</span>' : `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}`;
+      return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
+        <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
+        <table class="list">
+          <tr><td>Status</td><td class="num">${statusTxt}</td></tr>
+          <tr><td>Leistung</td><td class="num">${fmtDec(st.kw)} kW</td></tr>
+          ${st.def.fuelless ? '' : `<tr><td>Brennstoff</td><td class="num">1 Kohle je ${st.def.burn} s · noch ${fmt(m.fuel || 0)} s</td></tr>
+          <tr><td>Kohle im Lager</td><td class="num">${fmt(game.state.economy.storage.coal || 0)}${m.input?.coal ? ` · ${fmt(m.input.coal)} per Band` : ''}</td></tr>
+          <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} Kohle</td></tr>`}
+          <tr><td>Netz gesamt</td><td class="num">${fmtDec(gr.supply)} kW Erzeugung / ${fmtDec(gr.demand)} kW Bedarf</td></tr>
+          <tr><td>Bonus für Maschinen</td><td class="num"><b class="good">+${Math.round((gr.boost - 1) * 100)} %</b> <span class="muted">(max. ${Math.round(GRID_BOOST * 100)} %)</span></td></tr>
+        </table>
+        <p class="muted small-note">Strom ist ein Bonus: Ohne Netz arbeiten Maschinen normal, mit voll gedecktem Bedarf ${Math.round(GRID_BOOST * 100)} % schneller. Generatoren laufen nicht offline.</p>`;
+    },
+    footer: () => {
+      const m = game.state.machines.get(machineId);
+      if (!m) return '';
+      const st = machineStats(m);
+      const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
+      return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
+        <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>+40 % Leistung · ${fmt(st.upgradeCost)} ¢</button>`;
+    },
+    actions: {
       upgrade: () => {
         game.net.sendToHost({ t: 'upgradeMachine', id: machineId });
         game.sound.play('ui');

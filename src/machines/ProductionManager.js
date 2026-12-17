@@ -7,7 +7,7 @@
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
 import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
-import { machineStats } from './MachineRegistry.js';
+import { machineStats, gridInfo } from './MachineRegistry.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 
 export class ProductionManager {
@@ -25,11 +25,40 @@ export class ProductionManager {
     this._recheck -= dt;
     const recheck = this._recheck <= 0;
     if (recheck) this._recheck = 2;
+    // Stromnetz: voll versorgt -> Maschinen bis zu 75 % schneller
+    const boost = gridInfo(this.state.machines).boost;
     for (const m of this.state.machines.values()) {
       // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
       if (m.status !== 'active' && !recheck) continue;
-      this.simulate(m, dt);
+      if (machineStats(m).def.kind === 'generator') this.generate(m, dt);
+      else this.simulate(m, dt * boost);
     }
+  }
+
+  /** Generator: verbrennt Kohle (Band-Anlieferung zuerst, dann Lager); Windrad braucht nichts */
+  generate(m, dt) {
+    const def = machineStats(m).def;
+    const prev = m.status + m.reason;
+    if (def.fuelless) {
+      const surface = m.baseY >= -2;
+      m.status = surface ? 'active' : 'blocked';
+      m.reason = surface ? '' : 'Nur an der Oberfläche';
+    } else {
+      m.fuel = (m.fuel || 0) - dt;
+      if (m.fuel <= 0) {
+        const src = m.input?.coal > 0 ? m.input : this.state.economy.storage.coal > 0 ? this.state.economy.storage : null;
+        if (src) {
+          src.coal--;
+          if (src.coal <= 0) delete src.coal;
+          m.fuel += def.burn;
+          m.burned = (m.burned || 0) + 1;
+          if (src !== m.input) this.hooks.econChanged?.();
+        } else m.fuel = 0;
+      }
+      m.status = m.fuel > 0 ? 'active' : 'blocked';
+      m.reason = m.fuel > 0 ? '' : 'Keine Kohle im Lager';
+    }
+    if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
   }
 
   /** Simuliert eine Maschine über dt Sekunden. maxBlocks begrenzt die Arbeit pro Aufruf. */
@@ -159,6 +188,7 @@ export class ProductionManager {
     let total = 0;
     if (seconds < 5) return 0;
     for (const m of this.state.machines.values()) {
+      if (machineStats(m).def.kind === 'generator') continue; // Generatoren laufen offline nicht
       m.status = 'active';
       // in Etappen simulieren, damit Blockaden korrekt erkannt werden
       let left = seconds;

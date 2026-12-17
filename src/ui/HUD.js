@@ -10,7 +10,15 @@ import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
 import { playerStats } from '../progression/UpgradeManager.js';
-import { MACHINES } from '../machines/MachineRegistry.js';
+import { MACHINES, gridInfo } from '../machines/MachineRegistry.js';
+
+/** Stromnetz-Zeile fürs HUD */
+function gridLine(gr) {
+  if (!gr.generators) return '<span class="muted">Strom: kein Generator (Maschinen laufen normal)</span>';
+  const pct = Math.round((gr.boost - 1) * 100);
+  const cls = gr.ratio >= 1 ? 'good' : gr.ratio > 0 ? 'warn' : 'muted';
+  return `⚡ <span class="${cls}">${fmtDec(gr.supply)} / ${fmtDec(gr.demand)} kW</span> <span class="muted">· Maschinen +${pct} %</span>`;
+}
 import { planetByKey } from '../progression/PlanetManager.js';
 import { QUESTS } from '../progression/Achievements.js';
 import { HOT_ITEMS, itemIconKey } from '../player/Items.js';
@@ -120,7 +128,7 @@ export class HUD {
       'hud-br',
       `<div class="label">Maschinen & Energie</div>
        <div>${mc.total ? `${mc.active || 0} aktiv${mc.blocked ? ` · <span class="warn">${mc.blocked} blockiert</span>` : ''}${mc.done ? ` · ${mc.done} fertig` : ''}` : '<span class="muted">keine Maschinen</span>'}</div>
-       <div class="muted" style="font-size:12px">Energie: Netz nicht benötigt (Generatoren folgen)</div>
+       <div style="font-size:12px">${gridLine(gridInfo(g.state.machines))}</div>
        <div style="margin-top:8px;font-size:12.5px">${saveLine}</div>
        <div style="margin-top:8px;font-size:12.5px">${netLine}</div>
        <div style="font-size:12.5px">${players.map((p) => `<span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${p.id === net.localId ? ' (du)' : ''}`).join('<br>')}</div>`,

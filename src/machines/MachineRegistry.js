@@ -20,6 +20,7 @@ export const MACHINES = {
     cost: { credits: 400 },
     upgradeBase: 300,
     color: '#f2b134',
+    demand: 3,
     available: true,
   },
   stonedrill: {
@@ -34,11 +35,10 @@ export const MACHINES = {
     cost: { credits: 2500, copper: 15 },
     upgradeBase: 1500,
     color: '#e8622c',
+    demand: 6,
     available: true,
   },
   oredrill: { key: 'oredrill', name: 'Erzbohrer', desc: 'Fördert gezielt Erzadern (Phase 5).', size: 1, cost: { credits: 25000 }, available: false },
-  conveyor: { key: 'conveyor', name: 'Förderband', desc: 'Transportiert Ressourcen (Phase 5).', size: 1, cost: { credits: 200 }, available: false },
-  sorter: { key: 'sorter', name: 'Erzsortierer', desc: 'Trennt Materialien (Phase 5).', size: 1, cost: { credits: 8000 }, available: false },
   smelter: {
     key: 'smelter',
     kind: 'smelter',
@@ -49,20 +49,77 @@ export const MACHINES = {
     cost: { credits: 1500, clay: 30 },
     upgradeBase: 900,
     color: '#b5532a',
+    demand: 4,
     available: true,
   },
-  generator: { key: 'generator', name: 'Generator', desc: 'Versorgt Maschinen mit Strom (Phase 7).', size: 2, cost: { credits: 10000 }, available: false },
+  generator: {
+    key: 'generator',
+    kind: 'generator',
+    name: 'Kohlegenerator',
+    desc: 'Verbrennt Kohle aus dem Lager (oder per Förderband) und speist Strom ins Netz. Mit genug Strom arbeiten alle Maschinen bis zu 75 % schneller.',
+    size: 2,
+    power: 15,
+    burn: 30,
+    cost: { credits: 2500, copper: 10 },
+    upgradeBase: 1200,
+    color: '#3f7a4a',
+    available: true,
+  },
+  windmill: {
+    key: 'windmill',
+    kind: 'generator',
+    name: 'Windrad',
+    desc: 'Liefert ohne Brennstoff ein wenig Strom – nur an der Oberfläche. Mehrere Windräder ergänzen sich.',
+    size: 1,
+    power: 4,
+    fuelless: true,
+    cost: { credits: 900, copper: 4 },
+    upgradeBase: 600,
+    color: '#d9dde3',
+    available: true,
+  },
   bigdrill: { key: 'bigdrill', name: 'Großbohranlage', desc: 'Baut 5×5-Bereiche automatisch ab (Phase 7).', size: 5, cost: { credits: 500000 }, available: false },
 };
 
 export function machineStats(m) {
   const def = MACHINES[m.type];
   const lvl = m.level || 0;
-  if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(1.35, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
+  if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(1.35, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
+  if (def.kind === 'generator') return { def, kw: def.power * Math.pow(1.4, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   return {
     def,
     power: def.power * Math.pow(1.6, lvl),
     tier: Math.min(def.maxTier, def.tier + Math.floor(lvl / 2)),
     upgradeCost: Math.round(def.upgradeBase * Math.pow(2.4, lvl)),
   };
+}
+
+/** Strombedarf einer Maschine (kW), steigt mit der Stufe */
+export function machineDemand(m) {
+  const def = MACHINES[m.type];
+  return def.demand ? def.demand * (1 + 0.25 * (m.level || 0)) : 0;
+}
+
+/** Maximaler Tempo-Bonus bei voll versorgtem Netz */
+export const GRID_BOOST = 0.75;
+
+/**
+ * Stromnetz aus den Maschinen berechnen (Host und Clients rechnen identisch,
+ * weil Status & Stufe aller Maschinen synchronisiert sind).
+ * @returns {{supply:number, demand:number, ratio:number, boost:number, generators:number}}
+ */
+export function gridInfo(machines) {
+  let supply = 0,
+    demand = 0,
+    generators = 0;
+  for (const m of machines.values()) {
+    const def = MACHINES[m.type];
+    if (!def) continue;
+    if (def.kind === 'generator') {
+      generators++;
+      if (m.status === 'active') supply += def.power * Math.pow(1.4, m.level || 0);
+    } else if (m.status === 'active') demand += machineDemand(m);
+  }
+  const ratio = demand ? Math.min(1, supply / demand) : supply ? 1 : 0;
+  return { supply, demand, ratio, boost: 1 + GRID_BOOST * ratio, generators };
 }

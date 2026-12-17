@@ -98,7 +98,7 @@ export function openShop(game, tab = 'tools') {
           .join('')}</div>`;
       }
       // Maschinen
-      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen arbeiten, solange die Welt gehostet wird – auch ohne dich.</p>
+      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen arbeiten, solange die Welt gehostet wird – auch ohne dich. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.</p>
       <div class="cards">${Object.values(MACHINES)
         .map((d) => {
           const afford = canAfford(eco, d.cost);
@@ -107,7 +107,7 @@ export function openShop(game, tab = 'tools') {
           return `<div class="card ${d.available ? '' : 'locked'}">
             <h3>${escapeHtml(d.name)}</h3>
             <div class="desc">${escapeHtml(d.desc)}</div>
-            ${d.available ? `<div class="stats">${d.kind === 'smelter' ? `Fläche ${d.size}×${d.size} · ${d.cycle} s pro Barren · Upgrades machen ihn schneller` : `Fläche ${d.size}×${d.size} · Kraft ${fmtDec(d.power)} · Härtestufe ${d.tier}–${d.maxTier} · bis ${d.maxDepth} m`}</div>` : ''}
+            ${d.available ? `<div class="stats">${d.kind === 'generator' ? `Fläche ${d.size}×${d.size} · ${d.power} kW${d.fuelless ? ' · ohne Brennstoff' : ` · 1 Kohle je ${d.burn} s`}` : d.kind === 'smelter' ? `Fläche ${d.size}×${d.size} · ${d.cycle} s pro Barren · ${d.demand} kW` : `Fläche ${d.size}×${d.size} · Kraft ${fmtDec(d.power)} · Härtestufe ${d.tier}–${d.maxTier} · bis ${d.maxDepth} m · ${d.demand} kW`}</div>` : ''}
             <div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>
             ${kits ? `<div class="good">${kits}× im Lager</div>` : ''}
             ${d.available ? `<button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="machine" data-arg="${d.key}" title="${miss.length ? 'Fehlt: ' + escapeHtml(costLabel(Object.fromEntries(miss.map((m) => [m.key, m.need - m.have])))) : ''}">Bausatz kaufen</button>` : '<button disabled>Kommt in einer späteren Phase</button>'}
