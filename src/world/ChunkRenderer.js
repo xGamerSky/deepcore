@@ -4,12 +4,13 @@
  *    (Oberfläche weiter, unter Tage enger) und nur der relevante Tiefenbereich,
  *  - weiter entfernte Grundstücksflächen als günstige Bodenkacheln (ein Draw-Call, im Nebel),
  *  - baut nach Blockänderungen nur betroffene Chunks neu (inkl. Nachbarn an Rändern),
- *  - verteilt den Neuaufbau über mehrere Frames (Zeitbudget).
+ *  - verteilt den Neuaufbau über mehrere Frames (Zeitbudget),
+ *  - rechnet die Geometrie neu geladener Chunks in Web Workern (Blockänderungen sofort im Hauptthread).
  */
 import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Matrix } from '../core/babylon.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { CS, chunkKey, keyToChunk, toChunk, toLocal } from './Chunk.js';
-import { buildChunkGeometry } from './ChunkMesher.js';
+import { buildChunkGeometry, fillPad } from './ChunkMesher.js';
 import { createBlockAtlas, createTileTexture } from './TextureAtlas.js';
 
 export class ChunkRenderer {
@@ -54,6 +55,16 @@ export class ChunkRenderer {
     /** Chunks im aktuellen Sichtbereich */
     this.wanted = new Set();
     this.center = '';
+    /** Versionszähler je Chunk: veraltete Worker-Ergebnisse werden verworfen */
+    this.ver = new Map();
+    /** Chunks mit Blockänderung -> sofort synchron bauen (keine sichtbare Lücke beim Graben) */
+    this.urgent = new Set();
+    this.ready = [];
+    this.inFlight = 0;
+    /** Chunks, deren Rohdaten gerade im Worker erzeugt werden */
+    this.genPending = new Set();
+    this.workers = [];
+    this.startWorkers();
 
     const w = GameConfig.world;
     this.cxMin = toChunk(w.minX);
@@ -63,6 +74,76 @@ export class ChunkRenderer {
 
     this._off = world.on('change', (x, y, z) => this.onBlockChange(x, y, z));
     this.buildFarTiles();
+  }
+
+  startWorkers() {
+    if (typeof Worker === 'undefined') return;
+    const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+    try {
+      for (let i = 0; i < n; i++) {
+        const w = new Worker(new URL('./meshWorker.js', import.meta.url), { type: 'module' });
+        w.onmessage = (e) => {
+          const m = e.data;
+          if (m.gen) {
+            this.genPending.delete(m.k);
+            this.world.adoptChunk(m.k, m.data);
+            return;
+          }
+          this.inFlight--;
+          this.ready.push(m);
+        };
+        w.onerror = (e) => {
+          // Worker kaputt -> auf synchrones Meshing zurückfallen
+          console.warn('Mesh-Worker-Fehler, nutze Hauptthread', e.message);
+          this.stopWorkers();
+        };
+        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet } });
+        this.workers.push(w);
+      }
+    } catch (err) {
+      console.warn('Mesh-Worker nicht verfügbar', err);
+      this.stopWorkers();
+    }
+    this._wi = 0;
+    this._jobId = 0;
+  }
+
+  stopWorkers() {
+    for (const w of this.workers) w.terminate();
+    this.workers = [];
+    this.inFlight = 0;
+    this.genPending.clear();
+  }
+
+  /**
+   * Fehlende Rohdaten (Chunk + 26 Nachbarn) im Worker erzeugen lassen.
+   * Liefert true, wenn alles vorhanden ist und der Chunk gemesht werden kann.
+   */
+  ensureGenerated(cx, cy, cz) {
+    const w = this.world;
+    const g = w.gen;
+    let ok = true;
+    for (let dx = -1; dx <= 1; dx++) {
+      const nx = cx + dx;
+      if ((nx + 1) * CS - 1 < g.minX || nx * CS > g.maxX) continue; // außerhalb: getBlock braucht keine Daten
+      for (let dz = -1; dz <= 1; dz++) {
+        const nz = cz + dz;
+        if ((nz + 1) * CS - 1 < g.minZ || nz * CS > g.maxZ) continue;
+        for (let dy = -1; dy <= 1; dy++) {
+          const k = chunkKey(nx, cy + dy, nz);
+          if (w.chunks.has(k)) continue;
+          ok = false;
+          if (this.genPending.has(k) || this.genPending.size >= this.workers.length * 12) continue;
+          this.genPending.add(k);
+          this.workers[this._wi++ % this.workers.length].postMessage({ gen: true, k, cx: nx, cy: cy + dy, cz: nz });
+        }
+      }
+    }
+    return ok;
+  }
+
+  bump(k) {
+    this.ver.set(k, (this.ver.get(k) || 0) + 1);
   }
 
   /** Bodenkacheln (16×16 m) für Grundstücksbereiche außerhalb der Sichtweite */
@@ -99,22 +180,25 @@ export class ChunkRenderer {
     const cx = toChunk(x),
       cy = toChunk(y),
       cz = toChunk(z);
-    this.markDirty(cx, cy, cz);
+    this.markDirty(cx, cy, cz, true);
     // Nachbarchunks bei Randblöcken (Flächen + AO)
     const lx = toLocal(x),
       ly = toLocal(y),
       lz = toLocal(z);
-    if (lx === 0) this.markDirty(cx - 1, cy, cz);
-    if (lx === CS - 1) this.markDirty(cx + 1, cy, cz);
-    if (ly === 0) this.markDirty(cx, cy - 1, cz);
-    if (ly === CS - 1) this.markDirty(cx, cy + 1, cz);
-    if (lz === 0) this.markDirty(cx, cy, cz - 1);
-    if (lz === CS - 1) this.markDirty(cx, cy, cz + 1);
+    if (lx === 0) this.markDirty(cx - 1, cy, cz, true);
+    if (lx === CS - 1) this.markDirty(cx + 1, cy, cz, true);
+    if (ly === 0) this.markDirty(cx, cy - 1, cz, true);
+    if (ly === CS - 1) this.markDirty(cx, cy + 1, cz, true);
+    if (lz === 0) this.markDirty(cx, cy, cz - 1, true);
+    if (lz === CS - 1) this.markDirty(cx, cy, cz + 1, true);
   }
 
-  markDirty(cx, cy, cz) {
+  markDirty(cx, cy, cz, urgent = false) {
     const k = chunkKey(cx, cy, cz);
-    if (this.wanted.has(k)) this.dirty.add(k);
+    if (!this.wanted.has(k)) return;
+    this.dirty.add(k);
+    this.bump(k);
+    if (urgent) this.urgent.add(k);
   }
 
   /** Sichtbereich anhand der Spielerposition bestimmen (nur neu, wenn der Spieler den Chunk wechselt) */
@@ -149,10 +233,16 @@ export class ChunkRenderer {
       if (!next.has(k)) {
         this.disposeEntry(k);
         this.dirty.delete(k);
+        this.urgent.delete(k);
+        this.bump(k);
       }
     }
     // Laden
-    for (const k of next) if (!this.meshes.has(k)) this.dirty.add(k);
+    for (const k of next)
+      if (!this.meshes.has(k) && !this.dirty.has(k)) {
+        this.dirty.add(k);
+        this.bump(k);
+      }
     this.wanted = next;
   }
 
@@ -189,8 +279,16 @@ export class ChunkRenderer {
     lt.uOffset = this.fluidT * 0.03;
     lt.vOffset = Math.sin(this.fluidT * 0.2) * 0.2;
     lt.level = 0.9 + Math.sin(this.fluidT * 2.1) * 0.08;
-    if (!this.dirty.size) return;
     const t0 = performance.now();
+    const budget = GameConfig.render.meshBudgetMs;
+    // fertige Worker-Ergebnisse übernehmen
+    while (this.ready.length) {
+      this.applyResult(this.ready.shift());
+      if (!force && performance.now() - t0 > budget) return;
+    }
+    if (!this.dirty.size) return;
+    const useWorkers = this.workers.length > 0 && !force;
+    const maxFlight = this.workers.length * 4;
     const pcx = playerPos.x / CS,
       pcy = playerPos.y / CS,
       pcz = playerPos.z / CS;
@@ -201,14 +299,38 @@ export class ChunkRenderer {
     });
     list.sort((a, b) => a.d - b.d);
     for (const it of list) {
-      this.rebuild(it.k, it.cx, it.cy, it.cz);
-      this.dirty.delete(it.k);
-      if (!force && performance.now() - t0 > GameConfig.render.meshBudgetMs) break;
+      const k = it.k;
+      if (!useWorkers || this.urgent.has(k)) {
+        this.rebuild(k, it.cx, it.cy, it.cz);
+      } else {
+        if (this.inFlight >= maxFlight) continue; // Worker ausgelastet – nur noch dringende Chunks
+        if (!this.ensureGenerated(it.cx, it.cy, it.cz)) continue; // bleibt dirty, bis die Daten da sind
+        const pad = fillPad(this.world, it.cx, it.cy, it.cz);
+        if (!pad) this.disposeEntry(k);
+        else {
+          const w = this.workers[this._wi++ % this.workers.length];
+          this.inFlight++;
+          w.postMessage({ id: ++this._jobId, k, v: this.ver.get(k), pad, ox: it.cx * CS, oy: it.cy * CS, oz: it.cz * CS }, [pad.buffer]);
+        }
+      }
+      this.dirty.delete(k);
+      this.urgent.delete(k);
+      if (!force && performance.now() - t0 > budget) break;
     }
   }
 
+  /** Ergebnis aus dem Worker – nur wenn der Chunk inzwischen nicht erneut geändert/entladen wurde */
+  applyResult(m) {
+    if (this.ver.get(m.k) !== m.v || !this.wanted.has(m.k)) return;
+    const [cx, cy, cz] = keyToChunk(m.k);
+    this.applyEntry(m.k, cx, cy, cz, m.geo);
+  }
+
   rebuild(k, cx, cy, cz) {
-    const geo = buildChunkGeometry(this.world, cx, cy, cz, this.tiles);
+    this.applyEntry(k, cx, cy, cz, buildChunkGeometry(this.world, cx, cy, cz, this.tiles));
+  }
+
+  applyEntry(k, cx, cy, cz, geo) {
     if (!geo) {
       this.disposeEntry(k);
       return;
@@ -255,11 +377,15 @@ export class ChunkRenderer {
       if ((cx + 0.5 - pcx) ** 2 + (cz + 0.5 - pcz) ** 2 > 9 || Math.abs(cy + 0.5 - pcy) > 2.5) continue;
       this.rebuild(k, cx, cy, cz);
       this.dirty.delete(k);
+      this.urgent.delete(k);
+      this.bump(k); // evtl. laufende Worker-Jobs für diesen Chunk sind damit überholt
     }
   }
 
   dispose() {
     this._off?.();
+    this.stopWorkers();
+    this.ready = [];
     for (const k of [...this.meshes.keys()]) this.disposeEntry(k);
     this.material.dispose();
     this.waterMat.dispose();

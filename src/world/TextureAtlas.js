@@ -7,9 +7,8 @@ import { DynamicTexture, Texture } from '../core/babylon.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ART, makeDraw, isoBlockIcon } from './BlockArt.js';
 
-export const TILE = 32;
-export const ATLAS_COLS = 8;
-export const ATLAS_ROWS = 16;
+import { TILE, ATLAS_COLS, ATLAS_ROWS } from './AtlasLayout.js';
+export { TILE, ATLAS_COLS, ATLAS_ROWS };
 
 function rng(seed) {
   let a = seed >>> 0;

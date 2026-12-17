@@ -42,6 +42,14 @@ export class World extends Emitter {
     return data;
   }
 
+  /** Im Worker erzeugte Rohdaten übernehmen (falls der Chunk inzwischen nicht schon existiert) */
+  adoptChunk(k, data) {
+    if (this.chunks.has(k)) return;
+    const m = this.mods.get(k);
+    if (m) for (const [i, id] of m) data[i] = id;
+    this.chunks.set(k, data);
+  }
+
   /** Rohdaten weit entfernter Chunks verwerfen (Speicher). Änderungen bleiben in `mods` erhalten. */
   evictFar(pcx, pcy, pcz, keep) {
     if (this.chunks.size < 3000) return;

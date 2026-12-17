@@ -9,14 +9,16 @@
  * Zur schnellen Nachbarabfrage wird ein 18³-Puffer (Chunk + 1 Block Rand) aufgebaut.
  */
 import { CS, CS2 } from './Chunk.js';
-import { ATLAS_COLS, ATLAS_ROWS, TILE } from './TextureAtlas.js';
+import { ATLAS_COLS, ATLAS_ROWS, TILE } from './AtlasLayout.js';
 import { hash3 } from './Noise.js';
 import { SOLID, FLUID, FLUID_LEVEL } from './BlockRegistry.js';
 
 const P = CS + 2; // gepolsterte Größe
 const P2 = P * P;
 const AO_CURVE = [0.48, 0.66, 0.84, 1.0];
-const pad = new Uint8Array(P * P * P);
+export const PAD_SIZE = P * P * P;
+/** aktueller Puffer (wird von meshPad gesetzt; Fluid-Helfer lesen ihn) */
+let pad = null;
 
 // Flächen: Achse a (0=x,1=y,2=z), Richtung s (+1/-1)
 const FACES = [];
@@ -29,13 +31,15 @@ for (let a = 0; a < 3; a++)
 
 const pIndex = (x, y, z) => x + 1 + (z + 1) * P + (y + 1) * P2;
 
-export function buildChunkGeometry(world, cx, cy, cz, tiles) {
+/**
+ * Liest den Chunk samt 1-Block-Rand in einen neuen 18³-Puffer (Hauptthread, braucht die Welt).
+ * Liefert null für komplett leere Chunks.
+ */
+export function fillPad(world, cx, cy, cz) {
   const ox = cx * CS,
     oy = cy * CS,
     oz = cz * CS;
   const data = world.getChunkData(cx, cy, cz);
-
-  // Schnellabbruch: komplett leerer Chunk
   let any = false;
   for (let i = 0; i < data.length; i++)
     if (data[i]) {
@@ -43,15 +47,28 @@ export function buildChunkGeometry(world, cx, cy, cz, tiles) {
       break;
     }
   if (!any) return null;
-
-  // Gepolsterten Puffer füllen
+  const out = new Uint8Array(PAD_SIZE);
+  // Inneres zeilenweise kopieren
+  for (let y = 0; y < CS; y++)
+    for (let z = 0; z < CS; z++) out.set(data.subarray(z * CS + y * CS2, z * CS + y * CS2 + CS), pIndex(0, y, z));
+  // Rand aus den Nachbarchunks
   for (let y = -1; y <= CS; y++)
     for (let z = -1; z <= CS; z++)
       for (let x = -1; x <= CS; x++) {
-        const inside = x >= 0 && y >= 0 && z >= 0 && x < CS && y < CS && z < CS;
-        pad[pIndex(x, y, z)] = inside ? data[x + z * CS + y * CS2] : world.getBlock(ox + x, oy + y, oz + z);
+        if (x >= 0 && y >= 0 && z >= 0 && x < CS && y < CS && z < CS) continue;
+        out[pIndex(x, y, z)] = world.getBlock(ox + x, oy + y, oz + z);
       }
+  return out;
+}
 
+export function buildChunkGeometry(world, cx, cy, cz, tiles) {
+  const p = fillPad(world, cx, cy, cz);
+  return p ? meshPad(p, cx * CS, cy * CS, cz * CS, tiles) : null;
+}
+
+/** Reine Geometrieberechnung aus dem Puffer – ohne Welt/Babylon, läuft auch im Worker */
+export function meshPad(padBuf, ox, oy, oz, tiles) {
+  pad = padBuf;
   const positions = [],
     normals = [],
     uvs = [],
