@@ -25,9 +25,9 @@ Man braucht nichts weiter zu installieren, der Spielserver steckt in der App.
 1. Die Versionsnummer in `package.json` erhöhen (z. B. `0.2.0` → `0.3.0`). Spiel und Update-Prüfung lesen sie von dort.
 2. Ausführen:
    ```bash
-   GH_TOKEN=$(gh auth token) npm run release:win
+   npm run release:win
    ```
-   Das baut `DEEPCORE-Setup.exe` und legt sie samt `latest.yml` als GitHub-Release an.
+   Das baut `DEEPCORE-Setup.exe` und legt sie samt `latest.yml` per `gh` als GitHub-Release an (Text aus `RELEASE_NOTES.md`).
 3. Alle installierten Spiele holen sich das Update beim nächsten Start.
 
 ---
@@ -271,7 +271,7 @@ den Spielserver inkl. Lobby; Speicherstände liegen im Benutzerprofil.
 |---|---|
 | `npm run app` | App lokal testen (Mac/Windows) |
 | `npm run dist:win` | Installer `release/DEEPCORE-Setup.exe` bauen, ohne ihn zu veröffentlichen |
-| `GH_TOKEN=$(gh auth token) npm run release:win` | Installer bauen und als GitHub-Release veröffentlichen (Auto-Update) |
+| `npm run release:win` | Installer bauen und als GitHub-Release veröffentlichen (Auto-Update) |
 
 Der Installer lässt sich auch auf einem Mac mit Apple-Chip bauen (NSIS-Toolset 3.12, `build.toolsets.nsis` in `package.json`).
 Die App prüft beim Start über `electron-updater` die GitHub-Releases auf neue Versionen (siehe `electron/main.js`).

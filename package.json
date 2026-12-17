@@ -11,7 +11,7 @@
     "serve": "npm run build && node server/server.js",
     "app": "vite build && electron .",
     "dist:win": "vite build && electron-builder --win nsis --x64 --publish never",
-    "release:win": "vite build && electron-builder --win nsis --x64 --publish always"
+    "release:win": "rm -rf release && vite build && electron-builder --win nsis --x64 --publish never && gh release create v$npm_package_version release/DEEPCORE-Setup.exe release/DEEPCORE-Setup.exe.blockmap release/latest.yml --title \"DEEPCORE $npm_package_version\" --notes-file RELEASE_NOTES.md"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
