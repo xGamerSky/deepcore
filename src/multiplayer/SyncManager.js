@@ -135,6 +135,10 @@ export class SyncManager {
         g.inventory.remove(msg.items);
         g.ui.refresh();
         break;
+      case 'chestShipped':
+        g.ui.toast(msg.value ? `Per Rohrpost verschickt und verkauft: +${fmt(msg.value)} ¢` : `Per Rohrpost ins Lager: ${fmt(msg.n)} Items`, 'good');
+        g.ui.refresh();
+        break;
       case 'slotPut':
         g.inventory.remove(msg.items);
         g.ui.refresh();

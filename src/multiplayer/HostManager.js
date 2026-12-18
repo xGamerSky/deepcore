@@ -920,6 +920,8 @@ export class HostManager {
           return this.onChestPut(pl, msg);
         case 'chestTake':
           return this.onChestTake(pl, msg);
+        case 'chestShip':
+          return this.onChestShip(pl, msg);
         case 'research':
           return this.onResearch(pl, msg);
         case 'waypoint':
@@ -1414,6 +1416,24 @@ export class HostManager {
     if (!itemsCount(given)) return this.fail(pl.id, 'Kein Platz im Rucksack.');
     this.events.push(['ch', String(msg.k), c.items, c.by]);
     this.reply(pl.id, { t: 'chestTook', items: given });
+  }
+
+  /** Kiste per Rohrpost ins gemeinsame Lager schicken (Rohstoffe, keine Ausrüstung) */
+  onChestShip(pl, msg) {
+    if (!(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
+    const c = this.chestNear(pl, msg.k);
+    if (!c) return this.fail(pl.id, 'Die Kiste ist zu weit weg.');
+    const items = tradeable(c.items);
+    if (!itemsCount(items)) return this.fail(pl.id, 'Keine Rohstoffe in der Kiste.');
+    for (const k of Object.keys(items)) delete c.items[k];
+    this.toStorage(items);
+    const eco = this.state.economy;
+    if (eco.autoSell) {
+      const tma = this.teamOf(pl);
+      if (tma) tma.earned += itemsValue(items);
+    }
+    this.events.push(['ch', String(msg.k), c.items, c.by]);
+    this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: eco.autoSell ? itemsValue(items) : 0 });
   }
 
   /** Raketenstart (nur der Host): beim ersten Flug wird die Rakete bezahlt */

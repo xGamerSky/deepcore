@@ -7,6 +7,7 @@ import { tradeable, itemsCount, itemsValue } from '../resources/Economy.js';
 import { fmt, escapeHtml } from '../core/util.js';
 import { resIcon } from './InventoryUI.js';
 import { CHEST_CAP } from '../machines/Power.js';
+import { playerStats } from '../progression/UpgradeManager.js';
 
 function rows(items, dir) {
   const list = Object.entries(items || {})
@@ -50,7 +51,10 @@ export function openChest(game, key) {
     footer: () => {
       const c = chest();
       if (!c) return '';
-      return `<button data-act="takeAll" ${itemsCount(c.items) ? '' : 'disabled'}>Alles nehmen</button>
+      const pn = game.playerState.upgrades?.pneumatic > 0;
+      const wait = Math.ceil(game.pneumaticT || 0);
+      return `${pn ? `<button data-act="ship" ${itemsCount(tradeable(c.items)) && wait <= 0 ? '' : 'disabled'} title="Rohstoffe der Kiste ins gemeinsame Lager schicken">📮 Per Rohrpost ins Lager${wait > 0 ? ` (${wait} s)` : ''}</button>` : ''}
+        <button data-act="takeAll" ${itemsCount(c.items) ? '' : 'disabled'}>Alles nehmen</button>
         <button class="primary" data-act="putAll" ${itemsCount(tradeable(game.playerState.inventory)) ? '' : 'disabled'}>Rohstoffe einlagern</button>`;
     },
     actions: {
@@ -63,6 +67,12 @@ export function openChest(game, key) {
         take({ [k]: +n });
       },
       putAll: () => put(tradeable(game.playerState.inventory)),
+      ship: () => {
+        if ((game.pneumaticT || 0) > 0) return;
+        game.net.sendToHost({ t: 'chestShip', k: key });
+        game.pneumaticT = playerStats(game.playerState).pneumaticCooldown;
+        game.sound.play('ui');
+      },
       takeAll: () => {
         const c = chest();
         if (!c) return;

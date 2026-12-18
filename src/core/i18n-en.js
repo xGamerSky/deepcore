@@ -846,6 +846,9 @@ Details|Details
 läuft|running
 Noch keine Maschinen – Bausätze gibt es im Shop (Reiter „Maschinen“), aufstellen mit [B].|No machines yet – kits are in the shop (“Machines” tab), place them with [B].
 Maschinen: grüner Rahmen läuft, oranger hat ein Problem. Gelbe Linien sind Stromkabel, 🔋 = Akkubetrieb unter Tage.|Machines: green frame = running, orange = has a problem. Yellow lines are power cables, 🔋 = battery operation underground.
+Keine Rohstoffe in der Kiste.|No resources in the chest.
+Rohstoffe der Kiste ins gemeinsame Lager schicken|Send the chest's resources to shared storage
+📮 Per Rohrpost ins Lager|📮 Send to storage by pneumatic post
 `;
 
 export const EN = {};
@@ -859,6 +862,9 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^📮 Per Rohrpost ins Lager \((\d+) s\)$/, '📮 Send to storage by pneumatic post ($1 s)'],
+  [/^Per Rohrpost ins Lager: (.+) Items$/, 'Sent to storage by pneumatic post: $1 items'],
+  [/^Per Rohrpost verschickt und verkauft: (.+)$/, 'Sent by pneumatic post and sold: $1'],
   [/^(\d+) Maschinen(?: · (\d+) Strommasten)?\. Probleme stehen oben\.$/, (a, b) => `${a} machines${b ? ` · ${b} power poles` : ''}. Problems are listed first.`],
   [/^Eingefüllt: (.+?)(?: · Entnommen: (.+))?$/, (a, b) => 'Filled in: ' + a.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ') + (b ? ' · Taken: ' + b.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ') : '')],
   [/^Entnommen: (.+)$/, (a) => 'Taken: ' + a.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ')],
