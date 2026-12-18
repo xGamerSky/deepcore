@@ -117,6 +117,18 @@ export const MACHINES = {
     demand: 12,
     available: true,
   },
+  survey: {
+    key: 'survey',
+    kind: 'survey',
+    name: 'Vermessungsturm',
+    desc: 'Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die noch fremden Grundstücks-Sektoren (32 × 32 m) in seiner Reichweite. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.',
+    size: 2,
+    cost: { credits: 900, limestone: 10 },
+    upgradeBase: 2500,
+    color: '#e84d3d',
+    demand: 4,
+    available: true,
+  },
   bigdrill: {
     key: 'bigdrill',
     name: 'Großbohranlage',
@@ -141,6 +153,7 @@ export function machineStats(m) {
   if (def.kind === 'generator') return { def, kw: def.power * Math.pow(1.4, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'wallbox') return { def, kw: def.demand * Math.pow(1.4, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'pole') return { def, upgradeCost: 0 };
+  if (def.kind === 'survey') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   return {
     def,
     power: def.power * Math.pow(1.6, lvl),

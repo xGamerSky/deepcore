@@ -804,6 +804,91 @@ export class WallboxView extends View {
   }
 }
 
+/**
+ * 10) Vermessungsturm (2×2): Gitterturm mit Plattform, drehendem Laser-Theodolit,
+ * Rundumleuchte und roter Grenzfahne (wie ein Grenzturm in Die Siedler).
+ */
+export class SurveyView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 7.6;
+    this.solid = { h: 0.75, y0: 0, y1: 5.3 };
+    this.attachY = 2.2;
+    const red = flatMat(scene, 'surveyRed', PAL.red);
+    this.box('found', 2, 0.3, 2, M.concrete, 0, 0.15, 0);
+    this.box('foundHz', 2.02, 0.08, 2.02, M.hazard, 0, 0.32, 0);
+    // vier schräge Beine (Gitterturm verjüngt sich nach oben)
+    const H = 5;
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const leg = this.box('leg', 0.14, H + 0.1, 0.14, M.beamDark, sx * 0.62, 0.3 + H / 2, sz * 0.62);
+        leg.rotation.z = sx * 0.07;
+        leg.rotation.x = -sz * 0.07;
+      }
+    // Querstreben und Andreaskreuze
+    for (let i = 0; i < 4; i++) {
+      const y = 0.9 + i * 1.15,
+        w = 1.5 - i * 0.16;
+      this.frame('ring', w, 0.08, 0.08, M.beam, y);
+      if (i < 3)
+        for (const [ax, sg] of [['z', 1], ['z', -1], ['x', 1], ['x', -1]]) {
+          const o = (sg * (w - 0.16)) / 2;
+          const b = this.box('brace', 0.05, 1.35, 0.05, M.steel, ax === 'x' ? o : 0, y + 0.58, ax === 'z' ? o : 0);
+          if (ax === 'z') b.rotation.z = sg * 0.72;
+          else b.rotation.x = sg * 0.72;
+        }
+    }
+    // Leiter
+    for (const x of [-0.18, 0.18]) this.box('ladderRail', 0.04, 4.8, 0.04, M.steel, x, 2.8, -0.72);
+    for (let i = 0; i < 12; i++) this.box('rung', 0.36, 0.03, 0.03, M.steel, 0, 0.6 + i * 0.4, -0.72);
+    // Schaltschrank unten
+    this.box('cabinet', 0.6, 0.9, 0.35, M.yellow, 0.55, 0.8, 0.82);
+    this.box('cabinetDoor', 0.5, 0.75, 0.02, M.anth, 0.55, 0.8, 1.0);
+    this.lamp(0.55, 1.32, 0.82, 0.07, 0.12);
+    // Plattform mit Geländer
+    this.box('deck', 1.7, 0.14, 1.7, M.grille, 0, 5.35, 0);
+    this.frame('deckEdge', 1.72, 0.08, 0.16, M.yellow, 5.35);
+    this.frame('rail', 1.7, 0.05, 0.05, M.steel, 5.95);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.box('railPost', 0.05, 0.6, 0.05, M.steel, sx * 0.82, 5.68, sz * 0.82);
+    // Theodolit: Dreibein + drehender Kopf mit Laser
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const t = this.box('tripod', 0.04, 0.7, 0.04, M.dark, Math.sin(a) * 0.18, 5.72, Math.cos(a) * 0.18);
+      t.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
+    }
+    this.head = this.node('surveyHead', 0, 6.12, 0);
+    this.box('scope', 0.26, 0.24, 0.5, M.anth, 0, 0, 0, this.head);
+    this.cyl('lens', 0.08, 0.06, M.cyan, 0, 0, 0.27, this.head, { tess: 10 }).rotation.x = Math.PI / 2;
+    this.cyl('knob', 0.06, 0.1, M.yellow, 0.16, 0, 0, this.head, { tess: 8 }).rotation.z = Math.PI / 2;
+    this.beamMat = this.ownGlow(PAL.red);
+    this.laser = this.box('laser', 0.03, 0.03, 9, this.beamMat, 0, 0, 4.8, this.head);
+    // Fahnenmast mit Grenzfahne und Rundumleuchte
+    this.box('flagPole', 0.06, 1.6, 0.06, M.steel, 0.72, 6.2, 0.72);
+    this.flag = this.node('flagNode', 0.72, 6.75, 0.72);
+    this.box('flag', 0.03, 0.45, 0.75, red, 0, 0, 0.4, this.flag);
+    this.box('flagStripe', 0.035, 0.1, 0.75, M.light, 0, 0, 0.4, this.flag);
+    this.beaconMat = this.ownGlow(PAL.ember);
+    this.cyl('beaconBase', 0.12, 0.08, M.dark, -0.72, 5.96, -0.72, null, { tess: 10 });
+    this.beacon = this.cyl('beacon', 0.1, 0.18, this.beaconMat, -0.72, 6.09, -0.72, null, { tess: 10 });
+    this.fitHeight();
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    // Laser nur während einer Vermessung
+    this.laser.setEnabled(this.active && !!data.target);
+  }
+  update(dt) {
+    this.t += dt;
+    const on = this.active && !!this.data.target;
+    if (on) this.head.rotation.y += dt * 0.9;
+    this.pulse(this.beamMat, 0.6 + Math.sin(this.t * 9) * 0.4);
+    this.pulse(this.beaconMat, on ? (Math.sin(this.t * 6) > 0 ? 1 : 0.25) : 0.3);
+    this.flag.rotation.y = Math.sin(this.t * 2.1) * 0.25 + Math.sin(this.t * 5.3) * 0.06;
+  }
+}
+
 /** Passende 3D-Ansicht je Maschinentyp */
 export function createMachineView(scene, data, world) {
   const def = MACHINES[data.type];
@@ -811,6 +896,7 @@ export function createMachineView(scene, data, world) {
   if (def?.kind === 'generator') return def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
   if (def?.kind === 'pole') return new PoleView(scene, data, world);
   if (def?.kind === 'wallbox') return new WallboxView(scene, data, world);
+  if (def?.kind === 'survey') return new SurveyView(scene, data, world);
   if (data.type === 'excavator') return new ExcavatorView(scene, data, world);
   if (data.type === 'oredrill') return new OreDrillView(scene, data, world);
   if (data.type === 'bigdrill') return new BigDrillView(scene, data, world);

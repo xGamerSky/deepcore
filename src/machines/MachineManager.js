@@ -36,6 +36,7 @@ function attachY(m) {
   if (d.kind === 'pole') return 5.95;
   if (d.fuelless) return 4.6;
   if (d.kind === 'wallbox') return 1.9;
+  if (d.kind === 'survey') return 2.2;
   if (d.kind === 'generator') return 2.2;
   return Math.min(3.4, 1.8 + d.size * 0.3);
 }

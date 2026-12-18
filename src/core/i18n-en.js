@@ -4,6 +4,27 @@
  */
 
 const PAIRS = `
+Vermessungsturm|Survey tower
+🚩 Vermessungsturm|🚩 Survey tower
+Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die noch fremden Grundstücks-Sektoren (32 × 32 m) in seiner Reichweite. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.|Claims new land like a border tower: surveys the unclaimed plot sectors (32 × 32 m) within its range one after another. Each sector costs credits (more expensive the more land you own) and needs power. Upgrades increase the range.
+Landvermesser|Land surveyor
+Erschließt neues Land: Stellt einen Vermessungsturm (Shop → Maschinen) nah an eure Grenze und versorgt ihn mit Strom – er vermisst die angrenzenden Sektoren.|Claim new land: place a survey tower (Shop → Machines) close to your border and give it power – it surveys the neighbouring sectors.
+Großgrundbesitzer|Landowner
+Besitzt 20 Grundstücks-Sektoren (Karte [M] zeigt eure Grenze).|Own 20 plot sectors (the map [M] shows your border).
+Fremdes Land|Unclaimed land
+Fremdes Land – erst mit einem Vermessungsturm erschließen|Unclaimed land – claim it with a survey tower first
+Dieses Land gehört euch noch nicht – mit einem Vermessungsturm erschließen.|This land isn't yours yet – claim it with a survey tower.
+Alles Land in Reichweite gehört euch – ein Upgrade erhöht die Reichweite|All land in range is yours – an upgrade increases the range
+Das ganze Grundstück gehört euch|The whole plot is yours
++10 m Reichweite|+10 m range
+Reichweite|Range
+Euer Land|Your land
+Noch fremd in Reichweite|Unclaimed in range
+Nächster Sektor kostet|Next sector costs
+Von diesem Turm vermessen|Surveyed by this tower
+Vermessung läuft|Survey in progress
+vermisst|surveying
+Die Credits werden beim Start jedes Sektors abgebucht (beim Abbauen des Turms während einer Vermessung gibt es sie zurück). Auf der Karte [M] seht ihr eure Grenze (rot) und die Reichweite des Turms.|Credits are charged when each sector starts (removing the tower during a survey refunds them). The map [M] shows your border (red) and the tower's range.
 Spielen / Hosten|Play / Host
 ▶ Spielen / Hosten|▶ Play / Host
 Kooperatives Bergbau-, Idle- & Automatisierungsspiel|Cooperative mining, idle & automation game
@@ -876,6 +897,14 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^(– )?Zu wenig Credits für den nächsten Sektor \((.+) ¢\)$/, (d, c) => `${d || ''}Not enough credits for the next sector (${c} ¢)`],
+  [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) von (\d+) Grundstücks-Sektoren\.$/, '🚩 New land surveyed! You now own $1 of $2 plot sectors.'],
+  [/^Land: (\d+) \/ (\d+) Sektoren$/, 'Land: $1 / $2 sectors'],
+  [/^(\d+) \/ (\d+) Sektoren$/, '$1 / $2 sectors'],
+  [/^(\d+) Sektoren$/, '$1 sectors'],
+  [/^Dunkle Flächen gehören euch noch nicht \(rote Linie = eure Grenze\)\. Ein Vermessungsturm erschließt sie – nächster Sektor: (.+) ¢\.$/, "Dark areas aren't yours yet (red line = your border). A survey tower claims them – next sector: $1 ¢."],
+  [/^Fläche (\d)×(\d) · Reichweite 24 m \(\+10 m je Upgrade\) · (\d+) kW · nur oberirdisch$/, 'Area $1×$2 · range 24 m (+10 m per upgrade) · $3 kW · surface only'],
+  [/^· fertig in (.+)$/, '· done in $1'],
   [/^📮 Per Rohrpost ins Lager \((\d+) s\)$/, '📮 Send to storage by pneumatic post ($1 s)'],
   [/^Per Rohrpost ins Lager: (.+) Items$/, 'Sent to storage by pneumatic post: $1 items'],
   [/^Per Rohrpost verschickt und verkauft: (.+)$/, 'Sent by pneumatic post and sold: $1'],

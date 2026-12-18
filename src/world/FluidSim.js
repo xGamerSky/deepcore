@@ -11,6 +11,7 @@
  * Ausgelöst wird nur über Block-Updates (Abbau, Platzieren, Eimer, Sprengung) – wie in Minecraft.
  */
 import { SOLID, FLUID, FLUID_LEVEL, FLUID_TYPES, fluidId, B } from './BlockRegistry.js';
+import { ownsLand } from './Land.js';
 
 const TYPES = [null, FLUID_TYPES.water, FLUID_TYPES.lava];
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -199,7 +200,7 @@ export class FluidSim {
 
   step(x, y, z) {
     const w = this.world;
-    if (!w.gen.inBounds(x, z)) return;
+    if (!w.gen.inBounds(x, z) || !ownsLand(this.host.state, x, z)) return;
     const id = w.getBlock(x, y, z);
     if (SOLID[id]) return;
     if (this.host.isMachineCell(x, y, z)) return;

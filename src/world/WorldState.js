@@ -14,9 +14,10 @@
 import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { World } from './World.js';
+import { loadLand, serializeLand } from './Land.js';
 
 /** Diese Teile des Spielstands hat jeder Planet für sich */
-const PLANET_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'terrain'];
+const PLANET_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'terrain', 'land'];
 
 export class WorldState {
   constructor(data) {
@@ -53,6 +54,8 @@ export class WorldState {
     this.placed = new Set(data.placed || []);
     this.world = new World(this.meta.seed, this.meta.planet);
     this.world.loadMods(data.terrain || {});
+    /** Grundbesitz: Set der vermessenen Sektoren ("sx,sz"), null = ganzes Grundstück (siehe Land.js) */
+    this.land = loadLand(data);
   }
 
   /**
@@ -117,6 +120,7 @@ export class WorldState {
       placed: [...this.placed],
       sorters: [...this.sorters].map(([k, f]) => ({ k, f })),
       terrain: this.world.serializeMods(),
+      land: serializeLand(this.land),
       planetData: JSON.parse(JSON.stringify(this.planetData)),
     };
   }

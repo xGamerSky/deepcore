@@ -12,6 +12,7 @@ import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw, slotCount } from './Power.js';
 import { addItems } from '../resources/Economy.js';
+import { ownsLand, surveyTargets, landCost, SURVEY_TIME } from '../world/Land.js';
 
 export class ProductionManager {
   /**
@@ -67,6 +68,10 @@ export class ProductionManager {
       const p = machinePower(machines, m, nets);
       if (k === 'wallbox') {
         this.charge(m, dt, p);
+        continue;
+      }
+      if (k === 'survey') {
+        this.survey(m, dt, p);
         continue;
       }
       if (p.mode === 'battery') {
@@ -134,6 +139,69 @@ export class ProductionManager {
       }
     }
     if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
+  }
+
+  /**
+   * Vermessungsturm (Grenzturm wie in Die Siedler): bezahlt den nächsten fremden Sektor in
+   * Reichweite und vermisst ihn (SURVEY_TIME Sekunden, mit Strom). Danach gehört er euch.
+   */
+  survey(m, dt, p) {
+    const st = this.state;
+    const prev = m.status + m.reason + (m.target || '');
+    const targets = surveyTargets(st, m);
+    // Ziel inzwischen von einem anderen Turm erschlossen -> Geld zurück
+    if (m.target && !targets.some((t) => t.k === m.target)) {
+      if (m.paid) {
+        st.economy.credits += m.paid;
+        this.hooks.econChanged?.();
+      }
+      m.target = null;
+      m.paid = 0;
+      m.progress = 0;
+    }
+    if (!m.target) {
+      m.progress = 0;
+      if (!targets.length) {
+        m.status = 'done';
+        m.reason = st.land ? 'Alles Land in Reichweite gehört euch – ein Upgrade erhöht die Reichweite' : 'Das ganze Grundstück gehört euch';
+      } else if (p.speed <= 0) {
+        m.status = 'blocked';
+        m.reason = p.reason;
+      } else {
+        const cost = landCost(st.land.size);
+        if ((st.economy.credits || 0) < cost) {
+          m.status = 'blocked';
+          m.reason = `Zu wenig Credits für den nächsten Sektor (${cost.toLocaleString('de-DE')} ¢)`;
+        } else {
+          st.economy.credits -= cost;
+          this.hooks.econChanged?.();
+          m.target = targets[0].k;
+          m.paid = cost;
+        }
+      }
+    }
+    if (m.target) {
+      if (p.speed <= 0) {
+        m.status = 'blocked';
+        m.reason = p.reason;
+      } else {
+        m.status = 'active';
+        m.reason = '';
+        const step = Math.floor((m.progress / SURVEY_TIME) * 25);
+        m.progress = (m.progress || 0) + dt * p.speed * (1 + bonus('machines'));
+        if (m.progress >= SURVEY_TIME) {
+          const k = m.target;
+          st.land.add(k);
+          m.mined = (m.mined || 0) + 1;
+          m.target = null;
+          m.paid = 0;
+          m.progress = 0;
+          this.hooks.landClaimed?.(m, k);
+          this.hooks.machineChanged(m);
+        } else if (Math.floor((m.progress / SURVEY_TIME) * 25) !== step) this.hooks.machineChanged(m);
+      }
+    }
+    if (prev !== m.status + m.reason + (m.target || '')) this.hooks.machineChanged(m);
   }
 
   /** Generator: verbrennt Kohle aus seinem Slot; Windrad braucht nichts */
@@ -279,7 +347,7 @@ export class ProductionManager {
           for (let dx = -r; dx < def.size + r; dx++) {
             const x = m.x + dx,
               z = m.z + dz;
-            if (!world.gen.inBounds(x, z)) continue;
+            if (!world.gen.inBounds(x, z) || !ownsLand(this.state, x, z)) continue;
             const id = world.getBlock(x, m.headY, z);
             const b = id && BLOCKS[id];
             if (!b || b.type !== 'ore' || b.tier > tier) continue;

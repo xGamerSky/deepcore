@@ -175,6 +175,7 @@ export class SyncManager {
       case 'fx':
         if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
         else if (msg.k === 'boom') g.worldFx.onBoom(msg);
+        else if (msg.k === 'land') g.sound.playFx('fanfare', 0.5);
         else if (msg.k === 'bucket') {
           g.effects.burst(msg.x + 0.5, msg.y + 0.6, msg.z + 0.5, msg.fluid === 'lava' ? '#ff8a1a' : '#7fb3ff', 10, 0.8);
           if (msg.fluid === 'lava') g.sound.playFx('sizzle', 0.4);
@@ -214,6 +215,10 @@ export class SyncManager {
         case 'wp':
           st.waypoints = Array.isArray(e[1]) ? e[1] : [];
           if (g.navTarget && !st.waypoints.some((w) => w.id === g.navTarget)) g.navTarget = null;
+          if (g.ui.isPanel('map')) g.ui.refresh();
+          break;
+        case 'land':
+          st.land = e[1] === 'all' ? null : new Set(e[1] || []);
           if (g.ui.isPanel('map')) g.ui.refresh();
           break;
         case 'rs':

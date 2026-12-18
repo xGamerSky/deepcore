@@ -1,5 +1,15 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.2 – Land erschließen & Tiere**
+- Landerschließung wie in Die Siedler: Das Abbaugebiet ist in Sektoren zu 32 × 32 m geteilt. Neue Welten starten mit dem 64 × 64-m-Gebiet vor der Basis
+- Neue Maschine **Vermessungsturm**: vermisst mit Strom nacheinander die fremden Sektoren in seiner Reichweite. Jeder Sektor kostet Credits, Upgrades erhöhen die Reichweite
+- Graben, Bauen, Sprengen und Maschinen nur auf eigenem Land. Rot-weiße Grenzpfähle in der Welt, die Karte zeigt Grenze und Preis des nächsten Sektors
+- Bestehende Welten behalten ihr komplettes Grundstück
+- **Tiere** im Umland je nach Biom: Rehe, Wildschweine, Füchse, Hasen, Eichhörnchen, Elche, Schneehasen, Zebras, Giraffen, Elefanten, Erdmännchen, Capybaras und eigene Arten auf den anderen Planeten. Sie grasen, wandern und fliehen vor euch
+- **Vögel**: Singvögel, Gänse in V-Formation, Papageien und nachts Eulen, mit Gezwitscher und Geschnatter
+- Fehlerbehebungen: Bodenfarbe der Biome stimmt jetzt (Schnee weiß statt grün), Bäume stehen nicht mehr ineinander, Kronen ragen nicht mehr in Grundstück oder Basis
+- Neue Aufträge: Landvermesser, Großgrundbesitzer
+
 **Neu in 0.5.1 – Komfort rund um Maschinen**
 - Bau-Vorschau zeigt, ob und woran die neue Maschine Strom bekommt (gelbe Linien) oder dass sie unter Tage mit Akku läuft
 - Warnsymbole über Maschinen mit Problem (kein Strom, Akku leer, Kiste fehlt oder voll, Kohle oder Erz fehlt)

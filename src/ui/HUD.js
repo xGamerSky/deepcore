@@ -46,6 +46,7 @@ import { HOT_ITEMS, itemIconKey } from '../player/Items.js';
 import { itemIcon, toolIcon } from '../world/BlockArt.js';
 import { blockIconUrl } from '../world/TextureAtlas.js';
 import { GameConfig } from '../core/GameConfig.js';
+import { ownsLand } from '../world/Land.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -100,7 +101,8 @@ export class HUD {
     const px = g.player.pos.x,
       pz = g.player.pos.z;
     const atBase = Math.abs(px) < 20 && pz > 31 && pz < 60;
-    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : onPlot ? 'Oberfläche' : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const foreign = onPlot && !ownsLand(g.state, Math.floor(px), Math.floor(pz));
+    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : foreign ? 'Fremdes Land' : onPlot ? 'Oberfläche' : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
     this.set(
       'hud-tr',
       `<div class="label">Tiefe</div><div class="depth">${depth} m</div>
