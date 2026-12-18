@@ -146,7 +146,7 @@ function batteryHtml(game, m) {
   const f = (m.bat || 0) / BAT_CAP;
   return `<div class="section-title" style="margin-top:12px">🔋 Akku (unter Tage – keine Kabel)</div>
     ${batteryBar(f, f > 0.2 ? 'good' : 'bad')}
-    <p class="muted small-note">Ein Akku speichert ${fmt(BAT_CAP / 3600)} kWh. Ist er leer, wechselt die Maschine selbst auf den nächsten geladenen aus dem Slot und legt den leeren in den Ausgang. Leere Akkus lädt die <b>Wallbox</b> an der Oberfläche wieder auf.</p>`;
+    <p class="muted small-note">Ist der Akku leer, wechselt die Maschine selbst auf den nächsten geladenen aus dem Slot und legt den leeren in den Ausgang. Leere Akkus lädt die Wallbox an der Oberfläche wieder auf.</p>`;
 }
 
 // ------------------------------------------------------------------ Abbaumaschinen
@@ -161,13 +161,13 @@ function minerHtml(game, m) {
       <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
       <tr><td>Abbaukraft</td><td class="num">${st.power.toFixed(1)} HP/s</td></tr>
       <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ''}</td></tr>
-      <tr><td>Strom</td><td class="num">${powerTxt(game, m)}</td></tr>
+      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
       <tr><td>Ausgabe</td><td class="num">${chestTxt(game, m)}</td></tr>
       <tr><td>Aufgestellt von</td><td class="num">${escapeHtml(m.placedBy || '–')}</td></tr>
     </table>
     ${batteryHtml(game, m)}
     ${slotSpec(m).battery ? slotsHtml(game, m, ['akku']) : ''}
-    <p class="muted small-note">Die Ausbeute landet in <b>Kisten direkt neben der Maschine</b> (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
+    <p class="muted small-note">Die Ausbeute landet in Kisten direkt neben der Maschine (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
 }
 
 /** Füllstand der Kisten neben der Maschine (Clients kennen die Kisten auch) */
@@ -205,12 +205,12 @@ function smelterHtml(game, m) {
   const batches = (r) => Math.min(...Object.entries(r.in).map(([k, n]) => Math.floor((sl[k] || 0) / n)));
   const status = statusTxt(game, m, `schmilzt${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`);
   const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in) : ['coal'];
-  return `<p class="muted" style="margin-top:0">Füllt <b>Erz und Kohle</b> in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren liegen im Ausgang, in einer Kiste direkt daneben oder auf einem wegführenden Band. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.</p>
+  return `<p class="muted" style="margin-top:0">Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren liegen im Ausgang, in einer Kiste direkt daneben oder auf einem wegführenden Band. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.</p>
     <table class="list">
       <tr><td>Status</td><td class="num">${status}</td></tr>
       <tr><td>Dauer pro Durchgang</td><td class="num">${fmtDec(st.cycle)} s · Stufe ${m.level || 0}</td></tr>
       <tr><td>Hergestellte Barren</td><td class="num">${fmt(m.mined || 0)}</td></tr>
-      <tr><td>Strom</td><td class="num">${powerTxt(game, m)}</td></tr>
+      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
     </table>
     ${batteryHtml(game, m)}
     <div class="two-col">
@@ -254,7 +254,7 @@ function generatorHtml(game, m) {
       <tr><td>Dieses Netz</td><td class="num">${netTxt(game, m)}</td></tr>
     </table>
     ${st.def.fuelless ? '' : slotsHtml(game, m, ['coal'])}
-    <p class="muted small-note">Kabel verbinden sich von selbst: Maschine ↔ Maschine bis ${REACH.direct} m, über <b>Strommasten</b> weiter (Mast ↔ Maschine ${REACH.poleOther} m, Mast ↔ Mast ${REACH.pole} m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.</p>`;
+    <p class="muted small-note">Kabel verbinden sich von selbst: Maschine ↔ Maschine bis ${REACH.direct} m, über Strommasten weiter (Mast ↔ Maschine ${REACH.poleOther} m, Mast ↔ Mast ${REACH.pole} m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.</p>`;
 }
 
 // ------------------------------------------------------------------ Strommast & Wallbox
@@ -282,7 +282,7 @@ function wallboxHtml(game, m) {
     <table class="list">
       <tr><td>Status</td><td class="num">${statusTxt(game, m, 'lädt')}</td></tr>
       <tr><td>Ladeleistung</td><td class="num">${fmtDec(kw)} kW <span class="muted">(max. ${fmtDec(wallboxKw(m))} kW)</span></td></tr>
-      <tr><td>Strom</td><td class="num">${powerTxt(game, m)}</td></tr>
+      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
       <tr><td>Geladene Akkus</td><td class="num">${fmt(m.mined || 0)}</td></tr>
     </table>
     <div class="section-title" style="margin-top:12px">Aktueller Akku ${left ? `<span class="muted">· voll in ${fmtClock(left)}</span>` : ''}</div>

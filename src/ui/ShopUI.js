@@ -141,7 +141,7 @@ export function openShop(game, tab = 'tools') {
           .join('')}`;
       }
       // Maschinen
-      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen brauchen <b>Strom</b>: An der Oberfläche per Kabel von einem Windrad oder Kohlegenerator (Strommasten verlängern die Reichweite), unter Tage mit <b>Akkus</b> aus der Wallbox. Abbaumaschinen füllen eine <b>Kiste direkt daneben</b>. Kisten, Förderbänder und Akkus gibt es unter „Ausrüstung“.</p>
+      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen brauchen Strom: An der Oberfläche per Kabel von einem Windrad oder Kohlegenerator (Strommasten verlängern die Reichweite), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen füllen eine Kiste direkt daneben. Kisten, Förderbänder und Akkus gibt es unter „Ausrüstung“.</p>
       <div class="cards">${Object.values(MACHINES)
         .map((d) => {
           const pack = packFor(game, d.cost);

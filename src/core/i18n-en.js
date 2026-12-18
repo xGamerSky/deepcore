@@ -745,6 +745,86 @@ Backups|Backups
 Export|Export
 Keine Backups vorhanden.|No backups yet.
 Zurückspielen|Restore
+Eingang|Input
+Ausgang|Output
+Leer.|Empty.
+Nichts Passendes im Rucksack oder Lager.|Nothing suitable in your backpack or storage.
+● lädt|● charging
+Ausgabe|Output
+keine Kiste daneben|no chest next to it
+Kein Stromanschluss – Generator oder Strommast in Reichweite bauen|No power connection – build a generator or power pole within reach
+Kein Strom im Netz – Generator ohne Brennstoff?|No power in the grid – generator out of fuel?
+Akku leer – geladenen Akku einlegen|Battery empty – insert a charged battery
+kein Stromanschluss|no power connection
+Netz ohne Strom|grid without power
+🔋 Akku (unter Tage – keine Kabel)|🔋 Battery (underground – no cables)
+Ist der Akku leer, wechselt die Maschine selbst auf den nächsten geladenen aus dem Slot und legt den leeren in den Ausgang. Leere Akkus lädt die Wallbox an der Oberfläche wieder auf.|When the battery runs empty, the machine switches to the next charged one from its slot and puts the empty one into the output. The wallbox on the surface recharges empty batteries.
+Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.|Without a chest, or when all are full, the machine stops. Upgrades: +60 % power, +1 hardness tier every 2 levels.
+Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren liegen im Ausgang, in einer Kiste direkt daneben oder auf einem wegführenden Band. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.|Fill ore and coal into the slots (from your backpack, storage or via conveyor). Finished bars go to the output, a chest right next to it or an outgoing conveyor. Bars sell for about 40 % more than ore and coal separately.
+wählt das lohnendste Rezept, für das alles in den Slots ist|picks the most profitable recipe that the slots have everything for
+Reicht noch|Lasts
+Kohle-Slot leer|Coal slot empty
+Dieses Netz|This grid
+Netz|Grid
+Angeschlossen|Connected
+nichts in Reichweite|nothing within reach
+Ladeleistung|Charging power
+Geladene Akkus|Charged batteries
+Aktueller Akku|Current battery
+Leere Akkus kommen aus Maschinen unter Tage (Ausgang). Neue Akkus gibt es im Shop unter „Ausrüstung“.|Empty batteries come from underground machines (output). New batteries are in the shop under “Gear”.
+🔌 Strommast|🔌 Power pole
+🔋 Wallbox|🔋 Wallbox
+Strommast|Power pole
+Wallbox|Wallbox
+Akku (geladen)|Battery (charged)
+Akku (leer)|Battery (empty)
+Keine Kiste neben der Maschine – Kiste direkt daneben aufstellen|No chest next to the machine – put a chest right beside it
+Ausgabe voll – Barren entnehmen|Output full – take out the bars
+Ausgabe voll – geladene Akkus entnehmen|Output full – take out the charged batteries
+Keine leeren Akkus eingelegt|No empty batteries inserted
+Kohle-Slot leer – Kohle einfüllen|Coal slot empty – add coal
+Keine Kohle in den Slots|No coal in the slots
+Keine passenden Erze in den Slots|No matching ores in the slots
+Du bist zu weit von der Maschine weg.|You are too far away from the machine.
+Der Slot ist voll.|The slot is full.
+Der Slot ist leer.|The slot is empty.
+Nur an der Oberfläche|Surface only
+Kabel: Mast ↔ Mast 20 m · Mast ↔ Maschine 12 m · nur oberirdisch|Cables: pole ↔ pole 20 m · pole ↔ machine 12 m · surface only
+Zurück in den Rucksack|Back into the backpack
+Schmilzt Erze mit Kohle zu Barren – die bringen rund 40 % mehr als Erz und Kohle einzeln. Zutaten in die Slots füllen (oder per Förderband), Barren entnehmen.|Smelts ores with coal into bars – they sell for about 40 % more than ore and coal separately. Fill the ingredients into the slots (or via conveyor), take out the bars.
+Verbrennt Kohle aus seinem Kohle-Slot (bis 50 Stück, von Hand oder per Förderband) und speist 15 kW ins Netz. Nur an der Oberfläche.|Burns coal from its coal slot (up to 50, by hand or via conveyor) and feeds 15 kW into the grid. Surface only.
+Liefert ohne Brennstoff 4 kW – genug für einen Bagger in Kabel-Reichweite. Nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).|Provides 4 kW without fuel – enough for an excavator within cable reach. Surface only. Wind, rain and storms make it spin faster (up to +70 %).
+Verbindet Generatoren und Maschinen an der Oberfläche per Kabel: Mast ↔ Mast bis 20 m, Mast ↔ Maschine bis 12 m. Unter Tage gibt es keine Kabel – dort laufen Maschinen mit Akkus.|Connects generators and machines on the surface by cable: pole ↔ pole up to 20 m, pole ↔ machine up to 12 m. There are no cables underground – machines there run on batteries.
+Lädt leere Akkus aus dem Stromnetz (12 kW). Geladene Akkus treiben Maschinen unter Tage an. Nur an der Oberfläche, braucht Netzanschluss.|Charges empty batteries from the grid (12 kW). Charged batteries power underground machines. Surface only, needs a grid connection.
+Stromspeicher für Maschinen unter Tage (dort gibt es keine Kabel): in den Akku-Slot der Maschine legen. Leere Akkus lädt die Wallbox wieder auf.|Energy storage for underground machines (there are no cables there): put it into the machine's battery slot. The wallbox recharges empty batteries.
+Maschine unter Tage mit [E] öffnen und den Akku einlegen.|Open the underground machine with [E] and insert the battery.
+. Maschinen brauchen Strom: An der Oberfläche per Kabel von einem Windrad oder Kohlegenerator (Strommasten verlängern die Reichweite), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen füllen eine Kiste direkt daneben. Kisten, Förderbänder und Akkus gibt es unter „Ausrüstung“.|. Machines need power: on the surface by cable from a wind turbine or coal generator (power poles extend the reach), underground with batteries from the wallbox. Mining machines fill a chest right next to them. Chests, conveyors and batteries are under “Gear”.
+Maschinen brauchen Strom: Stellt ein Windrad höchstens 8 m neben den Bagger (Shop → Maschinen, 700 ¢ + 10 Kalkstein) – 4 kW reichen. Weiter weg verbinden Strommasten. Und: Der Bagger braucht eine Kiste direkt daneben!|Machines need power: put a wind turbine at most 8 m from the excavator (Shop → Machines, 700 ¢ + 10 limestone) – 4 kW is enough. Power poles connect things further away. And: the excavator needs a chest right next to it!
+Kaufe einen Automatischen Bagger, stelle ihn mit [B] auf und setze eine Kiste direkt daneben – dort landet seine Ausbeute.|Buy an automatic excavator, place it with [B] and put a chest right next to it – that's where its yield goes.
+↩|↩
+← 1|← 1
+← Alle|← All
+🎒 +Alle|🎒 +All
+🎒 +1|🎒 +1
+📦 +10|📦 +10
+📦 +Alle|📦 +All
+Status|Status
+Stromversorgung|Power supply
+Arbeitstiefe|Working depth
+Abgebaute Blöcke|Blocks mined
+Abbaukraft|Mining power
+Dauer pro Durchgang|Time per batch
+Hergestellte Barren|Bars produced
+Leistung|Output
+Brennstoff|Fuel
+Verbrannt|Burned
+Unzerstörbares Gestein|Indestructible rock
+Gräbt eine 3×3-Fläche Schicht für Schicht ab (nur Erde, Sand, Lehm).|Digs a 3×3 area layer by layer (dirt, sand and clay only).
+Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.|Drills a 1×1 shaft through rock. Upgrades increase power and hardness tier.
+Bohrt sich nach unten und holt im Umkreis von 3 m nur Erze & Funde heraus – taubes Gestein bleibt stehen.|Drills down and extracts only ores & finds within 3 m – barren rock stays in place.
+Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed.
+Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: +60 % power, +1 hardness tier every 2 levels.
+Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 8 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.|Cables connect automatically: machine ↔ machine up to 8 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Offline, wind turbines keep running and coal generators run as long as their slot lasts.
 `;
 
 export const EN = {};
@@ -758,6 +838,39 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^(.+) zu hart \(Stufe (\d+)\)$/, (b, n) => `${t(b)} too hard (tier ${n})`],
+  [/^Maximale Tiefe \((.+) m\) erreicht$/, 'Maximum depth ($1 m) reached'],
+  [/^(\d+) m \(max\. (.+) m\)$/, '$1 m (max. $2 m)'],
+  [/^([\d.,]+) s · Stufe (\d+)$/, '$1 s · level $2'],
+  [/^([\d.,]+) Kohle$/, '$1 coal'],
+  [/^Schneller · (.+)$/, 'Faster · $1'],
+  [/^\+40 % Leistung · (.+)$/, '+40 % output · $1'],
+  [/^– (.+)$/, (x) => '– ' + t(x)],
+  [/^● schmilzt – (.+)$/, (x) => '● smelting – ' + t(x)],
+  [/^([\d.,]+) kW ·$/, '$1 kW ·'],
+  [/^🔋 Akku (\d+) %$/, '🔋 Battery $1 %'],
+  [/^\(noch (.+) Laufzeit\)$/, '($1 runtime left)'],
+  [/^Netz (\d+) %$/, 'Grid $1 %'],
+  [/^\(([\d.,]+) \/ ([\d.,]+) kW\)$/, '($1 / $2 kW)'],
+  [/^Stufe (\d+) · unter Tage$/, 'Level $1 · underground'],
+  [/^(\d+) Kisten? · (.+) \/ (.+)$/, (n, a, b) => `${n} ${n === '1' ? 'chest' : 'chests'} · ${a} / ${b}`],
+  [/^([\d.,]+) kW Erzeugung \/ ([\d.,]+) kW Bedarf ·$/, '$1 kW generated / $2 kW demand ·'],
+  [/^(\d+)× (.+)$/, (n, x) => `${n}× ${t(x)}`],
+  [/^\(max\. ([\d.,]+) kW\)$/, '(max. $1 kW)'],
+  [/^· voll in (.+)$/, '· full in $1'],
+  [/^\+40 % Ladeleistung · (.+)$/, '+40 % charging power · $1'],
+  [/^Lädt Akkus mit (\d+) kW · nur oberirdisch$/, 'Charges batteries at $1 kW · surface only'],
+  [/^In den Slots fehlt: (.+)$/, (x) => 'Missing in the slots: ' + x.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ')],
+  [/^Kisten voll \((.+) Items je Kiste\) – leeren!$/, 'Chests full ($1 items per chest) – empty them!'],
+  [/^Die Kiste ist voll \((.+) Items\)\.$/, 'The chest is full ($1 items).'],
+  [/^(.+) passt hier nicht hinein\.$/, (x) => `${t(x)} doesn't fit in here.`],
+  [/^Kein (.+) im Lager\.$/, (x) => `No ${t(x)} in storage.`],
+  [/^(.+) nur an der Oberfläche – unter Tage laufen Maschinen mit Akkus\.$/, (x) => `${t(x)} only on the surface – underground, machines run on batteries.`],
+  [/^⚡ (\d+) Maschinen? ohne Strom – Generator\/Strommast in Reichweite\?$/, (n) => `⚡ ${n} ${n === '1' ? 'machine' : 'machines'} without power – generator/power pole within reach?`],
+  [/^🔋 (\d+) Akkus? leer – geladene Akkus einlegen$/, (n) => `🔋 ${n} ${n === '1' ? 'battery' : 'batteries'} empty – insert charged batteries`],
+  [/^· Versorgung (\d+) %(?: · (\d+) Netze)?$/, (p, n) => `· supply ${p} %${n ? ` · ${n} grids` : ''}`],
+  [/^Aus dem Rucksack \((.+)\)$/, 'From the backpack ($1)'],
+  [/^Aus dem gemeinsamen Lager \((.+)\)$/, 'From shared storage ($1)'],
   [/^Auftrag (\d+)\/(\d+)$/, 'Quest $1/$2'],
   [/^⚙ (\d+) Maschinen?$/, '⚙ $1 machines'],
   [/^Wert: (.+)$/, 'Value: $1'],
