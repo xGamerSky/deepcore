@@ -396,26 +396,6 @@ input:focus {
   }
 }
 
-#click-to-play {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
-  justify-content: center;
-  background: rgba(5, 8, 12, 0.35);
-  font-size: 22px;
-  font-weight: 700;
-  cursor: pointer;
-  z-index: 20;
-}
-#click-to-play small {
-  font-size: 14px;
-  color: var(--muted);
-  font-weight: 400;
-}
-
 /* ---------------------------------------------------------------- Panels */
 #panel-root {
   position: fixed;
@@ -1542,14 +1522,6 @@ input[type='range'] {
     opacity: 0;
     transform: translateY(-14px) scale(0.85);
   }
-}
-
-#click-to-play > div {
-  padding: 16px 28px;
-  border-radius: 14px;
-  background: rgba(18, 23, 34, 0.8);
-  border: 1px solid var(--line);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
 }
 
 @media (max-width: 800px) {

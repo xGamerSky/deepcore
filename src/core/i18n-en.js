@@ -92,7 +92,6 @@ Start!|Launch!
 Trotzdem beitreten|Join anyway
 Trotzdem hosten|Host anyway
 Trotzdem hosten?|Host anyway?
-Klicken zum Weiterspielen|Click to continue
 [Esc] Menü · [F1] Steuerung|[Esc] Menu · [F1] Controls
 Rückkehr zur Basis…|Returning to base…
 Nachricht… (Enter)|Message… (Enter)

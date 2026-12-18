@@ -410,6 +410,15 @@ function flatMat(scene, hex, glow) {
 
 /** Ein Entwurfsteil als Mesh (Box / Zylinder / Torus) */
 function partMesh(scene, [shape, d]) {
+  if (shape === 'p') {
+    // Umlaufsinn erzwingen (gegen den Uhrzeigersinn), damit die Seitennormalen nach außen zeigen
+    let a = 0;
+    d[1].forEach(([x0, y0], i) => {
+      const [x1, y1] = d[1][(i + 1) % d[1].length];
+      a += x0 * y1 - x1 * y0;
+    });
+    return prism('vmPart', a < 0 ? [...d[1]].reverse() : d[1], d[0], scene);
+  }
   if (shape === 'b') return MeshBuilder.CreateBox('vmPart', { width: d[0], height: d[1], depth: d[2] }, scene);
   if (shape === 'c') return MeshBuilder.CreateCylinder('vmPart', { diameterTop: d[0] * 2, diameterBottom: d[1] * 2, height: d[2], tessellation: 12 }, scene);
   return MeshBuilder.CreateTorus('vmPart', { diameter: d[0] * 2, thickness: d[1] * 2, tessellation: 18 }, scene);
@@ -474,6 +483,27 @@ function addTierParts(scene, list, kind, root, blade, add) {
       m.scaling.x = Math.min(1, (half * 2 + 0.012) / d[0]);
     }
   }
+}
+
+/**
+ * Komplettes Werkzeug aus einer Teileliste (ChatGPT-Entwurf, gleiches Koordinatensystem wie
+ * buildToolModel: Stiel entlang +Y, Hand bei y≈0, sichtbare Seite -Z). Liefert { root, parts }.
+ */
+export function buildPartsModel(scene, list, parent, setup) {
+  const root = new TransformNode('vmParts', scene);
+  root.parent = parent;
+  const parts = [];
+  for (const part of list) {
+    const [, , p, r, hex, flags] = part;
+    const m = partMesh(scene, part);
+    m.material = flatMat(scene, hex, flags & 1);
+    m.parent = root;
+    m.position.set(p[0], p[1], p[2]);
+    if (r) m.rotation.set(r[0], r[1], r[2]);
+    setup?.(m);
+    parts.push(m);
+  }
+  return { root, parts };
 }
 
 /**

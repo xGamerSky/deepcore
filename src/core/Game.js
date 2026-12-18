@@ -173,12 +173,12 @@ export class Game extends Emitter {
       if (open) this.input.releaseLock();
       else if (this.running) this.input.requestLock();
     };
-    this.ctp = document.getElementById('click-to-play');
+    // Kein „Klicken zum Weiterspielen“-Overlay mehr: Klick ins Spiel fängt die Maus wieder ein,
+    // Pause/Rausgehen läuft über Esc (Pausenmenü)
     this._ctpClick = () => {
       this.sound._ensure();
       this.input.requestLock();
     };
-    this.ctp.addEventListener('click', this._ctpClick);
     this.canvas.addEventListener('click', this._ctpClick);
     this._onVis = () => this.onVisibility();
     document.addEventListener('visibilitychange', this._onVis);
@@ -443,7 +443,6 @@ export class Game extends Emitter {
       this.refreshT = 0.5;
       this.ui.refresh(true);
     }
-    this.ctp.classList.toggle('hidden', this.input.locked || this.ui.panelOpen || this.chat.open);
     this.input.endFrame();
     this.scene.render();
   }
@@ -565,7 +564,13 @@ export class Game extends Emitter {
       if (code === 'Tab') e.preventDefault();
       return;
     }
-    if (!this.input.locked) return;
+    if (!this.input.locked) {
+      // Maus nicht gefangen (z. B. Wiedereinfangen nach dem Menü vom Browser abgelehnt):
+      // Esc öffnet das Menü, jede andere Taste fängt die Maus wieder ein
+      if (code === 'Escape') openPauseMenu(this);
+      else this.input.requestLock();
+      return;
+    }
     switch (code) {
       case 'KeyE': {
         const it = this.interaction;
@@ -925,9 +930,7 @@ export class Game extends Emitter {
     this.net.shutdown();
     document.removeEventListener('visibilitychange', this._onVis);
     window.removeEventListener('beforeunload', this._onUnload);
-    this.ctp.removeEventListener('click', this._ctpClick);
     this.canvas.removeEventListener('click', this._ctpClick);
-    this.ctp.classList.add('hidden');
     document.getElementById('recall').classList.add('hidden');
     this.ui.onOpenChange = null;
     this.ui.closePanel();
