@@ -1,0 +1,832 @@
+/**
+ * Tierwelt im Minecraft-Stil – Entwürfe nach Vorschlägen aus ChatGPT („Voxel Wildlife Pack“).
+ *
+ *  - Herdentiere am Boden: grasen, wandern um ihr Revier, fliehen vor Spielern (die ganze Herde)
+ *  - Vögel: Schwärme kreisen über ihrem Gebiet, Gänse fliegen in V-Formation, Eulen nur nachts
+ *  - jedes Biom hat eigene Tiere (Savanne: Zebras, Giraffen, Elefanten, Erdmännchen …),
+ *    die anderen Planeten eigene Kreaturen (Glutläufer, Frostfuchs, Kristallhirsch …)
+ *
+ * Tiere sind reine Deko: jeder Rechner simuliert sie selbst (Reviere hängen am Seed, sind also
+ * überall gleich). Modelle entstehen erst in Sichtweite; gleiche Körperteile werden als
+ * Instanzen gezeichnet, damit auch viele Tiere kaum Leistung kosten.
+ */
+import { MeshBuilder, TransformNode, StandardMaterial, DynamicTexture, Texture, Color3 } from '../core/babylon.js';
+import { hash3, seedFrom } from './Noise.js';
+import { treeRng } from './Trees.js';
+import { GameConfig } from '../core/GameConfig.js';
+
+// ---------------------------------------------------------------------------
+// Tierarten
+// Teile: [Gruppe, B, H, T, x, y, z, Farbe, Optionen]  (Kopf zeigt nach -z, y = Mitte der Box)
+// Gruppen: body (fest), head (nickt, Drehpunkt headPivot), tail (wedelt), leg (schwingt),
+//          wingL / wingR (Flügelschlag). Optionen: { eyes, glow, tex: 'stripes' | 'spots' }
+// ---------------------------------------------------------------------------
+const legs = (w, h, dx, dz, c, tex) => [
+  ['leg', w, h, w, -dx, h / 2, -dz, c, { tex }],
+  ['leg', w, h, w, dx, h / 2, -dz, c, { tex }],
+  ['leg', w, h, w, -dx, h / 2, dz, c, { tex }],
+  ['leg', w, h, w, dx, h / 2, dz, c, { tex }],
+];
+const pair = (g, w, h, d, x, y, z, c, o) => [
+  [g, w, h, d, -x, y, z, c, o],
+  [g, w, h, d, x, y, z, c, o],
+];
+
+const FOREST = ['forest', 'birch_forest', 'autumn_forest', 'dark_forest', 'cherry_grove', 'redwood_forest'];
+
+export const SPECIES = {
+  deer: {
+    name: 'Reh',
+    biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'cherry_grove', 'mediterranean'],
+    herd: [2, 5], walk: 1.4, run: 6.5, flee: 13,
+    headPivot: [0, 1.1, -0.45], tailPivot: [0, 1.05, 0.55],
+    parts: [
+      ...legs(0.13, 0.6, 0.17, 0.38, '#795036'),
+      ['body', 0.5, 0.55, 1.1, 0, 0.87, 0, '#95613D'],
+      ['body', 0.1, 0.03, 0.1, -0.12, 1.15, -0.15, '#F0E7D5'],
+      ['body', 0.1, 0.03, 0.1, 0.1, 1.15, 0.2, '#F0E7D5'],
+      ['head', 0.25, 0.55, 0.28, 0, 1.3, -0.52, '#95613D'],
+      ['head', 0.34, 0.34, 0.45, 0, 1.6, -0.65, '#95613D', { eyes: true }],
+      ['head', 0.22, 0.16, 0.2, 0, 1.53, -0.95, '#D9B99A'],
+      ...pair('head', 0.08, 0.2, 0.06, 0.15, 1.82, -0.58, '#7a4d30'),
+      ['tail', 0.14, 0.16, 0.12, 0, 1.02, 0.6, '#F0E7D5'],
+    ],
+  },
+  boar: {
+    name: 'Wildschwein',
+    biomes: ['forest', 'autumn_forest', 'dark_forest', 'taiga', 'swamp'],
+    herd: [2, 4], walk: 1.1, run: 5, flee: 9,
+    headPivot: [0, 0.7, -0.55], tailPivot: [0, 0.85, 0.58],
+    parts: [
+      ...legs(0.18, 0.35, 0.22, 0.38, '#44352C'),
+      ['body', 0.7, 0.6, 1.15, 0, 0.65, 0, '#594638'],
+      ['body', 0.12, 0.1, 0.9, 0, 0.99, 0, '#3a2d24'],
+      ['head', 0.5, 0.48, 0.5, 0, 0.7, -0.78, '#594638', { eyes: true }],
+      ['head', 0.35, 0.25, 0.22, 0, 0.6, -1.08, '#9A7760'],
+      ...pair('head', 0.06, 0.12, 0.06, 0.15, 0.55, -1.12, '#F0E7D5'),
+      ...pair('head', 0.14, 0.18, 0.1, 0.2, 1.0, -0.68, '#80604D'),
+      ['tail', 0.1, 0.25, 0.1, 0, 0.75, 0.62, '#594638'],
+    ],
+  },
+  fox: {
+    name: 'Fuchs',
+    biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'taiga', 'snowy_plains', 'snowy_taiga'],
+    herd: [1, 2], walk: 1.6, run: 7, flee: 11,
+    headPivot: [0, 0.55, -0.38], tailPivot: [0, 0.55, 0.38],
+    parts: [
+      ...legs(0.1, 0.32, 0.13, 0.27, '#3C302A'),
+      ['body', 0.38, 0.36, 0.8, 0, 0.5, 0, '#D66A28'],
+      ['body', 0.3, 0.06, 0.6, 0, 0.32, 0, '#E9D5B7'],
+      ['head', 0.36, 0.32, 0.34, 0, 0.62, -0.52, '#D66A28', { eyes: true }],
+      ['head', 0.18, 0.14, 0.22, 0, 0.56, -0.78, '#E9D5B7'],
+      ['head', 0.07, 0.07, 0.05, 0, 0.6, -0.9, '#222222'],
+      ...pair('head', 0.09, 0.16, 0.06, 0.11, 0.85, -0.5, '#D66A28'),
+      ['tail', 0.2, 0.2, 0.55, 0, 0.5, 0.62, '#D66A28'],
+      ['tail', 0.2, 0.2, 0.15, 0, 0.5, 0.96, '#F2EDE4'],
+    ],
+  },
+  rabbit: {
+    name: 'Hase',
+    biomes: ['plains', 'cherry_grove', 'birch_forest', 'savanna', 'mediterranean'],
+    herd: [2, 5], walk: 1.2, run: 5.5, flee: 8, hop: true,
+    headPivot: [0, 0.38, -0.18], tailPivot: [0, 0.33, 0.2],
+    parts: [
+      ...pair('leg', 0.14, 0.18, 0.26, 0.11, 0.09, 0.12, '#A38C73'),
+      ...pair('leg', 0.08, 0.16, 0.08, 0.08, 0.08, -0.15, '#A38C73'),
+      ['body', 0.3, 0.28, 0.42, 0, 0.3, 0, '#B9A58A'],
+      ['head', 0.26, 0.26, 0.26, 0, 0.48, -0.25, '#C7B69D', { eyes: true }],
+      ...pair('head', 0.07, 0.3, 0.05, 0.07, 0.74, -0.22, '#B9A58A'),
+      ['head', 0.05, 0.05, 0.03, 0, 0.45, -0.39, '#e8a0a0'],
+      ['tail', 0.14, 0.14, 0.1, 0, 0.33, 0.24, '#F2EEE6'],
+    ],
+  },
+  snowhare: {
+    name: 'Schneehase',
+    biomes: ['snowy_plains', 'snowy_taiga'],
+    herd: [2, 4], walk: 1.2, run: 5.5, flee: 8, hop: true,
+    headPivot: [0, 0.38, -0.18], tailPivot: [0, 0.33, 0.2],
+    parts: [
+      ...pair('leg', 0.14, 0.18, 0.26, 0.11, 0.09, 0.12, '#e3e6ea'),
+      ...pair('leg', 0.08, 0.16, 0.08, 0.08, 0.08, -0.15, '#e3e6ea'),
+      ['body', 0.3, 0.28, 0.42, 0, 0.3, 0, '#f4f6f8'],
+      ['head', 0.26, 0.26, 0.26, 0, 0.48, -0.25, '#f4f6f8', { eyes: true }],
+      ...pair('head', 0.07, 0.3, 0.05, 0.07, 0.74, -0.22, '#f4f6f8'),
+      ...pair('head', 0.07, 0.06, 0.05, 0.07, 0.87, -0.22, '#2b2b2b'),
+      ['tail', 0.14, 0.14, 0.1, 0, 0.33, 0.24, '#ffffff'],
+    ],
+  },
+  squirrel: {
+    name: 'Eichhörnchen',
+    biomes: FOREST,
+    herd: [1, 3], walk: 1.6, run: 5, flee: 7, hop: true,
+    headPivot: [0, 0.3, -0.14], tailPivot: [0, 0.28, 0.16],
+    parts: [
+      ...legs(0.07, 0.12, 0.08, 0.12, '#80502E'),
+      ['body', 0.2, 0.22, 0.32, 0, 0.22, 0, '#A85D2C'],
+      ['head', 0.2, 0.2, 0.2, 0, 0.36, -0.2, '#B96B32', { eyes: true }],
+      ...pair('head', 0.05, 0.09, 0.04, 0.06, 0.5, -0.2, '#80502E'),
+      ['tail', 0.16, 0.4, 0.14, 0, 0.45, 0.24, '#C17A40'],
+      ['tail', 0.16, 0.12, 0.14, 0, 0.68, 0.18, '#C17A40'],
+    ],
+  },
+  moose: {
+    name: 'Elch',
+    biomes: ['taiga', 'snowy_taiga', 'redwood_forest', 'snowy_plains'],
+    herd: [1, 3], walk: 1.1, run: 4.5, flee: 11,
+    headPivot: [0, 1.55, -0.7], tailPivot: [0, 1.6, 0.75],
+    parts: [
+      ...legs(0.17, 0.9, 0.3, 0.5, '#59402F'),
+      ['body', 0.8, 0.85, 1.5, 0, 1.32, 0, '#76503A'],
+      ['body', 0.6, 0.2, 0.5, 0, 1.83, -0.35, '#6a4632'],
+      ['head', 0.4, 0.6, 0.45, 0, 1.75, -0.8, '#76503A'],
+      ['head', 0.45, 0.45, 0.6, 0, 2.05, -1.05, '#805A38', { eyes: true }],
+      ['head', 0.35, 0.3, 0.35, 0, 1.95, -1.45, '#B58C6A'],
+      ...pair('head', 0.55, 0.1, 0.4, 0.45, 2.35, -1.0, '#A58B6B'),
+      ...pair('head', 0.08, 0.22, 0.08, 0.62, 2.5, -1.12, '#A58B6B'),
+      ['tail', 0.15, 0.2, 0.1, 0, 1.55, 0.78, '#59402F'],
+    ],
+  },
+  zebra: {
+    name: 'Zebra',
+    biomes: ['savanna'],
+    herd: [4, 8], walk: 1.3, run: 7, flee: 13,
+    headPivot: [0, 1.45, -0.65], tailPivot: [0, 1.5, 0.7],
+    parts: [
+      ...legs(0.15, 0.85, 0.25, 0.5, '#f0ede4', 'stripes'),
+      ['body', 0.7, 0.8, 1.4, 0, 1.25, 0, '#f0ede4', { tex: 'stripes' }],
+      ['head', 0.35, 0.75, 0.4, 0, 1.75, -0.75, '#f0ede4', { tex: 'stripes' }],
+      ['head', 0.1, 0.75, 0.25, 0, 1.85, -0.62, '#242424'],
+      ['head', 0.36, 0.4, 0.55, 0, 2.1, -1.0, '#f0ede4', { tex: 'stripes', eyes: true }],
+      ['head', 0.3, 0.2, 0.25, 0, 2.0, -1.32, '#343434'],
+      ...pair('head', 0.08, 0.18, 0.06, 0.12, 2.38, -0.9, '#f0ede4'),
+      ['tail', 0.1, 0.6, 0.1, 0, 1.2, 0.74, '#343434'],
+    ],
+  },
+  giraffe: {
+    name: 'Giraffe',
+    biomes: ['savanna', 'mediterranean'],
+    herd: [2, 4], walk: 1.0, run: 4.5, flee: 13,
+    headPivot: [0, 1.95, -0.55], tailPivot: [0, 1.95, 0.7],
+    parts: [
+      ...legs(0.18, 1.2, 0.25, 0.5, '#E5B84E', 'spots'),
+      ['body', 0.75, 0.85, 1.4, 0, 1.62, 0, '#E5B84E', { tex: 'spots' }],
+      ['head', 0.35, 2.0, 0.4, 0, 2.9, -0.6, '#E5B84E', { tex: 'spots' }],
+      ['head', 0.06, 1.8, 0.1, 0, 2.9, -0.38, '#805A38'],
+      ['head', 0.4, 0.45, 0.6, 0, 4.05, -0.85, '#E5B84E', { tex: 'spots', eyes: true }],
+      ['head', 0.3, 0.25, 0.3, 0, 3.95, -1.25, '#D9A94A'],
+      ...pair('head', 0.08, 0.25, 0.08, 0.12, 4.38, -0.75, '#805A38'),
+      ['tail', 0.08, 0.7, 0.08, 0, 1.6, 0.72, '#805A38'],
+    ],
+  },
+  elephant: {
+    name: 'Elefant',
+    biomes: ['savanna', 'tropical'],
+    herd: [2, 4], walk: 0.9, run: 3.5, flee: 9,
+    headPivot: [0, 2.1, -1.0], tailPivot: [0, 2.1, 1.0],
+    parts: [
+      ...legs(0.45, 1.0, 0.5, 0.65, '#777D7B'),
+      ['body', 1.5, 1.4, 2.0, 0, 1.7, 0, '#858A88'],
+      ['head', 1.1, 1.1, 0.9, 0, 2.3, -1.35, '#858A88', { eyes: true }],
+      ['head', 0.3, 1.1, 0.3, 0, 1.45, -1.75, '#777D7B'],
+      ['head', 0.26, 0.26, 0.36, 0, 0.98, -1.85, '#777D7B'],
+      ...pair('head', 0.12, 1.0, 0.8, 0.62, 2.35, -1.2, '#999D98'),
+      ...pair('head', 0.12, 0.12, 0.45, 0.3, 1.75, -1.9, '#E8DCC2'),
+      ['tail', 0.1, 0.7, 0.1, 0, 1.75, 1.03, '#777D7B'],
+    ],
+  },
+  meerkat: {
+    name: 'Erdmännchen',
+    biomes: ['savanna', 'desert'],
+    herd: [3, 6], walk: 1.0, run: 4, flee: 7, upright: true,
+    headPivot: [0, 0.65, 0], tailPivot: [0, 0.25, 0.12],
+    parts: [
+      ...pair('leg', 0.1, 0.2, 0.12, 0.08, 0.1, 0, '#80603D'),
+      ['body', 0.25, 0.45, 0.25, 0, 0.43, 0, '#B68B58'],
+      ...pair('body', 0.07, 0.25, 0.07, 0.15, 0.5, -0.08, '#B68B58'),
+      ['head', 0.24, 0.24, 0.26, 0, 0.78, -0.05, '#C49A65', { eyes: true }],
+      ['head', 0.14, 0.12, 0.14, 0, 0.74, -0.22, '#E2D1B4'],
+      ['tail', 0.08, 0.45, 0.08, 0, 0.2, 0.18, '#80603D'],
+    ],
+  },
+  capybara: {
+    name: 'Wasserschwein',
+    biomes: ['swamp', 'mangrove_swamp', 'tropical', 'palm_coast'],
+    herd: [3, 6], walk: 0.8, run: 3, flee: 6,
+    headPivot: [0, 0.6, -0.45], tailPivot: [0, 0.6, 0.48],
+    parts: [
+      ...legs(0.14, 0.25, 0.22, 0.32, '#76523D'),
+      ['body', 0.6, 0.55, 0.95, 0, 0.52, 0, '#956B4C'],
+      ['head', 0.42, 0.42, 0.5, 0, 0.7, -0.65, '#A77B59', { eyes: true }],
+      ['head', 0.36, 0.25, 0.2, 0, 0.62, -0.95, '#76523D'],
+      ...pair('head', 0.1, 0.1, 0.08, 0.16, 0.94, -0.55, '#76523D'),
+    ],
+  },
+  // --- andere Planeten ---------------------------------------------------------
+  emberrunner: {
+    name: 'Glutläufer',
+    biomes: ['ashlands', 'cinder_fields'],
+    herd: [2, 4], walk: 1.4, run: 6, flee: 9,
+    headPivot: [0, 0.5, -0.5], tailPivot: [0, 0.45, 0.5],
+    parts: [
+      ...legs(0.16, 0.25, 0.22, 0.35, '#393432'),
+      ['body', 0.6, 0.45, 1.0, 0, 0.48, 0, '#393432'],
+      ['body', 0.3, 0.15, 0.65, 0, 0.78, 0, '#FF792F', { glow: true }],
+      ['head', 0.45, 0.4, 0.4, 0, 0.6, -0.68, '#493A35'],
+      ...pair('head', 0.1, 0.1, 0.06, 0.15, 0.68, -0.89, '#FFE45C', { glow: true }),
+      ['tail', 0.25, 0.25, 0.65, 0, 0.4, 0.82, '#493A35'],
+      ['tail', 0.1, 0.05, 0.5, 0, 0.54, 0.82, '#FF792F', { glow: true }],
+    ],
+  },
+  slagturtle: {
+    name: 'Schlackenschildkröte',
+    biomes: ['cinder_fields', 'ashlands'],
+    herd: [1, 2], walk: 0.4, run: 0.4, flee: 0,
+    headPivot: [0, 0.45, -0.55], tailPivot: [0, 0.3, 0.55],
+    parts: [
+      ...legs(0.22, 0.3, 0.35, 0.35, '#51433C'),
+      ['body', 0.9, 0.25, 1.1, 0, 0.35, 0, '#493A35'],
+      ['body', 1.0, 0.6, 1.1, 0, 0.75, 0, '#343B40'],
+      ['body', 0.4, 0.12, 0.4, 0, 1.1, 0, '#FF792F', { glow: true }],
+      ['head', 0.4, 0.35, 0.4, 0, 0.5, -0.75, '#51433C', { eyes: true }],
+      ['tail', 0.15, 0.15, 0.3, 0, 0.3, 0.68, '#51433C'],
+    ],
+  },
+  frostfox: {
+    name: 'Frostfuchs',
+    biomes: ['ice_sheet', 'snowy_taiga'],
+    planetOnly: true,
+    herd: [1, 3], walk: 1.6, run: 7, flee: 11,
+    headPivot: [0, 0.55, -0.38], tailPivot: [0, 0.55, 0.38],
+    parts: [
+      ...legs(0.1, 0.32, 0.13, 0.27, '#B5D9E8'),
+      ['body', 0.4, 0.38, 0.8, 0, 0.5, 0, '#E8F4F7'],
+      ['head', 0.36, 0.32, 0.34, 0, 0.62, -0.52, '#DCECF2', { eyes: true }],
+      ['head', 0.18, 0.14, 0.22, 0, 0.56, -0.78, '#B5D9E8'],
+      ...pair('head', 0.09, 0.18, 0.06, 0.11, 0.86, -0.5, '#8DC8E8'),
+      ['tail', 0.3, 0.3, 0.55, 0, 0.52, 0.62, '#F4FAFF'],
+      ['tail', 0.3, 0.3, 0.15, 0, 0.52, 0.96, '#8DC8E8'],
+    ],
+  },
+  iceseal: {
+    name: 'Eisrobbe',
+    biomes: ['ice_sheet'],
+    herd: [3, 6], walk: 0.6, run: 2, flee: 6, waddle: true,
+    headPivot: [0, 0.4, -0.55], tailPivot: [0, 0.2, 0.6],
+    parts: [
+      ...pair('leg', 0.25, 0.08, 0.4, 0.42, 0.06, -0.25, '#8BBED3'),
+      ['body', 0.7, 0.55, 1.2, 0, 0.32, 0, '#A9D6E8'],
+      ['body', 0.55, 0.1, 0.9, 0, 0.08, 0, '#E9F5F7'],
+      ['head', 0.5, 0.45, 0.45, 0, 0.55, -0.75, '#BBDDEB', { eyes: true }],
+      ['head', 0.28, 0.18, 0.2, 0, 0.48, -1.0, '#D7EBF0'],
+      ['tail', 0.45, 0.08, 0.25, 0, 0.15, 0.7, '#8BBED3'],
+    ],
+  },
+  crystaldeer: {
+    name: 'Kristallhirsch',
+    biomes: ['alien_grove', 'crystal_plains'],
+    herd: [2, 4], walk: 1.3, run: 6, flee: 12,
+    headPivot: [0, 1.2, -0.45], tailPivot: [0, 1.05, 0.55],
+    parts: [
+      ...legs(0.13, 0.75, 0.2, 0.35, '#46686D'),
+      ['body', 0.6, 0.6, 1.1, 0, 1.05, 0, '#557C80'],
+      ['body', 0.12, 0.15, 0.12, 0, 1.42, -0.2, '#43DCCB', { glow: true }],
+      ['body', 0.12, 0.15, 0.12, 0, 1.42, 0.2, '#43DCCB', { glow: true }],
+      ['head', 0.3, 0.6, 0.35, 0, 1.45, -0.55, '#659B9C'],
+      ['head', 0.4, 0.4, 0.45, 0, 1.85, -0.7, '#659B9C', { eyes: true }],
+      ...pair('head', 0.12, 0.65, 0.12, 0.22, 2.3, -0.65, '#43DCCB', { glow: true }),
+      ['tail', 0.2, 0.2, 0.2, 0, 1.05, 0.6, '#43DCCB', { glow: true }],
+    ],
+  },
+};
+
+/** Vögel: fliegen als Schwarm. Modell in Flughaltung, Flügel klappen um ihre Innenkante */
+export const BIRDS = {
+  songbird: {
+    name: 'Singvogel',
+    biomes: [...FOREST, 'plains', 'savanna', 'tropical', 'mediterranean'],
+    flock: [6, 12], speed: 7, alt: [12, 22], radius: [18, 32], flap: 18, day: true, sound: 'chirp',
+    parts: [
+      ['body', 0.25, 0.22, 0.4, 0, 0, 0, '#43B9E8'],
+      ['body', 0.22, 0.2, 0.2, 0, 0.08, -0.28, '#43B9E8', { eyes: true }],
+      ['body', 0.1, 0.06, 0.12, 0, 0.06, -0.43, '#D99A32'],
+      ['body', 0.14, 0.05, 0.22, 0, 0.02, 0.3, '#D99A32'],
+      ['wingL', 0.32, 0.04, 0.26, -0.28, 0.05, 0, '#2875A8'],
+      ['wingR', 0.32, 0.04, 0.26, 0.28, 0.05, 0, '#2875A8'],
+    ],
+  },
+  goose: {
+    name: 'Wildgans',
+    biomes: ['plains', 'snowy_plains', 'swamp', 'mangrove_swamp', 'palm_coast'],
+    flock: [5, 9], speed: 6, alt: [20, 30], radius: [40, 70], flap: 7, day: true, formation: 'v', sound: 'honk',
+    parts: [
+      ['body', 0.4, 0.36, 0.75, 0, 0, 0, '#E6E0D2'],
+      ['body', 0.14, 0.14, 0.42, 0, 0.1, -0.56, '#E6E0D2'],
+      ['body', 0.2, 0.2, 0.25, 0, 0.12, -0.86, '#E6E0D2', { eyes: true }],
+      ['body', 0.12, 0.08, 0.16, 0, 0.1, -1.05, '#D99A32'],
+      ['body', 0.22, 0.06, 0.2, 0, 0.04, 0.46, '#C8C5BC'],
+      ['wingL', 0.6, 0.05, 0.4, -0.5, 0.1, 0, '#C8C5BC'],
+      ['wingR', 0.6, 0.05, 0.4, 0.5, 0.1, 0, '#C8C5BC'],
+    ],
+  },
+  parrot: {
+    name: 'Papagei',
+    biomes: ['tropical', 'palm_coast', 'mangrove_swamp'],
+    flock: [3, 6], speed: 6, alt: [9, 16], radius: [14, 24], flap: 14, day: true, sound: 'chirp',
+    parts: [
+      ['body', 0.26, 0.26, 0.4, 0, 0, 0, '#28A85A'],
+      ['body', 0.24, 0.22, 0.22, 0, 0.1, -0.28, '#E84D3D', { eyes: true }],
+      ['body', 0.12, 0.12, 0.12, 0, 0.05, -0.44, '#343B40'],
+      ['body', 0.12, 0.05, 0.45, 0, 0, 0.4, '#D99A32'],
+      ['wingL', 0.36, 0.04, 0.26, -0.3, 0.05, 0, '#2874C7'],
+      ['wingR', 0.36, 0.04, 0.26, 0.3, 0.05, 0, '#2874C7'],
+    ],
+  },
+  owl: {
+    name: 'Eule',
+    biomes: ['dark_forest', 'taiga', 'redwood_forest', 'birch_forest', 'autumn_forest', 'snowy_taiga'],
+    flock: [1, 2], speed: 4, alt: [9, 15], radius: [14, 22], flap: 5, night: true,
+    parts: [
+      ['body', 0.38, 0.36, 0.45, 0, 0, 0, '#805A38'],
+      ['body', 0.4, 0.34, 0.32, 0, 0.12, -0.3, '#956B48'],
+      ...pair('body', 0.1, 0.1, 0.04, 0.1, 0.15, -0.47, '#E9C45B', { glow: true }),
+      ['body', 0.08, 0.1, 0.06, 0, 0.08, -0.48, '#D99A32'],
+      ['body', 0.26, 0.05, 0.2, 0, 0, 0.3, '#59402F'],
+      ['wingL', 0.5, 0.05, 0.36, -0.42, 0.06, 0, '#59402F'],
+      ['wingR', 0.5, 0.05, 0.36, 0.42, 0.06, 0, '#59402F'],
+    ],
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Texturen & Materialien
+// ---------------------------------------------------------------------------
+function tex16(scene, name, draw) {
+  const t = new DynamicTexture(name, { width: 16, height: 16 }, scene, false, Texture.NEAREST_SAMPLINGMODE);
+  const ctx = t.getContext();
+  draw(ctx);
+  t.update(false);
+  return t;
+}
+function makeTextures(scene, seed) {
+  const R = treeRng(seed);
+  const px = (ctx, x, y, c) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(x, y, 1, 1);
+  };
+  const fur = tex16(scene, 'animalFur', (ctx) => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const v = 200 + Math.floor(R() * 55);
+      px(ctx, x, y, `rgb(${v},${v},${v})`);
+    }
+  });
+  const stripes = tex16(scene, 'animalStripes', (ctx) => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const band = (x + (y >> 2)) % 4 < 2;
+      const v = band ? 235 + Math.floor(R() * 20) : 30 + Math.floor(R() * 15);
+      px(ctx, x, y, `rgb(${v},${v},${v})`);
+    }
+  });
+  const spots = tex16(scene, 'animalSpots', (ctx) => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(ctx, x, y, R() < 0.5 ? '#f3d27a' : '#ecc86d');
+    for (const [x, y, w, h] of [[1, 1, 4, 3], [8, 2, 5, 4], [3, 7, 4, 4], [10, 9, 4, 3], [1, 12, 3, 3], [7, 13, 5, 2]]) {
+      ctx.fillStyle = '#8a5a2b';
+      ctx.fillRect(x, y, w, h);
+    }
+  });
+  return { fur, stripes, spots };
+}
+
+const ZERO = Object.freeze([0, 0, 0]);
+
+// ---------------------------------------------------------------------------
+// Tierwelt
+// ---------------------------------------------------------------------------
+export class Animals {
+  /**
+   * @param {object} game  braucht game.scene, game.env, game.sound, game.state.meta
+   */
+  constructor(game) {
+    this.game = game;
+    this.scene = game.scene;
+    this.env = game.env;
+    this.seed = seedFrom('animals:' + this.env.seed);
+    this.tex = makeTextures(this.scene, this.seed);
+    this.mats = new Map();
+    this.sources = new Map();
+    this.herds = [];
+    this.flocks = [];
+    this.t = 0;
+    this.spawn();
+  }
+
+  // --- Reviere festlegen (deterministisch aus dem Seed) -----------------------
+  spawn() {
+    const env = this.env;
+    const NB = env.natureBounds();
+    const RB = GameConfig.world.roam;
+    const groundIds = Object.keys(SPECIES);
+    const birdIds = Object.keys(BIRDS);
+    const terra = env.planet === 'terra';
+    // Bodentiere: Raster 30 m, etwa jedes zweite Feld hat eine Herde
+    const C = 30;
+    for (let gx = Math.floor(NB.x0 / C); gx <= Math.floor(NB.x1 / C); gx++)
+      for (let gz = Math.floor(NB.z0 / C); gz <= Math.floor(NB.z1 / C); gz++) {
+        const h = hash3(gx, 1, gz, this.seed);
+        if (h > 0.5) continue;
+        const x = gx * C + 6 + hash3(gx, 2, gz, this.seed) * (C - 12);
+        const z = gz * C + 6 + hash3(gx, 3, gz, this.seed) * (C - 12);
+        if (env.natureBlocked(x, z, 6)) continue;
+        // Reviere nur im begehbaren Umland (+10 m), damit man die Tiere auch erreicht
+        if (x < RB.minX - 10 || x > RB.maxX + 10 || z < RB.minZ - 10 || z > RB.maxZ + 10) continue;
+        const biome = env.biomeAt(x, z).id;
+        const options = groundIds.filter((id) => SPECIES[id].biomes.includes(biome) && !(terra && SPECIES[id].planetOnly));
+        if (!options.length) continue;
+        const id = options[Math.floor(hash3(gx, 4, gz, this.seed) * options.length)];
+        this.herds.push(this.makeHerd(id, x, z, hash3(gx, 5, gz, this.seed)));
+      }
+    // Vögel: Raster 80 m
+    const B = 80;
+    for (let gx = Math.floor(NB.x0 / B); gx <= Math.floor(NB.x1 / B); gx++)
+      for (let gz = Math.floor(NB.z0 / B); gz <= Math.floor(NB.z1 / B); gz++) {
+        if (hash3(gx, 11, gz, this.seed) > 0.55) continue;
+        const x = gx * B + 20 + hash3(gx, 12, gz, this.seed) * (B - 40);
+        const z = gz * B + 20 + hash3(gx, 13, gz, this.seed) * (B - 40);
+        if (x < RB.minX - 20 || x > RB.maxX + 20 || z < RB.minZ - 20 || z > RB.maxZ + 20) continue;
+        const biome = env.biomeAt(x, z).id;
+        const options = birdIds.filter((id) => BIRDS[id].biomes.includes(biome));
+        if (!options.length) continue;
+        const id = options[Math.floor(hash3(gx, 14, gz, this.seed) * options.length)];
+        this.flocks.push(this.makeFlock(id, x, z, hash3(gx, 15, gz, this.seed)));
+      }
+  }
+
+  makeHerd(id, x, z, r) {
+    const sp = SPECIES[id];
+    const R = treeRng(Math.floor(r * 1e9));
+    const n = sp.herd[0] + Math.floor(R() * (sp.herd[1] - sp.herd[0] + 1));
+    const animals = [];
+    for (let i = 0; i < n; i++) {
+      let ax = x,
+        az = z;
+      for (let k = 0; k < 8; k++) {
+        const tx = x + (R() - 0.5) * 10,
+          tz = z + (R() - 0.5) * 10;
+        if (this.free(tx, tz)) {
+          ax = tx;
+          az = tz;
+          break;
+        }
+      }
+      animals.push({ x: ax, z: az, yaw: R() * Math.PI * 2, state: 'idle', timer: R() * 4, tx: ax, tz: az, phase: R() * 10, graze: 0, speed: 0, view: null });
+    }
+    return { id, sp, hx: x, hz: z, home: [x, z], animals, flee: 0, R, active: false };
+  }
+
+  makeFlock(id, x, z, r) {
+    const sp = BIRDS[id];
+    const R = treeRng(Math.floor(r * 1e9) + 7);
+    const n = sp.flock[0] + Math.floor(R() * (sp.flock[1] - sp.flock[0] + 1));
+    const birds = [];
+    for (let i = 0; i < n; i++) {
+      // V-Formation: abwechselnd links/rechts hinter dem Leitvogel
+      const off = sp.formation === 'v' ? [(i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.6, 0, Math.ceil(i / 2) * 1.4] : [(R() - 0.5) * 7, (R() - 0.5) * 3, (R() - 0.5) * 7];
+      birds.push({ off, phase: R() * 10, view: null });
+    }
+    return {
+      id, sp, x, z, birds, R,
+      angle: R() * Math.PI * 2,
+      radius: sp.radius[0] + R() * (sp.radius[1] - sp.radius[0]),
+      alt: sp.alt[0] + R() * (sp.alt[1] - sp.alt[0]),
+      dir: R() < 0.5 ? 1 : -1,
+      active: false,
+      chirpT: 3 + R() * 6,
+    };
+  }
+
+  /** Bodenfeld frei? (kein Baum/Fels, nicht auf dem Grundstück, im Umland) */
+  free(x, z) {
+    const env = this.env;
+    if (env.natureBlocked(x, z, 2)) return false;
+    const NB = env.natureBounds();
+    if (x < NB.x0 || x > NB.x1 || z < NB.z0 || z > NB.z1) return false;
+    const bx = Math.floor(x),
+      bz = Math.floor(z);
+    return !env.isSolid(bx, 0, bz) && !env.isSolid(bx, 1, bz);
+  }
+
+  // --- Modelle ---------------------------------------------------------------
+  material(hex, opt = {}) {
+    const key = hex + (opt.tex || '') + (opt.glow ? 'g' : '');
+    let m = this.mats.get(key);
+    if (!m) {
+      m = new StandardMaterial('animalMat_' + key, this.scene);
+      m.diffuseTexture = this.tex[opt.tex] || this.tex.fur;
+      m.diffuseColor = opt.tex ? Color3.White() : Color3.FromHexString(hex);
+      m.specularColor = Color3.Black();
+      if (opt.glow) {
+        m.emissiveColor = Color3.FromHexString(hex);
+        m.disableLighting = true;
+        if (!opt.tex) m.diffuseTexture = null;
+      }
+      this.mats.set(key, m);
+    }
+    return m;
+  }
+  /** Quell-Mesh je Tierart & Teil (wird nur instanziert, steht selbst weit unter der Welt) */
+  source(key, w, h, d, mat) {
+    let s = this.sources.get(key);
+    if (!s) {
+      s = MeshBuilder.CreateBox('animalSrc_' + key, { width: w, height: h, depth: d }, this.scene);
+      s.material = mat;
+      s.position.set(0, -5000, 0);
+      s.isPickable = false;
+      s.alwaysSelectAsActiveMesh = false;
+      this.sources.set(key, s);
+    }
+    return s;
+  }
+  inst(key, w, h, d, mat, parent, x, y, z) {
+    const m = this.source(key, w, h, d, mat).createInstance('animal');
+    m.parent = parent;
+    m.position.set(x, y, z);
+    m.isPickable = false;
+    return m;
+  }
+
+  /** Modell eines Bodentiers bauen */
+  buildAnimal(id, sp) {
+    const root = new TransformNode('animal_' + id, this.scene);
+    const v = { root, head: null, tail: null, legs: [], body: null };
+    v.body = new TransformNode('aBody', this.scene);
+    v.body.parent = root;
+    const hp = sp.headPivot || ZERO,
+      tp = sp.tailPivot || ZERO;
+    v.head = new TransformNode('aHead', this.scene);
+    v.head.parent = v.body;
+    v.head.position.set(...hp);
+    v.tail = new TransformNode('aTail', this.scene);
+    v.tail.parent = v.body;
+    v.tail.position.set(...tp);
+    sp.parts.forEach(([g, w, h, d, x, y, z, hex, opt = {}], i) => {
+      const mat = this.material(hex, opt);
+      const key = id + i;
+      let parent = v.body,
+        px = x,
+        py = y,
+        pz = z;
+      if (g === 'head') [parent, px, py, pz] = [v.head, x - hp[0], y - hp[1], z - hp[2]];
+      else if (g === 'tail') [parent, px, py, pz] = [v.tail, x - tp[0], y - tp[1], z - tp[2]];
+      else if (g === 'leg') {
+        const pivot = new TransformNode('aLeg', this.scene);
+        pivot.parent = v.body;
+        pivot.position.set(x, y + h / 2, z);
+        v.legs.push(pivot);
+        [parent, px, py, pz] = [pivot, 0, -h / 2, 0];
+      }
+      this.inst(key, w, h, d, mat, parent, px, py, pz);
+      if (opt.eyes) this.eyes(id + 'e' + i, w, h, d, parent, px, py, pz);
+    });
+    return v;
+  }
+  /** zwei Pixelaugen vorne an einen Kopf setzen */
+  eyes(key, w, h, d, parent, x, y, z) {
+    const s = Math.max(0.04, w * 0.14);
+    const mat = this.material('#1b1b1b');
+    for (const sx of [-1, 1]) this.inst(key, s, s, 0.02, mat, parent, x + sx * w * 0.28, y + h * 0.12, z - d / 2 - 0.006);
+  }
+  buildBird(id, sp) {
+    const root = new TransformNode('bird_' + id, this.scene);
+    const v = { root, wings: [] };
+    sp.parts.forEach(([g, w, h, d, x, y, z, hex, opt = {}], i) => {
+      const mat = this.material(hex, opt);
+      const key = 'b' + id + i;
+      if (g === 'wingL' || g === 'wingR') {
+        const side = g === 'wingL' ? -1 : 1;
+        const pivot = new TransformNode('aWing', this.scene);
+        pivot.parent = root;
+        pivot.position.set(x - side * (w / 2), y, z);
+        v.wings.push({ node: pivot, side });
+        this.inst(key, w, h, d, mat, pivot, side * (w / 2), 0, 0);
+      } else {
+        this.inst(key, w, h, d, mat, root, x, y, z);
+        if (opt.eyes) this.eyes(key + 'e', w, h, d, root, x, y, z);
+      }
+    });
+    return v;
+  }
+  disposeView(v) {
+    v?.root.dispose();
+  }
+
+  // --- Simulation --------------------------------------------------------------
+  update(dt, cam, night) {
+    if (!cam) return;
+    dt = Math.min(dt, 0.1);
+    this.t += dt;
+    const NEAR = 120,
+      FAR = 150;
+    for (const h of this.herds) {
+      const d = Math.hypot(h.hx - cam.x, h.hz - cam.z);
+      if (!h.active && d < NEAR) {
+        h.active = true;
+        for (const a of h.animals) {
+          a.view = this.buildAnimal(h.id, h.sp);
+          a.view.root.position.set(a.x, 0, a.z);
+        }
+      } else if (h.active && d > FAR) {
+        h.active = false;
+        for (const a of h.animals) {
+          this.disposeView(a.view);
+          a.view = null;
+        }
+      }
+      if (h.active) this.updateHerd(h, dt, cam);
+    }
+    for (const f of this.flocks) {
+      const show = (f.sp.night ? night : !night) && Math.hypot(f.x - cam.x, f.z - cam.z) < NEAR + f.radius;
+      if (show && !f.active) {
+        f.active = true;
+        for (const b of f.birds) b.view = this.buildBird(f.id, f.sp);
+      } else if (!show && f.active) {
+        f.active = false;
+        for (const b of f.birds) {
+          this.disposeView(b.view);
+          b.view = null;
+        }
+      }
+      if (f.active) this.updateFlock(f, dt, cam);
+    }
+  }
+
+  updateHerd(h, dt, cam) {
+    const sp = h.sp,
+      R = h.R;
+    // Spieler zu nah? -> die ganze Herde flieht
+    if (sp.flee > 0) {
+      let near = false;
+      for (const a of h.animals) if (Math.hypot(a.x - cam.x, a.z - cam.z) < sp.flee && cam.y < 12) near = true;
+      if (near) h.flee = 4;
+    }
+    h.flee = Math.max(0, h.flee - dt);
+    // Revier wandert langsam
+    if (R() < dt / 40) {
+      const nx = h.home[0] + (R() - 0.5) * 24,
+        nz = h.home[1] + (R() - 0.5) * 24;
+      if (this.free(nx, nz)) [h.hx, h.hz] = [nx, nz];
+    }
+    for (const a of h.animals) {
+      if (h.flee > 0) {
+        if (a.state !== 'flee') {
+          const dx = a.x - cam.x,
+            dz = a.z - cam.z,
+            l = Math.hypot(dx, dz) || 1;
+          a.tx = a.x + (dx / l) * 18 + (R() - 0.5) * 6;
+          a.tz = a.z + (dz / l) * 18 + (R() - 0.5) * 6;
+          a.state = 'flee';
+        }
+      } else if (a.state === 'flee') {
+        a.state = 'idle';
+        a.timer = 1 + R() * 3;
+      }
+      if (a.state === 'idle') {
+        a.timer -= dt;
+        if (a.timer <= 0) {
+          a.tx = h.hx + (R() - 0.5) * 16;
+          a.tz = h.hz + (R() - 0.5) * 16;
+          a.state = 'walk';
+        }
+      }
+      let moving = false;
+      if (a.state === 'walk' || a.state === 'flee') {
+        const dx = a.tx - a.x,
+          dz = a.tz - a.z,
+          l = Math.hypot(dx, dz);
+        const sp0 = a.state === 'flee' ? sp.run : sp.walk;
+        if (l < 0.4) {
+          a.state = 'idle';
+          a.timer = 2 + R() * 6;
+        } else {
+          const step = Math.min(l, sp0 * dt);
+          // Hindernis (Baum, Fels)? -> seitlich ausweichen statt stehen zu bleiben
+          let ux = dx / l,
+            uz = dz / l,
+            ok = false;
+          for (const ang of [0, 0.7, -0.7, 1.4, -1.4]) {
+            const c = Math.cos(ang),
+              s = Math.sin(ang);
+            const vx = ux * c - uz * s,
+              vz = ux * s + uz * c;
+            if (this.free(a.x + vx * step, a.z + vz * step)) {
+              ux = vx;
+              uz = vz;
+              ok = true;
+              break;
+            }
+          }
+          if (ok) {
+            a.x += ux * step;
+            a.z += uz * step;
+            moving = true;
+            const want = Math.atan2(-ux, -uz);
+            let diff = ((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+            a.yaw += diff * Math.min(1, dt * 6);
+          } else {
+            a.state = 'idle';
+            a.timer = 0.5 + R();
+          }
+        }
+        a.speed = moving ? sp0 : 0;
+      } else a.speed = 0;
+      this.animate(a, sp, dt, moving);
+    }
+  }
+
+  animate(a, sp, dt, moving) {
+    const v = a.view;
+    if (!v) return;
+    a.phase += dt * (moving ? 3 + a.speed * 1.6 : 1);
+    const p = a.phase;
+    v.root.position.set(a.x, 0, a.z);
+    v.root.rotation.y = a.yaw;
+    // Grasen: Kopf langsam senken, solange das Tier steht
+    const grazeTarget = !moving && a.state === 'idle' && Math.sin(p * 0.35 + a.x) > 0.2 ? 1 : 0;
+    a.graze += (grazeTarget - a.graze) * Math.min(1, dt * 2);
+    if (sp.upright) {
+      v.head.rotation.y = Math.sin(p * 0.7) * 0.8; // Wache halten: Kopf dreht sich
+    } else {
+      v.head.rotation.x = -0.65 * a.graze + (moving ? Math.sin(p * 2) * 0.05 : Math.sin(p * 0.8) * 0.03);
+    }
+    v.tail.rotation.y = Math.sin(p * (moving ? 3 : 1.5)) * 0.35;
+    if (sp.hop) {
+      // Hoppeln: Sprünge statt Beinschwingen
+      const hop = moving ? Math.abs(Math.sin(p * 1.6)) : 0;
+      v.body.position.y = hop * 0.25;
+      v.body.rotation.x = moving ? Math.cos(p * 1.6) * 0.15 : 0;
+      v.legs.forEach((l, i) => (l.rotation.x = moving ? (i < 2 ? -1 : 1) * hop * 0.6 : 0));
+    } else if (sp.waddle) {
+      v.body.position.y = moving ? Math.abs(Math.sin(p * 2)) * 0.08 : 0;
+      v.body.rotation.z = moving ? Math.sin(p * 2) * 0.08 : 0;
+      v.legs.forEach((l, i) => (l.rotation.y = moving ? Math.sin(p * 2 + i * Math.PI) * 0.4 : 0));
+    } else {
+      const amp = moving ? Math.min(0.7, 0.35 + a.speed * 0.06) : 0;
+      v.legs.forEach((l, i) => (l.rotation.x = Math.sin(p * 2 + (i === 0 || i === 3 ? 0 : Math.PI)) * amp));
+      v.body.position.y = moving ? Math.abs(Math.sin(p * 2)) * 0.03 : 0;
+    }
+  }
+
+  updateFlock(f, dt, cam) {
+    const sp = f.sp;
+    f.angle += ((sp.speed / f.radius) * dt) * f.dir;
+    const cx = f.x + Math.cos(f.angle) * f.radius,
+      cz = f.z + Math.sin(f.angle) * f.radius;
+    // Flugrichtung = Tangente an den Kreis
+    const vx = -Math.sin(f.angle) * f.dir,
+      vz = Math.cos(f.angle) * f.dir;
+    const yaw = Math.atan2(-vx, -vz);
+    const cos = Math.cos(yaw),
+      sin = Math.sin(yaw);
+    const alt = f.alt + Math.sin(this.t * 0.3 + f.x) * 2;
+    for (const b of f.birds) {
+      const v = b.view;
+      if (!v) continue;
+      b.phase += dt;
+      const [ox, oy, oz] = b.off;
+      // Formation mitdrehen (lokal: -z = vorne)
+      const wx = ox * cos + oz * sin,
+        wz = -ox * sin + oz * cos;
+      v.root.position.set(cx + wx + Math.sin(b.phase * 1.3) * 0.4, alt + oy + Math.sin(b.phase * 2.1) * 0.5, cz + wz + Math.cos(b.phase * 1.1) * 0.4);
+      v.root.rotation.y = yaw;
+      v.root.rotation.z = -0.25 * f.dir;
+      // Flügelschlag mit Gleitphasen
+      const glide = Math.sin(b.phase * 0.4) > 0.6;
+      const flap = glide ? 0.15 : Math.sin(b.phase * sp.flap) * 0.9;
+      for (const w of v.wings) w.node.rotation.z = -w.side * flap;
+    }
+    // Vogelstimmen in der Nähe
+    if (sp.sound && this.game.sound) {
+      f.chirpT -= dt;
+      if (f.chirpT <= 0) {
+        f.chirpT = 2 + f.R() * 7;
+        const d = Math.hypot(cx - cam.x, alt - cam.y, cz - cam.z);
+        if (d < 40) this.game.sound.playFx(sp.sound, 0.5 * (1 - d / 40));
+      }
+    }
+  }
+
+  /** Anzahl Tiere in Sichtweite (für Tests & HUD) */
+  stats() {
+    let ground = 0,
+      birds = 0;
+    for (const h of this.herds) if (h.active) ground += h.animals.length;
+    for (const f of this.flocks) if (f.active) birds += f.birds.length;
+    return { herds: this.herds.length, flocks: this.flocks.length, ground, birds };
+  }
+
+  dispose() {
+    for (const h of this.herds) for (const a of h.animals) this.disposeView(a.view);
+    for (const f of this.flocks) for (const b of f.birds) this.disposeView(b.view);
+    for (const s of this.sources.values()) s.dispose();
+    for (const m of this.mats.values()) m.dispose();
+    for (const t of Object.values(this.tex)) t.dispose();
+  }
+}

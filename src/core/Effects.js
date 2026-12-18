@@ -290,6 +290,14 @@ export class Sound {
       case 'click':
         this._tone(t, 0.05, 'square', 1200, 900, v * 0.08);
         break;
+      case 'chirp': { // Singvogel: zwei, drei schnelle Triller
+        const f = 2600 + Math.random() * 1400;
+        for (let i = 0; i < 2 + Math.floor(Math.random() * 2); i++) this._tone(t + i * 0.09, 0.07, 'sine', f, f * (1.25 + Math.random() * 0.2), v * 0.09);
+        break;
+      }
+      case 'honk': // Wildgans
+        for (let i = 0; i < 2; i++) this._tone(t + i * 0.22, 0.16, 'sawtooth', 380, 300, v * 0.05);
+        break;
       case 'slotin': // Ware rutscht in einen Maschinen-Slot
         this._noise(t, 0.12, 'bandpass', 900, 500, v * 0.5, 2, 1.5);
         this._tone(t + 0.06, 0.12, 'triangle', 320, 180, v * 0.28);

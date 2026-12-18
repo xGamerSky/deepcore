@@ -21,6 +21,25 @@ import { hash3, seedFrom } from './Noise.js';
 const GRASS_GRAY = '#dcdcdc';
 const GRASS_GRAY_LEVEL = 0xdc / 255;
 
+/**
+ * Gras-Kachel in Graustufen umrechnen (Helligkeit gemittelt auf GRASS_GRAY_LEVEL).
+ * Das Gras-Design (BlockArt) ist grün – ohne Umrechnung würde die Biomfarbe darauf
+ * multipliziert und jedes Biom (auch Schnee und Wüste) bliebe grün.
+ */
+function grayTile(tex) {
+  const ctx = tex.getContext();
+  const { width: w, height: h } = tex.getSize();
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+  const k = (GRASS_GRAY_LEVEL * 255) / (sum / (d.length / 4) || 1);
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.min(255, (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) * k);
+  ctx.putImageData(img, 0, 0);
+  tex.update(false);
+  return tex;
+}
+
 export class Environment {
   constructor(scene, seed = 'deepcore', planet = 'terra') {
     this.scene = scene;
@@ -94,7 +113,7 @@ export class Environment {
       const mm = new StandardMaterial('groundMat' + i, s);
       mm.specularColor = Color3.Black();
       // Graustufen-Gras (Muster) × Biomfarbe pro Block (wie die Gras-Einfärbung in Minecraft)
-      mm.diffuseTexture = createTileTexture(s, 'groundTex' + i, 'grass', GRASS_GRAY, null, 1);
+      mm.diffuseTexture = grayTile(createTileTexture(s, 'groundTex' + i, 'grass', GRASS_GRAY, null, 1));
       mm.diffuseTexture.uScale = bx - ax;
       mm.diffuseTexture.vScale = bz - az;
       mm.lightmapTexture = this.biomeTint('groundTint' + i, ax, bx, az, bz);
@@ -151,8 +170,9 @@ export class Environment {
     };
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
+        // mit update(true) landet Bildzeile 0 beim größten z des Bodens (empirisch geprüft)
         const x = ax + i,
-          z = az + j;
+          z = bz - 1 - j;
         // Biom in 2×2-Blöcken bestimmen (schneller bei großen Flächen, kaum sichtbar)
         const c = tint(this.biomes.at(x & ~1, z & ~1).ground);
         const v = 0.96 + hash3(x, 7, z, 99) * 0.08; // leichte Variation pro Block
@@ -163,7 +183,7 @@ export class Environment {
         img.data[o + 3] = 255;
       }
     ctx.putImageData(img, 0, 0);
-    tex.update(false); // Pixelzeile 0 = kleinstes z
+    tex.update(true);
     return tex;
   }
 
@@ -209,18 +229,21 @@ export class Environment {
 
   // ------------------------------------------------------------------ Natur
 
-  buildNature() {
+  /** Bereiche ohne Natur: Grundstück (+Rand) und Stationsbereich */
+  natureBlocked(x, z, pad = 0) {
     const w = GameConfig.world;
+    if (x > w.minX - 5 - pad && x < w.maxX + 6 + pad && z > w.minZ - 5 - pad && z < w.maxZ + 6 + pad) return true;
+    if (Math.abs(x) < 20 + pad && z > w.maxZ && z < 60 + pad) return true; // Stationsbereich
+    return false;
+  }
+
+  buildNature() {
     const R = treeRng(seedFrom('nature:' + this.seed));
-    const blocked = (x, z, pad = 0) => {
-      if (x > w.minX - 5 - pad && x < w.maxX + 6 + pad && z > w.minZ - 5 - pad && z < w.maxZ + 6 + pad) return true;
-      if (Math.abs(x) < 20 + pad && z > w.maxZ && z < 60 + pad) return true; // Stationsbereich
-      return false;
-    };
+    const blocked = (x, z, pad = 0) => this.natureBlocked(x, z, pad);
 
     // Bäume: Arten & Dichte aus Klimazonen des Seeds (wie Biome in Minecraft)
     const NB = this.natureBounds();
-    this.forest = generateForest(this.batch, this.seed, this.biomes, { blocked: (x, z) => blocked(x, z), bounds: NB });
+    this.forest = generateForest(this.batch, this.seed, this.biomes, { blocked: (x, z, pad) => blocked(x, z, pad), bounds: NB });
     const rx = () => Math.floor(NB.x0 + R() * (NB.x1 - NB.x0)),
       rz = () => Math.floor(NB.z0 + R() * (NB.z1 - NB.z0));
     // Anzahl an die Fläche anpassen (Referenz: 260 Büsche auf 260 × 260 m)

@@ -40,6 +40,7 @@ import { openShop } from '../ui/ShopUI.js';
 import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine, quickTransfer } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
+import { Animals } from '../world/Animals.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
@@ -138,6 +139,7 @@ export class Game extends Emitter {
     };
     this.worldFx = new WorldFx(this);
     this.ambience = new Ambience(this);
+    this.animals = new Animals(this);
     this.weather = new Weather(this);
     this.weather.density = (QUALITY[this.profile.settings.quality] || QUALITY.high).precip;
     this.heat = 0;
@@ -429,6 +431,7 @@ export class Game extends Emitter {
     this.weather.update(dt);
     this.music.update(dt, this.player.depth, this.day.night);
     this.env.update(dt);
+    this.animals?.update(dt, this.sceneManager.camera.position, this.day.night);
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
     this.sceneManager.updateAtmosphere(this.player.depth, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
@@ -943,6 +946,7 @@ export class Game extends Emitter {
     this.remotePlayers.dispose();
     this.effects.dispose();
     this.chunks.dispose();
+    this.animals?.dispose();
     this.env.dispose();
     this.scene.dispose();
     // AudioContext freigeben (Browser erlauben nur wenige gleichzeitig)

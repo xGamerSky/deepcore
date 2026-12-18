@@ -337,6 +337,15 @@ function snowCap(b, x, z) {
 export function generateForest(batch, seedValue, biomes, { blocked, range = 150, cell = 5, bounds = null } = {}) {
   const seed = seedFrom('forest:' + seedValue);
   const used = [];
+  // Raster für die Abstandsprüfung (statt alle Bäume zu vergleichen)
+  const grid = new Map();
+  const near = (x, z) => {
+    const out = [];
+    const gx = Math.floor(x / 16),
+      gz = Math.floor(z / 16);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of grid.get(gx + i + ',' + (gz + j)) || []) out.push(t);
+    return out;
+  };
   const counts = {};
   const perBiome = {};
   const n = Math.ceil(range / cell);
@@ -345,18 +354,23 @@ export function generateForest(batch, seedValue, biomes, { blocked, range = 150,
     for (let cx = B.cx0; cx <= B.cx1; cx++) {
       const x = cx * cell + Math.floor(hash3(cx, 1, cz, seed) * cell);
       const z = cz * cell + Math.floor(hash3(cx, 2, cz, seed) * cell);
-      if (blocked?.(x, z)) continue;
+      if (blocked?.(x, z, 0)) continue;
       const biome = biomes.at(x, z);
       // Dichte schwankt innerhalb des Bioms leicht (Lichtungen, dichtere Stellen)
       const density = biome.density * (0.55 + 0.9 * fbm2(x / 30, z / 30, seed + 303));
       if (hash3(cx, 3, cz, seed) >= density) continue;
       const sp = pickFrom(biome.trees, hash3(cx, 4, cz, seed));
-      if (!used.every(([ux, uz, ur]) => (ux - x) * (ux - x) + (uz - z) * (uz - z) > (ur + sp.r) * (ur + sp.r) * 0.6)) continue;
+      // Krone darf weder ins Grundstück/den Stationsplatz ragen noch in fremde Kronen
+      // (vorher 0.6 × Abstand: Stämme stachen durch die Nachbarkrone)
+      if (blocked?.(x, z, sp.r)) continue;
+      if (!near(x, z).every(([ux, uz, ur]) => (ux - x) * (ux - x) + (uz - z) * (uz - z) > (ur + sp.r) * (ur + sp.r) * 0.9)) continue;
       // Große Bäume nur, wenn ihre Krone komplett im selben Biom steht
       if (sp.r >= 4 && (biomes.at(x - 4, z - 4) !== biome || biomes.at(x + 4, z + 4) !== biome || biomes.at(x - 4, z + 4) !== biome || biomes.at(x + 4, z - 4) !== biome)) continue;
       GROW[sp.id](batch, x, z, treeRng((hash3(cx, 5, cz, seed) * 4294967296) >>> 0));
       if (biome.snow) snowCap(batch, x, z);
       used.push([x, z, sp.r]);
+      const gk = Math.floor(x / 16) + ',' + Math.floor(z / 16);
+      (grid.get(gk) || grid.set(gk, []).get(gk)).push([x, z, sp.r]);
       counts[sp.id] = (counts[sp.id] || 0) + 1;
       perBiome[biome.id] = (perBiome[biome.id] || 0) + 1;
     }
