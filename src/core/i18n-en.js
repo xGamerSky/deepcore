@@ -4,8 +4,8 @@
  */
 
 const PAIRS = `
-+80 % Kraft|+80 % power
-+40 % Tempo|+40 % speed
+Doppelte Kraft|Double power
++50 % Tempo|+50 % speed
 Vermessungsturm|Survey tower
 🚩 Vermessungsturm|🚩 Survey tower
 Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die noch fremden Grundstücks-Sektoren (32 × 32 m) in seiner Reichweite. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.|Claims new land like a border tower: surveys the unclaimed plot sectors (32 × 32 m) within its range one after another. Each sector costs credits (more expensive the more land you own) and needs power. Upgrades increase the range.
@@ -785,7 +785,7 @@ kein Stromanschluss|no power connection
 Netz ohne Strom|grid without power
 🔋 Akku (unter Tage – keine Kabel)|🔋 Battery (underground – no cables)
 Ist der Akku leer, wechselt die Maschine selbst auf den nächsten geladenen aus dem Slot und legt den leeren in den Ausgang. Leere Akkus lädt die Wallbox an der Oberfläche wieder auf.|When the battery runs empty, the machine switches to the next charged one from its slot and puts the empty one into the output. The wallbox on the surface recharges empty batteries.
-Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +80 % Kraft, +1 Härtestufe je 2 Stufen.|Without a chest, or when all are full, the machine stops. Upgrades: +80 % power, +1 hardness tier every 2 levels.
+Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.|Without a chest, or when all are full, the machine stops. Upgrades: double power, +1 hardness tier every 2 levels.
 Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren liegen im Ausgang, in einer Kiste direkt daneben oder auf einem wegführenden Band. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.|Fill ore and coal into the slots (from your backpack, storage or via conveyor). Finished bars go to the output, a chest right next to it or an outgoing conveyor. Bars sell for about 40 % more than ore and coal separately.
 wählt das lohnendste Rezept, für das alles in den Slots ist|picks the most profitable recipe that the slots have everything for
 Reicht noch|Lasts
@@ -849,7 +849,7 @@ Gräbt eine 3×3-Fläche Schicht für Schicht ab (nur Erde, Sand, Lehm).|Digs a 
 Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.|Drills a 1×1 shaft through rock. Upgrades increase power and hardness tier.
 Bohrt sich nach unten und holt im Umkreis von 3 m nur Erze & Funde heraus – taubes Gestein bleibt stehen.|Drills down and extracts only ores & finds within 3 m – barren rock stays in place.
 Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed.
-Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +80 % Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: +80 % power, +1 hardness tier every 2 levels.
+Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: double power, +1 hardness tier every 2 levels.
 Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 10 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.|Cables connect automatically: machine ↔ machine up to 10 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Offline, wind turbines keep running and coal generators run as long as their slot lasts.
 Stellt 10 Barren her – füllt Erz und Kohle in die Slots des Ofens ([E] am Ofen).|Make 10 bars – fill ore and coal into the furnace slots ([E] at the furnace).
 Nichts Passendes im Rucksack und der Ausgang ist leer.|Nothing suitable in your backpack and the output is empty.

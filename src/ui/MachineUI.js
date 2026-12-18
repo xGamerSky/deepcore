@@ -41,7 +41,7 @@ export function openMachine(game, machineId) {
       const st = machineStats(m);
       if (kind === 'pole') return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-      const label = { smelter: '+40 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', survey: '+10 m Reichweite' }[kind] || '+80 % Kraft';
+      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', survey: '+10 m Reichweite' }[kind] || 'Doppelte Kraft';
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
         <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
@@ -202,7 +202,7 @@ function minerHtml(game, m) {
     </table>
     ${batteryHtml(game, m)}
     ${slotSpec(m).battery ? slotsHtml(game, m, ['akku']) : ''}
-    <p class="muted small-note">Die Ausbeute landet in Kisten direkt neben der Maschine (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +80 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
+    <p class="muted small-note">Die Ausbeute landet in Kisten direkt neben der Maschine (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.</p>`;
 }
 
 /** Kisten neben der Maschine: Anzahl und Inhalt (Clients kennen die Kisten auch) */

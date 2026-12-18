@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.4 – Maschinen nochmals verlangsamt**
+- Abbaumaschinen starten mit etwa einem Zwölftel ihrer ursprünglichen Kraft (Bagger 0,1, Steinbohrer 0,25, Erzbohrer 0,45, Großbohranlage 1,2). Ein Bagger braucht auf Stufe 0 rund 4–5 s pro Erdblock
+- Dafür verdoppelt jedes Upgrade die Kraft: Ab Stufe 4 sind Maschinen schneller als früher auf der Startstufe, voll ausgebaut fast so stark wie bisher
+- Schmelzofen: 20 s pro Barren zu Beginn, jedes Upgrade +50 % Tempo
+
 **Neu in 0.5.3 – Maschinen-Balancing**
 - Abbaumaschinen starten deutlich langsamer (Bagger, Stein- und Erzbohrer, Großbohranlage rund ein Viertel der bisherigen Kraft), dafür bringt jedes Upgrade jetzt +80 % statt +60 % Kraft. Ab Stufe 3 sind sie schneller als früher auf der Startstufe, voll ausgebaut ähnlich stark wie bisher
 - Schmelzofen braucht anfangs 14 s pro Barren (statt 8 s), jedes Upgrade macht ihn 40 % schneller
