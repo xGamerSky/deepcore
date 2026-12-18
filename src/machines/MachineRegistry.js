@@ -59,7 +59,7 @@ export const MACHINES = {
     key: 'smelter',
     kind: 'smelter',
     name: 'Schmelzofen',
-    desc: 'Schmilzt Erze mit Kohle aus dem gemeinsamen Lager zu Barren – die bringen rund 40 % mehr als Erz und Kohle einzeln.',
+    desc: 'Schmilzt Erze mit Kohle zu Barren – die bringen rund 40 % mehr als Erz und Kohle einzeln. Zutaten in die Slots füllen (oder per Förderband), Barren entnehmen.',
     size: 2,
     cycle: 8,
     cost: { credits: 1500, clay: 30 },
@@ -72,7 +72,7 @@ export const MACHINES = {
     key: 'generator',
     kind: 'generator',
     name: 'Kohlegenerator',
-    desc: 'Verbrennt Kohle aus dem Lager (oder per Förderband) und speist 15 kW ins Netz. Maschinen brauchen Strom – voll versorgt arbeiten sie mit Höchsttempo.',
+    desc: 'Verbrennt Kohle aus seinem Kohle-Slot (bis 50 Stück, von Hand oder per Förderband) und speist 15 kW ins Netz. Nur an der Oberfläche.',
     size: 2,
     power: 15,
     burn: 120, // Sekunden pro Kohle
@@ -85,13 +85,36 @@ export const MACHINES = {
     key: 'windmill',
     kind: 'generator',
     name: 'Windrad',
-    desc: 'Liefert ohne Brennstoff 4 kW – genug für einen Bagger. Nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).',
+    desc: 'Liefert ohne Brennstoff 4 kW – genug für einen Bagger in Kabel-Reichweite. Nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).',
     size: 1,
     power: 4,
     fuelless: true,
     cost: { credits: 700, limestone: 10 },
     upgradeBase: 600,
     color: '#d9dde3',
+    available: true,
+  },
+  pole: {
+    key: 'pole',
+    kind: 'pole',
+    name: 'Strommast',
+    desc: 'Verbindet Generatoren und Maschinen an der Oberfläche per Kabel: Mast ↔ Mast bis 20 m, Mast ↔ Maschine bis 12 m. Unter Tage gibt es keine Kabel – dort laufen Maschinen mit Akkus.',
+    size: 1,
+    cost: { credits: 120 },
+    upgradeBase: 0,
+    color: '#8a5a2b',
+    available: true,
+  },
+  wallbox: {
+    key: 'wallbox',
+    kind: 'wallbox',
+    name: 'Wallbox',
+    desc: 'Lädt leere Akkus aus dem Stromnetz (12 kW). Geladene Akkus treiben Maschinen unter Tage an. Nur an der Oberfläche, braucht Netzanschluss.',
+    size: 1,
+    cost: { credits: 3000, copper: 20 },
+    upgradeBase: 1500,
+    color: '#2e8bff',
+    demand: 12,
     available: true,
   },
   bigdrill: {
@@ -116,6 +139,8 @@ export function machineStats(m) {
   const lvl = m.level || 0;
   if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(1.35, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'generator') return { def, kw: def.power * Math.pow(1.4, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
+  if (def.kind === 'wallbox') return { def, kw: def.demand * Math.pow(1.4, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
+  if (def.kind === 'pole') return { def, upgradeCost: 0 };
   return {
     def,
     power: def.power * Math.pow(1.6, lvl),
@@ -124,13 +149,13 @@ export function machineStats(m) {
   };
 }
 
-import { bonus } from '../progression/Research.js';
-import { windFactor } from '../world/WeatherState.js';
 
 /** Strombedarf einer Maschine (kW), steigt mit der Stufe */
 export function machineDemand(m) {
   const def = MACHINES[m.type];
-  return def.demand ? def.demand * (1 + 0.25 * (m.level || 0)) : 0;
+  if (!def?.demand) return 0;
+  if (def.kind === 'wallbox') return def.demand * Math.pow(1.4, m.level || 0);
+  return def.demand * (1 + 0.25 * (m.level || 0));
 }
 
 /**
@@ -138,25 +163,3 @@ export function machineDemand(m) {
  * Ohne Strom stehen sie, voll versorgt laufen sie mit 175 % des Grundtempos.
  */
 export const GRID_BOOST = 0.75;
-
-/**
- * Stromnetz aus den Maschinen berechnen (Host und Clients rechnen identisch,
- * weil Status & Stufe aller Maschinen synchronisiert sind).
- * @returns {{supply:number, demand:number, ratio:number, boost:number, generators:number}}
- */
-export function gridInfo(machines) {
-  let supply = 0,
-    demand = 0,
-    generators = 0;
-  for (const m of machines.values()) {
-    const def = MACHINES[m.type];
-    if (!def) continue;
-    if (def.kind === 'generator') {
-      generators++;
-      if (m.status === 'active') supply += def.power * Math.pow(1.4, m.level || 0) * (def.fuelless ? windFactor() : 1);
-    } else if (m.status === 'active') demand += machineDemand(m);
-  }
-  supply *= 1 + bonus('grid');
-  const ratio = demand ? Math.min(1, supply / demand) : supply ? 1 : 0;
-  return { supply, demand, ratio, speed: ratio * (1 + GRID_BOOST), generators };
-}

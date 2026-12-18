@@ -492,10 +492,73 @@ export class WindmillView extends SimpleView {
   }
 }
 
+/** Strommast: Holzmast mit Querträger und Isolatoren */
+export class PoleView extends SimpleView {
+  constructor(scene, data) {
+    super(scene, data);
+    this.height = 6.4;
+    this.solidHeight = 6;
+    const wood = this.mat('poleWood', '#7a5230');
+    const woodD = this.mat('poleWoodD', '#5a3a20');
+    const ins = this.mat('poleIns', '#d8e6f0', 0.15);
+    const dark = mats(scene).dark;
+    this.box('pFoot', 0.6, 0.25, 0.6, dark, 0, 0.12, 0);
+    this.box('pMast', 0.26, 6, 0.26, wood, 0, 3.1, 0);
+    for (let y = 0.8; y < 5.5; y += 0.9) this.box('pRing', 0.3, 0.05, 0.3, woodD, 0, y, 0);
+    this.box('pArm', 1.5, 0.14, 0.16, woodD, 0, 5.75, 0);
+    this.box('pBrace1', 0.08, 0.7, 0.08, woodD, -0.3, 5.45, 0).rotation.z = -0.7;
+    this.box('pBrace2', 0.08, 0.7, 0.08, woodD, 0.3, 5.45, 0).rotation.z = 0.7;
+    for (const x of [-0.62, 0, 0.62]) {
+      this.box('pIns', 0.1, 0.16, 0.1, ins, x, 5.9, 0);
+      this.box('pInsC', 0.14, 0.04, 0.14, ins, x, 5.88, 0);
+    }
+    this.lampAt(0, 6.15, 0);
+    this.setData(data);
+  }
+  update() {}
+}
+
+/** Wallbox: Ladesäule mit Display, Ladebalken und Kabel */
+export class WallboxView extends SimpleView {
+  constructor(scene, data) {
+    super(scene, data);
+    this.height = 2.2;
+    this.solidHeight = 1.9;
+    const body = this.mat('wbBody', '#e9edf2');
+    const blue = this.mat('wbBlue', MACHINES[data.type].color, 0.25);
+    const dark = mats(scene).dark;
+    this.box('wbFoot', 0.8, 0.15, 0.6, dark, 0, 0.08, 0);
+    this.box('wbPost', 0.6, 1.7, 0.4, body, 0, 1.0, 0);
+    this.box('wbStripe', 0.62, 0.12, 0.42, blue, 0, 1.6, 0);
+    this.box('wbScreen', 0.4, 0.3, 0.02, dark, 0, 1.3, -0.21);
+    this.bar = this.box('wbBar', 0.34, 0.06, 0.02, this.mat('wbBarOn', '#3dff6e', 0.9), 0, 1.22, -0.225);
+    this.box('wbPlug', 0.16, 0.22, 0.14, dark, 0.22, 0.85, -0.25);
+    // Kabelschlaufe
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 5) * Math.PI;
+      this.box('wbCable', 0.06, 0.06, 0.06, dark, 0.32 + Math.sin(a) * 0.12, 0.85 - (1 - Math.cos(a)) * 0.25, -0.25);
+    }
+    this.lampAt(0, 1.95, -0.1);
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    const f = Math.max(0.02, Math.min(1, (data.charge || 0) / 6000));
+    this.bar.scaling.x = f;
+    this.bar.position.x = -0.17 + 0.17 * f;
+  }
+  update(dt) {
+    this.t += dt;
+    this.bar.visibility = this.data.status === 'active' && !this.unpowered ? 0.6 + Math.sin(this.t * 4) * 0.4 : 0.4;
+  }
+}
+
 /** Passende 3D-Ansicht je Maschinentyp */
 export function createMachineView(scene, data) {
   const def = MACHINES[data.type];
   if (def?.kind === 'smelter') return new SmelterView(scene, data);
   if (def?.kind === 'generator') return def.fuelless ? new WindmillView(scene, data) : new GeneratorView(scene, data);
+  if (def?.kind === 'pole') return new PoleView(scene, data);
+  if (def?.kind === 'wallbox') return new WallboxView(scene, data);
   return new MachineView(scene, data);
 }

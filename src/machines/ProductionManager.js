@@ -7,14 +7,16 @@
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
 import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
-import { machineStats, gridInfo, machineDemand, GRID_BOOST } from './MachineRegistry.js';
+import { machineStats, machineDemand } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
+import { powerNetworks, machinePower, kindOf, undergroundAt, BAT_CAP, wallboxKw, slotCount } from './Power.js';
+import { addItems } from '../resources/Economy.js';
 
 export class ProductionManager {
   /**
    * @param {import('../world/WorldState.js').WorldState} state
-   * @param {{ setBlock:Function, addOutput:Function, machineChanged:Function }} hooks
+   * @param {{ setBlock:Function, addOutput:Function, addProduct:Function, outputBlocked:Function, machineChanged:Function }} hooks
    */
   constructor(state, hooks) {
     this.state = state;
@@ -22,44 +24,139 @@ export class ProductionManager {
     this._recheck = 0;
   }
 
-  tick(dt) {
-    this._recheck -= dt;
-    const recheck = this._recheck <= 0;
-    if (recheck) this._recheck = 2;
-    // Stromnetz: ohne Strom stehen Maschinen, teilweise versorgt laufen sie anteilig langsamer
-    const boost = gridInfo(this.state.machines).speed * (1 + bonus('machines'));
-    const smeltBoost = 1 + bonus('smelt');
-    for (const m of this.state.machines.values()) {
-      // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
-      if (m.status !== 'active' && !recheck) continue;
-      if (machineStats(m).def.kind === 'generator') this.generate(m, dt);
-      else if (boost > 0) this.simulate(m, dt * boost * (machineStats(m).def.kind === 'smelter' ? smeltBoost : 1));
+  /** Alte Spielstände: Band-Eingang -> Slots, Untertage-Flag nachtragen */
+  migrate(m) {
+    if (m.input) {
+      m.slots = m.slots || {};
+      addItems(m.slots, m.input);
+      delete m.input;
+      this.hooks.machineChanged(m);
+    }
+    if (m.ug === undefined) {
+      m.ug = undergroundAt(this.state.world, m.type, m.x, m.baseY, m.z);
+      this.hooks.machineChanged(m);
     }
   }
 
-  /** Generator: verbrennt Kohle (Band-Anlieferung zuerst, dann Lager); Windrad braucht nichts */
+  tick(dt, opt = {}) {
+    this._recheck -= dt;
+    const recheck = opt.offline || this._recheck <= 0;
+    if (recheck && !opt.offline) this._recheck = 2;
+    const maxBlocks = opt.maxBlocks || 64;
+    const machines = this.state.machines;
+    for (const m of machines.values()) this.migrate(m);
+    // Generatoren zuerst (ihr Status bestimmt die Netzversorgung)
+    for (const m of machines.values()) {
+      const k = kindOf(m);
+      if (k === 'pole') {
+        if (m.status !== 'active') {
+          m.status = 'active';
+          m.reason = '';
+          this.hooks.machineChanged(m);
+        }
+      } else if (k === 'generator' && (m.status === 'active' || recheck)) this.generate(m, dt);
+    }
+    const nets = powerNetworks(machines);
+    const mb = 1 + bonus('machines');
+    const sb = 1 + bonus('smelt');
+    for (const m of machines.values()) {
+      const k = kindOf(m);
+      if (k === 'pole' || k === 'generator') continue;
+      // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
+      if (m.status !== 'active' && !recheck) continue;
+      const p = machinePower(machines, m, nets);
+      if (k === 'wallbox') {
+        this.charge(m, dt, p);
+        continue;
+      }
+      if (p.mode === 'battery') {
+        if (!this.battery(m)) continue;
+        this.simulate(m, dt * p.speed * mb * (k === 'smelter' ? sb : 1), maxBlocks);
+        if (m.status === 'active') this.drain(m, dt);
+      } else if (p.speed > 0) this.simulate(m, dt * p.speed * mb * (k === 'smelter' ? sb : 1), maxBlocks);
+    }
+  }
+
+  /** Akku-Maschine: leeren Akku gegen einen geladenen aus dem Slot tauschen. false = kein Strom */
+  battery(m) {
+    if (m.bat > 0) return true;
+    const sl = (m.slots = m.slots || {});
+    if (!(sl.akku > 0)) return false;
+    sl.akku--;
+    if (sl.akku <= 0) delete sl.akku;
+    if (m.bat !== undefined) {
+      m.out = m.out || {};
+      m.out.akku_leer = (m.out.akku_leer || 0) + 1; // der alte, leere Akku
+    }
+    m.bat = BAT_CAP;
+    this.hooks.machineChanged(m);
+    return true;
+  }
+
+  /** Akku entladen (kW × s) */
+  drain(m, dt) {
+    const before = Math.ceil((m.bat / BAT_CAP) * 50);
+    m.bat = Math.max(0, m.bat - machineDemand(m) * dt);
+    if (m.bat <= 0) {
+      m.bat = 0;
+      this.battery(m);
+    }
+    if (Math.ceil((m.bat / BAT_CAP) * 50) !== before) this.hooks.machineChanged(m);
+  }
+
+  /** Wallbox: lädt leere Akkus aus dem Netz */
+  charge(m, dt, p) {
+    const sl = (m.slots = m.slots || {});
+    const out = (m.out = m.out || {});
+    const prev = m.status + m.reason;
+    if (!(sl.akku_leer > 0)) {
+      m.status = 'blocked';
+      m.reason = 'Keine leeren Akkus eingelegt';
+    } else if ((out.akku || 0) >= 20) {
+      m.status = 'blocked';
+      m.reason = 'Ausgabe voll – geladene Akkus entnehmen';
+    } else {
+      m.status = 'active';
+      m.reason = '';
+      if (p.speed > 0) {
+        const step = Math.floor(((m.charge || 0) / BAT_CAP) * 20);
+        m.charge = (m.charge || 0) + wallboxKw(m) * p.ratio * dt * (1 + bonus('grid'));
+        while (m.charge >= BAT_CAP && sl.akku_leer > 0 && (out.akku || 0) < 20) {
+          m.charge -= BAT_CAP;
+          sl.akku_leer--;
+          if (sl.akku_leer <= 0) delete sl.akku_leer;
+          out.akku = (out.akku || 0) + 1;
+          m.mined = (m.mined || 0) + 1;
+          this.hooks.machineChanged(m);
+        }
+        if (!(sl.akku_leer > 0)) m.charge = 0;
+        if (Math.floor((m.charge / BAT_CAP) * 20) !== step) this.hooks.machineChanged(m);
+      }
+    }
+    if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
+  }
+
+  /** Generator: verbrennt Kohle aus seinem Slot; Windrad braucht nichts */
   generate(m, dt) {
     const def = machineStats(m).def;
     const prev = m.status + m.reason;
     if (def.fuelless) {
-      const surface = m.baseY >= -2;
+      const surface = !m.ug;
       m.status = surface ? 'active' : 'blocked';
       m.reason = surface ? '' : 'Nur an der Oberfläche';
     } else {
+      const sl = (m.slots = m.slots || {});
       m.fuel = (m.fuel || 0) - dt;
-      if (m.fuel <= 0) {
-        const src = m.input?.coal > 0 ? m.input : this.state.economy.storage.coal > 0 ? this.state.economy.storage : null;
-        if (src) {
-          src.coal--;
-          if (src.coal <= 0) delete src.coal;
-          m.fuel += def.burn;
-          m.burned = (m.burned || 0) + 1;
-          this.hooks.machineChanged(m); // neuer Brennstoff-Stand an alle (Timer bei Mitspielern)
-          if (src !== m.input) this.hooks.econChanged?.();
-        } else m.fuel = 0;
+      while (m.fuel <= 0 && sl.coal > 0) {
+        sl.coal--;
+        if (sl.coal <= 0) delete sl.coal;
+        m.fuel += def.burn;
+        m.burned = (m.burned || 0) + 1;
+        this.hooks.machineChanged(m); // neuer Brennstoff-Stand an alle (Timer bei Mitspielern)
       }
+      if (m.fuel <= 0) m.fuel = 0;
       m.status = m.fuel > 0 ? 'active' : 'blocked';
-      m.reason = m.fuel > 0 ? '' : 'Keine Kohle im Lager';
+      m.reason = m.fuel > 0 ? '' : 'Kohle-Slot leer – Kohle einfüllen';
     }
     if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
   }
@@ -86,6 +183,14 @@ export class ProductionManager {
         break;
       }
       const block = BLOCKS[target.id];
+      // Ausbeute muss irgendwohin: Kiste neben der Maschine oder wegführendes Band
+      const why = this.hooks.outputBlocked?.(m);
+      if (why) {
+        m.status = 'blocked';
+        m.reason = why;
+        m.progress = 0;
+        break;
+      }
       m.status = 'active';
       m.reason = '';
       if (m.progress < block.hp) break;
@@ -104,20 +209,24 @@ export class ProductionManager {
   }
 
   /**
-   * Schmelzofen: nimmt Zutaten aus dem gemeinsamen Lager, sobald ein Durchgang beginnt,
-   * und legt nach st.cycle Sekunden die Barren ins Lager.
+   * Schmelzofen: nimmt die Zutaten aus seinen Slots, sobald ein Durchgang beginnt,
+   * und gibt nach st.cycle Sekunden die Barren aus (Band, Kiste daneben oder Ausgabe-Slot).
    */
   smelt(m, st, dt, maxBars) {
-    const storage = this.state.economy.storage;
+    const sl = (m.slots = m.slots || {});
+    const out = (m.out = m.out || {});
     const prev = m.status + m.reason + (m.cur || '');
     let made = 0;
     m.progress = (m.progress || 0) + dt;
     while (made < maxBars) {
       if (!m.cur) {
-        // Zuerst, was per Förderband angeliefert wurde, sonst aus dem gemeinsamen Lager
-        let src = m.input && Object.keys(m.input).length ? m.input : storage;
-        let { recipe, reason } = pickRecipe(m.recipe || 'auto', src);
-        if (!recipe && src !== storage) ({ recipe, reason } = pickRecipe(m.recipe || 'auto', (src = storage)));
+        if (slotCount(out) >= 100) {
+          m.status = 'blocked';
+          m.reason = 'Ausgabe voll – Barren entnehmen';
+          m.progress = 0;
+          break;
+        }
+        const { recipe, reason } = pickRecipe(m.recipe || 'auto', sl);
         if (!recipe) {
           m.status = 'blocked';
           m.reason = reason;
@@ -125,11 +234,10 @@ export class ProductionManager {
           break;
         }
         for (const [k, n] of Object.entries(recipe.in)) {
-          src[k] -= n;
-          if (src[k] <= 0) delete src[k];
+          sl[k] -= n;
+          if (sl[k] <= 0) delete sl[k];
         }
         m.cur = recipe.key;
-        this.hooks.econChanged?.();
       }
       m.status = 'active';
       m.reason = '';
@@ -138,7 +246,8 @@ export class ProductionManager {
       const r = RECIPE_BY_KEY[m.cur];
       m.cur = null;
       if (r) {
-        this.hooks.addProduct({ [r.key]: r.out }, m);
+        const items = { [r.key]: r.out };
+        if (!this.hooks.addProduct(items, m)) addItems(out, items);
         m.mined = (m.mined || 0) + r.out;
       }
       made++;
@@ -201,50 +310,18 @@ export class ProductionManager {
     return null;
   }
 
-  /** Offline-Produktion nachholen (ms seit dem letzten Speichern) */
+  /** Offline-Produktion nachholen (ms seit dem letzten Speichern): in Etappen simulieren */
   catchUp(ms) {
     const seconds = ms / 1000;
-    let total = 0;
     if (seconds < 5) return 0;
-    // Stromversorgung im Mittel über die Offline-Zeit: Windräder laufen durch,
-    // Kohlegeneratoren so lange, wie die Kohle im Lager reicht (und verbrauchen sie).
-    const eco = this.state.economy;
-    let supply = 0,
-      demand = 0;
-    for (const m of this.state.machines.values()) {
-      const st = machineStats(m);
-      if (st.def.kind === 'generator') {
-        if (st.def.fuelless) {
-          if (m.baseY >= -2) supply += st.kw;
-          continue;
-        }
-        const need = Math.ceil(seconds / st.def.burn);
-        const have = Math.min(need, eco.storage.coal || 0);
-        if (have > 0) {
-          eco.storage.coal -= have;
-          if (eco.storage.coal <= 0) delete eco.storage.coal;
-          m.burned = (m.burned || 0) + have;
-        }
-        supply += st.kw * (have / need);
-      } else demand += machineDemand(m);
-    }
-    supply *= 1 + bonus('grid');
-    const ratio = demand ? Math.min(1, supply / demand) : 0;
-    const speed = ratio * (1 + GRID_BOOST) * (1 + bonus('machines'));
-    if (speed <= 0) return 0;
-    for (const m of this.state.machines.values()) {
-      if (machineStats(m).def.kind === 'generator') continue;
-      m.status = 'active';
-      // in Etappen simulieren, damit Blockaden korrekt erkannt werden
-      let left = seconds;
-      const step = 60;
-      while (left > 0) {
-        const n = this.simulate(m, Math.min(step, left) * speed, 5000);
-        total += n;
-        left -= step;
-        if (m.status !== 'active') break;
-      }
-    }
-    return total;
+    const minedOf = () => {
+      let n = 0;
+      for (const m of this.state.machines.values()) if (kindOf(m) === 'miner') n += m.mined || 0;
+      return n;
+    };
+    const before = minedOf();
+    const step = Math.max(30, seconds / 480);
+    for (let t = 0; t < seconds; t += step) this.tick(Math.min(step, seconds - t), { offline: true, maxBlocks: 5000 });
+    return minedOf() - before;
   }
 }

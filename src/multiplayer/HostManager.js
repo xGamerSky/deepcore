@@ -17,6 +17,8 @@ import { UPGRADES, upgradeCost, playerStats, GEAR } from '../progression/Upgrade
 import { MACHINES, machineStats } from '../machines/MachineRegistry.js';
 import { ProductionManager } from '../machines/ProductionManager.js';
 import { checkPlacement } from '../machines/Placement.js';
+import { slotSpec, slotCount, CHEST_CAP, undergroundAt, BAT_CAP } from '../machines/Power.js';
+const BAT_CAP_HALF = BAT_CAP / 2;
 import { canAfford, pay, addItems, itemsValue, itemsCount, missingFor, costLabel, tradeable, isGearItem } from '../resources/Economy.js';
 import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
@@ -57,6 +59,7 @@ export class HostManager {
       addOutput: (items, block, m) => this.addMachineOutput(items, block, m),
       machineChanged: (m) => this.changedMachines.add(m.id),
       addProduct: (items, m) => this.addProduct(items, m),
+      outputBlocked: (m) => this.outputBlocked(m),
       econChanged: () => (this.econDirty = true),
     });
 
@@ -465,17 +468,54 @@ export class HostManager {
     this.econDirty = true;
   }
 
-  /** Erzeugnisse (z. B. Barren aus dem Schmelzofen): aufs Förderband oder ins Lager */
+  /**
+   * Erzeugnisse (Barren aus dem Schmelzofen): aufs Förderband oder in eine Kiste daneben.
+   * @returns {boolean} false = bleibt im Ausgabe-Slot der Maschine
+   */
   addProduct(items, m) {
     this.state.stats.bars = (this.state.stats.bars || 0) + itemsCount(items);
     this.statsDirty = true;
-    if (m && this.outputToBelt(m, items)) return;
-    this.toStorage(items);
+    if (m && this.outputToBelt(m, items)) return true;
+    const c = m && this.machineChests(m).find((e) => itemsCount(e.c.items) < CHEST_CAP);
+    if (!c) return false;
+    addItems(c.c.items, items);
+    this.events.push(['ch', c.k, c.c.items, c.c.by]);
+    return true;
+  }
+
+  /** Kisten direkt neben einer Maschine (auf Bodenhöhe oder darauf gestapelt) */
+  machineChests(m) {
+    const s = MACHINES[m.type].size;
+    const out = [];
+    for (let y = m.baseY + 1; y <= m.baseY + 2; y++)
+      for (let x = m.x - 1; x <= m.x + s; x++)
+        for (let z = m.z - 1; z <= m.z + s; z++) {
+          if (x >= m.x && x < m.x + s && z >= m.z && z < m.z + s) continue;
+          const k = `${x},${y},${z}`;
+          const c = this.state.chests.get(k);
+          if (c) out.push({ k, c });
+        }
+    return out;
+  }
+
+  /** Warum eine Abbaumaschine ihre Ausbeute nicht loswird (null = alles gut) */
+  outputBlocked(m) {
+    if (this.beltNext(m)) return null;
+    const chests = this.machineChests(m);
+    if (!chests.length) return 'Keine Kiste neben der Maschine – Kiste direkt daneben aufstellen';
+    if (chests.every((e) => itemsCount(e.c.items) >= CHEST_CAP)) return `Kisten voll (${fmt(CHEST_CAP)} Items je Kiste) – leeren!`;
+    return null;
   }
 
   addMachineOutput(items, block, m) {
     const eco = this.state.economy;
-    if (!(m && this.outputToBelt(m, items))) this.toStorage(items);
+    if (!(m && this.outputToBelt(m, items))) {
+      const e = m && this.machineChests(m).find((e) => itemsCount(e.c.items) < CHEST_CAP);
+      if (e) {
+        addItems(e.c.items, items);
+        this.events.push(['ch', e.k, e.c.items, e.c.by]);
+      } else this.toStorage(items); // sollte nicht vorkommen (outputBlocked prüft vorher)
+    }
     if (block.coreChance && Math.random() < block.coreChance) eco.energyCores++;
     this.state.stats.machineBlocks = (this.state.stats.machineBlocks || 0) + 1;
     this.econDirty = true;
@@ -486,7 +526,8 @@ export class HostManager {
     if (this.changedMachines.size) {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
-        if (m) this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', input: m.input || null, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0 }]);
+        if (m)
+          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -515,6 +556,19 @@ export class HostManager {
    * Dann landen deren Erzeugnisse als Items auf dem Band statt direkt im Lager.
    */
   outputToBelt(m, items) {
+    const found = this.beltNext(m);
+    if (!found) return false;
+    const y = m.baseY;
+    // Stau am Bandanfang -> lieber in die Kiste / den Slot, statt Items zu verlieren
+    let queued = 0;
+    for (const d of this.state.drops.values()) if (Math.floor(d.x) === found[0] && Math.floor(d.z) === found[1] && d.y === y + 1) queued += d.n;
+    if (queued > 200) return false;
+    for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, found[0], y + 1, found[1]);
+    return true;
+  }
+
+  /** wegführendes Förderband neben der Maschine -> [x, z] oder null */
+  beltNext(m) {
     const s = MACHINES[m.type].size;
     const w = this.state.world;
     const y = m.baseY;
@@ -532,13 +586,7 @@ export class HostManager {
           break;
         }
       }
-    if (!found) return false;
-    // Stau am Bandanfang -> lieber ins Lager, statt Items zu verlieren
-    let queued = 0;
-    for (const d of this.state.drops.values()) if (Math.floor(d.x) === found[0] && Math.floor(d.z) === found[1] && d.y === y + 1) queued += d.n;
-    if (queued > 200) return false;
-    for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, found[0], y + 1, found[1]);
-    return true;
+    return found;
   }
 
   /** Items auf Förderbändern bewegen und am Bandende abliefern */
@@ -604,6 +652,7 @@ export class HostManager {
     // Kiste
     const chest = this.state.chests.get(k);
     if (chest) {
+      if (itemsCount(chest.items) >= CHEST_CAP) return 'blocked';
       chest.items[d.k] = (chest.items[d.k] || 0) + d.n;
       this.events.push(['ch', k, chest.items, chest.by]);
       return remove();
@@ -630,10 +679,11 @@ export class HostManager {
     for (const m of this.state.machines.values()) {
       const s = MACHINES[m.type].size;
       if (x < m.x || x >= m.x + s || z < m.z || z >= m.z + s || y <= m.baseY || y > m.baseY + 4) continue;
-      const kind = MACHINES[m.type].kind;
-      if (kind === 'smelter' || (kind === 'generator' && d.k === 'coal' && !MACHINES[m.type].fuelless)) {
-        m.input = m.input || {};
-        m.input[d.k] = (m.input[d.k] || 0) + d.n;
+      // Maschine mit passendem Slot (Ofen: Erze & Kohle, Generator: Kohle, Wallbox: leere Akkus …)
+      const cap = slotSpec(m).accepts(d.k);
+      m.slots = m.slots || {};
+      if (cap && (m.slots[d.k] || 0) + d.n <= cap) {
+        m.slots[d.k] = (m.slots[d.k] || 0) + d.n;
         if (m.status !== 'active') m.status = 'active';
         this.changedMachines.add(m.id);
         return remove();
@@ -860,6 +910,8 @@ export class HostManager {
           return this.onRemoveMachine(pl, msg);
         case 'upgradeMachine':
           return this.onUpgradeMachine(pl, msg);
+        case 'mslot':
+          return this.onMachineSlot(pl, msg);
         case 'machineRecipe':
           return this.onMachineRecipe(pl, msg);
         case 'placeBlock':
@@ -1257,6 +1309,9 @@ export class HostManager {
       reason: '',
       placedBy: pl.name,
       placedAt: Date.now(),
+      ug: undergroundAt(this.state.world, msg.type, x, y, z),
+      slots: {},
+      out: {},
     };
     this.state.machines.set(m.id, m);
     const tmm = this.teamOf(pl);
@@ -1326,6 +1381,15 @@ export class HostManager {
     const c = this.chestNear(pl, msg.k);
     if (!c) return this.fail(pl.id, 'Die Kiste ist zu weit weg.');
     const items = this.sanitizeItems(msg.items);
+    const room = CHEST_CAP - itemsCount(c.items);
+    if (room <= 0) return this.fail(pl.id, `Die Kiste ist voll (${fmt(CHEST_CAP)} Items).`);
+    // nur so viel, wie noch passt
+    let left = room;
+    for (const k of Object.keys(items)) {
+      items[k] = Math.min(items[k], left);
+      left -= items[k];
+      if (items[k] <= 0) delete items[k];
+    }
     if (!itemsCount(items)) return;
     addItems(c.items, items);
     this.events.push(['ch', String(msg.k), c.items, c.by]);
@@ -1415,6 +1479,49 @@ export class HostManager {
     this.changedMachines.add(m.id);
   }
 
+  /**
+   * Slots einer Maschine befüllen / leeren (Satisfactory-Prinzip).
+   * put: aus dem Rucksack (src 'inv') oder dem gemeinsamen Lager (src 'storage') in den Eingang.
+   * take: aus Ausgang oder Eingang in den Rucksack.
+   */
+  onMachineSlot(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    if (!m) return;
+    const s = MACHINES[m.type].size;
+    if (Math.hypot(m.x + s / 2 - pl.p[0], m.baseY + 2 - (pl.p[1] + 1), m.z + s / 2 - pl.p[2]) > 9 + s / 2) return this.fail(pl.id, 'Du bist zu weit von der Maschine weg.');
+    const key = String(msg.key || '');
+    let n = Math.max(0, Math.floor(+msg.n || 0));
+    if (!n || !RESOURCES[key]) return;
+    const spec = slotSpec(m);
+    m.slots = m.slots || {};
+    m.out = m.out || {};
+    if (msg.op === 'put') {
+      const cap = spec.accepts(key);
+      if (!cap) return this.fail(pl.id, `${resourceName(key)} passt hier nicht hinein.`);
+      n = Math.min(n, cap - (m.slots[key] || 0));
+      if (n <= 0) return this.fail(pl.id, 'Der Slot ist voll.');
+      if (msg.src === 'storage') {
+        const eco = this.state.economy;
+        n = Math.min(n, eco.storage[key] || 0);
+        if (n <= 0) return this.fail(pl.id, `Kein ${resourceName(key)} im Lager.`);
+        eco.storage[key] -= n;
+        if (eco.storage[key] <= 0) delete eco.storage[key];
+        this.econDirty = true;
+      } else this.reply(pl.id, { t: 'slotPut', items: { [key]: n } });
+      m.slots[key] = (m.slots[key] || 0) + n;
+    } else if (msg.op === 'take') {
+      const from = (m.out[key] || 0) > 0 ? m.out : m.slots;
+      n = Math.min(n, from[key] || 0);
+      if (!isGearItem(key)) n = Math.min(n, Math.max(0, msg.room | 0));
+      if (n <= 0) return this.fail(pl.id, (from[key] || 0) > 0 ? 'Kein Platz im Rucksack.' : 'Der Slot ist leer.');
+      from[key] -= n;
+      if (from[key] <= 0) delete from[key];
+      this.reply(pl.id, { t: 'slotTook', items: { [key]: n } });
+    } else return;
+    if (m.status !== 'active' && MACHINES[m.type].kind !== 'pole') m.status = 'active'; // sofort neu prüfen
+    this.changedMachines.add(m.id);
+  }
+
   onRemoveMachine(pl, msg) {
     const m = this.state.machines.get(msg.id);
     if (!m) return;
@@ -1422,6 +1529,11 @@ export class HostManager {
     const eco = this.state.economy;
     // Zutaten eines laufenden Schmelzvorgangs zurück ins Lager
     if (m.cur && RECIPE_BY_KEY[m.cur]) addItems(eco.storage, RECIPE_BY_KEY[m.cur].in);
+    // Slot-Inhalte (Kohle, Erze, Barren, Akkus) ebenfalls ins Lager
+    addItems(eco.storage, m.slots);
+    addItems(eco.storage, m.out);
+    if (m.bat > BAT_CAP_HALF) eco.storage.akku = (eco.storage.akku || 0) + 1;
+    else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
     eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
     this.econDirty = true;
     this.events.push(['m-', m.id]);

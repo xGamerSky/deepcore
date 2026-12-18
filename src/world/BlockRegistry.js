@@ -178,6 +178,8 @@ RESOURCES.dynamite = { key: 'dynamite', name: 'Dynamit', value: 5, color: '#e539
 RESOURCES.chest = { key: 'chest', name: 'Kiste', value: 5, color: '#a0703c', item: true };
 RESOURCES.belt = { key: 'belt', name: 'Förderband', value: 5, color: '#2b2d33', item: true };
 RESOURCES.sorter = { key: 'sorter', name: 'Erzsortierer', value: 5, color: '#5a6172', item: true };
+RESOURCES.akku = { key: 'akku', name: 'Akku (geladen)', value: 40, color: '#3dd66b', item: true };
+RESOURCES.akku_leer = { key: 'akku_leer', name: 'Akku (leer)', value: 20, color: '#8b9099', item: true };
 
 /** Filter des Erzsortierers: Schlüssel -> { name, test(resourceKey) } */
 export const SORT_FILTERS = {

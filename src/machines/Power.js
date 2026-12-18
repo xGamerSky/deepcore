@@ -1,0 +1,224 @@
+/**
+ * Strom & Slots.
+ *
+ * Oberirdisch: Maschinen hängen an Stromnetzen. Generatoren, Strommasten, Wallboxen und
+ * Verbraucher verbinden sich automatisch per Kabel, wenn sie nah genug beieinander stehen
+ * (Mast ↔ Mast 20 m, Mast ↔ Maschine 12 m, Maschine ↔ Maschine 8 m). Jedes zusammenhängende
+ * Netz hat seine eigene Versorgung.
+ *
+ * Unter Tage gibt es keine Kabel: Dort laufen Maschinen mit Akkus, die man an der Wallbox lädt.
+ *
+ * Slots (wie in Satisfactory): Maschinen ziehen nichts mehr aus dem gemeinsamen Lager.
+ *   m.slots – Eingang (Kohle, Erze, leere/geladene Akkus), befüllt von Spielern oder Förderbändern
+ *   m.out   – Ausgang (Barren, geladene/leere Akkus), entnehmen Spieler oder ein wegführendes Band
+ * Abbaumaschinen legen ihre Ausbeute in Kisten direkt neben der Maschine (oder auf ein Band).
+ */
+import { MACHINES, machineDemand, GRID_BOOST } from './MachineRegistry.js';
+import { RECIPES } from './Smelting.js';
+import { bonus } from '../progression/Research.js';
+import { windFactor } from '../world/WeatherState.js';
+
+/** Akku-Kapazität in kJ (= kW × s) */
+export const BAT_CAP = 6000;
+/** Wallbox-Ladeleistung (kW) auf Stufe 0 */
+export const WALLBOX_KW = 12;
+/** Kisten fassen so viele Items (Maschinen-Ausgabe hört dann auf) */
+export const CHEST_CAP = 1000;
+/** Kabel-Reichweiten (m) */
+export const REACH = { pole: 20, poleOther: 12, direct: 8 };
+
+const INGREDIENTS = new Set(RECIPES.flatMap((r) => Object.keys(r.in)));
+
+export const kindOf = (m) => MACHINES[m.type]?.kind || 'miner';
+/** verbraucht Strom (Abbaumaschinen, Schmelzofen, Wallbox) */
+export const isConsumer = (m) => !!MACHINES[m.type]?.demand;
+/** nur an der Oberfläche erlaubt */
+export const surfaceOnly = (type) => ['generator', 'pole', 'wallbox'].includes(MACHINES[type]?.kind);
+
+/**
+ * Liegt eine Maschine unter Tage? Ja, wenn über ihr Gestein liegt (Stollen) oder sie
+ * tief in einem Schacht steht. Wird beim Aufstellen festgelegt (m.ug).
+ */
+export function undergroundAt(world, type, x, y, z) {
+  const s = MACHINES[type]?.size || 1;
+  const cx = x + Math.floor(s / 2),
+    cz = z + Math.floor(s / 2);
+  const top = world.gen.surfaceTop(cx, cz);
+  if (y < top - 12) return true;
+  for (let yy = y + 4; yy <= top + 1; yy++) if (world.isSolid(cx, yy, cz)) return true;
+  return false;
+}
+
+/** Was passt in die Slots einer Maschine? { key: Höchstmenge } bzw. Funktion */
+export function slotSpec(m) {
+  const def = MACHINES[m.type];
+  if (!def) return { accepts: () => 0, out: false };
+  const k = def.kind;
+  const bat = m.ug && isConsumer(m) && k !== 'wallbox';
+  return {
+    /** Höchstmenge für einen Schlüssel im Eingang (0 = nicht erlaubt) */
+    accepts(key) {
+      if (bat && key === 'akku') return 10;
+      if (k === 'generator' && !def.fuelless) return key === 'coal' ? 50 : 0;
+      if (k === 'smelter') return INGREDIENTS.has(key) ? 100 : 0;
+      if (k === 'wallbox') return key === 'akku_leer' ? 20 : 0;
+      return 0;
+    },
+    battery: bat,
+    /** hat einen Ausgang (Barren, Akkus) */
+    out: k === 'smelter' || k === 'wallbox' || bat,
+    any: bat || (k === 'generator' && !def.fuelless) || k === 'smelter' || k === 'wallbox',
+  };
+}
+
+const count = (o) => {
+  let c = 0;
+  for (const n of Object.values(o || {})) c += n;
+  return c;
+};
+export { count as slotCount };
+
+// ---------------------------------------------------------------------- Netze
+
+const center = (m) => {
+  const s = MACHINES[m.type].size;
+  return [m.x + s / 2, m.baseY + 1, m.z + s / 2];
+};
+
+/** Kabel-Reichweite zwischen zwei Knoten */
+function reach(a, b) {
+  const pa = kindOf(a) === 'pole',
+    pb = kindOf(b) === 'pole';
+  return pa && pb ? REACH.pole : pa || pb ? REACH.poleOther : REACH.direct;
+}
+
+let _topo = { sig: '', nets: [], netOf: new Map(), edges: [] };
+
+/** Topologie (wer hängt an welchem Netz, Kabel) – nur neu berechnen, wenn sich Maschinen ändern */
+function topology(machines) {
+  let sig = '';
+  for (const m of machines.values()) sig += `${m.id}:${m.x}:${m.z}:${m.baseY}:${m.ug ? 1 : 0}|`;
+  if (sig === _topo.sig) return _topo;
+  const nodes = [...machines.values()].filter((m) => MACHINES[m.type] && !m.ug);
+  const parent = nodes.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const pairs = [];
+  for (let i = 0; i < nodes.length; i++)
+    for (let j = i + 1; j < nodes.length; j++) {
+      const a = center(nodes[i]),
+        b = center(nodes[j]);
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      if (d <= reach(nodes[i], nodes[j])) pairs.push([d, i, j]);
+    }
+  pairs.sort((p, q) => p[0] - q[0]);
+  // Kruskal: nur die kürzesten Kabel, die Netze verbinden (sieht aufgeräumt aus)
+  const edges = [];
+  for (const [, i, j] of pairs) {
+    const ri = find(i),
+      rj = find(j);
+    if (ri === rj) continue;
+    parent[ri] = rj;
+    edges.push([nodes[i].id, nodes[j].id]);
+  }
+  const byRoot = new Map();
+  const netOf = new Map();
+  nodes.forEach((m, i) => {
+    const r = find(i);
+    if (!byRoot.has(r)) byRoot.set(r, { ids: [], supply: 0, demand: 0, ratio: 0, speed: 0, generators: 0, consumers: 0 });
+    const net = byRoot.get(r);
+    net.ids.push(m.id);
+    netOf.set(m.id, net);
+  });
+  _topo = { sig, nets: [...byRoot.values()], netOf, edges };
+  return _topo;
+}
+
+/** Leistung eines Generators (kW) gerade jetzt */
+export function generatorKw(m) {
+  const def = MACHINES[m.type];
+  return def.power * Math.pow(1.4, m.level || 0) * (def.fuelless ? windFactor() : 1);
+}
+/** Ladeleistung einer Wallbox (kW) bei voller Versorgung */
+export const wallboxKw = (m) => WALLBOX_KW * Math.pow(1.4, m.level || 0);
+
+/**
+ * Alle Netze mit aktueller Versorgung.
+ * @returns {{nets:Array, netOf:Map<string,object>, edges:Array<[string,string]>}}
+ */
+export function powerNetworks(machines) {
+  const t = topology(machines);
+  const gb = 1 + bonus('grid');
+  for (const net of t.nets) {
+    let supply = 0,
+      demand = 0,
+      gens = 0,
+      cons = 0;
+    for (const id of net.ids) {
+      const m = machines.get(id);
+      if (!m) continue;
+      const k = kindOf(m);
+      if (k === 'generator') {
+        gens++;
+        if (m.status === 'active') supply += generatorKw(m);
+      } else if (isConsumer(m)) {
+        cons++;
+        if (m.status === 'active') demand += machineDemand(m);
+      }
+    }
+    supply *= gb;
+    net.supply = supply;
+    net.demand = demand;
+    net.generators = gens;
+    net.consumers = cons;
+    net.ratio = demand ? Math.min(1, supply / demand) : supply ? 1 : 0;
+    net.speed = net.ratio * (1 + GRID_BOOST);
+  }
+  return t;
+}
+
+/**
+ * Stromlage einer einzelnen Maschine.
+ * @returns {{mode:'grid'|'battery'|'none', speed:number, ratio:number, net?:object, reason:string}}
+ */
+export function machinePower(machines, m, nets = powerNetworks(machines)) {
+  if (!isConsumer(m)) return { mode: 'none', speed: 1, ratio: 1, reason: '' };
+  if (m.ug && kindOf(m) !== 'wallbox') {
+    const ok = (m.bat || 0) > 0 || (m.slots?.akku || 0) > 0;
+    return { mode: 'battery', speed: ok ? 1 + GRID_BOOST : 0, ratio: ok ? 1 : 0, reason: ok ? '' : 'Akku leer – geladenen Akku einlegen' };
+  }
+  const net = nets.netOf.get(m.id);
+  if (!net || !net.generators) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Stromanschluss – Generator oder Strommast in Reichweite bauen' };
+  if (!net.supply) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Strom im Netz – Generator ohne Brennstoff?' };
+  return { mode: 'grid', speed: net.speed, ratio: net.ratio, net, reason: '' };
+}
+
+/**
+ * Zusammenfassung für HUD & Übersichten (alle Netze + Akku-Maschinen).
+ */
+export function gridSummary(machines) {
+  const t = powerNetworks(machines);
+  let supply = 0,
+    demand = 0,
+    generators = 0,
+    off = 0,
+    batteryLow = 0,
+    battery = 0;
+  for (const net of t.nets) {
+    supply += net.supply;
+    demand += net.demand;
+    generators += net.generators;
+  }
+  for (const m of machines.values()) {
+    if (!isConsumer(m)) continue;
+    const p = machinePower(machines, m, t);
+    if (p.mode === 'battery') battery++;
+    if (p.speed <= 0 && m.status === 'active') p.mode === 'battery' ? batteryLow++ : off++;
+  }
+  const nets = t.nets.filter((n) => n.generators || n.consumers).length;
+  return { supply, demand, ratio: demand ? Math.min(1, supply / demand) : supply ? 1 : 0, generators, off, batteryLow, battery, nets };
+}
+
+/** Kabelverbindungen (für die Darstellung) */
+export function cableEdges(machines) {
+  return topology(machines).edges;
+}

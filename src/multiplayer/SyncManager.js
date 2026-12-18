@@ -135,6 +135,16 @@ export class SyncManager {
         g.inventory.remove(msg.items);
         g.ui.refresh();
         break;
+      case 'slotPut':
+        g.inventory.remove(msg.items);
+        g.ui.refresh();
+        break;
+      case 'slotTook': {
+        const over = g.inventory.add(msg.items);
+        if (Object.values(over).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: over });
+        g.ui.refresh();
+        break;
+      }
       case 'chestTook': {
         const over = g.inventory.add(msg.items);
         if (Object.values(over).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: over });

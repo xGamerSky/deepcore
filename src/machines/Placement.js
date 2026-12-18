@@ -3,6 +3,7 @@
  * und Client (Vorschau im Bau-Modus), damit beide exakt gleich entscheiden.
  */
 import { MACHINES } from './MachineRegistry.js';
+import { surfaceOnly, undergroundAt } from './Power.js';
 
 export function checkPlacement(state, type, x, y, z, playerPos = null) {
   const def = MACHINES[type];
@@ -23,9 +24,11 @@ export function checkPlacement(state, type, x, y, z, playerPos = null) {
     }
   for (const m of state.machines.values()) {
     const ms = MACHINES[m.type].size;
-    // 1 Block Abstand zwischen Maschinen (Stützen)
-    if (x < m.x + ms + 1 && x + s + 1 > m.x && z < m.z + ms + 1 && z + s + 1 > m.z) return 'Zu nah an einer anderen Maschine.';
+    // 1 Block Abstand zwischen Maschinen (Stützen) – Strommasten dürfen direkt daneben stehen
+    const gap = type === 'pole' || m.type === 'pole' ? 0 : 1;
+    if (x < m.x + ms + gap && x + s + gap > m.x && z < m.z + ms + gap && z + s + gap > m.z) return 'Zu nah an einer anderen Maschine.';
   }
+  if (surfaceOnly(type) && undergroundAt(world, type, x, y, z)) return `${def.name} nur an der Oberfläche – unter Tage laufen Maschinen mit Akkus.`;
   return null;
 }
 

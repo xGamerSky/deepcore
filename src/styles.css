@@ -1971,6 +1971,43 @@ div.islot.empty {
   margin-left: 2px;
 }
 
+/* Maschinen-Slots */
+.slot-table .ci {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+  vertical-align: -4px;
+  margin-right: 6px;
+}
+.slot-table td {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.slot-btns {
+  white-space: nowrap;
+}
+.slot-btns button.small {
+  margin-left: 2px;
+  padding: 2px 6px;
+}
+.slot-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin: 4px 0 6px;
+}
+.slot-bar i {
+  display: block;
+  height: 100%;
+  background: #3dd66b;
+  transition: width 0.4s;
+}
+.slot-bar i.bad {
+  background: #e5533d;
+}
+
 /* Einsteiger-Tutorial */
 #tutorial {
   position: absolute;

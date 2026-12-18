@@ -12,15 +12,20 @@ import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
 import { playerStats } from '../progression/UpgradeManager.js';
-import { MACHINES, gridInfo } from '../machines/MachineRegistry.js';
+import { MACHINES } from '../machines/MachineRegistry.js';
+import { gridSummary } from '../machines/Power.js';
 
 /** Stromnetz-Zeile fürs HUD */
 function gridLine(gr) {
-  if (!gr.demand) return gr.generators ? `⚡ <span class="good">${fmtDec(gr.supply)} kW</span> <span class="muted">· kein Verbraucher</span>` : '';
-  if (!gr.supply) return '<span class="bad">⚡ Kein Strom – Maschinen stehen! Windrad oder Kohlegenerator bauen.</span>';
-  const pct = Math.round(gr.ratio * 100);
-  const cls = gr.ratio >= 1 ? 'good' : 'warn';
-  return `⚡ <span class="${cls}">${fmtDec(gr.supply)} / ${fmtDec(gr.demand)} kW</span> <span class="muted">· Versorgung ${pct} %</span>`;
+  const warn = [];
+  if (gr.off) warn.push(`<span class="bad">⚡ ${gr.off} ${gr.off === 1 ? 'Maschine' : 'Maschinen'} ohne Strom – Generator/Strommast in Reichweite?</span>`);
+  if (gr.batteryLow) warn.push(`<span class="bad">🔋 ${gr.batteryLow} ${gr.batteryLow === 1 ? 'Akku' : 'Akkus'} leer – geladene Akkus einlegen</span>`);
+  let line = '';
+  if (gr.demand) {
+    const pct = Math.round(gr.ratio * 100);
+    line = `⚡ <span class="${gr.ratio >= 1 ? 'good' : 'warn'}">${fmtDec(gr.supply)} / ${fmtDec(gr.demand)} kW</span> <span class="muted">· Versorgung ${pct} %${gr.nets > 1 ? ` · ${gr.nets} Netze` : ''}</span>`;
+  } else if (gr.generators) line = `⚡ <span class="good">${fmtDec(gr.supply)} kW</span> <span class="muted">· kein Verbraucher</span>`;
+  return [line, ...warn].filter(Boolean).join('<br>');
 }
 import { planetByKey } from '../progression/PlanetManager.js';
 import { QUESTS } from '../progression/Achievements.js';
@@ -131,7 +136,7 @@ export class HUD {
       'hud-br',
       `<div class="label">Maschinen & Energie</div>
        <div>${mc.total ? `${mc.active || 0} aktiv${mc.blocked ? ` · <span class="warn">${mc.blocked} blockiert</span>` : ''}${mc.done ? ` · ${mc.done} fertig` : ''}` : '<span class="muted">keine Maschinen</span>'}</div>
-       <div style="font-size:12px">${gridLine(gridInfo(g.state.machines))}</div>
+       <div style="font-size:12px">${gridLine(gridSummary(g.state.machines))}</div>
        <div style="margin-top:8px;font-size:12.5px">${saveLine}</div>
        <div style="margin-top:8px;font-size:12.5px">${netLine}</div>
        <div style="font-size:12.5px">${players.map((p) => `<span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${p.id === net.localId ? ' (du)' : ''}`).join('<br>')}</div>`,

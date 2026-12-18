@@ -1,47 +1,47 @@
 /**
- * Detailansicht einer Maschine: Status, Tiefe, Ausbeute, Upgrade und Abbau.
+ * Detailansicht einer Maschine: Status, Strom (Netz oder Akku), Slots, Upgrade und Abbau.
+ * Slots funktionieren wie in Satisfactory: Kohle, Erze und Akkus füllt ihr von Hand
+ * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
-import { machineStats, MACHINES, gridInfo, machineDemand } from '../machines/MachineRegistry.js';
+import { machineStats, MACHINES, machineDemand } from '../machines/MachineRegistry.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
+import { machinePower, slotSpec, BAT_CAP, REACH, CHEST_CAP, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 
+const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
+/** Restzeit als m:ss */
+const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} min`;
+const icon = (k) => `<img class="ci" src="${resIcon(k) || ''}" alt="">`;
+
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
-  if (m0 && MACHINES[m0.type]?.kind === 'smelter') return openSmelter(game, machineId);
-  if (m0 && MACHINES[m0.type]?.kind === 'generator') return openGenerator(game, machineId);
+  const kind = m0 && MACHINES[m0.type]?.kind;
+  const title = { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
-    title: '⚙️ Maschine',
-    narrow: true,
+    title,
+    narrow: kind !== 'smelter',
     live: true,
     render: () => {
       const m = game.state.machines.get(machineId);
       if (!m) return '<p class="muted">Diese Maschine existiert nicht mehr.</p>';
-      const st = machineStats(m);
-      const unpowered = m.status === 'active' && !gridInfo(game.state.machines).supply;
-      const statusTxt = unpowered ? '<span class="bad">● kein Strom</span> – Windrad oder Kohlegenerator bauen' : m.status === 'active' ? '<span class="good">● arbeitet</span>' : m.status === 'blocked' ? `<span class="warn">● blockiert</span> – ${escapeHtml(m.reason)}` : `<span class="muted">● fertig</span> – ${escapeHtml(m.reason)}`;
-      return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
-        <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
-        <table class="list">
-          <tr><td>Status</td><td class="num">${statusTxt}</td></tr>
-          <tr><td>Arbeitstiefe</td><td class="num">${m.baseY - m.headY} m (max. ${st.def.maxDepth} m)</td></tr>
-          <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
-          <tr><td>Abbaukraft</td><td class="num">${st.power.toFixed(1)} HP/s</td></tr>
-          <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ''}</td></tr>
-          <tr><td>Strombedarf</td><td class="num">${powerTxt(game, m)}</td></tr>
-          <tr><td>Aufgestellt von</td><td class="num">${escapeHtml(m.placedBy || '–')}</td></tr>
-        </table>
-        <p class="muted" style="font-size:13px">Ausbeute geht direkt ins gemeinsame Lager. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
+      if (kind === 'smelter') return smelterHtml(game, m);
+      if (kind === 'generator') return generatorHtml(game, m);
+      if (kind === 'pole') return poleHtml(game, m);
+      if (kind === 'wallbox') return wallboxHtml(game, m);
+      return minerHtml(game, m);
     },
     footer: () => {
       const m = game.state.machines.get(machineId);
       if (!m) return '';
       const st = machineStats(m);
+      if (kind === 'pole') return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
+      const label = { smelter: 'Schneller', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung' }[kind] || 'Upgrade';
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
-        <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>Upgrade · ${fmt(st.upgradeCost)} ¢</button>`;
+        <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
     actions: {
       upgrade: () => {
@@ -52,139 +52,242 @@ export function openMachine(game, machineId) {
         game.net.sendToHost({ t: 'removeMachine', id: machineId });
         game.ui.closePanel();
       },
+      recipe: (r) => {
+        game.net.sendToHost({ t: 'machineRecipe', id: machineId, recipe: r });
+        game.sound.play('ui');
+      },
+      // arg = key:n:src  (src = inv | storage)
+      put: (arg) => {
+        const [k, n, src] = String(arg).split(':');
+        const have = src === 'storage' ? game.state.economy.storage[k] || 0 : game.playerState.inventory[k] || 0;
+        const amount = Math.min(n === 'all' ? have : +n, have);
+        if (amount > 0) game.net.sendToHost({ t: 'mslot', id: machineId, op: 'put', key: k, n: amount, src });
+        game.sound.play('ui');
+      },
+      take: (arg) => {
+        const [k, n] = String(arg).split(':');
+        game.net.sendToHost({ t: 'mslot', id: machineId, op: 'take', key: k, n: n === 'all' ? 1e9 : +n, room: game.inventory.free });
+        game.sound.play('ui');
+      },
     },
   });
 }
+
+// ------------------------------------------------------------------ Bausteine
+
+/** Status-Text inkl. Stromproblem */
+function statusTxt(game, m, activeLabel = 'arbeitet') {
+  const p = machinePower(game.state.machines, m);
+  if (m.status === 'active' && p.speed <= 0 && p.reason) return `<span class="bad">● steht</span> – ${escapeHtml(p.reason)}`;
+  if (m.status === 'active') return `<span class="good">● ${activeLabel}</span>`;
+  if (m.status === 'blocked') return `<span class="warn">● blockiert</span> – ${escapeHtml(m.reason || '')}`;
+  return `<span class="muted">● fertig</span> – ${escapeHtml(m.reason || '')}`;
+}
+
+/** Strom-Zeile: Netz (Kabel) oder Akku (unter Tage) */
+function powerTxt(game, m) {
+  const p = machinePower(game.state.machines, m);
+  const need = `${fmtDec(machineDemand(m))} kW`;
+  if (p.mode === 'battery') {
+    const pct = Math.round(((m.bat || 0) / BAT_CAP) * 100);
+    const left = machineDemand(m) ? (m.bat || 0) / machineDemand(m) : 0;
+    return `${need} · <span class="${pct > 20 ? 'good' : pct > 0 ? 'warn' : 'bad'}">🔋 Akku ${pct} %</span>${pct > 0 ? ` <span class="muted">(noch ${fmtClock(left)} Laufzeit)</span>` : ''}`;
+  }
+  if (!p.net || !p.net.generators) return `${need} · <span class="bad">kein Stromanschluss</span>`;
+  const pct = Math.round(p.net.ratio * 100);
+  return `${need} · ${p.net.supply ? `<span class="${pct >= 100 ? 'good' : 'warn'}">Netz ${pct} %</span> <span class="muted">(${fmtDec(p.net.supply)} / ${fmtDec(p.net.demand)} kW)</span>` : '<span class="bad">Netz ohne Strom</span>'}`;
+}
+
+function batteryBar(f, cls = 'good') {
+  return `<div class="slot-bar"><i class="${cls}" style="width:${Math.round(Math.max(0, Math.min(1, f)) * 100)}%"></i></div>`;
+}
+
+/**
+ * Slot-Tabelle: Eingang (befüllen aus Rucksack / Lager, zurücknehmen) und Ausgang (entnehmen).
+ * keys = Schlüssel, die immer angezeigt werden (auch wenn leer)
+ */
+function slotsHtml(game, m, keys = []) {
+  const spec = slotSpec(m);
+  const sl = m.slots || {};
+  const out = m.out || {};
+  const inv = game.playerState.inventory;
+  const storage = game.state.economy.storage;
+  const show = [...new Set([...keys, ...Object.keys(sl).filter((k) => sl[k] > 0)])];
+  // passende Dinge im Rucksack / Lager, die noch nicht angezeigt werden
+  const cands = (src) => Object.keys(src).filter((k) => src[k] > 0 && spec.accepts(k) && !show.includes(k));
+  for (const k of [...cands(inv), ...cands(storage)]) if (!show.includes(k)) show.push(k);
+  const row = (k) => {
+    const cap = spec.accepts(k);
+    const n = sl[k] || 0;
+    const hi = inv[k] || 0,
+      hs = storage[k] || 0;
+    const btn = (lbl, act, arg, on, title = '') => `<button class="small" data-act="${act}" data-arg="${arg}" ${on ? '' : 'disabled'} title="${title}">${lbl}</button>`;
+    return `<tr><td>${icon(k)}${escapeHtml(resourceName(k))}</td>
+      <td class="num"><b>${fmt(n)}</b><span class="muted"> / ${fmt(cap)}</span></td>
+      <td class="num slot-btns">
+        ${btn(`🎒 +${hi > 1 ? 'Alle' : '1'}`, 'put', `${k}:all:inv`, hi > 0 && n < cap, `Aus dem Rucksack (${fmt(hi)})`)}
+        ${btn(`📦 +${Math.min(hs, cap - n) >= 10 ? 10 : 'Alle'}`, 'put', `${k}:${Math.min(hs, cap - n) >= 10 ? 10 : 'all'}:storage`, hs > 0 && n < cap, `Aus dem gemeinsamen Lager (${fmt(hs)})`)}
+        ${btn('↩', 'take', `${k}:all`, n > 0, 'Zurück in den Rucksack')}
+      </td></tr>`;
+  };
+  const outKeys = Object.keys(out).filter((k) => out[k] > 0);
+  return `<div class="section-title" style="margin-top:12px">Eingang</div>
+    ${show.length ? `<table class="list slot-table">${show.map(row).join('')}</table>` : '<p class="muted small-note">Nichts Passendes im Rucksack oder Lager.</p>'}
+    ${spec.out ? `<div class="section-title" style="margin-top:10px">Ausgang</div>
+      ${outKeys.length ? `<table class="list slot-table">${outKeys
+        .map((k) => `<tr><td>${icon(k)}${escapeHtml(resourceName(k))}</td><td class="num"><b>${fmt(out[k])}</b></td>
+          <td class="num"><button class="small" data-act="take" data-arg="${k}:1">← 1</button> <button class="small primary" data-act="take" data-arg="${k}:all">← Alle</button></td></tr>`)
+        .join('')}</table>` : '<p class="muted small-note">Leer.</p>'}` : ''}`;
+}
+
+/** Akku-Abschnitt für Maschinen unter Tage */
+function batteryHtml(game, m) {
+  if (!slotSpec(m).battery) return '';
+  const f = (m.bat || 0) / BAT_CAP;
+  return `<div class="section-title" style="margin-top:12px">🔋 Akku (unter Tage – keine Kabel)</div>
+    ${batteryBar(f, f > 0.2 ? 'good' : 'bad')}
+    <p class="muted small-note">Ein Akku speichert ${fmt(BAT_CAP / 3600)} kWh. Ist er leer, wechselt die Maschine selbst auf den nächsten geladenen aus dem Slot und legt den leeren in den Ausgang. Leere Akkus lädt die <b>Wallbox</b> an der Oberfläche wieder auf.</p>`;
+}
+
+// ------------------------------------------------------------------ Abbaumaschinen
+
+function minerHtml(game, m) {
+  const st = machineStats(m);
+  return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}${m.ug ? ' · unter Tage' : ''}</span></h3>
+    <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
+    <table class="list">
+      <tr><td>Status</td><td class="num">${statusTxt(game, m)}</td></tr>
+      <tr><td>Arbeitstiefe</td><td class="num">${m.baseY - m.headY} m (max. ${st.def.maxDepth} m)</td></tr>
+      <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
+      <tr><td>Abbaukraft</td><td class="num">${st.power.toFixed(1)} HP/s</td></tr>
+      <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ''}</td></tr>
+      <tr><td>Strom</td><td class="num">${powerTxt(game, m)}</td></tr>
+      <tr><td>Ausgabe</td><td class="num">${chestTxt(game, m)}</td></tr>
+      <tr><td>Aufgestellt von</td><td class="num">${escapeHtml(m.placedBy || '–')}</td></tr>
+    </table>
+    ${batteryHtml(game, m)}
+    ${slotSpec(m).battery ? slotsHtml(game, m, ['akku']) : ''}
+    <p class="muted small-note">Die Ausbeute landet in <b>Kisten direkt neben der Maschine</b> (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
+}
+
+/** Füllstand der Kisten neben der Maschine (Clients kennen die Kisten auch) */
+function chestTxt(game, m) {
+  const s = MACHINES[m.type].size;
+  let n = 0,
+    items = 0;
+  for (let y = m.baseY + 1; y <= m.baseY + 2; y++)
+    for (let x = m.x - 1; x <= m.x + s; x++)
+      for (let z = m.z - 1; z <= m.z + s; z++) {
+        if (x >= m.x && x < m.x + s && z >= m.z && z < m.z + s) continue;
+        const c = game.state.chests.get(`${x},${y},${z}`);
+        if (!c) continue;
+        n++;
+        for (const v of Object.values(c.items)) items += v;
+      }
+  if (!n) return '<span class="bad">keine Kiste daneben</span>';
+  const f = items / (n * CHEST_CAP);
+  return `<span class="${f >= 1 ? 'bad' : f > 0.8 ? 'warn' : 'good'}">${n} ${n === 1 ? 'Kiste' : 'Kisten'} · ${fmt(items)} / ${fmt(n * CHEST_CAP)}</span>`;
+}
+
+// ------------------------------------------------------------------ Schmelzofen
 
 const ing = (items) =>
   Object.entries(items)
     .map(([k, n]) => `${n}× ${escapeHtml(resourceName(k))}`)
     .join(' + ');
 
-/** Schmelzofen: Rezeptwahl, Status, Upgrade */
-function openSmelter(game, machineId) {
-  const footer = () => {
-    const m = game.state.machines.get(machineId);
-    if (!m) return '';
-    const st = machineStats(m);
-    const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-    return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
-      <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>Schneller · ${fmt(st.upgradeCost)} ¢</button>`;
-  };
-  game.ui.openPanel({
-    key: 'machine',
-    title: '🔥 Schmelzofen',
-    live: true,
-    render: () => {
-      const m = game.state.machines.get(machineId);
-      if (!m) return '<p class="muted">Dieser Ofen existiert nicht mehr.</p>';
-      const st = machineStats(m);
-      const storage = game.state.economy.storage;
-      const choice = m.recipe || 'auto';
-      const cur = m.cur && RECIPE_BY_KEY[m.cur];
-      const statusTxt = m.status === 'active' && !gridInfo(game.state.machines).supply
-        ? '<span class="bad">● kein Strom</span> – Windrad oder Kohlegenerator bauen'
-        : m.status === 'active'
-          ? `<span class="good">● schmilzt</span>${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`
-          : `<span class="warn">● wartet</span> – ${escapeHtml(m.reason || '')}`;
-      const can = (r) => Object.entries(r.in).every(([k, n]) => (storage[k] || 0) >= n);
-      const batches = (r) => Math.min(...Object.entries(r.in).map(([k, n]) => Math.floor((storage[k] || 0) / n)));
-      return `<p class="muted" style="margin-top:0">Der Ofen holt sich Erze und Kohle selbst aus dem <b>gemeinsamen Lager</b> und legt die Barren dort wieder ab.
-          Bringt also Erz und Kohle ins Lager (Taste <span class="key">E</span> am Lager oder Rohrpost). Barren verkauft ihr wie Rohstoffe – mit rund 40 % Aufschlag.</p>
-        <table class="list">
-          <tr><td>Status</td><td class="num">${statusTxt}</td></tr>
-          <tr><td>Dauer pro Durchgang</td><td class="num">${fmtDec(st.cycle)} s · Stufe ${m.level || 0}</td></tr>
-          <tr><td>Hergestellte Barren</td><td class="num">${fmt(m.mined || 0)}</td></tr>
-          <tr><td>Strombedarf</td><td class="num">${powerTxt(game, m)}</td></tr>
-          <tr><td>Kohle im Lager</td><td class="num">${fmt(storage.coal || 0)}</td></tr>
-          ${m.input && Object.keys(m.input).length ? `<tr><td>Per Förderband angeliefert</td><td class="num">${ing(m.input)}</td></tr>` : ''}
-        </table>
-        <p class="muted small-note">Tipp: Ein Förderband, das vom Ofen wegführt, nimmt die Barren mit. Bänder, die in den Ofen laufen, liefern Erz und Kohle direkt an.</p>
-        <div class="section-title" style="margin-top:14px">Rezept</div>
-        <div class="recipes">
-          <button class="recipe ${choice === 'auto' ? 'active' : ''}" data-act="recipe" data-arg="auto">
-            <span class="r-name">⚙ Automatisch</span><span class="r-in muted">wählt das lohnendste Rezept, für das alles im Lager ist</span></button>
-          ${RECIPES.map(
-            (r) => `<button class="recipe ${choice === r.key ? 'active' : ''} ${can(r) ? '' : 'dim'}" data-act="recipe" data-arg="${r.key}">
-              <span class="r-name"><img src="${resIcon(r.key) || ''}" alt="">${r.out > 1 ? r.out + '× ' : ''}${escapeHtml(resourceName(r.key))}</span>
-              <span class="r-in muted">${ing(r.in)}</span>
-              <span class="r-val">${fmt(resourceValue(r.key) * r.out)} ¢ <small class="good">+${fmt(recipeGain(r))}</small>${can(r) ? ` <small class="muted">· ${fmt(batches(r))}× möglich</small>` : ''}</span>
-            </button>`,
-          ).join('')}
-        </div>`;
-    },
-    footer,
-    actions: {
-      recipe: (r) => {
-        game.net.sendToHost({ t: 'machineRecipe', id: machineId, recipe: r });
-        game.sound.play('ui');
-      },
-      upgrade: () => {
-        game.net.sendToHost({ t: 'upgradeMachine', id: machineId });
-        game.sound.play('ui');
-      },
-      remove: () => {
-        game.net.sendToHost({ t: 'removeMachine', id: machineId });
-        game.ui.closePanel();
-      },
-    },
-  });
+function smelterHtml(game, m) {
+  const st = machineStats(m);
+  const sl = m.slots || {};
+  const choice = m.recipe || 'auto';
+  const cur = m.cur && RECIPE_BY_KEY[m.cur];
+  const can = (r) => Object.entries(r.in).every(([k, n]) => (sl[k] || 0) >= n);
+  const batches = (r) => Math.min(...Object.entries(r.in).map(([k, n]) => Math.floor((sl[k] || 0) / n)));
+  const status = statusTxt(game, m, `schmilzt${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`);
+  const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in) : ['coal'];
+  return `<p class="muted" style="margin-top:0">Füllt <b>Erz und Kohle</b> in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren liegen im Ausgang, in einer Kiste direkt daneben oder auf einem wegführenden Band. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.</p>
+    <table class="list">
+      <tr><td>Status</td><td class="num">${status}</td></tr>
+      <tr><td>Dauer pro Durchgang</td><td class="num">${fmtDec(st.cycle)} s · Stufe ${m.level || 0}</td></tr>
+      <tr><td>Hergestellte Barren</td><td class="num">${fmt(m.mined || 0)}</td></tr>
+      <tr><td>Strom</td><td class="num">${powerTxt(game, m)}</td></tr>
+    </table>
+    ${batteryHtml(game, m)}
+    <div class="two-col">
+      <div>${slotsHtml(game, m, slotSpec(m).battery ? ['akku', ...wanted] : wanted)}</div>
+      <div><div class="section-title" style="margin-top:12px">Rezept</div>
+      <div class="recipes">
+        <button class="recipe ${choice === 'auto' ? 'active' : ''}" data-act="recipe" data-arg="auto">
+          <span class="r-name">⚙ Automatisch</span><span class="r-in muted">wählt das lohnendste Rezept, für das alles in den Slots ist</span></button>
+        ${RECIPES.map(
+          (r) => `<button class="recipe ${choice === r.key ? 'active' : ''} ${can(r) ? '' : 'dim'}" data-act="recipe" data-arg="${r.key}">
+            <span class="r-name"><img src="${resIcon(r.key) || ''}" alt="">${r.out > 1 ? r.out + '× ' : ''}${escapeHtml(resourceName(r.key))}</span>
+            <span class="r-in muted">${ing(r.in)}</span>
+            <span class="r-val">${fmt(resourceValue(r.key) * r.out)} ¢ <small class="good">+${fmt(recipeGain(r))}</small>${can(r) ? ` <small class="muted">· ${fmt(batches(r))}× möglich</small>` : ''}</span>
+          </button>`,
+        ).join('')}
+      </div></div>
+    </div>`;
 }
 
-/** Strombedarf + aktueller Netz-Bonus */
-function powerTxt(game, m) {
-  const gr = gridInfo(game.state.machines);
-  const pct = Math.round(gr.ratio * 100);
-  return `${fmtDec(machineDemand(m))} kW · ${gr.supply ? `<span class="${pct >= 100 ? 'good' : 'warn'}">Versorgung ${pct} %</span>` : '<span class="bad">kein Strom</span>'}`;
+// ------------------------------------------------------------------ Generator / Windrad
+
+function netTxt(game, m) {
+  const net = powerNetworks(game.state.machines).netOf.get(m.id);
+  if (!net) return '–';
+  const pct = Math.round(net.ratio * 100);
+  return `${fmtDec(net.supply)} kW Erzeugung / ${fmtDec(net.demand)} kW Bedarf · <b class="${net.ratio >= 1 ? 'good' : 'warn'}">${net.demand ? pct + ' %' : 'kein Verbraucher'}</b>`;
 }
 
-const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
-/** Restzeit als m:ss */
-const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} min`;
-
-/** Generator / Windrad */
-function openGenerator(game, machineId) {
-  game.ui.openPanel({
-    key: 'machine',
-    title: '⚡ Stromerzeugung',
-    narrow: true,
-    live: true,
-    render: () => {
-      const m = game.state.machines.get(machineId);
-      if (!m) return '<p class="muted">Diese Maschine existiert nicht mehr.</p>';
-      const st = machineStats(m);
-      const gr = gridInfo(game.state.machines);
-      const statusTxt = m.status === 'active' ? '<span class="good">● liefert Strom</span>' : `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}`;
-      return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
-        <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
-        <table class="list">
-          <tr><td>Status</td><td class="num">${statusTxt}</td></tr>
-          <tr><td>Leistung</td><td class="num">${fmtDec(st.kw)} kW</td></tr>
-          ${st.def.fuelless ? '' : `<tr><td>Brennstoff</td><td class="num">1 Kohle je ${fmtSec(st.def.burn)} · noch ${m.status === 'active' ? fmtClock(m.fuel || 0) : '–'}</td></tr>
-          <tr><td>Kohle im Lager</td><td class="num">${fmt(game.state.economy.storage.coal || 0)}${m.input?.coal ? ` · ${fmt(m.input.coal)} per Band` : ''}</td></tr>
-          <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} Kohle</td></tr>`}
-          <tr><td>Netz gesamt</td><td class="num">${fmtDec(gr.supply)} kW Erzeugung / ${fmtDec(gr.demand)} kW Bedarf</td></tr>
-          <tr><td>Versorgung</td><td class="num"><b class="${gr.ratio >= 1 ? 'good' : 'warn'}">${Math.round(gr.ratio * 100)} %</b></td></tr>
-        </table>
-        <p class="muted small-note">Maschinen brauchen Strom: Ohne Netz stehen sie, bei teilweiser Versorgung laufen sie anteilig langsamer. Offline laufen Windräder weiter, Kohlegeneratoren solange die Kohle im Lager reicht.</p>`;
-    },
-    footer: () => {
-      const m = game.state.machines.get(machineId);
-      if (!m) return '';
-      const st = machineStats(m);
-      const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-      return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
-        <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>+40 % Leistung · ${fmt(st.upgradeCost)} ¢</button>`;
-    },
-    actions: {
-      upgrade: () => {
-        game.net.sendToHost({ t: 'upgradeMachine', id: machineId });
-        game.sound.play('ui');
-      },
-      remove: () => {
-        game.net.sendToHost({ t: 'removeMachine', id: machineId });
-        game.ui.closePanel();
-      },
-    },
-  });
+function generatorHtml(game, m) {
+  const st = machineStats(m);
+  const status = m.status === 'active' ? '<span class="good">● liefert Strom</span>' : `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}`;
+  const coal = m.slots?.coal || 0;
+  return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
+    <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
+    <table class="list">
+      <tr><td>Status</td><td class="num">${status}</td></tr>
+      <tr><td>Leistung</td><td class="num">${fmtDec(m.status === 'active' ? generatorKw(m) : st.kw)} kW</td></tr>
+      ${st.def.fuelless ? '' : `<tr><td>Brennstoff</td><td class="num">1 Kohle je ${fmtSec(st.def.burn)} · noch ${m.status === 'active' ? fmtClock(m.fuel || 0) : '–'}</td></tr>
+      <tr><td>Reicht noch</td><td class="num">${coal || m.fuel ? fmtClock(coal * st.def.burn + (m.fuel || 0)) : '<span class="bad">Kohle-Slot leer</span>'}</td></tr>
+      <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} Kohle</td></tr>`}
+      <tr><td>Dieses Netz</td><td class="num">${netTxt(game, m)}</td></tr>
+    </table>
+    ${st.def.fuelless ? '' : slotsHtml(game, m, ['coal'])}
+    <p class="muted small-note">Kabel verbinden sich von selbst: Maschine ↔ Maschine bis ${REACH.direct} m, über <b>Strommasten</b> weiter (Mast ↔ Maschine ${REACH.poleOther} m, Mast ↔ Mast ${REACH.pole} m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.</p>`;
 }
+
+// ------------------------------------------------------------------ Strommast & Wallbox
+
+function poleHtml(game, m) {
+  const net = powerNetworks(game.state.machines).netOf.get(m.id);
+  const members = net ? net.ids.map((id) => game.state.machines.get(id)).filter((x) => x && x.id !== m.id) : [];
+  const names = {};
+  for (const x of members) names[MACHINES[x.type].name] = (names[MACHINES[x.type].name] || 0) + 1;
+  return `<p class="muted" style="margin-top:0">${escapeHtml(MACHINES.pole.desc)}</p>
+    <table class="list">
+      <tr><td>Netz</td><td class="num">${netTxt(game, m)}</td></tr>
+      <tr><td>Angeschlossen</td><td class="num">${Object.entries(names).map(([k, n]) => `${n}× ${escapeHtml(k)}`).join('<br>') || '<span class="warn">nichts in Reichweite</span>'}</td></tr>
+    </table>`;
+}
+
+function wallboxHtml(game, m) {
+  const st = machineStats(m);
+  const p = machinePower(game.state.machines, m);
+  const f = (m.charge || 0) / BAT_CAP;
+  const kw = wallboxKw(m) * (p.ratio || 0);
+  const left = kw > 0 && m.slots?.akku_leer ? (BAT_CAP - (m.charge || 0)) / kw : 0;
+  return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
+    <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
+    <table class="list">
+      <tr><td>Status</td><td class="num">${statusTxt(game, m, 'lädt')}</td></tr>
+      <tr><td>Ladeleistung</td><td class="num">${fmtDec(kw)} kW <span class="muted">(max. ${fmtDec(wallboxKw(m))} kW)</span></td></tr>
+      <tr><td>Strom</td><td class="num">${powerTxt(game, m)}</td></tr>
+      <tr><td>Geladene Akkus</td><td class="num">${fmt(m.mined || 0)}</td></tr>
+    </table>
+    <div class="section-title" style="margin-top:12px">Aktueller Akku ${left ? `<span class="muted">· voll in ${fmtClock(left)}</span>` : ''}</div>
+    ${batteryBar(f)}
+    ${slotsHtml(game, m, ['akku_leer'])}
+    <p class="muted small-note">Leere Akkus kommen aus Maschinen unter Tage (Ausgang). Neue Akkus gibt es im Shop unter „Ausrüstung“.</p>`;
+}
+

@@ -141,7 +141,7 @@ export function openShop(game, tab = 'tools') {
           .join('')}`;
       }
       // Maschinen
-      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen brauchen <b>Strom</b> – stellt ein Windrad oder einen Kohlegenerator dazu. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.</p>
+      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen brauchen <b>Strom</b>: An der Oberfläche per Kabel von einem Windrad oder Kohlegenerator (Strommasten verlängern die Reichweite), unter Tage mit <b>Akkus</b> aus der Wallbox. Abbaumaschinen füllen eine <b>Kiste direkt daneben</b>. Kisten, Förderbänder und Akkus gibt es unter „Ausrüstung“.</p>
       <div class="cards">${Object.values(MACHINES)
         .map((d) => {
           const pack = packFor(game, d.cost);
@@ -151,7 +151,7 @@ export function openShop(game, tab = 'tools') {
           return `<div class="card ${d.available ? '' : 'locked'}">
             <h3>${escapeHtml(d.name)}</h3>
             <div class="desc">${escapeHtml(d.desc)}</div>
-            ${d.available ? `<div class="stats">${d.kind === 'generator' ? `Fläche ${d.size}×${d.size} · ${d.power} kW${d.fuelless ? ' · ohne Brennstoff' : ` · 1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`}` : d.kind === 'smelter' ? `Fläche ${d.size}×${d.size} · ${d.cycle} s pro Barren · ${d.demand} kW` : `Fläche ${d.size}×${d.size} · Kraft ${fmtDec(d.power)} · Härtestufe ${d.tier}–${d.maxTier} · bis ${d.maxDepth} m${d.scan ? ` · Umkreis ${d.scan} m` : ''} · ${d.demand} kW`}</div>` : ''}
+            ${d.available ? `<div class="stats">${d.kind === 'pole' ? 'Kabel: Mast ↔ Mast 20 m · Mast ↔ Maschine 12 m · nur oberirdisch' : d.kind === 'wallbox' ? `Lädt Akkus mit ${d.demand} kW · nur oberirdisch` : d.kind === 'generator' ? `Fläche ${d.size}×${d.size} · ${d.power} kW${d.fuelless ? ' · ohne Brennstoff' : ` · 1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`}` : d.kind === 'smelter' ? `Fläche ${d.size}×${d.size} · ${d.cycle} s pro Barren · ${d.demand} kW` : `Fläche ${d.size}×${d.size} · Kraft ${fmtDec(d.power)} · Härtestufe ${d.tier}–${d.maxTier} · bis ${d.maxDepth} m${d.scan ? ` · Umkreis ${d.scan} m` : ''} · ${d.demand} kW`}</div>` : ''}
             <div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>${d.available ? packHint(pack) : ''}
             ${kits ? `<div class="good">${kits}× im Lager</div>` : ''}
             ${d.available ? `<button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="machine" data-arg="${d.key}" title="${miss.length ? 'Fehlt: ' + escapeHtml(costLabel(Object.fromEntries(miss.map((m) => [m.key, m.need - m.have])))) : ''}">Bausatz kaufen</button>` : '<button disabled>Kommt in einer späteren Phase</button>'}

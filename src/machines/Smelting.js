@@ -26,11 +26,11 @@ export function pickRecipe(choice, storage) {
     const miss = Object.entries(r.in)
       .filter(([k, n]) => (storage[k] || 0) < n)
       .map(([k, n]) => `${n - (storage[k] || 0)}× ${resourceName(k)}`);
-    return { reason: `Im Lager fehlt: ${miss.join(', ')}` };
+    return { reason: `In den Slots fehlt: ${miss.join(', ')}` };
   }
   let best = null;
   for (const r of RECIPES) if (hasAll(storage, r.in) && (!best || recipeGain(r) > recipeGain(best))) best = r;
   if (best) return { recipe: best };
-  if (!(storage.coal > 0)) return { reason: 'Keine Kohle im Lager' };
-  return { reason: 'Keine passenden Erze im Lager' };
+  if (!(storage.coal > 0)) return { reason: 'Keine Kohle in den Slots' };
+  return { reason: 'Keine passenden Erze in den Slots' };
 }
