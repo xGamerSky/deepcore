@@ -1,5 +1,15 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.0 – großer Maschinen-Umbau**
+- Slots wie in Satisfactory: Kohlegenerator (Kohle-Slot) und Schmelzofen (Erze, Kohle, Barren-Ausgang) ziehen nichts mehr automatisch aus dem gemeinsamen Lager. Einfüllen aus Rucksack oder Lager per Knopf, oder per Förderband
+- Abbaumaschinen füllen Kisten direkt neben der Maschine (je 1.000 Items) oder ein wegführendes Band – ohne Kiste stoppen sie mit Hinweis
+- Stromkabel an der Oberfläche: Maschinen, Windräder und Generatoren verbinden sich automatisch (bis 10 m), neuer Bausatz **Strommast** (12 m zu Maschinen, 20 m zu Masten). Getrennte Netze werden getrennt versorgt
+- Unter Tage keine Kabel: Maschinen laufen mit **Akkus** (Shop → Ausrüstung) und wechseln sie selbst
+- Neues Gebäude **Wallbox**: lädt leere Akkus aus dem Stromnetz
+- Jedes Erz hat ein eigenes, unverwechselbares Design (auch die Planeten-Erze und -Gesteine)
+- Neue Modelle für alle Maschinen (Blech, Nieten, Warnstreifen, Gitterroste, Bohrturm, Scanner, Kabinen) sowie neuer Shop und neue Lagerhalle mit Kran
+- Fehlerbehebungen und viele fehlende englische Texte ergänzt
+
 **Neu in 0.4.5**
 - Kohlegenerator: 1 Kohle reicht jetzt 2 Minuten (statt 30 s)
 - Mitspieler sehen den Brennstoff-Timer des Generators (Restzeit als m:ss)
