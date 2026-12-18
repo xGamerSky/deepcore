@@ -5,6 +5,7 @@
  */
 import { BLOCKS, FLUID, SOLID } from '../world/BlockRegistry.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
+import { cableEdges, powerNetworks, machinePower } from '../machines/Power.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { escapeHtml } from '../core/util.js';
 
@@ -130,17 +131,38 @@ function draw(game, canvas) {
     ctx.fillText(text, x, y);
   };
 
-  // Maschinen
-  for (const m of game.state.machines.values()) {
+  // Stromkabel
+  const machines = game.state.machines;
+  ctx.strokeStyle = 'rgba(255,214,90,0.85)';
+  ctx.lineWidth = 1.5;
+  for (const [ia, ib] of cableEdges(machines)) {
+    const a = machines.get(ia),
+      b = machines.get(ib);
+    if (!a || !b) continue;
+    const sa = MACHINES[a.type].size / 2,
+      sb = MACHINES[b.type].size / 2;
+    const [x0, y0] = toScreen(a.x + sa, a.z + sa);
+    const [x1, y1] = toScreen(b.x + sb, b.z + sb);
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+  // Maschinen (Rahmenfarbe = Status: grün läuft, orange Problem, grau fertig)
+  const nets = powerNetworks(machines);
+  for (const m of machines.values()) {
     const def = MACHINES[m.type];
     if (!def) continue;
     const [x, y] = toScreen(m.x, m.z);
-    const w = Math.max(4, (def.size || 1) * s);
+    const w = Math.max(def.kind === 'pole' ? 3 : 4, (def.size || 1) * s);
+    const pw = machinePower(machines, m, nets);
+    const bad = m.status === 'blocked' || (m.status === 'active' && pw.speed <= 0);
     ctx.fillStyle = def.color || '#aaa';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = def.kind === 'pole' ? '#000' : bad ? '#ff8a2a' : m.status === 'active' ? '#3dff6e' : '#9aa0a8';
+    ctx.lineWidth = def.kind === 'pole' ? 1 : 2;
     ctx.fillRect(x, y, w, w);
     ctx.strokeRect(x, y, w, w);
+    if (m.ug && def.kind !== 'pole') label(x + w / 2, y - 3, '🔋');
   }
 
   // Basis
@@ -241,6 +263,7 @@ export function openMap(game) {
           </div>
           <div class="section-title">Wegpunkte</div>
           <div class="wp-add"><input type="text" maxlength="24" placeholder="Name (z. B. Goldader)" data-wpname value="${escapeHtml(view.navName)}"/><button class="small primary" data-act="addHere">📍 Hier setzen</button></div>
+          <div class="muted small-note">Maschinen: grüner Rahmen läuft, oranger hat ein Problem. Gelbe Linien sind Stromkabel, 🔋 = Akkubetrieb unter Tage.</div>
           <div class="muted small-note">Tipp: Klick auf die Karte setzt dort einen Wegpunkt. Wegpunkte sehen alle Mitspieler; 🧭 zeigt ihn im Kompass${game.playerState.gear?.compass ? '' : ' (Kompass im Shop kaufen)'}.</div>
           <div class="wp-list">${rows || '<div class="muted small-note">Noch keine Wegpunkte.</div>'}</div>
         </div>

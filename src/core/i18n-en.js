@@ -845,6 +845,7 @@ Wegpunkt setzen|Set waypoint
 Details|Details
 läuft|running
 Noch keine Maschinen – Bausätze gibt es im Shop (Reiter „Maschinen“), aufstellen mit [B].|No machines yet – kits are in the shop (“Machines” tab), place them with [B].
+Maschinen: grüner Rahmen läuft, oranger hat ein Problem. Gelbe Linien sind Stromkabel, 🔋 = Akkubetrieb unter Tage.|Machines: green frame = running, orange = has a problem. Yellow lines are power cables, 🔋 = battery operation underground.
 `;
 
 export const EN = {};
