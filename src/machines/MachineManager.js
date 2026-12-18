@@ -61,7 +61,7 @@ export class MachineManager {
     const nets = powerNetworks(machines);
     for (const [id, m] of machines) {
       let v = this.views.get(id);
-      if (!v) this.views.set(id, (v = createMachineView(this.scene, m)));
+      if (!v) this.views.set(id, (v = createMachineView(this.scene, m, this.getState().world)));
       const p = machinePower(machines, m, nets);
       v.unpowered = p.speed <= 0;
       v.setData(m);
@@ -138,7 +138,7 @@ export class MachineManager {
     }
     const top = (m) => {
       const s = MACHINES[m.type].size;
-      return new Vector3(m.x + s / 2, m.baseY + 1 + attachY(m), m.z + s / 2);
+      return new Vector3(m.x + s / 2, m.baseY + 1 + (this.views.get(m.id)?.attach ?? attachY(m)), m.z + s / 2);
     };
     for (const [a, b] of edges) {
       const ma = machines.get(a),

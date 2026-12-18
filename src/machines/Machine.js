@@ -1,635 +1,718 @@
 /**
- * Sichtbare 3D-Darstellung einer Maschine (Platzhalter-Modelle aus Grundformen).
- * Die Maschinen arbeiten sichtbar: Bohrkopf rotiert und fährt mit dem Schacht nach unten,
- * Statuslampe zeigt aktiv (grün) / blockiert (orange) / fertig (grau).
+ * Sichtbare 3D-Darstellung der Gebäude – Designsatz „Industrial Mining“.
+ * Gestaltung nach einer Teileliste aus ChatGPT (Style-Guide: Industrie-Gelb, Anthrazit,
+ * Stahl, cyanfarbene Energie, orange Glut), umgesetzt mit den Pixel-Texturen des Spiels.
+ *
+ * Gemeinsame Regeln:
+ *  - Ursprung = Mitte der Grundfläche auf Bodenhöhe, nichts ragt über die Grundfläche hinaus
+ *  - Abbaumaschinen haben einen offenen Rahmen: der Schacht darunter bleibt frei,
+ *    Bohrkopf und Gestänge fahren sichtbar mit nach unten
+ *  - unter Tage wird das Modell auf die freie Raumhöhe gestaucht und bekommt einen Akku-Pack
+ *  - Statuslampe: grün = läuft, orange = Problem, grau = fertig/aus
  */
 import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '../core/babylon.js';
 import { MACHINES } from './MachineRegistry.js';
 import { batCap } from './Power.js';
 import { plateMat, beamMat, grilleMat, hazardMat, panelMat, concreteMat, glassMat, texMat, batteryMat, woodMat, brickMat } from './MachineTextures.js';
 
-let sharedMats = null;
-function mats(scene) {
-  if (sharedMats && sharedMats.scene === scene) return sharedMats;
-  const mk = (name, hex, emissive = 0) => {
-    const m = new StandardMaterial(name, scene);
-    m.diffuseColor = Color3.FromHexString(hex);
-    m.specularColor = new Color3(0.15, 0.15, 0.15);
-    if (emissive) m.emissiveColor = Color3.FromHexString(hex).scale(emissive);
-    return m;
-  };
-  sharedMats = {
-    scene,
-    steel: mk('mSteel', '#6b7280'),
-    dark: mk('mDark', '#2d3139'),
-    bit: mk('mBit', '#c9ced6'),
-    lampOn: mk('mLampOn', '#3dff6e', 0.9),
-    lampWarn: mk('mLampWarn', '#ffae2b', 0.9),
-    lampOff: mk('mLampOff', '#777777', 0.3),
-    body: {},
-  };
-  return sharedMats;
+/** Farbpalette des Style-Guides */
+export const PAL = {
+  yellow: '#D99A32',
+  anthracite: '#343B40',
+  steel: '#69747A',
+  dark: '#252A2D',
+  rust: '#B65E36',
+  wood: '#805A38',
+  energy: '#32D5B0',
+  blue: '#43B9E8',
+  ember: '#FF9D36',
+  red: '#E84D3D',
+  light: '#E4DCC7',
+};
+
+// ---------------------------------------------------------------------------
+// Materialien
+// ---------------------------------------------------------------------------
+const flatCache = new WeakMap();
+/** einfarbiges Material (optional leuchtend), pro Szene zwischengespeichert */
+function flatMat(scene, key, hex, { emissive = 0, unlit = false } = {}) {
+  let st = flatCache.get(scene);
+  if (!st) flatCache.set(scene, (st = new Map()));
+  if (st.has(key)) return st.get(key);
+  const c = Color3.FromHexString(hex);
+  const m = new StandardMaterial('mf_' + key, scene);
+  m.diffuseColor = c;
+  m.specularColor = new Color3(0.12, 0.12, 0.12);
+  if (emissive) m.emissiveColor = c.scale(emissive);
+  if (unlit) {
+    m.disableLighting = true;
+    m.emissiveColor = c;
+  }
+  st.set(key, m);
+  return m;
 }
-export class MachineView {
-  constructor(scene, data) {
-    this.scene = scene;
-    this.data = data;
-    const def = MACHINES[data.type];
-    const M = mats(scene);
-    const s = def.size;
-    this.size = s;
-    const root = (this.root = new TransformNode('machine_' + data.id, scene));
-    root.position.set(data.x + s / 2, data.baseY + 1, data.z + s / 2);
-    const own = [];
-    const box = (name, w, h, d, mat, x, y, z, parent = root) => {
-      const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
-      b.material = mat;
-      b.position.set(x, y, z);
-      b.parent = parent;
-      b.isPickable = false;
-      own.push(b);
-      return b;
-    };
-    const half = s / 2 + 0.15;
-    const body = plateMat(scene, def.color || '#f2b134');
-    const beam = beamMat(scene);
-    const T = {
-      beam,
-      grille: grilleMat(scene),
-      hazard: hazardMat(scene),
-      panel: panelMat(scene),
-      concrete: concreteMat(scene),
-      glass: glassMat(scene),
-    };
-    this.tmat = T;
+const LAMPS = { on: '#3dff6e', warn: '#ffae2b', off: '#6b6b6b' };
+const lampMat = (scene, state) => flatMat(scene, 'lamp_' + state, LAMPS[state], { emissive: state === 'off' ? 0.2 : 0.95 });
+const glowMat = (scene, hex) => flatMat(scene, 'glow' + hex, hex, { unlit: true });
 
-    // Fundamente, Stützen mit Kreuzverstrebung, Rahmen
-    for (const [lx, lz] of [
-      [-half, -half],
-      [half, -half],
-      [-half, half],
-      [half, half],
-    ]) {
-      box('foot', 0.42, 0.14, 0.42, T.concrete, lx, 0.07, lz);
-      box('leg', 0.2, 2.6, 0.2, beam, lx, 1.3, lz);
-    }
-    const bl = Math.hypot(2 * half, 2.0);
-    const ang = Math.atan2(2 * half, 2.0);
-    for (const sgn of [-1, 1]) {
-      box('braceX', 0.07, bl, 0.07, M.dark, 0, 1.4, sgn * half).rotation.z = sgn * ang;
-      box('braceZ', 0.07, bl, 0.07, M.dark, sgn * half, 1.4, 0).rotation.x = sgn * ang;
-    }
-    box('beamA', s + 0.5, 0.12, 0.14, M.dark, 0, 0.3, -half);
-    box('beamB', s + 0.5, 0.12, 0.14, M.dark, 0, 0.3, half);
-    box('beamC', 0.14, 0.12, s + 0.5, M.dark, -half, 0.3, 0);
-    box('beamD', 0.14, 0.12, s + 0.5, M.dark, half, 0.3, 0);
-    // Rahmen oben: vier Träger + Gitterrost-Plattform
-    for (const sgn of [-1, 1]) {
-      box('topX', s + 0.55, 0.22, 0.22, beam, 0, 2.6, sgn * half);
-      box('topZ', 0.22, 0.22, s + 0.55, beam, sgn * half, 2.6, 0);
-    }
-    box('deck', s + 0.3, 0.08, s + 0.3, T.grille, 0, 2.66, 0);
-    // Geländer an der Plattform
-    for (const sgn of [-1, 1]) {
-      box('rail', s + 0.5, 0.05, 0.05, T.hazard, 0, 3.15, sgn * half);
-      box('rail', 0.05, 0.05, s + 0.5, T.hazard, sgn * half, 3.15, 0);
-    }
-    for (const [lx, lz] of [
-      [-half, -half],
-      [half, -half],
-      [-half, half],
-      [half, half],
-    ])
-      box('post', 0.06, 0.5, 0.06, M.dark, lx, 2.9, lz);
-
-    // Motorgehäuse mit Lüftungsgittern und Warnstreifen
-    const motorW = Math.min(1.5, s * 0.72);
-    this.top = 3.9;
-    box('motor', motorW, 0.95, motorW, body, 0, 3.2, 0);
-    box('motorBand', motorW + 0.04, 0.14, motorW + 0.04, T.hazard, 0, 2.8, 0);
-    box('motorCap', motorW * 0.7, 0.18, motorW * 0.7, plateMat(scene, '#3a3f47'), 0, 3.76, 0);
-    for (const sgn of [-1, 1]) {
-      box('vent', 0.03, 0.5, motorW * 0.6, T.grille, sgn * (motorW / 2 + 0.015), 3.22, 0);
-      box('vent', motorW * 0.6, 0.5, 0.03, T.grille, 0, 3.22, sgn * (motorW / 2 + 0.015));
-    }
-    // Auspuff
-    box('exhaust', 0.14, 0.7, 0.14, M.steel, motorW / 2 - 0.12, 4.0, -motorW / 2 + 0.12);
-    box('exhaustCap', 0.2, 0.06, 0.2, M.dark, motorW / 2 - 0.12, 4.36, -motorW / 2 + 0.12);
-    // Schaltkasten mit Bildschirm am Rahmen
-    box('ctrl', 0.5, 0.6, 0.22, plateMat(scene, '#4a505a'), -half + 0.45, 1.5, -half - 0.05);
-    box('ctrlScreen', 0.42, 0.42, 0.02, T.panel, -half + 0.45, 1.52, -half - 0.17);
-
-    // Typ-spezifische Aufbauten
-    this.spinners = [];
-    if (data.type === 'excavator') {
-      // Fahrerkabine mit Scheiben
-      box('cab', 0.7, 0.6, 0.6, body, -motorW / 2 - 0.1, 3.0, motorW / 2 - 0.2);
-      box('cabGlass', 0.72, 0.36, 0.5, T.glass, -motorW / 2 - 0.1, 3.08, motorW / 2 - 0.2);
-      box('cabRoof', 0.8, 0.06, 0.7, M.dark, -motorW / 2 - 0.1, 3.33, motorW / 2 - 0.2);
-    } else if (data.type === 'stonedrill') {
-      // Bohrturm mit Seilrolle
-      for (const [lx, lz] of [
-        [-0.35, -0.35],
-        [0.35, -0.35],
-        [-0.35, 0.35],
-        [0.35, 0.35],
-      ]) {
-        const leg = box('derrick', 0.07, 1.9, 0.07, beam, lx * 0.8, 4.55, lz * 0.8);
-        leg.rotation.z = lx * 0.22;
-        leg.rotation.x = -lz * 0.22;
-      }
-      for (const y of [4.0, 4.6, 5.1]) box('derrickRing', 0.55 - (y - 4) * 0.25, 0.05, 0.55 - (y - 4) * 0.25, M.dark, 0, y, 0);
-      const wheel = MeshBuilder.CreateCylinder('pulley', { diameter: 0.45, height: 0.08, tessellation: 12 }, scene);
-      wheel.material = M.steel;
-      wheel.parent = root;
-      wheel.rotation.x = Math.PI / 2;
-      wheel.position.set(0, 5.5, 0);
-      wheel.isPickable = false;
-      own.push(wheel);
-      this.spinners.push({ mesh: wheel, axis: 'y', speed: 6 });
-      this.top = 5.8;
-    } else if (data.type === 'oredrill') {
-      // Erzscanner: rotierende Antenne mit leuchtendem Kristall
-      const mast = box('scanMast', 0.08, 0.8, 0.08, M.steel, 0, 4.2, 0);
-      this.dish = new TransformNode('dish', scene);
-      this.dish.parent = root;
-      this.dish.position.set(0, 4.6, 0);
-      const d1 = box('dishArm', 0.9, 0.06, 0.12, plateMat(scene, '#b9a3ff'), 0, 0, 0, this.dish);
-      box('dishTip', 0.14, 0.14, 0.14, texMat(scene, 'crystalGlow', (ctx) => {
-        ctx.fillStyle = '#b388ff';
-        ctx.fillRect(0, 0, 32, 32);
-        ctx.fillStyle = '#efe3ff';
-        ctx.fillRect(8, 8, 10, 10);
-      }, { emissive: 0.8 }), 0.45, 0.05, 0, this.dish);
-      this.spinners.push({ mesh: this.dish, axis: 'y', speed: 2.5 });
-      void d1;
-      void mast;
-      this.top = 4.8;
-    } else if (data.type === 'bigdrill') {
-      // Hydraulikzylinder und zweiter Auspuff, Fahrerhaus
-      for (const [lx, lz] of [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ]) {
-        box('piston', 0.22, 1.2, 0.22, M.steel, lx * (motorW / 2 + 0.35), 3.2, lz * (motorW / 2 + 0.35));
-        box('pistonRod', 0.1, 0.5, 0.1, M.bit, lx * (motorW / 2 + 0.35), 3.95, lz * (motorW / 2 + 0.35));
-      }
-      box('exhaust2', 0.18, 1.0, 0.18, M.steel, -motorW / 2 + 0.15, 4.15, -motorW / 2 + 0.15);
-      box('cab', 0.9, 0.7, 0.8, body, half - 0.7, 3.05, half - 0.7);
-      box('cabGlass', 0.92, 0.4, 0.6, T.glass, half - 0.7, 3.15, half - 0.7);
-      this.top = 4.7;
-    }
-
-    // Statuslampe (Rundumleuchte)
-    this.lamp = MeshBuilder.CreateSphere('lamp', { diameter: 0.24, segments: 6 }, scene);
-    this.lamp.parent = root;
-    this.lamp.position.set(motorW / 2 - 0.08, 3.92, motorW / 2 - 0.08);
-    this.lamp.isPickable = false;
-    own.push(this.lamp);
-    this._box = box;
-
-    // Schaft + Bohrkopf (bewegen sich nach unten)
-    this.shaft = MeshBuilder.CreateCylinder('shaft', { diameter: 0.16, height: 1, tessellation: 8 }, scene);
-    this.shaft.material = M.steel;
-    this.shaft.parent = root;
-    this.shaft.isPickable = false;
-    own.push(this.shaft);
-
-    this.head = new TransformNode('head', scene);
-    this.head.parent = root;
-    if (data.type === 'excavator') {
-      // Baggerschaufel: Platte mit Zähnen
-      const plate = box('scoop', s - 0.3, 0.25, s - 0.3, body, 0, 0.15, 0, this.head);
-      for (let i = 0; i < 4; i++) {
-        const t = box('tooth', 0.22, 0.3, 0.22, M.bit, -s / 2 + 0.5 + i * ((s - 1) / 3), -0.1, 0, this.head);
-        t.rotation.x = Math.PI / 4;
-      }
-      plate.rotation.y = 0;
-    } else if (data.type === 'bigdrill') {
-      // Großbohranlage: breiter Bohrkopf mit Zähnen
-      const disk = MeshBuilder.CreateCylinder('bdDisk', { diameter: s - 0.7, height: 0.35, tessellation: 16 }, scene);
-      disk.material = body;
-      disk.parent = this.head;
-      disk.position.y = 0.3;
-      disk.isPickable = false;
-      own.push(disk);
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        const r = (s - 1) / 2;
-        const t = box('bdTooth', 0.26, 0.4, 0.26, M.bit, Math.cos(a) * r, 0.05, Math.sin(a) * r, this.head);
-        t.rotation.y = -a;
-      }
-      const cone = MeshBuilder.CreateCylinder('bdCone', { diameterTop: 1.2, diameterBottom: 0.1, height: 0.8, tessellation: 8 }, scene);
-      cone.material = M.bit;
-      cone.parent = this.head;
-      cone.position.y = 0.05;
-      cone.isPickable = false;
-      own.push(cone);
-    } else {
-      const bit = MeshBuilder.CreateCylinder('bit', { diameterTop: 0.75, diameterBottom: 0.05, height: 0.9, tessellation: 6 }, scene);
-      bit.material = M.bit;
-      bit.parent = this.head;
-      bit.position.y = 0.45;
-      bit.isPickable = false;
-      own.push(bit);
-      const ring = MeshBuilder.CreateTorus('ring', { diameter: 0.6, thickness: 0.1, tessellation: 12 }, scene);
-      ring.material = M.dark;
-      ring.parent = this.head;
-      ring.position.y = 0.8;
-      ring.isPickable = false;
-      own.push(ring);
-    }
-    this.meshes = own;
-    this.spin = 0;
-    this.setData(data);
-  }
-
-  setData(data) {
-    this.data = data;
-    const M = mats(this.scene);
-    this.lamp.material = data.status === 'active' && !this.unpowered ? M.lampOn : data.status === 'blocked' || this.unpowered ? M.lampWarn : M.lampOff;
-    // Kopf sitzt auf der aktuell bearbeiteten Schicht
-    const headLocalY = data.headY + 1 - (data.baseY + 1);
-    this._targetHeadY = headLocalY + 0.02;
-    // unter Tage: Akku-Pack mit Ladeanzeige
-    if (data.ug && !this.batPack && this._box) {
-      const half = this.size / 2 + 0.15;
-      this.batPack = this._box('batPack', 0.32, 0.7, 0.6, batteryMat(this.scene), half + 0.22, 1.3, 0);
-      this._box('batCap', 0.36, 0.06, 0.64, M.dark, half + 0.22, 1.68, 0);
-      this.batBar = this._box('batBar', 0.02, 0.6, 0.08, texMat(this.scene, 'batGlow', (ctx) => {
-        ctx.fillStyle = '#3dff6e';
-        ctx.fillRect(0, 0, 32, 32);
-      }, { emissive: 0.9 }), half + 0.39, 1.3, 0.2);
-    }
-    if (this.batBar) {
-      const f = Math.max(0.03, Math.min(1, (data.bat || 0) / batCap()));
-      this.batBar.scaling.y = f;
-      this.batBar.position.y = 1.0 + 0.3 * f;
-    }
-  }
-
-  /** Kollisions-/Auswahlbox (Weltkoordinaten) */
-  get aabb() {
-    const p = this.root.position,
-      h = this.size / 2 + 0.25;
-    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + (this.top || 3.9), p.z + h] };
-  }
-
-  /** Nur der obere Teil blockiert Spieler (damit man unter dem Rahmen nicht feststeckt) */
-  get collider() {
-    const p = this.root.position,
-      h = Math.min(0.75, this.size * 0.35);
-    return { min: [p.x - h, p.y + 2.5, p.z - h], max: [p.x + h, p.y + 3.9, p.z + h] };
-  }
-
-  update(dt) {
-    const active = this.data.status === 'active' && !this.unpowered;
-    // Kopf weich nachführen
-    const cur = this.head.position.y;
-    const target = this._targetHeadY ?? 0;
-    this.head.position.y = Math.abs(target - cur) > 6 ? target : cur + (target - cur) * Math.min(1, dt * 6);
-    const top = 2.6;
-    const len = Math.max(0.05, top - this.head.position.y - 0.8);
-    this.shaft.scaling.y = len;
-    this.shaft.position.y = top - len / 2;
-    if (active) for (const sp of this.spinners) sp.mesh.rotation[sp.axis] += dt * sp.speed;
-    if (active) {
-      this.spin += dt * (this.data.type === 'excavator' ? 2 : this.data.type === 'bigdrill' ? 3 : 14);
-      this.head.rotation.y = this.data.type === 'excavator' ? Math.sin(this.spin) * 0.15 : this.spin;
-      this.head.position.x = this.data.type === 'excavator' ? Math.sin(this.spin * 3) * 0.04 : 0;
-    }
-  }
-
-  dispose() {
-    for (const m of this.meshes) m.dispose();
-    this.head.dispose();
-    this.dish?.dispose();
-    this.root.dispose();
-  }
-}
-
-/**
- * Schmelzofen: gemauerter Ofen mit glühenden Ofenöffnungen und Schornstein.
- * Glut pulsiert, solange geschmolzen wird; Rauch steigt aus dem Schornstein.
- */
-export class SmelterView {
-  constructor(scene, data) {
-    this.scene = scene;
-    const M = mats(scene);
-    const s = (this.size = MACHINES[data.type].size);
-    const root = (this.root = new TransformNode('machine_' + data.id, scene));
-    root.position.set(data.x + s / 2, data.baseY + 1, data.z + s / 2);
-    if (!M.brick) {
-      const mk = (name, hex) => {
-        const m = new StandardMaterial(name, scene);
-        m.diffuseColor = Color3.FromHexString(hex);
-        m.specularColor = new Color3(0.05, 0.05, 0.05);
-        return m;
-      };
-      M.brick = mk('mBrick', '#7d5a4a');
-      M.brickDark = mk('mBrickDark', '#4e3a31');
-      M.soot = mk('mSoot', '#26221f');
-      M.glow = new StandardMaterial('mGlow', scene);
-      M.glow.diffuseColor = new Color3(0, 0, 0);
-      M.glow.specularColor = new Color3(0, 0, 0);
-      M.glow.disableLighting = true;
-      M.glow.emissiveColor = new Color3(1, 0.45, 0.08);
-      M.glowOff = new StandardMaterial('mGlowOff', scene);
-      M.glowOff.diffuseColor = Color3.FromHexString('#1a1412');
-      M.glowOff.specularColor = new Color3(0, 0, 0);
-      M.smoke = new StandardMaterial('mSmoke', scene);
-      M.smoke.diffuseColor = Color3.FromHexString('#9a9a9a');
-      M.smoke.emissiveColor = Color3.FromHexString('#555555');
-      M.smoke.specularColor = new Color3(0, 0, 0);
-      M.smoke.alpha = 0.55;
-    }
-    // Eigenes Glut-Material pro Ofen (pulsiert unabhängig)
-    this.glowMat = M.glow.clone('mGlow_' + data.id);
-    const own = (this.meshes = []);
-    const box = (name, w, h, d, mat, x, y, z) => {
-      const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
-      b.material = mat;
-      b.position.set(x, y, z);
-      b.parent = root;
-      b.isPickable = false;
-      own.push(b);
-      return b;
-    };
-    const H = 1.7;
-    const brick = brickMat(scene),
-      brickD = brickMat(scene, '#5e3b2e'),
-      iron = beamMat(scene, '#4a4f58');
-    box('base', s, 0.25, s, concreteMat(scene), 0, 0.125, 0);
-    box('body', s - 0.12, H - 0.4, s - 0.12, brick, 0, 0.25 + (H - 0.4) / 2, 0);
-    box('cap', s, 0.18, s, brickD, 0, H - 0.06, 0);
-    // Eisenbänder um den Ofen
-    for (const y of [0.32, 1.3]) box('band', s - 0.06, 0.08, s - 0.06, iron, 0, y, 0);
-    // Erztrichter oben
-    box('hopper', 0.7, 0.3, 0.7, plateMat(scene, '#6b7280'), -s / 2 + 0.55, H + 0.15, s / 2 - 0.55);
-    box('hopperTop', 0.9, 0.1, 0.9, plateMat(scene, '#4a505a'), -s / 2 + 0.55, H + 0.35, s / 2 - 0.55);
-    this.ore = box('hopperOre', 0.72, 0.04, 0.72, texMat(scene, 'oreFill', (ctx) => {
-      for (let y = 0; y < 32; y += 4) for (let x = 0; x < 32; x += 4) {
+const oreFill = (scene) =>
+  texMat(scene, 'oreFill', (ctx) => {
+    for (let y = 0; y < 32; y += 4)
+      for (let x = 0; x < 32; x += 4) {
         ctx.fillStyle = ['#3a3a42', '#8d6e63', '#c9a48a', '#1d1d22'][(x * 7 + y * 3) % 4];
         ctx.fillRect(x, y, 4, 4);
       }
-    }), -s / 2 + 0.55, H + 0.39, s / 2 - 0.55);
-    // Ofenöffnungen auf allen vier Seiten
-    this.mouths = [];
-    const off = (s - 0.12) / 2 + 0.01;
-    for (const [x, z, ry] of [
-      [0, -off, 0],
-      [0, off, Math.PI],
-      [-off, 0, Math.PI / 2],
-      [off, 0, -Math.PI / 2],
-    ]) {
-      const frame = box('mouthFrame', 0.95, 0.7, 0.06, M.soot, x, 0.62, z);
-      frame.rotation.y = ry;
-      const g = MeshBuilder.CreatePlane('mouth', { width: 0.75, height: 0.5, sideOrientation: 2 }, scene);
-      g.parent = root;
-      g.position.set(x * 1.06 + Math.sign(x) * 0.03, 0.6, z * 1.06 + Math.sign(z) * 0.03);
-      g.rotation.y = ry;
-      g.isPickable = false;
-      own.push(g);
-      this.mouths.push(g);
-    }
-    // Schornstein
-    box('chimney', 0.5, 1.3, 0.5, brickD, s / 2 - 0.4, H + 0.6, s / 2 - 0.4);
-    box('chimneyTop', 0.62, 0.12, 0.62, M.soot, s / 2 - 0.4, H + 1.28, s / 2 - 0.4);
-    this.chimneyTop = new TransformNode('chimneyTop', scene);
-    this.chimneyTop.parent = root;
-    this.chimneyTop.position.set(s / 2 - 0.4, H + 1.35, s / 2 - 0.4);
-    // Statuslampe
-    this.lamp = MeshBuilder.CreateSphere('lamp', { diameter: 0.2, segments: 6 }, scene);
-    this.lamp.parent = root;
-    this.lamp.position.set(-s / 2 + 0.25, H + 0.12, -s / 2 + 0.25);
-    this.lamp.isPickable = false;
-    own.push(this.lamp);
-    // Rauchwölkchen (wiederverwendet)
-    this.puffs = [];
-    for (let i = 0; i < 5; i++) {
-      const p = MeshBuilder.CreateBox('puff', { size: 0.28 }, scene);
-      p.material = M.smoke;
-      p.parent = this.chimneyTop;
-      p.isPickable = false;
-      p.setEnabled(false);
-      own.push(p);
-      this.puffs.push({ mesh: p, t: i * 0.6 });
-    }
-    this.t = Math.random() * 10;
-    this.setData(data);
-  }
-
-  setData(data) {
-    this.data = data;
-    const M = mats(this.scene);
-    const active = data.status === 'active' && !this.unpowered;
-    this.lamp.material = active ? M.lampOn : data.status === 'blocked' || this.unpowered ? M.lampWarn : M.lampOff;
-    for (const g of this.mouths) g.material = active ? this.glowMat : M.glowOff;
-    this.ore?.setEnabled(Object.keys(data.slots || {}).some((k) => k !== 'coal' && k !== 'akku' && data.slots[k] > 0));
-  }
-
-  get aabb() {
-    const p = this.root.position,
-      h = this.size / 2 + 0.05;
-    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + 3.1, p.z + h] };
-  }
-
-  /** Der ganze Ofen ist massiv (man kann darauf stehen) */
-  get collider() {
-    const p = this.root.position,
-      h = this.size / 2 - 0.02;
-    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + 1.7, p.z + h] };
-  }
-
-  update(dt) {
-    this.t += dt;
-    const active = this.data.status === 'active' && !this.unpowered;
-    if (active) {
-      const f = 0.75 + Math.sin(this.t * 5.3) * 0.12 + Math.sin(this.t * 12.7) * 0.08;
-      this.glowMat.emissiveColor.set(1.0 * f, 0.45 * f, 0.08 * f);
-    }
-    for (const p of this.puffs) {
-      if (!active) {
-        p.mesh.setEnabled(false);
-        continue;
-      }
-      p.t = (p.t + dt) % 3;
-      const k = p.t / 3;
-      p.mesh.setEnabled(true);
-      p.mesh.position.set(Math.sin(p.t * 2 + this.t * 0.3) * 0.15 * k, k * 2.2, Math.cos(p.t * 1.7) * 0.15 * k);
-      const sc = 0.5 + k * 1.6;
-      p.mesh.scaling.set(sc, sc, sc);
-      p.mesh.visibility = 1 - k;
-    }
-  }
-
-  dispose() {
-    for (const m of this.meshes) m.dispose();
-    this.glowMat.dispose();
-    this.chimneyTop.dispose();
-    this.root.dispose();
-  }
-}
-
-/** Grundgerüst für einfache Maschinen-Ansichten (Generator, Windrad) */
-class SimpleView {
-  constructor(scene, data) {
-    this.scene = scene;
-    this.size = MACHINES[data.type].size;
-    this.root = new TransformNode('machine_' + data.id, scene);
-    this.root.position.set(data.x + this.size / 2, data.baseY + 1, data.z + this.size / 2);
-    this.meshes = [];
-    this.t = Math.random() * 10;
-  }
-  mat(name, hex, emissive = 0) {
-    const M = mats(this.scene);
-    M.extra = M.extra || {};
-    if (!M.extra[name]) {
-      const m = new StandardMaterial('mX_' + name, this.scene);
-      m.diffuseColor = Color3.FromHexString(hex);
-      m.specularColor = new Color3(0.12, 0.12, 0.12);
-      if (emissive) m.emissiveColor = Color3.FromHexString(hex).scale(emissive);
-      M.extra[name] = m;
-    }
-    return M.extra[name];
-  }
-  box(name, w, h, d, mat, x, y, z, parent = this.root) {
-    const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, this.scene);
-    b.material = mat;
-    b.position.set(x, y, z);
-    b.parent = parent;
-    b.isPickable = false;
-    this.meshes.push(b);
-    return b;
-  }
-  lampAt(x, y, z) {
-    this.lamp = MeshBuilder.CreateSphere('lamp', { diameter: 0.2, segments: 6 }, this.scene);
-    this.lamp.parent = this.root;
-    this.lamp.position.set(x, y, z);
-    this.lamp.isPickable = false;
-    this.meshes.push(this.lamp);
-  }
-  setData(data) {
-    this.data = data;
-    const M = mats(this.scene);
-    if (this.lamp) this.lamp.material = data.status === 'active' ? M.lampOn : data.status === 'blocked' ? M.lampWarn : M.lampOff;
-  }
-  get aabb() {
-    const p = this.root.position,
-      h = this.size / 2 + 0.05;
-    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + this.height, p.z + h] };
-  }
-  get collider() {
-    const p = this.root.position,
-      h = this.size / 2 - 0.02;
-    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + this.solidHeight, p.z + h] };
-  }
-  dispose() {
-    for (const m of this.meshes) m.dispose();
-    for (const n of this.nodes || []) n.dispose();
-    this.root.dispose();
-  }
-}
-
-/** Kohlegenerator: Gehäuse, Schwungrad, Auspuff mit Rauch */
-export class GeneratorView extends SimpleView {
-  constructor(scene, data) {
-    super(scene, data);
-    const s = this.size;
-    this.height = 2.6;
-    this.solidHeight = 1.4;
-    const body = plateMat(scene, MACHINES[data.type].color);
-    const dark = mats(scene).dark;
-    const steel = mats(scene).steel;
-    this.box('gBase', s, 0.2, s, concreteMat(scene), 0, 0.1, 0);
-    this.box('gBody', s - 0.3, 1.2, s - 0.5, body, 0, 0.8, 0.1);
-    this.box('gBand', s - 0.26, 0.12, s - 0.46, hazardMat(scene), 0, 0.26, 0.1);
-    this.box('gGrill', s - 0.25, 0.5, 0.06, grilleMat(scene), 0, 0.8, -s / 2 + 0.22);
-    // Kühlrippen an der Rückseite
-    for (let i = 0; i < 5; i++) this.box('gFin', 0.05, 0.8, 0.3, beamMat(scene), -s / 2 + 0.45 + i * 0.25, 0.85, s / 2 - 0.05);
-    // Kohletrichter (Kohle sichtbar, solange der Slot gefüllt ist)
-    this.box('gHopper', 0.6, 0.35, 0.6, plateMat(scene, '#3a3f47'), -s / 2 + 0.55, 1.58, s / 2 - 0.6);
-    this.coal = this.box('gCoal', 0.5, 0.05, 0.5, texMat(scene, 'coalFill', (ctx) => {
-      for (let y = 0; y < 32; y += 4) for (let x = 0; x < 32; x += 4) {
+  });
+const coalFill = (scene) =>
+  texMat(scene, 'coalFill', (ctx) => {
+    for (let y = 0; y < 32; y += 4)
+      for (let x = 0; x < 32; x += 4) {
         ctx.fillStyle = (x + y) % 8 ? '#16161b' : '#4a4b57';
         ctx.fillRect(x, y, 4, 4);
       }
-    }), -s / 2 + 0.55, 1.77, s / 2 - 0.6);
-    this.box('gPanel', 0.45, 0.35, 0.03, panelMat(scene), s / 2 - 0.5, 1.1, -s / 2 + 0.24);
-    this.box('gPipe', 0.22, 1.3, 0.22, steel, s / 2 - 0.35, 2.0, s / 2 - 0.45);
-    // Schwungrad an der Seite
-    this.wheel = MeshBuilder.CreateCylinder('gWheel', { diameter: 0.9, height: 0.12, tessellation: 12 }, scene);
-    this.wheel.material = steel;
-    this.wheel.parent = this.root;
-    this.wheel.rotation.z = Math.PI / 2;
-    this.wheel.position.set(-s / 2 + 0.08, 0.85, 0.1);
-    this.wheel.isPickable = false;
-    this.meshes.push(this.wheel);
-    this.spoke = this.box('gSpoke', 0.06, 0.8, 0.1, dark, 0, 0, 0, this.wheel);
-    this.spoke.position.y = 0.07;
-    this.glow = this.box('gGlow', 0.5, 0.18, 0.04, this.mat('genGlow', '#ff8a2a', 0.9), 0, 0.8, -s / 2 + 0.18);
-    this.lampAt(s / 2 - 0.3, 1.5, -s / 2 + 0.35);
+  });
+/** gelbes Warnschild mit Blitz */
+const voltSign = (scene) =>
+  texMat(scene, 'voltSign', (ctx) => {
+    ctx.fillStyle = '#1d1f22';
+    ctx.fillRect(0, 0, 32, 32);
+    ctx.fillStyle = PAL.yellow;
+    ctx.fillRect(2, 2, 28, 28);
+    ctx.fillStyle = '#1d1f22';
+    for (const [x, y, w, h] of [
+      [17, 5, 4, 3],
+      [15, 8, 4, 3],
+      [13, 11, 4, 3],
+      [11, 14, 10, 3],
+      [16, 17, 4, 3],
+      [14, 20, 4, 3],
+      [12, 23, 4, 4],
+    ])
+      ctx.fillRect(x, y, w, h);
+  });
+const ingotMat = (scene) =>
+  texMat(scene, 'ingotOut', (ctx) => {
+    ctx.fillStyle = '#c9ced6';
+    ctx.fillRect(0, 0, 32, 32);
+    ctx.fillStyle = '#eef1f5';
+    ctx.fillRect(0, 0, 32, 6);
+    ctx.fillStyle = '#8d939c';
+    ctx.fillRect(0, 26, 32, 6);
+  });
+
+// ---------------------------------------------------------------------------
+// Basisklasse
+// ---------------------------------------------------------------------------
+class View {
+  constructor(scene, data, world) {
+    this.scene = scene;
+    this.data = data;
+    this.world = world;
+    const def = MACHINES[data.type];
+    const s = (this.size = def.size);
+    this.consumer = !!def.demand;
+    this.root = new TransformNode('machine_' + data.id, scene);
+    this.root.position.set(data.x + s / 2, data.baseY + 1, data.z + s / 2);
+    // alles Gebaute hängt an body (wird unter Tage gestaucht), Bohrkopf & Gestänge direkt am root
+    this.body = new TransformNode('machineBody_' + data.id, scene);
+    this.body.parent = this.root;
+    this.meshes = [];
+    this.ownMats = [];
+    this.lamps = [];
+    this.spinners = [];
     this.puffs = [];
-    const smoke = this.mat('genSmoke', '#8a8a8a');
-    for (let i = 0; i < 4; i++) {
-      const p = this.box('gPuff', 0.22, 0.22, 0.22, smoke, s / 2 - 0.35, 2.7, s / 2 - 0.45);
-      p.setEnabled(false);
-      this.puffs.push({ mesh: p, t: i * 0.7 });
-    }
-    this.setData(data);
+    this.scaleY = 1;
+    this.t = Math.random() * 10;
+    // Standard-Materialien des Style-Guides
+    this.M = {
+      yellow: plateMat(scene, PAL.yellow),
+      anth: plateMat(scene, PAL.anthracite),
+      steel: plateMat(scene, PAL.steel),
+      dark: plateMat(scene, PAL.dark),
+      beam: beamMat(scene, PAL.steel),
+      beamDark: beamMat(scene, PAL.anthracite),
+      light: plateMat(scene, PAL.light),
+      hazard: hazardMat(scene),
+      grille: grilleMat(scene),
+      concrete: concreteMat(scene),
+      glass: glassMat(scene),
+      cyan: glowMat(scene, PAL.blue),
+      energy: glowMat(scene, PAL.energy),
+      rivet: flatMat(scene, 'rivet', '#9aa3ab'),
+    };
   }
-  update(dt) {
-    this.t += dt;
-    const active = this.data.status === 'active';
-    this.coal.setEnabled((this.data.slots?.coal || 0) > 0);
-    if (active) this.wheel.rotation.x += dt * 9;
-    this.glow.setEnabled(active);
+
+  // --- Bauteile ---------------------------------------------------------------
+  add(mesh, mat, x, y, z, parent) {
+    mesh.material = mat;
+    mesh.position.set(x, y, z);
+    mesh.parent = parent || this.body;
+    mesh.isPickable = false;
+    this.meshes.push(mesh);
+    return mesh;
+  }
+  node(name, x, y, z, parent) {
+    const n = new TransformNode(name, this.scene);
+    n.parent = parent || this.body;
+    n.position.set(x, y, z);
+    return n;
+  }
+  box(name, w, h, d, mat, x, y, z, parent) {
+    return this.add(MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, this.scene), mat, x, y, z, parent);
+  }
+  /** Zylinder (rt/rb für Kegel und Trichter) */
+  cyl(name, r, h, mat, x, y, z, parent, { rt = r, rb = r, tess = 12 } = {}) {
+    return this.add(MeshBuilder.CreateCylinder(name, { diameterTop: rt * 2, diameterBottom: rb * 2, height: h, tessellation: tess }, this.scene), mat, x, y, z, parent);
+  }
+  torus(name, r, tube, mat, x, y, z, parent) {
+    return this.add(MeshBuilder.CreateTorus(name, { diameter: r * 2, thickness: tube * 2, tessellation: 18 }, this.scene), mat, x, y, z, parent);
+  }
+  /** quadratischer Rahmen aus vier Balken (Mitte bleibt offen) */
+  frame(name, size, bar, h, mat, y, parent) {
+    const o = size / 2 - bar / 2;
+    this.box(name, size, h, bar, mat, 0, y, -o, parent);
+    this.box(name, size, h, bar, mat, 0, y, o, parent);
+    this.box(name, bar, h, size - 2 * bar, mat, -o, y, 0, parent);
+    this.box(name, bar, h, size - 2 * bar, mat, o, y, 0, parent);
+  }
+  /** Nieten an den Ecken einer Fläche (z-Seite) */
+  rivetsZ(w, h, x, y, z) {
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) this.box('rivet', 0.06, 0.06, 0.03, this.M.rivet, x + sx * (w / 2 - 0.08), y + sy * (h / 2 - 0.08), z);
+  }
+  lamp(x, y, z, r = 0.1, h = 0.16, parent) {
+    const l = this.cyl('lamp', r, h, lampMat(this.scene, 'off'), x, y, z, parent, { tess: 8 });
+    this.lamps.push(l);
+    return l;
+  }
+  /** eigenes Leucht-Material (pulsiert unabhängig) */
+  ownGlow(hex) {
+    const m = new StandardMaterial('mg_' + this.data.id + '_' + this.ownMats.length, this.scene);
+    m.diffuseColor = new Color3(0, 0, 0);
+    m.specularColor = new Color3(0, 0, 0);
+    m.disableLighting = true;
+    m.emissiveColor = Color3.FromHexString(hex);
+    m._base = Color3.FromHexString(hex);
+    this.ownMats.push(m);
+    return m;
+  }
+  pulse(m, k) {
+    m.emissiveColor.set(m._base.r * k, m._base.g * k, m._base.b * k);
+  }
+  spin(mesh, axis, speed) {
+    this.spinners.push({ mesh, axis, speed });
+  }
+  smoke(n, x, y, z, { period = 2.8, rise = 2, size = 0.24, hex = '#8a8a8a' } = {}) {
+    const mat = flatMat(this.scene, 'smoke' + hex, hex, { emissive: 0.35 });
+    for (let i = 0; i < n; i++) {
+      const p = this.box('puff', size, size, size, mat, x, y, z);
+      p.setEnabled(false);
+      this.puffs.push({ mesh: p, t: (i / n) * period, period, rise, x, y, z });
+    }
+  }
+  updateSmoke(dt, on) {
     for (const p of this.puffs) {
-      if (!active) {
+      if (!on) {
         p.mesh.setEnabled(false);
         continue;
       }
-      p.t = (p.t + dt) % 2.8;
-      const k = p.t / 2.8;
+      p.t = (p.t + dt) % p.period;
+      const k = p.t / p.period;
       p.mesh.setEnabled(true);
-      p.mesh.position.y = 2.7 + k * 2;
+      p.mesh.position.set(p.x + Math.sin(p.t * 2 + this.t * 0.3) * 0.12 * k, p.y + k * p.rise, p.z + Math.cos(p.t * 1.7) * 0.12 * k);
       const sc = 0.6 + k * 1.8;
       p.mesh.scaling.set(sc, sc, sc);
-      p.mesh.visibility = 0.8 * (1 - k);
+      p.mesh.visibility = 0.85 * (1 - k);
+    }
+  }
+
+  /** Raumhöhe prüfen: unter Tage (oder unter Überhängen) wird das Modell gestaucht */
+  fitHeight() {
+    const d = this.data,
+      s = this.size,
+      need = this.height;
+    let free = need;
+    if (this.world?.isSolid)
+      outer: for (let k = 1; k <= Math.ceil(need); k++)
+        for (let dz = 0; dz < s; dz++)
+          for (let dx = 0; dx < s; dx++)
+            if (this.world.isSolid(d.x + dx, d.baseY + k, d.z + dz)) {
+              free = k - 1;
+              break outer;
+            }
+    this.scaleY = Math.max(0.3, Math.min(1, free / need));
+    this.body.scaling.y = this.scaleY;
+  }
+
+  // --- Zustand ----------------------------------------------------------------
+  get active() {
+    return this.data.status === 'active' && !(this.consumer && this.unpowered);
+  }
+  setData(data) {
+    this.data = data;
+    const st = this.active ? 'on' : data.status === 'blocked' || (this.consumer && this.unpowered) ? 'warn' : 'off';
+    if (st !== this._lampState) {
+      this._lampState = st;
+      const m = lampMat(this.scene, st);
+      for (const l of this.lamps) l.material = m;
+    }
+    this.battery(data);
+  }
+  /** unter Tage: Akku-Pack mit Ladeanzeige an der vorgesehenen Stelle */
+  battery(data) {
+    const b = this.batMount;
+    if (data.ug && b && !this.batBar) {
+      this.box('batPack', b.w, b.h, b.d, batteryMat(this.scene), b.x, b.y, b.z);
+      this.box('batCap', b.w + 0.04, 0.05, b.d + 0.04, this.M.dark, b.x, b.y + b.h / 2 + 0.025, b.z);
+      const mat = glowMat(this.scene, '#3dff6e');
+      this.batBarH = b.h * 0.8;
+      this.batBarY = b.y;
+      this.batBar = b.side === 'z' ? this.box('batBar', 0.07, this.batBarH, 0.02, mat, b.x, b.y, b.z + b.sign * (b.d / 2 + 0.012)) : this.box('batBar', 0.02, this.batBarH, 0.07, mat, b.x + b.sign * (b.w / 2 + 0.012), b.y, b.z);
+    }
+    if (this.batBar) {
+      const f = Math.max(0.03, Math.min(1, (data.bat || 0) / batCap()));
+      if (f !== this._batF) {
+        this._batF = f;
+        this.batBar.scaling.y = f;
+        this.batBar.position.y = this.batBarY - this.batBarH / 2 + (this.batBarH * f) / 2;
+      }
+    }
+  }
+  /** Drehteile weiterdrehen (nur im Betrieb) */
+  turn(dt) {
+    if (this.active) for (const sp of this.spinners) sp.mesh.rotation[sp.axis] += dt * sp.speed;
+  }
+
+  // --- Kollision & Auswahl ----------------------------------------------------
+  /** Auswahlbox (Weltkoordinaten) */
+  get aabb() {
+    const p = this.root.position,
+      h = this.size / 2 + 0.05;
+    return { min: [p.x - h, p.y, p.z - h], max: [p.x + h, p.y + this.height * this.scaleY, p.z + h] };
+  }
+  /** massiver Teil (Spieler stoßen an / stehen darauf) */
+  get collider() {
+    const p = this.root.position,
+      c = this.solid,
+      k = this.scaleY;
+    return { min: [p.x - c.h, p.y + c.y0 * k, p.z - c.h], max: [p.x + c.h, p.y + c.y1 * k, p.z + c.h] };
+  }
+  /** Höhe, an der Stromkabel ansetzen */
+  get attach() {
+    return this.attachY * this.scaleY;
+  }
+  update(dt) {
+    this.t += dt;
+    this.turn(dt);
+  }
+  dispose() {
+    this.root.dispose();
+    for (const m of this.ownMats) m.dispose();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Abbaumaschinen: Bohrkopf & Gestänge fahren mit dem Schacht nach unten
+// ---------------------------------------------------------------------------
+class MinerView extends View {
+  /** shaft: Gestänge (am root), headAttach: Höhe im Kopf, an der das Gestänge endet */
+  initHead({ shaft, shaftTop, headAttach }) {
+    this.head = this.node('head', 0, 0, 0, this.root);
+    this.shaft = shaft;
+    shaft.parent = this.root;
+    this.shaftTop = shaftTop;
+    this.headAttach = headAttach;
+  }
+  setData(data) {
+    super.setData(data);
+    this._targetHeadY = data.headY - data.baseY + 0.02;
+  }
+  update(dt) {
+    super.update(dt);
+    const cur = this.head.position.y;
+    const target = this._targetHeadY ?? 0;
+    this.head.position.y = Math.abs(target - cur) > 6 ? target : cur + (target - cur) * Math.min(1, dt * 6);
+    const top = this.shaftTop * this.scaleY;
+    const bottom = this.head.position.y + this.headAttach;
+    const len = Math.max(0.05, top - bottom);
+    this.shaft.scaling.y = len;
+    this.shaft.position.y = top - len / 2;
+    if (this.active) this.work(dt);
+  }
+  work() {}
+}
+
+/** 1) Automatischer Bagger (3×3): Schaufelrad am Teleskoparm, Kabine, Drehkranz */
+export class ExcavatorView extends MinerView {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 3.25;
+    this.solid = { h: 0.9, y0: 0.9, y1: 2.9 };
+    this.attachY = 2.9;
+    // offener Grundrahmen über dem Abbaufeld
+    this.frame('base', 3, 0.4, 0.4, M.anth, 0.2);
+    for (const z of [-1.505, 1.505]) this.box('baseHz', 2.9, 0.12, 0.02, M.hazard, 0, 0.3, z);
+    for (const x of [-0.75, 0.75]) this.box('crossBeam', 0.3, 0.3, 2.6, M.beam, x, 0.55, 0);
+    // Drehkranz mit Bolzen
+    const ring = this.cyl('turntable', 0.75, 0.2, M.dark, 0, 0.8, 0.15, null, { tess: 16 });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      this.box('bolt', 0.12, 0.06, 0.12, M.rivet, Math.cos(a) * 0.6, 0.12, Math.sin(a) * 0.6, ring);
+    }
+    this.spin(ring, 'y', 0.5);
+    // Maschinenkörper
+    this.box('body', 2, 1, 1.6, M.yellow, 0, 1.4, 0.15);
+    this.box('bodyHz', 2.02, 0.12, 1.62, M.hazard, 0, 0.96, 0.15);
+    this.rivetsZ(2, 1, 0, 1.4, -0.665);
+    this.rivetsZ(2, 1, 0, 1.4, 0.965);
+    for (const x of [-1.01, 1.01]) this.box('sideLight', 0.03, 0.2, 0.14, M.cyan, x, 1.5, -0.35);
+    // Motorabdeckung hinten links mit Lüftung & Auspuff
+    this.box('motorCover', 1.0, 0.6, 0.9, M.anth, -0.45, 2.2, 0.45);
+    this.box('motorVent', 0.02, 0.4, 0.6, M.grille, -0.96, 2.2, 0.45);
+    this.box('motorVentTop', 0.7, 0.02, 0.6, M.grille, -0.45, 2.51, 0.45);
+    this.cyl('exhaust', 0.08, 0.7, M.steel, -0.8, 2.75, 0.75);
+    this.cyl('exhaustCap', 0.11, 0.06, M.dark, -0.8, 3.12, 0.75);
+    this.smoke(3, -0.8, 3.2, 0.75, { period: 2.4, rise: 1.6, size: 0.18 });
+    // Fahrerkabine vorne rechts, Fenster zum Schaufelrad
+    this.box('cab', 0.9, 1.0, 0.9, M.steel, 0.5, 2.4, -0.25);
+    this.box('cabWindow', 0.75, 0.6, 0.03, M.glass, 0.5, 2.5, -0.71);
+    this.box('cabSide', 0.03, 0.5, 0.6, M.glass, 0.96, 2.5, -0.25);
+    this.box('cabRoof', 1.0, 0.08, 1.0, M.dark, 0.5, 2.94, -0.25);
+    this.lamp(0.5, 3.08, -0.25, 0.12, 0.2);
+    // Ausleger mit Umlenkrolle
+    this.box('boomBracket', 0.5, 0.3, 0.3, M.dark, 0, 1.6, -0.75);
+    this.box('boom', 0.35, 2.0, 0.4, M.yellow, 0, 2.0, -0.95);
+    this.box('boomHz', 0.37, 0.3, 0.42, M.hazard, 0, 2.7, -0.95);
+    this.cyl('boomPulley', 0.2, 0.45, M.dark, 0, 3.0, -0.95).rotation.z = Math.PI / 2;
+    this.batMount = { x: 0.5, y: 1.4, z: 1.08, w: 0.6, h: 0.5, d: 0.25, side: 'z', sign: 1 };
+    // Teleskoparm + Schaufelrad (fahren nach unten)
+    const shaft = this.box('arm', 0.25, 1, 0.3, M.steel, 0, 0, -0.95, this.root);
+    this.initHead({ shaft, shaftTop: 1.0, headAttach: 0.55 });
+    const axis = this.node('wheelAxis', 0, 0.55, -0.95, this.head);
+    axis.rotation.z = Math.PI / 2;
+    this.wheel = this.cyl('wheel', 0.5, 0.28, M.dark, 0, 0, 0, axis, { tess: 16 });
+    this.cyl('hub', 0.12, 0.5, M.steel, 0, 0, 0, this.wheel);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const b = this.box('bucket', 0.22, 0.3, 0.3, M.steel, Math.cos(a) * 0.52, 0, Math.sin(a) * 0.52, this.wheel);
+      b.rotation.y = -a;
+      this.box('tooth', 0.06, 0.32, 0.08, plateMat(scene, PAL.rust), 0.14, 0, 0, b);
+    }
+    this.fitHeight();
+    this.setData(data);
+  }
+  work(dt) {
+    this.wheel.rotation.y += dt * 3;
+    this.body.position.x = Math.sin(this.t * 37) * 0.006;
+  }
+  update(dt) {
+    super.update(dt);
+    this.updateSmoke(dt, this.active);
+  }
+}
+
+/** 2) Steinbohrer (1×1): schlanker Bohrturm mit Motor oben und langem Bohrgestänge */
+export class StoneDrillView extends MinerView {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 5.05;
+    this.solid = { h: 0.42, y0: 2.5, y1: 4.6 };
+    this.attachY = 3.9;
+    this.frame('base', 1, 0.15, 0.3, M.anth, 0.15);
+    for (const z of [-0.505, 0.505]) this.box('baseHz', 0.98, 0.08, 0.02, M.hazard, 0, 0.2, z);
+    this.frame('plate', 0.8, 0.1, 0.15, M.steel, 0.375);
+    for (const x of [-0.32, 0.32]) for (const z of [-0.32, 0.32]) this.box('leg', 0.12, 3.6, 0.12, M.beam, x, 2.15, z);
+    for (const y of [1.2, 2.4, 3.6]) this.frame('ring', 0.76, 0.08, 0.08, M.dark, y);
+    this.box('deck', 0.8, 0.1, 0.8, M.grille, 0, 4.0, 0);
+    this.box('motor', 0.55, 0.5, 0.55, M.yellow, 0, 4.3, 0);
+    this.box('motorHz', 0.57, 0.08, 0.57, M.hazard, 0, 4.1, 0);
+    this.box('motorVent', 0.57, 0.18, 0.3, M.grille, 0, 4.36, 0);
+    const gear = this.cyl('gearHead', 0.28, 0.3, M.dark, 0, 4.7, 0, null, { tess: 10 });
+    for (const a of [0, Math.PI]) this.box('gearBolt', 0.1, 0.06, 0.1, M.rivet, Math.cos(a) * 0.2, 0.17, Math.sin(a) * 0.2, gear);
+    this.spin(gear, 'y', 5);
+    this.lamp(0, 4.93, 0, 0.08, 0.12);
+    this.box('ctrl', 0.3, 0.4, 0.08, M.anth, 0.32, 1.0, 0.41);
+    this.box('ctrlScreen', 0.2, 0.15, 0.02, M.cyan, 0.32, 1.06, 0.455);
+    this.batMount = { x: -0.32, y: 1.0, z: 0.43, w: 0.24, h: 0.4, d: 0.12, side: 'z', sign: 1 };
+    const shaft = this.cyl('rod', 0.1, 1, M.steel, 0, 0, 0, this.root, { tess: 8 });
+    this.initHead({ shaft, shaftTop: 4.05, headAttach: 0.64 });
+    this.cyl('bitTip', 0.22, 0.5, M.light, 0, 0.25, 0, this.head, { rt: 0.22, rb: 0.02, tess: 6 });
+    this.cyl('bitCollar', 0.15, 0.15, M.dark, 0, 0.57, 0, this.head, { tess: 8 });
+    this.fitHeight();
+    this.setData(data);
+  }
+  work(dt) {
+    this.head.rotation.y += dt * 14;
+  }
+}
+
+/** 3) Erzbohrer (1×1): Erkundungsturm mit Scannerplatte, Radarantenne und Scan-Ring */
+export class OreDrillView extends MinerView {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 3.45;
+    this.solid = { h: 0.3, y0: 0.75, y1: 2.6 };
+    this.attachY = 2.0;
+    this.frame('base', 1, 0.15, 0.3, M.anth, 0.15);
+    this.torus('baseRing', 0.38, 0.06, M.steel, 0, 0.36, 0);
+    for (const x of [-0.3, 0.3]) for (const z of [-0.3, 0.3]) this.box('stilt', 0.1, 0.5, 0.1, M.beam, x, 0.5, z);
+    this.box('collar', 0.7, 0.08, 0.7, M.dark, 0, 0.74, 0);
+    this.box('tower', 0.5, 1.4, 0.5, M.yellow, 0, 1.45, 0);
+    this.box('towerHz', 0.52, 0.08, 0.52, M.hazard, 0, 0.82, 0);
+    for (const x of [-0.3, 0.3]) this.box('armor', 0.1, 1, 0.42, M.steel, x, 1.45, 0);
+    this.box('display', 0.3, 0.35, 0.03, panelMat(scene), 0, 1.4, 0.265);
+    this.box('neck', 0.15, 0.3, 0.15, M.steel, 0, 2.3, 0);
+    this.box('scanPlate', 0.9, 0.1, 0.9, M.dark, 0, 2.5, 0);
+    for (const x of [-0.4, 0.4]) for (const z of [-0.4, 0.4]) this.box('cornerLight', 0.1, 0.1, 0.1, M.cyan, x, 2.58, z);
+    this.coreMat = this.ownGlow(PAL.blue);
+    this.cyl('scanCore', 0.25, 0.15, this.coreMat, 0, 2.62, 0, null, { tess: 12 });
+    // Radarantenne (dreht sich)
+    this.antenna = this.node('antenna', 0, 2.7, 0);
+    this.cyl('antMast', 0.05, 0.65, M.steel, 0, 0.32, 0, this.antenna, { tess: 6 });
+    this.torus('antRing', 0.3, 0.04, M.cyan, 0, 0.6, 0, this.antenna).rotation.x = 0.45;
+    this.box('dishArm', 0.5, 0.05, 0.08, M.steel, 0.22, 0.45, 0, this.antenna);
+    this.box('dishTip', 0.1, 0.1, 0.1, M.cyan, 0.47, 0.45, 0, this.antenna);
+    this.lamp(0, 0.72, 0, 0.06, 0.1, this.antenna);
+    this.spin(this.antenna, 'y', 2.5);
+    // Scan-Ring am Boden (3 m Umkreis)
+    this.ringMat = this.ownGlow(PAL.blue);
+    this.ringMat.alpha = 0;
+    this.scanRing = this.torus('scanRing', 1, 0.03, this.ringMat, 0, 0.12, 0, this.root);
+    this.scanRing.setEnabled(false);
+    this.batMount = { x: 0, y: 1.2, z: -0.31, w: 0.3, h: 0.4, d: 0.12, side: 'z', sign: -1 };
+    const shaft = this.cyl('rod', 0.06, 1, M.steel, 0, 0, 0, this.root, { tess: 6 });
+    this.initHead({ shaft, shaftTop: 0.55, headAttach: 0.45 });
+    this.cyl('bitTip', 0.18, 0.4, M.light, 0, 0.2, 0, this.head, { rt: 0.18, rb: 0.02, tess: 6 });
+    this.torus('bitRing', 0.15, 0.04, M.dark, 0, 0.42, 0, this.head);
+    this.fitHeight();
+    this.setData(data);
+  }
+  work(dt) {
+    this.head.rotation.y += dt * 10;
+  }
+  update(dt) {
+    super.update(dt);
+    const on = this.active;
+    this.pulse(this.coreMat, on ? 0.6 + Math.sin(this.t * 4) * 0.4 : 0.25);
+    this.scanRing.setEnabled(on);
+    if (on) {
+      const k = (this.t % 2.5) / 2.5;
+      const r = 0.4 + k * 2.6;
+      this.scanRing.scaling.set(r, 1, r);
+      this.ringMat.alpha = 0.8 * (1 - k);
     }
   }
 }
 
-/** Windrad: Mast mit drehendem Rotor */
-export class WindmillView extends SimpleView {
-  constructor(scene, data) {
-    super(scene, data);
-    this.height = 6.2;
-    this.solidHeight = 5.2;
-    const white = plateMat(scene, '#e9edf2');
-    const dark = mats(scene).dark;
-    this.box('wBase', 0.9, 0.3, 0.9, concreteMat(scene), 0, 0.15, 0);
-    this.box('wMast', 0.3, 5, 0.3, white, 0, 2.8, 0);
-    for (const y of [1.2, 2.6, 4.0]) this.box('wRing', 0.34, 0.06, 0.34, dark, 0, y, 0);
-    this.box('wDoor', 0.18, 0.4, 0.02, plateMat(scene, '#8b9099'), 0, 0.55, -0.16);
-    this.box('wNacelle', 0.45, 0.45, 0.9, white, 0, 5.4, 0.1);
-    this.box('wStripe', 0.47, 0.08, 0.92, plateMat(scene, '#e53935'), 0, 5.4, 0.1);
-    this.hub = new TransformNode('wHub', scene);
-    this.hub.parent = this.root;
-    this.hub.position.set(0, 5.4, -0.4);
-    this.nodes = [this.hub];
-    for (let i = 0; i < 3; i++) {
-      const arm = new TransformNode('wArm', scene);
-      arm.parent = this.hub;
-      arm.rotation.z = (i / 3) * Math.PI * 2;
-      this.nodes.push(arm);
-      const blade = this.box('wBlade', 0.22, 1.9, 0.05, white, 0, 1.05, 0, arm);
-      blade.rotation.y = 0.25;
+/** 4) Großbohranlage (5×5): vier Stützpfeiler, Motorblock oben, riesiger Bohrkopf */
+export class BigDrillView extends MinerView {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 11.1;
+    this.solid = { h: 1.4, y0: 8.7, y1: 10.7 };
+    this.attachY = 8.5;
+    this.frame('found', 5, 0.5, 0.5, M.concrete, 0.25);
+    this.frame('baseFrame', 4.6, 0.3, 0.3, M.beam, 0.65);
+    for (const x of [-1.9, 1.9])
+      for (const z of [-1.9, 1.9]) {
+        this.box('pillar', 0.5, 8, 0.5, M.anth, x, 4.65, z);
+        this.box('pillarHz', 0.54, 0.8, 0.54, M.hazard, x, 1.3, z);
+        this.lamp(x, 8.85, z, 0.15, 0.2);
+      }
+    this.frame('midRing', 4.3, 0.3, 0.3, M.beam, 4.5);
+    this.frame('topRing', 4.3, 0.4, 0.4, M.beam, 8.5);
+    this.box('centerBeam', 4.0, 0.35, 0.4, M.beam, 0, 8.45, 0);
+    // Getriebe dreht sich
+    const gear = this.cyl('gearbox', 0.9, 0.5, M.steel, 0, 8.0, 0, null, { tess: 16 });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      this.box('gearBolt', 0.18, 0.1, 0.18, M.dark, Math.cos(a) * 0.7, 0.28, Math.sin(a) * 0.7, gear);
     }
-    this.box('wCap', 0.25, 0.25, 0.2, dark, 0, 0, 0, this.hub);
-    this.lampAt(0.2, 5.75, 0.3);
+    this.spin(gear, 'y', 1.5);
+    // Motorblock
+    this.box('motor', 2.8, 1.5, 2.8, M.yellow, 0, 9.45, 0);
+    this.box('motorHz', 2.84, 0.15, 2.84, M.hazard, 0, 8.8, 0);
+    this.box('ventA', 2.84, 0.6, 1.6, M.grille, 0, 9.5, 0);
+    this.box('ventB', 1.6, 0.6, 2.84, M.grille, 0, 9.5, 0);
+    this.rivetsZ(2.8, 1.5, 0, 9.45, 1.415);
+    this.rivetsZ(2.8, 1.5, 0, 9.45, -1.415);
+    this.box('motorCover', 2, 0.5, 2, M.anth, 0, 10.45, 0);
+    this.coreMat = this.ownGlow(PAL.blue);
+    this.cyl('energyCore', 0.45, 0.4, this.coreMat, 0, 10.9, 0, null, { tess: 12 });
+    // Kühlrohre mit gelegentlichem Dampf
+    for (const x of [-1.2, 1.2]) {
+      this.cyl('coolPipe', 0.12, 3.2, M.steel, x, 6.7, 0, null, { tess: 8 });
+      this.cyl('coolCap', 0.16, 0.15, plateMat(scene, PAL.rust), x, 5.08, 0, null, { tess: 8 });
+    }
+    this.smoke(2, -1.2, 4.9, 0, { period: 3.2, rise: -1.2, size: 0.3, hex: '#d8dde2' });
+    this.smoke(2, 1.2, 4.9, 0, { period: 3.6, rise: -1.2, size: 0.3, hex: '#d8dde2' });
+    this.box('ctrl', 0.6, 0.5, 0.1, panelMat(scene), 1.9, 2.3, 2.2);
+    this.batMount = { x: -1.9, y: 2.3, z: 2.3, w: 0.5, h: 0.7, d: 0.28, side: 'z', sign: 1 };
+    // Bohrschaft + Bohrkopf
+    const shaft = this.cyl('drillShaft', 0.45, 1, M.dark, 0, 0, 0, this.root, { tess: 12 });
+    this.initHead({ shaft, shaftTop: 7.75, headAttach: 2.3 });
+    this.cyl('drillTip', 0.9, 1.4, M.light, 0, 0.7, 0, this.head, { rt: 0.9, rb: 0.08, tess: 8 });
+    this.cyl('drillHead', 1.0, 0.6, M.steel, 0, 1.7, 0, this.head, { tess: 16 });
+    this.cyl('drillCollar', 0.6, 0.3, M.dark, 0, 2.15, 0, this.head, { tess: 12 });
+    const rust = plateMat(scene, PAL.rust);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.box('drillTooth', 0.25, 0.4, 0.3, rust, Math.cos(a) * 1.0, 1.45, Math.sin(a) * 1.0, this.head).rotation.y = -a;
+    }
+    this.fitHeight();
+    this.setData(data);
+  }
+  work(dt) {
+    this.head.rotation.y += dt * 3;
+    this.body.position.x = Math.sin(this.t * 31) * 0.01;
+  }
+  update(dt) {
+    super.update(dt);
+    this.pulse(this.coreMat, this.active ? 0.6 + Math.sin(this.t * 3) * 0.4 : 0.25);
+    // Dampfstöße nur gelegentlich
+    this.updateSmoke(dt, this.active && this.t % 9 < 3);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Schmelzofen
+// ---------------------------------------------------------------------------
+/** 5) Schmelzofen (2×2): Hochofen mit Trichter, Glutöffnung, Schornstein und Barren-Auslass */
+export class SmelterView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 3.85;
+    this.solid = { h: 0.85, y0: 0, y1: 2.3 };
+    this.attachY = 2.3;
+    this.box('found', 2, 0.3, 2, M.anth, 0, 0.15, 0);
+    this.box('furnace', 1.7, 2, 1.7, M.dark, 0, 1.3, 0);
+    for (const y of [0.55, 2.1]) this.box('band', 1.74, 0.1, 1.74, beamMat(scene, PAL.anthracite), 0, y, 0);
+    for (const x of [-0.85, 0.85]) this.box('armor', 0.2, 1.8, 1.5, M.steel, x, 1.35, 0);
+    this.box('front', 1.2, 1.4, 0.12, brickMat(scene, PAL.rust), 0, 1.35, 0.88);
+    this.box('mouth', 0.85, 0.65, 0.06, flatMat(scene, 'soot', '#1d1a18'), 0, 1.3, 0.96);
+    this.glow = this.ownGlow(PAL.ember);
+    this.glowCore = this.box('glowCore', 0.65, 0.4, 0.03, this.glow, 0, 1.3, 0.995);
+    // Trichter mit sichtbarem Erz
+    this.cyl('hopper', 0.6, 0.8, M.steel, 0, 2.7, 0, null, { rt: 0.6, rb: 0.25, tess: 12 });
+    this.torus('hopperRim', 0.6, 0.05, M.dark, 0, 3.1, 0);
+    this.ore = this.cyl('hopperOre', 0.5, 0.04, oreFill(scene), 0, 3.02, 0, null, { tess: 12 });
+    // Schornstein
+    this.cyl('chimney', 0.2, 1.4, M.steel, 0.62, 3.0, -0.62, null, { tess: 10 });
+    this.cyl('chimneyCap', 0.27, 0.12, M.anth, 0.62, 3.76, -0.62, null, { tess: 10 });
+    this.smoke(5, 0.62, 3.85, -0.62, { period: 3, rise: 2.2, size: 0.28 });
+    // Barren-Auslass
+    this.box('chute', 0.5, 0.25, 0.2, M.steel, 0, 0.55, 0.9);
+    this.ingot = this.box('ingot', 0.3, 0.1, 0.14, ingotMat(scene), 0, 0.72, 0.9);
+    this.box('ctrl', 0.25, 0.45, 0.06, panelMat(scene), -0.75, 1.5, 0.9);
+    this.lamp(-0.7, 2.4, 0.7, 0.08, 0.12);
+    this.batMount = { x: 0, y: 1.2, z: -0.93, w: 0.6, h: 0.55, d: 0.14, side: 'z', sign: -1 };
+    this.fitHeight();
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    this.ore.setEnabled(Object.keys(data.slots || {}).some((k) => k !== 'coal' && k !== 'akku' && data.slots[k] > 0));
+    this.ingot.setEnabled(Object.keys(data.out || {}).some((k) => k.endsWith('_bar') && data.out[k] > 0));
+  }
+  update(dt) {
+    super.update(dt);
+    const on = this.active;
+    // Glut flackert zwischen dunklem Orange und hellem Gelb
+    if (on) {
+      const f = 0.75 + Math.sin(this.t * 5.3) * 0.12 + Math.sin(this.t * 12.7) * 0.08;
+      this.glow.emissiveColor.set(1.0 * f, (0.5 + Math.sin(this.t * 2.1) * 0.12) * f, 0.12 * f);
+    } else this.pulse(this.glow, 0.12);
+    this.updateSmoke(dt, on);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Energie
+// ---------------------------------------------------------------------------
+/** 6) Kohlegenerator (2×2): Generatorblock, Kohletrichter, Auspuff, Kühler mit Lüfter */
+export class GeneratorView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 3.35;
+    this.solid = { h: 0.9, y0: 0, y1: 1.8 };
+    this.attachY = 2.2;
+    this.box('found', 2, 0.3, 2, M.anth, 0, 0.15, 0);
+    this.box('baseFrame', 1.8, 0.3, 1.8, M.beam, 0, 0.45, 0);
+    this.engine = this.node('engine', 0, 0, 0);
+    const E = this.engine;
+    this.box('genBlock', 1.4, 1.2, 1.3, M.yellow, 0, 1.2, 0, E);
+    this.box('genHz', 1.42, 0.1, 1.32, M.hazard, 0, 0.66, 0, E);
+    this.box('frontCover', 1.1, 0.9, 0.08, M.anth, 0, 1.2, 0.69, E);
+    this.winMat = this.ownGlow(PAL.energy);
+    this.box('genWindow', 0.65, 0.45, 0.03, this.winMat, 0, 1.2, 0.745, E);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) this.box('rivet', 0.06, 0.06, 0.03, M.rivet, sx * 0.47, 1.2 + sy * 0.37, 0.745, E);
+    // Kohletrichter mit sichtbarer Kohle
+    this.cyl('hopper', 0.55, 0.6, M.steel, 0, 2.1, 0, E, { rt: 0.55, rb: 0.2, tess: 12 });
+    this.torus('hopperRim', 0.55, 0.04, M.dark, 0, 2.4, 0, E);
+    this.coal = this.cyl('coal', 0.48, 0.04, coalFill(scene), 0, 2.33, 0, E, { tess: 12 });
+    // Auspuff
+    this.cyl('manifold', 0.13, 0.4, plateMat(scene, PAL.rust), 0.55, 2.0, -0.45, E, { tess: 8 });
+    this.cyl('exhaust', 0.13, 1.0, M.steel, 0.55, 2.7, -0.45, E, { tess: 8 });
+    this.cyl('exhaustCap', 0.19, 0.1, M.anth, 0.55, 3.25, -0.45, E, { tess: 8 });
+    this.smoke(4, 0.55, 3.35, -0.45, { period: 2.6, rise: 2, size: 0.24, hex: '#5d5f63' });
+    // Kühler mit drehendem Lüfter
+    this.box('radiator', 0.25, 0.8, 0.9, M.grille, -0.85, 1.2, 0, E);
+    this.fan = this.node('fan', -0.99, 1.2, 0, E);
+    this.box('fanBlade', 0.03, 0.7, 0.1, M.dark, 0, 0, 0, this.fan);
+    this.box('fanBlade', 0.03, 0.1, 0.7, M.dark, 0, 0, 0, this.fan);
+    this.spin(this.fan, 'x', 9);
+    // Bedienfeld & Status
+    this.box('panelPost', 0.06, 0.2, 0.06, M.dark, 0.45, 1.88, 0.55, E);
+    this.box('panel', 0.38, 0.3, 0.05, panelMat(scene), 0.45, 2.1, 0.55, E);
+    this.lamp(-0.5, 1.88, 0.5, 0.08, 0.14, E);
+    this.fitHeight();
+    this.setData(data);
+  }
+  update(dt) {
+    super.update(dt);
+    const on = this.active;
+    this.coal.setEnabled((this.data.slots?.coal || 0) > 0);
+    this.pulse(this.winMat, on ? 0.65 + Math.sin(this.t * 3) * 0.35 : 0.15);
+    this.engine.position.x = on ? Math.sin(this.t * 41) * 0.008 : 0;
+    this.updateSmoke(dt, on);
+  }
+}
+
+/** 7) Windrad (1×1): hoher Mast, Gondel, drei kantige Rotorblätter */
+export class WindmillView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 8.3;
+    this.solid = { h: 0.3, y0: 0, y1: 7.6 };
+    this.attachY = 4.6;
+    this.box('found', 1, 0.3, 1, M.concrete, 0, 0.15, 0);
+    this.cyl('baseRing', 0.4, 0.3, M.steel, 0, 0.45, 0, null, { tess: 12 });
+    this.box('towerFoot', 0.55, 1.2, 0.55, M.anth, 0, 1.0, 0);
+    this.box('towerHz', 0.57, 0.1, 0.57, M.hazard, 0, 1.55, 0);
+    this.box('door', 0.25, 0.5, 0.02, M.steel, 0, 0.85, -0.285);
+    this.cyl('mast', 0.2, 7, M.steel, 0, 4.1, 0, null, { rt: 0.14, rb: 0.2, tess: 10 });
+    for (const y of [2.6, 4.6]) this.cyl('mastRing', 0.2, 0.08, M.dark, 0, y, 0, null, { tess: 10 });
+    this.box('nacelle', 0.65, 0.6, 1.2, M.anth, 0, 7.85, 0.1);
+    this.box('nacelleBand', 0.67, 0.62, 0.25, M.yellow, 0, 7.85, -0.35);
+    this.box('tailFin', 0.05, 0.5, 0.5, M.yellow, 0, 8.1, -0.62);
+    this.lamp(0, 8.22, 0.25, 0.09, 0.14);
+    // Rotor
+    this.hub = this.node('hub', 0, 7.9, 0.85);
+    this.cyl('hubCyl', 0.3, 0.35, M.yellow, 0, 0, 0, this.hub, { tess: 12 }).rotation.x = Math.PI / 2;
+    this.cyl('nose', 0.3, 0.3, M.yellow, 0, 0, 0.32, this.hub, { rt: 0, rb: 0.3, tess: 12 }).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 3; i++) {
+      const arm = this.node('arm', 0, 0, 0, this.hub);
+      arm.rotation.z = (i / 3) * Math.PI * 2;
+      this.box('blade', 0.25, 2.8, 0.08, M.light, 0, 1.65, 0, arm).rotation.y = 0.2;
+      this.box('bladeTip', 0.26, 0.3, 0.09, flatMat(scene, 'bladeTip', PAL.red), 0, 2.9, 0, arm).rotation.y = 0.2;
+    }
+    this.fitHeight();
     this.setData(data);
   }
   update(dt) {
@@ -639,75 +722,97 @@ export class WindmillView extends SimpleView {
   }
 }
 
-/** Strommast: Holzmast mit Querträger und Isolatoren */
-export class PoleView extends SimpleView {
-  constructor(scene, data) {
-    super(scene, data);
-    this.height = 6.4;
-    this.solidHeight = 6;
-    const wood = woodMat(scene, '#7a5230');
-    const woodD = woodMat(scene, '#5a3a20');
-    const ins = this.mat('poleIns', '#d8e6f0', 0.15);
-    const dark = mats(scene).dark;
-    this.box('pFoot', 0.6, 0.25, 0.6, concreteMat(scene), 0, 0.12, 0);
-    this.box('pSign', 0.22, 0.22, 0.02, hazardMat(scene), 0, 1.6, -0.14);
-    this.box('pMast', 0.26, 6, 0.26, wood, 0, 3.1, 0);
-    for (let y = 0.8; y < 5.5; y += 0.9) this.box('pRing', 0.3, 0.05, 0.3, woodD, 0, y, 0);
-    this.box('pArm', 1.5, 0.14, 0.16, woodD, 0, 5.75, 0);
-    this.box('pBrace1', 0.08, 0.7, 0.08, woodD, -0.3, 5.45, 0).rotation.z = -0.7;
-    this.box('pBrace2', 0.08, 0.7, 0.08, woodD, 0.3, 5.45, 0).rotation.z = 0.7;
-    for (const x of [-0.62, 0, 0.62]) {
-      this.box('pIns', 0.1, 0.16, 0.1, ins, x, 5.9, 0);
-      this.box('pInsC', 0.14, 0.04, 0.14, ins, x, 5.88, 0);
-    }
-    this.lampAt(0, 6.15, 0);
+/** 8) Strommast (1×1): Holzmast mit drei Querträgern, leuchtenden Isolatoren, Warnschild */
+export class PoleView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 5.0;
+    this.solid = { h: 0.15, y0: 0, y1: 4.85 };
+    this.attachY = 4.75;
+    const wood = woodMat(scene, PAL.wood);
+    const woodD = woodMat(scene, '#5e4128');
+    this.box('found', 0.8, 0.25, 0.8, M.concrete, 0, 0.125, 0);
+    this.box('mast', 0.25, 4.6, 0.25, wood, 0, 2.55, 0);
+    this.box('armLow', 1, 0.15, 0.2, woodD, 0, 4.0, 0);
+    this.box('armMid', 0.8, 0.12, 0.2, woodD, 0, 4.35, 0);
+    this.box('armTop', 1, 0.15, 0.2, woodD, 0, 4.7, 0);
+    for (const sx of [-1, 1]) this.box('brace', 0.07, 0.65, 0.07, woodD, sx * 0.28, 3.68, 0).rotation.z = -sx * 0.54;
+    const ins = flatMat(scene, 'insulator', PAL.blue, { emissive: 0.55 });
+    for (const x of [-0.4, 0.4])
+      for (const y of [4.17, 4.87]) {
+        this.cyl('insulator', 0.06, 0.18, ins, x, y, 0, null, { tess: 8 });
+        this.cyl('insulatorCap', 0.08, 0.03, M.dark, x, y - 0.06, 0, null, { tess: 8 });
+      }
+    this.cyl('insulator', 0.06, 0.18, ins, 0, 4.5, 0, null, { tess: 8 });
+    this.box('sign', 0.25, 0.3, 0.03, voltSign(scene), 0, 1.3, 0.14);
+    for (let i = 0; i < 5; i++) this.box('peg', 0.15, 0.04, 0.04, M.steel, i % 2 ? 0.15 : -0.15, 1.8 + i * 0.4, 0);
+    this.lamp(0, 4.92, 0, 0.06, 0.1);
+    this.fitHeight();
     this.setData(data);
   }
-  update() {}
 }
 
-/** Wallbox: Ladesäule mit Display, Ladebalken und Kabel */
-export class WallboxView extends SimpleView {
-  constructor(scene, data) {
-    super(scene, data);
-    this.height = 2.2;
-    this.solidHeight = 1.9;
-    const body = plateMat(scene, '#e9edf2');
-    const blue = this.mat('wbBlue', MACHINES[data.type].color, 0.25);
-    const dark = mats(scene).dark;
-    this.box('wbFoot', 0.8, 0.15, 0.6, concreteMat(scene), 0, 0.08, 0);
-    this.box('wbRoof', 0.9, 0.06, 0.7, plateMat(scene, '#2e8bff'), 0, 1.9, -0.05);
-    this.box('wbPost', 0.6, 1.7, 0.4, body, 0, 1.0, 0);
-    this.box('wbStripe', 0.62, 0.12, 0.42, blue, 0, 1.6, 0);
-    this.box('wbScreen', 0.4, 0.3, 0.02, panelMat(scene), 0, 1.3, -0.21);
-    this.bar = this.box('wbBar', 0.34, 0.06, 0.02, this.mat('wbBarOn', '#3dff6e', 0.9), 0, 1.22, -0.225);
-    this.box('wbPlug', 0.16, 0.22, 0.14, dark, 0.22, 0.85, -0.25);
-    // Kabelschlaufe
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 5) * Math.PI;
-      this.box('wbCable', 0.06, 0.06, 0.06, dark, 0.32 + Math.sin(a) * 0.12, 0.85 - (1 - Math.cos(a)) * 0.25, -0.25);
+/** 9) Wallbox (1×1): Ladesäule mit senkrechtem Ladebalken, Stecker und eingelegten Akkus */
+export class WallboxView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 2.35;
+    this.solid = { h: 0.4, y0: 0, y1: 2.15 };
+    this.attachY = 1.9;
+    this.box('found', 1, 0.25, 1, M.anth, 0, 0.125, 0);
+    this.box('plinth', 0.8, 0.3, 0.8, M.beam, 0, 0.4, 0);
+    for (const x of [-0.28, 0.28]) this.box('plinthHz', 0.08, 0.3, 0.02, M.hazard, x, 0.4, 0.405);
+    this.box('housing', 0.7, 1.6, 0.45, M.yellow, 0, 1.35, 0);
+    for (const x of [-0.4, 0.4]) this.box('sidePanel', 0.1, 1.4, 0.4, M.anth, x, 1.35, 0);
+    this.box('screenFrame', 0.5, 0.8, 0.06, M.dark, 0, 1.6, 0.255);
+    this.box('barBack', 0.19, 0.69, 0.02, flatMat(scene, 'barBack', '#0d1214'), 0, 1.6, 0.288);
+    this.barMat = this.ownGlow(PAL.energy);
+    this.bar = this.box('chargeBar', 0.15, 0.65, 0.03, this.barMat, 0, 1.6, 0.295);
+    this.box('screenHead', 0.3, 0.1, 0.03, M.cyan, 0, 2.07, 0.24);
+    this.box('cap', 0.8, 0.06, 0.55, M.dark, 0, 2.18, 0);
+    this.lamp(0, 2.28, 0, 0.07, 0.12);
+    // Steckdose, Kabel und Stecker
+    this.box('socket', 0.2, 0.28, 0.12, M.steel, 0.22, 0.95, 0.28);
+    const cable = flatMat(scene, 'cable', '#1c1e22');
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5;
+      this.box('cable', 0.05, 0.05, 0.05, cable, 0.22 + 0.08 * t, 0.81 - 0.3 * Math.sin(Math.PI * t), 0.32 + 0.1 * Math.sin(Math.PI * t));
     }
-    this.lampAt(0, 1.95, -0.1);
+    this.box('plug', 0.14, 0.22, 0.12, M.anth, 0.3, 0.7, 0.36);
+    // eingelegte Akkus (leer hinten unten, geladen darüber)
+    this.emptyBat = this.box('emptyBat', 0.5, 0.3, 0.22, batteryMat(scene), 0, 0.71, -0.34);
+    this.fullBat = this.box('fullBat', 0.5, 0.3, 0.22, batteryMat(scene), 0, 1.03, -0.34);
+    this.fitHeight();
     this.setData(data);
   }
   setData(data) {
     super.setData(data);
-    const f = Math.max(0.02, Math.min(1, (data.charge || 0) / batCap()));
-    this.bar.scaling.x = f;
-    this.bar.position.x = -0.17 + 0.17 * f;
+    const f = Math.max(0.03, Math.min(1, (data.charge || 0) / batCap()));
+    if (f !== this._f) {
+      this._f = f;
+      this.bar.scaling.y = f;
+      this.bar.position.y = 1.275 + (0.65 * f) / 2;
+    }
+    this.emptyBat.setEnabled((data.slots?.akku_leer || 0) > 0);
+    this.fullBat.setEnabled((data.out?.akku || 0) > 0);
   }
   update(dt) {
     this.t += dt;
-    this.bar.visibility = this.data.status === 'active' && !this.unpowered ? 0.6 + Math.sin(this.t * 4) * 0.4 : 0.4;
+    this.pulse(this.barMat, this.active ? 0.65 + Math.sin(this.t * 4) * 0.35 : 0.35);
   }
 }
 
 /** Passende 3D-Ansicht je Maschinentyp */
-export function createMachineView(scene, data) {
+export function createMachineView(scene, data, world) {
   const def = MACHINES[data.type];
-  if (def?.kind === 'smelter') return new SmelterView(scene, data);
-  if (def?.kind === 'generator') return def.fuelless ? new WindmillView(scene, data) : new GeneratorView(scene, data);
-  if (def?.kind === 'pole') return new PoleView(scene, data);
-  if (def?.kind === 'wallbox') return new WallboxView(scene, data);
-  return new MachineView(scene, data);
+  if (def?.kind === 'smelter') return new SmelterView(scene, data, world);
+  if (def?.kind === 'generator') return def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
+  if (def?.kind === 'pole') return new PoleView(scene, data, world);
+  if (def?.kind === 'wallbox') return new WallboxView(scene, data, world);
+  if (data.type === 'excavator') return new ExcavatorView(scene, data, world);
+  if (data.type === 'oredrill') return new OreDrillView(scene, data, world);
+  if (data.type === 'bigdrill') return new BigDrillView(scene, data, world);
+  return new StoneDrillView(scene, data, world);
 }
