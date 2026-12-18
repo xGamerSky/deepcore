@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.3 – Maschinen-Balancing**
+- Abbaumaschinen starten deutlich langsamer (Bagger, Stein- und Erzbohrer, Großbohranlage rund ein Viertel der bisherigen Kraft), dafür bringt jedes Upgrade jetzt +80 % statt +60 % Kraft. Ab Stufe 3 sind sie schneller als früher auf der Startstufe, voll ausgebaut ähnlich stark wie bisher
+- Schmelzofen braucht anfangs 14 s pro Barren (statt 8 s), jedes Upgrade macht ihn 40 % schneller
+- Das Maschinenfenster zeigt die Abbaukraft nach dem nächsten Upgrade, der Upgrade-Knopf nennt den Zugewinn
+
 **Neu in 0.5.2 – Land erschließen & Tiere**
 - Landerschließung wie in Die Siedler: Das Abbaugebiet ist in Sektoren zu 32 × 32 m geteilt. Neue Welten starten mit dem 64 × 64-m-Gebiet vor der Basis
 - Neue Maschine **Vermessungsturm**: vermisst mit Strom nacheinander die fremden Sektoren in seiner Reichweite. Jeder Sektor kostet Credits, Upgrades erhöhen die Reichweite

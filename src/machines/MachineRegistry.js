@@ -13,7 +13,7 @@ export const MACHINES = {
     name: 'Automatischer Bagger',
     desc: 'Gräbt eine 3×3-Fläche Schicht für Schicht ab (nur Erde, Sand, Lehm).',
     size: 3,
-    power: 1.2,
+    power: 0.3,
     tier: 1,
     maxTier: 1,
     maxDepth: 60,
@@ -28,7 +28,7 @@ export const MACHINES = {
     name: 'Steinbohrer',
     desc: 'Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.',
     size: 1,
-    power: 3,
+    power: 0.8,
     tier: 2,
     maxTier: 5,
     maxDepth: 1000,
@@ -45,7 +45,7 @@ export const MACHINES = {
     size: 1,
     scan: 3,
     oresOnly: true,
-    power: 5,
+    power: 1.3,
     tier: 3,
     maxTier: 6,
     maxDepth: 1500,
@@ -61,7 +61,7 @@ export const MACHINES = {
     name: 'Schmelzofen',
     desc: 'Schmilzt Erze mit Kohle zu Barren – die bringen rund 40 % mehr als Erz und Kohle einzeln. Zutaten in die Slots füllen (oder per Förderband), Barren entnehmen.',
     size: 2,
-    cycle: 8,
+    cycle: 14,
     cost: { credits: 1500, clay: 30 },
     upgradeBase: 900,
     color: '#b5532a',
@@ -134,7 +134,7 @@ export const MACHINES = {
     name: 'Großbohranlage',
     desc: 'Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.',
     size: 5,
-    power: 14,
+    power: 3.5,
     tier: 4,
     maxTier: 7,
     maxDepth: 3000,
@@ -146,17 +146,24 @@ export const MACHINES = {
   },
 };
 
+/**
+ * Upgrade-Faktoren: Maschinen starten bewusst langsam, jede Stufe bringt viel
+ * (Abbaukraft ×1,8 je Stufe – Stufe 3 ≈ 5,8-fach, Stufe 10 ≈ 357-fach).
+ */
+export const MINER_UPGRADE = 1.8;
+export const SMELT_UPGRADE = 1.4;
+
 export function machineStats(m) {
   const def = MACHINES[m.type];
   const lvl = m.level || 0;
-  if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(1.35, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
+  if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(SMELT_UPGRADE, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'generator') return { def, kw: def.power * Math.pow(1.4, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'wallbox') return { def, kw: def.demand * Math.pow(1.4, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'pole') return { def, upgradeCost: 0 };
   if (def.kind === 'survey') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   return {
     def,
-    power: def.power * Math.pow(1.6, lvl),
+    power: def.power * Math.pow(MINER_UPGRADE, lvl),
     tier: Math.min(def.maxTier, def.tier + Math.floor(lvl / 2)),
     upgradeCost: Math.round(def.upgradeBase * Math.pow(2.4, lvl)),
   };

@@ -3,7 +3,7 @@
  * Slots funktionieren wie in Satisfactory: Kohle, Erze und Akkus füllt ihr von Hand
  * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
-import { machineStats, MACHINES, machineDemand } from '../machines/MachineRegistry.js';
+import { machineStats, MACHINES, machineDemand, MINER_UPGRADE } from '../machines/MachineRegistry.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
 import { machinePower, slotSpec, batCap, REACH, CHEST_CAP, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
@@ -41,7 +41,7 @@ export function openMachine(game, machineId) {
       const st = machineStats(m);
       if (kind === 'pole') return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-      const label = { smelter: 'Schneller', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', survey: '+10 m Reichweite' }[kind] || 'Upgrade';
+      const label = { smelter: '+40 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', survey: '+10 m Reichweite' }[kind] || '+80 % Kraft';
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
         <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
@@ -194,7 +194,7 @@ function minerHtml(game, m) {
       <tr><td>Status</td><td class="num">${statusTxt(game, m)}</td></tr>
       <tr><td>Arbeitstiefe</td><td class="num">${m.baseY - m.headY} m (max. ${st.def.maxDepth} m)</td></tr>
       <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
-      <tr><td>Abbaukraft</td><td class="num">${st.power.toFixed(1)} HP/s</td></tr>
+      <tr><td>Abbaukraft</td><td class="num">${fmtDec(st.power)} HP/s${(m.level || 0) < 10 ? ` <span class="muted">→ ${fmtDec(st.power * MINER_UPGRADE)} nach Upgrade</span>` : ''}</td></tr>
       <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ''}</td></tr>
       <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
       <tr><td>Ausgabe</td><td class="num">${chestTxt(game, m)}</td></tr>
@@ -202,7 +202,7 @@ function minerHtml(game, m) {
     </table>
     ${batteryHtml(game, m)}
     ${slotSpec(m).battery ? slotsHtml(game, m, ['akku']) : ''}
-    <p class="muted small-note">Die Ausbeute landet in Kisten direkt neben der Maschine (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
+    <p class="muted small-note">Die Ausbeute landet in Kisten direkt neben der Maschine (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +80 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
 }
 
 /** Kisten neben der Maschine: Anzahl und Inhalt (Clients kennen die Kisten auch) */
