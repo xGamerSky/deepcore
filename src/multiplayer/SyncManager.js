@@ -217,6 +217,9 @@ export class SyncManager {
           if (g.navTarget && !st.waypoints.some((w) => w.id === g.navTarget)) g.navTarget = null;
           if (g.ui.isPanel('map')) g.ui.refresh();
           break;
+        case 'pause':
+          st.paused = !!e[1];
+          break;
         case 'land':
           st.land = e[1] === 'all' ? null : new Set(e[1] || []);
           if (g.ui.isPanel('map')) g.ui.refresh();

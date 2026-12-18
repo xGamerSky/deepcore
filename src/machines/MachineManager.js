@@ -64,7 +64,8 @@ export class MachineManager {
       let v = this.views.get(id);
       if (!v) this.views.set(id, (v = createMachineView(this.scene, m, this.getState().world)));
       const p = machinePower(machines, m, nets);
-      v.unpowered = p.speed <= 0;
+      // pausiert (niemand spielt aktiv) -> Maschinen stehen sichtbar still
+      v.unpowered = p.speed <= 0 || !!this.getState().paused;
       v.setData(m);
       v.update(dt);
       this.updateIssue(v, m, issueOf(m, p), dt);

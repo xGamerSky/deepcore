@@ -329,7 +329,7 @@ function generatorHtml(game, m) {
       <tr><td>Dieses Netz</td><td class="num">${netTxt(game, m)}</td></tr>
     </table>
     ${st.def.fuelless ? '' : slotsHtml(game, m, ['coal'])}
-    <p class="muted small-note">Kabel verbinden sich von selbst: Maschine ↔ Maschine bis ${REACH.direct} m, über Strommasten weiter (Mast ↔ Maschine ${REACH.poleOther} m, Mast ↔ Mast ${REACH.pole} m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.</p>`;
+    <p class="muted small-note">Kabel verbinden sich von selbst: Maschine ↔ Maschine bis ${REACH.direct} m, über Strommasten weiter (Mast ↔ Maschine ${REACH.poleOther} m, Mast ↔ Mast ${REACH.pole} m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Maschinen und Generatoren arbeiten nur, solange jemand aktiv spielt.</p>`;
 }
 
 // ------------------------------------------------------------------ Strommast & Wallbox

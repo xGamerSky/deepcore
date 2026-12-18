@@ -4,6 +4,9 @@
  */
 
 const PAIRS = `
+Maschinen arbeiten nur, solange jemand aktiv spielt – wer 3 Minuten nichts tut, pausiert sie.|Machines only work while someone is actively playing – 3 minutes of inactivity pauses them.
+▶ Maschinen laufen wieder.|▶ Machines are running again.
+⏸ Maschinen pausiert – niemand spielt gerade aktiv.|⏸ Machines paused – nobody is actively playing.
 Doppelte Kraft|Double power
 +50 % Tempo|+50 % speed
 Vermessungsturm|Survey tower
@@ -759,7 +762,7 @@ In einem Bernstein steckte eine uralte Mücke.|An ancient mosquito was stuck in 
 💡 Leitern [4] bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.|💡 Ladders [4] bring you back up safely, [H] teleports you to spawn.
 💡 Manche Errungenschaften sind versteckt. Augen (und Ohren) offen halten …|💡 Some achievements are hidden. Keep your eyes (and ears) open …
 💡 Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.|💡 A full backpack is no problem: blocks drop as items on the ground.
-💡 Maschinen arbeiten weiter, während du offline bist.|💡 Machines keep working while you are offline.
+💡 Maschinen arbeiten nur, solange jemand aktiv spielt – wer 3 Minuten nichts tut, pausiert sie.|💡 Machines only work while someone is actively playing – 3 minutes of inactivity pauses them.
 💡 Auf Höhlenböden liegt manchmal etwas Wertvolles.|💡 Sometimes something valuable lies on cave floors.
 bis 4 Spieler|up to 4 players
 zufällig|random
@@ -850,7 +853,7 @@ Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.
 Bohrt sich nach unten und holt im Umkreis von 3 m nur Erze & Funde heraus – taubes Gestein bleibt stehen.|Drills down and extracts only ores & finds within 3 m – barren rock stays in place.
 Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed.
 Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: double power, +1 hardness tier every 2 levels.
-Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 10 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.|Cables connect automatically: machine ↔ machine up to 10 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Offline, wind turbines keep running and coal generators run as long as their slot lasts.
+Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 10 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Maschinen und Generatoren arbeiten nur, solange jemand aktiv spielt.|Cables connect automatically: machine ↔ machine up to 10 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Machines and generators only work while someone is actively playing.
 Stellt 10 Barren her – füllt Erz und Kohle in die Slots des Ofens ([E] am Ofen).|Make 10 bars – fill ore and coal into the furnace slots ([E] at the furnace).
 Nichts Passendes im Rucksack und der Ausgang ist leer.|Nothing suitable in your backpack and the output is empty.
 Diese Maschine hat keine Slots.|This machine has no slots.

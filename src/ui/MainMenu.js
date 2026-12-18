@@ -15,7 +15,7 @@ const TIPS = [
   'Leitern [4] bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.',
   'Manche Errungenschaften sind versteckt. Augen (und Ohren) offen halten …',
   'Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.',
-  'Maschinen arbeiten weiter, während du offline bist.',
+  'Maschinen arbeiten nur, solange jemand aktiv spielt – wer 3 Minuten nichts tut, pausiert sie.',
   'Auf Höhlenböden liegt manchmal etwas Wertvolles.',
 ];
 

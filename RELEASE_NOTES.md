@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.5 – Maschinen nur beim aktiven Spielen**
+- Keine Offline-Produktion mehr: Beim Laden einer Welt wird nichts nachgeholt
+- Sind alle Spieler 3 Minuten untätig (keine Bewegung, kein Umsehen, keine Aktion), pausieren alle Maschinen und Generatoren – sichtbar im Chat. Sobald jemand wieder spielt, laufen sie weiter
+
 **Neu in 0.5.4 – Maschinen nochmals verlangsamt**
 - Abbaumaschinen starten mit etwa einem Zwölftel ihrer ursprünglichen Kraft (Bagger 0,1, Steinbohrer 0,25, Erzbohrer 0,45, Großbohranlage 1,2). Ein Bagger braucht auf Stufe 0 rund 4–5 s pro Erdblock
 - Dafür verdoppelt jedes Upgrade die Kraft: Ab Stufe 4 sind Maschinen schneller als früher auf der Startstufe, voll ausgebaut fast so stark wie bisher

@@ -25,6 +25,11 @@ import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
 import { ownsLand, LAND_MSG, SECTORS_X, SECTORS_Z } from '../world/Land.js';
+
+/** Nach so langer Untätigkeit aller Spieler pausieren die Maschinen (ms) */
+const AFK_LIMIT = 3 * 60 * 1000;
+/** Nachrichten, die ohne Zutun des Spielers kommen (zählen nicht als Aktivität) */
+const PASSIVE_MSGS = new Set(['pos', 'snapAck', 'bye', 'achievement', 'questDone', 'pickup', 'loadout', 'dropItems']);
 import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY, BELT_DIR, BELT_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
@@ -96,6 +101,7 @@ export class HostManager {
       slot,
       color,
       p: info.p || [GameConfig.world.spawn.x, GameConfig.world.spawn.y, GameConfig.world.spawn.z],
+      lastActive: performance.now(),
       yaw: 0,
       pitch: 0,
       m: 0,
@@ -780,8 +786,22 @@ export class HostManager {
     this.setBlock(f.x, y, f.z, f.id);
   }
 
+  /** Spielt gerade jemand aktiv? (Bewegung, Umsehen oder Aktion in den letzten AFK_LIMIT ms) */
+  anyoneActive() {
+    const now = performance.now();
+    for (const pl of this.players.values()) if (now - (pl.lastActive || 0) < AFK_LIMIT) return true;
+    return false;
+  }
+
   update(dt) {
-    this.production.tick(dt);
+    // Maschinen arbeiten nur, solange jemand aktiv spielt (keine Offline-/AFK-Produktion)
+    const active = this.anyoneActive();
+    if (active) this.production.tick(dt);
+    if (!active !== !!this.state.paused) {
+      this.state.paused = !active;
+      this.events.push(['pause', !active]);
+      this.notice(active ? '▶ Maschinen laufen wieder.' : '⏸ Maschinen pausiert – niemand spielt gerade aktiv.');
+    }
     for (const pl of this.players.values()) {
       const t = pl.profileId && this.state.team?.[pl.profileId];
       if (t) t.playS += dt;
@@ -866,9 +886,12 @@ export class HostManager {
     if (!pl) return; // noch nicht angemeldet
     // Sitzung wird beendet: Endstand ist (bzw. wird gerade) gespeichert -> keine Änderungen mehr annehmen
     if (this.game.exiting && msg.t !== 'snapAck' && msg.t !== 'bye' && msg.t !== 'pos') return;
+    if (!PASSIVE_MSGS.has(msg.t)) pl.lastActive = performance.now();
     try {
       switch (msg.t) {
         case 'pos':
+          // aktiv = bewegt sich, sieht sich um oder baut ab
+          if (msg.m || (Array.isArray(msg.p) && pl.p && Math.hypot(msg.p[0] - pl.p[0], msg.p[1] - pl.p[1], msg.p[2] - pl.p[2]) > 0.05) || Math.abs((+msg.yaw || 0) - (pl.yaw || 0)) > 0.01 || Math.abs((+msg.pitch || 0) - (pl.pitch || 0)) > 0.01) pl.lastActive = performance.now();
           if (Array.isArray(msg.p) && msg.p.length === 3 && msg.p.every(Number.isFinite)) pl.p = msg.p;
           pl.yaw = +msg.yaw || 0;
           pl.pitch = +msg.pitch || 0;

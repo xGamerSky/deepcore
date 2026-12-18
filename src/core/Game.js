@@ -14,7 +14,7 @@ import { SceneManager } from './SceneManager.js';
 import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
 import { GameConfig, QUALITY } from './GameConfig.js';
-import { Emitter, clamp, fmt, escapeHtml } from './util.js';
+import { Emitter, clamp, escapeHtml } from './util.js';
 import { Environment } from '../world/Environment.js';
 import { ItemDrops } from '../world/ItemDrops.js';
 import { Gear } from '../player/Gear.js';
@@ -157,13 +157,7 @@ export class Game extends Emitter {
       this.host = new HostManager(this);
       const me = this.host.addPlayer(net.localId, { profileId: this.profile.profileId, name: this.profile.name, color: this.profile.settings.color, loadout: this.loadout(), p: this.posArray() });
       this.remotePlayers.add(this.host.publicPlayer(me));
-      // Offline-Produktion nachholen
-      const elapsed = Math.min(GameConfig.save.maxOfflineMs, Date.now() - (state.meta.savedAt || Date.now()));
-      if (state.machines.size && elapsed > 5000) {
-        const n = this.host.production.catchUp(elapsed);
-        this.host.flush();
-        if (n) setTimeout(() => this.ui.toast(`Offline-Produktion: Maschinen haben ${fmt(n)} Blöcke abgebaut (${Math.round(elapsed / 60000)} min).`, 'good', 6000), 800);
-      }
+      // Keine Offline-Produktion: Maschinen arbeiten nur, solange jemand aktiv spielt
     } else if (welcome) {
       for (const p of welcome.players) this.remotePlayers.add(p);
     }
@@ -461,6 +455,7 @@ export class Game extends Emitter {
 
   /** Mitspieler: Timer der Maschinen lokal weiterlaufen lassen, der Host korrigiert regelmäßig */
   clientMachineTimers(dt) {
+    if (this.state.paused) return; // Host hat die Maschinen pausiert (niemand aktiv)
     let nets = null;
     for (const m of this.state.machines.values()) {
       if (m.status !== 'active') continue;
