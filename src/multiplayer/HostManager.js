@@ -500,7 +500,7 @@ export class HostManager {
     }
     if (!this.events.length) return;
     // Terrain/Items geändert -> wenige Sekunden später sichern (entprellt)
-    if (this.events.some((e) => e[0] === 'b' || e[0] === 'd+' || e[0] === 'd-' || e[0] === 'l+' || e[0] === 'l-' || e[0] === 'tc+' || e[0] === 'tc-')) this.game.snapshots?.requestSave('Abbau', 6);
+    if (this.events.some((e) => e[0] === 'b' || e[0] === 'd+' || e[0] === 'd-' || e[0] === 'l+' || e[0] === 'l-' || e[0] === 'tc+' || e[0] === 'tc-')) this.game.snapshots?.requestSave('Abbau', 30); // Abbau: gebündelt alle 30 s (Absturzschutz zusätzlich über den Wiederherstellungspunkt)
     this.state.meta.rev++;
     const msg = { t: 'ev', rev: this.state.meta.rev, e: this.events };
     this.events = [];

@@ -41,8 +41,11 @@ export class SnapshotManager {
   /** Wichtiges Ereignis -> zeitnah speichern (entprellt) */
   requestSave(reason, delayS = GameConfig.save.eventSaveDelayMs / 1000) {
     if (!this.isHost) return;
-    if (this.eventSaveT < 0) this.eventSaveT = delayS;
-    this._eventReason = reason;
+    // Ein laufender (längerer) Timer darf ein wichtigeres, schnelleres Speichern nicht verzögern
+    if (this.eventSaveT < 0 || delayS < this.eventSaveT) {
+      this.eventSaveT = delayS;
+      this._eventReason = reason;
+    }
   }
 
   update(dt) {
