@@ -58,4 +58,5 @@ export const AI_BLUEPRINTS = {
   },
 };
 
-export const CUSTOM_BLUEPRINTS = AI_BLUEPRINTS;
+// Shop & Lager nutzen inzwischen die überarbeiteten Standard-Designs aus Blueprints.js
+export const CUSTOM_BLUEPRINTS = { sellStall: AI_BLUEPRINTS.sellStall };

@@ -38,33 +38,39 @@ export const BLUEPRINTS = {
     ],
   },
 
-  /** Shop: Holzhaus mit Steinsockel, Fenstern, Laternen, blauem Stufendach und Terminal */
+  /** Shop: zweistöckiges Fachwerkhaus mit Steinsockel, Markise über der Tür, Fenstern, Laternen, Stufendach mit Schornstein und Terminal */
   shop: {
-    legend: { L: 'log', C: 'cobble', P: 'planks', D: 'planks_dark', g: 'glass', B: 'roof_blue', Y: 'lamp', M: 'screen' },
+    legend: { L: 'log', C: 'cobble', T: 'stonebrick', P: 'planks', D: 'planks_dark', g: 'glass', B: 'roof_blue', Y: 'lamp', M: 'screen', R: 'wool_red', W: 'wool_white', X: 'crate', A: 'barrel', G: 'gold' },
     layers: [
-      ['.........', '.LCC.CCL.', '.C.....C.', '.C.....C.', '.C.....C.', '.C.....C.', '.LCCCCCL.', '.........'],
-      ['.........', '.LPg.gPL.', '.P.....P.', '.g.....g.', '.g.....g.', '.P.DDD.P.', '.LPPPPPL.', '.........'],
-      ['.........', '.LYPPPYL.', '.P.....P.', '.g.....g.', '.g.....g.', '.P.....P.', '.LPPMPPL.', '.........'],
-      ['BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB'],
-      ['..DDDDD..', '.BBBBBBB.', '.BBBBBBB.', '.BBBBBBB.', '.BBBBBBB.', '.BBBBBBB.', '.BBBBBBB.', '.........'],
-      ['.........', '.........', '..BBBBB..', '..BBBBB..', '..BBBBB..', '..BBBBB..', '.........', '.........'],
-      ['.........', '.........', '.........', '...BBB...', '...BBB...', '.........', '.........', '.........'],
+      ['.........', '.LTT.TTL.', '.T.....T.', '.T.....T.', '.T.....T.', '.T.DGD.T.', '.LTTTTTL.'],
+      ['.........', '.LPg.gPL.', '.P.....P.', '.g.....g.', '.g.....g.', '.P.DMD.P.', '.LPPPPPL.'],
+      ['..RWRWR..', '.LPPPPPL.', '.P.....P.', '.g.....g.', '.g.....g.', '.P.....P.', '.LPPMPPL.'],
+      ['.Y.....Y.', '.LDDDDDL.', '.D.....D.', '.D.....D.', '.D.....D.', '.D.....D.', '.LDDDDDL.'],
+      ['..DDDDD..', '.LPPPPPL.', '.g.....g.', '.P.....P.', '.P.....P.', '.g.....g.', '.LPgPgPL.'],
+      ['BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB', 'BBBBBBBBB'],
+      ['.........', '.BBBBBBB.', '.BBBBBBB.', '.BBBBBBB.', '.BBBBBBB.', '.BBBBBTB.', '.BBBBBBB.'],
+      ['.........', '.........', '..BBBBB..', '..BBBBB..', '..BBBBB..', '..BBBBT..', '.........'],
+      ['.........', '.........', '.........', '...BBB...', '...BBB...', '......T..', '.........'],
+      ['.........', '.........', '.........', '....Y....', '.........', '......T..', '.........'],
     ],
     signs: [{ text: 'SHOP', x: 2, y: 4, w: 5, h: 1, row: 0, side: 'front' }],
   },
 
-  /** Lager: gestapelte Schiffscontainer, Kisten, Fässer, Laternenmast */
+  /** Lager: Lagerhalle aus Blech mit Rolltor und Satteldach, daneben gestapelte Container und ein Verladekran */
   storage: {
-    legend: { K: 'metal_dark', O: 'container_orange', T: 'container_teal', U: 'container_blue', X: 'crate', B: 'barrel', H: 'hay', L: 'log', Y: 'lamp', D: 'planks_dark' },
+    legend: { K: 'metal_dark', M: 'metal', O: 'container_orange', T: 'container_teal', U: 'container_blue', X: 'crate', B: 'barrel', H: 'hay', R: 'roof_red', Y: 'lamp', D: 'planks_dark', S: 'stonebrick' },
     layers: [
-      ['...............', '.XX...B.X...HH.', 'KOOOOK...KTTTTK', 'KOOOOK.L.KTTTTK', 'KOOOOK...KTTTTK', '...............'],
-      ['...............', '.X....B......H.', 'KOOOOK...KTTTTK', 'KOOOOK.L.KTTTTK', 'KOOOOK...KTTTTK', '...............'],
-      ['...............', '...............', 'KOOOOK...KTTTTK', 'KOOOOK.L.KTTTTK', 'KOOOOK...KTTTTK', '...............'],
-      ['...............', '...............', 'KUUUUK....DDDD.', 'KUUUUK.Y.......', 'KUUUUK.........', '...............'],
-      ['...............', '...............', 'KUUUUK.........', 'KUUUUK.........', 'KUUUUK.........', '...............'],
-      ['...............', '...............', 'KUUUUK.........', 'KUUUUK.........', 'KUUUUK.........', '...............'],
+      ['XX.......B...HH', 'KMM...MMK.KOOOK', 'M.......M.KOOOK', 'M.......M.KOOOK', 'M..XXB..M.KOOOK', 'KMMMMMMMK.SSKSS'],
+      ['X........B....H', 'KMM...MMK.KOOOK', 'M.......M.KOOOK', 'M.......M.KOOOK', 'M..XX...M.KOOOK', 'KMMMMMMMK...K..'],
+      ['...............', 'KMM...MMK.KTTTK', 'M.......M.KTTTK', 'M.......M.KTTTK', 'M...X...M.KTTTK', 'KMMMMMMMK...K..'],
+      ['...............', 'KMMKKKMMK.KTTTK', 'M.......M.KTTTK', 'M.......M.KTTTK', 'M.......M.KTTTK', 'KMMMMMMMK...K..'],
+      ['..Y.....Y......', 'KMMMMMMMK.KUUUK', 'M.......M.KUUUK', 'M.......M.KUUUK', 'M.......M.KUUUK', 'KMMMMMMMK...K..'],
+      ['RRRRRRRRR......', 'RRRRRRRRR.KUUUK', 'RRRRRRRRR.KUUUK', 'RRRRRRRRR.KUUUK', 'RRRRRRRRR.KUUUK', 'RRRRRRRRR...K..'],
+      ['.RRRRRRR.......', '.RRRRRRR.......', '.RRRRRRR.......', '.RRRRRRR.......', '.RRRRRRR.......', '.RRRRRRR....K..'],
+      ['..RRRRR.....Y..', '..RRRRR........', '..RRRRR........', '..RRRRR........', '..RRRRR........', '..RRRRR.....K..'],
+      ['...RRR......K..', '...RRR......K..', '...RRR......K..', '...RRR......K..', '...RRR......K..', '...RRR......K..'],
     ],
-    signs: [{ text: 'LAGER', x: 10, y: 3, w: 4, h: 1, row: 2, side: 'front' }],
+    signs: [{ text: 'LAGER', x: 2, y: 4, w: 5, h: 1, row: 1, side: 'front' }],
   },
 
   /** Tor zum Grundstück */
