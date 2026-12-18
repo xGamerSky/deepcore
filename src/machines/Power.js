@@ -18,8 +18,9 @@ import { RECIPES } from './Smelting.js';
 import { bonus } from '../progression/Research.js';
 import { windFactor } from '../world/WeatherState.js';
 
-/** Akku-Kapazität in kJ (= kW × s) */
+/** Akku-Kapazität in kJ (= kW × s) – Forschung erhöht sie (batCap) */
 export const BAT_CAP = 6000;
+export const batCap = () => BAT_CAP * (1 + bonus('battery'));
 /** Wallbox-Ladeleistung (kW) auf Stufe 0 */
 export const WALLBOX_KW = 12;
 /** Kisten fassen so viele Items (Maschinen-Ausgabe hört dann auf) */
@@ -139,7 +140,7 @@ export function generatorKw(m) {
   return def.power * Math.pow(1.4, m.level || 0) * (def.fuelless ? windFactor() : 1);
 }
 /** Ladeleistung einer Wallbox (kW) bei voller Versorgung */
-export const wallboxKw = (m) => WALLBOX_KW * Math.pow(1.4, m.level || 0);
+export const wallboxKw = (m) => WALLBOX_KW * Math.pow(1.4, m.level || 0) * (1 + bonus('charge'));
 
 /**
  * Alle Netze mit aktueller Versorgung.

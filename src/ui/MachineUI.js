@@ -5,7 +5,7 @@
  */
 import { machineStats, MACHINES, machineDemand } from '../machines/MachineRegistry.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
-import { machinePower, slotSpec, BAT_CAP, REACH, CHEST_CAP, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
+import { machinePower, slotSpec, batCap, REACH, CHEST_CAP, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
@@ -122,7 +122,7 @@ function powerTxt(game, m) {
   const p = machinePower(game.state.machines, m);
   const need = `${fmtDec(machineDemand(m))} kW`;
   if (p.mode === 'battery') {
-    const pct = Math.round(((m.bat || 0) / BAT_CAP) * 100);
+    const pct = Math.round(((m.bat || 0) / batCap()) * 100);
     const left = machineDemand(m) ? (m.bat || 0) / machineDemand(m) : 0;
     return `${need} · <span class="${pct > 20 ? 'good' : pct > 0 ? 'warn' : 'bad'}">🔋 Akku ${pct} %</span>${pct > 0 ? ` <span class="muted">(noch ${fmtClock(left)} Laufzeit)</span>` : ''}`;
   }
@@ -176,7 +176,7 @@ function slotsHtml(game, m, keys = []) {
 /** Akku-Abschnitt für Maschinen unter Tage */
 function batteryHtml(game, m) {
   if (!slotSpec(m).battery) return '';
-  const f = (m.bat || 0) / BAT_CAP;
+  const f = (m.bat || 0) / batCap();
   return `<div class="section-title" style="margin-top:12px">🔋 Akku (unter Tage – keine Kabel)</div>
     ${batteryBar(f, f > 0.2 ? 'good' : 'bad')}
     <p class="muted small-note">Ist der Akku leer, wechselt die Maschine selbst auf den nächsten geladenen aus dem Slot und legt den leeren in den Ausgang. Leere Akkus lädt die Wallbox an der Oberfläche wieder auf.</p>`;
@@ -234,7 +234,7 @@ export function machineBrief(game, m) {
     if (coal || m.fuel) parts.push(`noch ${fmtClock(coal * def.burn + (m.fuel || 0))}`);
   } else if (k === 'generator') parts.push(`<span class="good">${fmtDec(generatorKw(m))} kW</span>`);
   else if (k === 'wallbox') {
-    parts.push(`Laden ${Math.round(((m.charge || 0) / BAT_CAP) * 100)} %`);
+    parts.push(`Laden ${Math.round(((m.charge || 0) / batCap()) * 100)} %`);
     parts.push(`${m.slots?.akku_leer || 0} leer · <span class="good">${m.out?.akku || 0} geladen</span>`);
   } else if (k === 'smelter') {
     const sl = Object.entries(m.slots || {}).filter(([key, n]) => n > 0 && key !== 'akku');
@@ -246,7 +246,7 @@ export function machineBrief(game, m) {
     parts.push(c.n ? `<span class="${c.items >= c.n * CHEST_CAP ? 'bad' : 'good'}">Kiste ${fmt(c.items)}/${fmt(c.n * CHEST_CAP)}</span>` : '<span class="bad">keine Kiste daneben</span>');
   }
   if (p.mode === 'battery') {
-    const pct = Math.round(((m.bat || 0) / BAT_CAP) * 100);
+    const pct = Math.round(((m.bat || 0) / batCap()) * 100);
     parts.push(`<span class="${pct > 20 ? 'good' : 'bad'}">🔋 ${pct} %${m.slots?.akku ? ` (+${m.slots.akku})` : ''}</span>`);
   }
   if (m.status === 'active' && p.speed <= 0 && p.reason) parts.push(`<span class="bad">⚡ ${escapeHtml(p.reason.split(' – ')[0])}</span>`);
@@ -347,9 +347,9 @@ function poleHtml(game, m) {
 function wallboxHtml(game, m) {
   const st = machineStats(m);
   const p = machinePower(game.state.machines, m);
-  const f = (m.charge || 0) / BAT_CAP;
+  const f = (m.charge || 0) / batCap();
   const kw = wallboxKw(m) * (p.ratio || 0);
-  const left = kw > 0 && m.slots?.akku_leer ? (BAT_CAP - (m.charge || 0)) / kw : 0;
+  const left = kw > 0 && m.slots?.akku_leer ? (batCap() - (m.charge || 0)) / kw : 0;
   return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
     <table class="list">

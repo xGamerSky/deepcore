@@ -849,6 +849,12 @@ Maschinen: grüner Rahmen läuft, oranger hat ein Problem. Gelbe Linien sind Str
 Keine Rohstoffe in der Kiste.|No resources in the chest.
 Rohstoffe der Kiste ins gemeinsame Lager schicken|Send the chest's resources to shared storage
 📮 Per Rohrpost ins Lager|📮 Send to storage by pneumatic post
+Lithium-Akkus|Lithium batteries
++50 % Akkukapazität – Maschinen unter Tage laufen länger.|+50 % battery capacity – underground machines run longer.
+Schnellladen|Fast charging
+Wallboxen laden 50 % schneller.|Wallboxes charge 50 % faster.
+Festkörper-Akkus|Solid-state batteries
+Weitere +100 % Akkukapazität.|Another +100 % battery capacity.
 `;
 
 export const EN = {};

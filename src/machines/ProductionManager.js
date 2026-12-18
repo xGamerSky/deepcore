@@ -10,7 +10,7 @@ import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
 import { machineStats, machineDemand } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
-import { powerNetworks, machinePower, kindOf, undergroundAt, BAT_CAP, wallboxKw, slotCount } from './Power.js';
+import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw, slotCount } from './Power.js';
 import { addItems } from '../resources/Economy.js';
 
 export class ProductionManager {
@@ -88,20 +88,20 @@ export class ProductionManager {
       m.out = m.out || {};
       m.out.akku_leer = (m.out.akku_leer || 0) + 1; // der alte, leere Akku
     }
-    m.bat = BAT_CAP;
+    m.bat = batCap();
     this.hooks.machineChanged(m);
     return true;
   }
 
   /** Akku entladen (kW × s) */
   drain(m, dt) {
-    const before = Math.ceil((m.bat / BAT_CAP) * 50);
+    const before = Math.ceil((m.bat / batCap()) * 50);
     m.bat = Math.max(0, m.bat - machineDemand(m) * dt);
     if (m.bat <= 0) {
       m.bat = 0;
       this.battery(m);
     }
-    if (Math.ceil((m.bat / BAT_CAP) * 50) !== before) this.hooks.machineChanged(m);
+    if (Math.ceil((m.bat / batCap()) * 50) !== before) this.hooks.machineChanged(m);
   }
 
   /** Wallbox: lädt leere Akkus aus dem Netz */
@@ -119,10 +119,10 @@ export class ProductionManager {
       m.status = 'active';
       m.reason = '';
       if (p.speed > 0) {
-        const step = Math.floor(((m.charge || 0) / BAT_CAP) * 20);
+        const step = Math.floor(((m.charge || 0) / batCap()) * 20);
         m.charge = (m.charge || 0) + wallboxKw(m) * p.ratio * dt * (1 + bonus('grid'));
-        while (m.charge >= BAT_CAP && sl.akku_leer > 0 && (out.akku || 0) < 20) {
-          m.charge -= BAT_CAP;
+        while (m.charge >= batCap() && sl.akku_leer > 0 && (out.akku || 0) < 20) {
+          m.charge -= batCap();
           sl.akku_leer--;
           if (sl.akku_leer <= 0) delete sl.akku_leer;
           out.akku = (out.akku || 0) + 1;
@@ -130,7 +130,7 @@ export class ProductionManager {
           this.hooks.machineChanged(m);
         }
         if (!(sl.akku_leer > 0)) m.charge = 0;
-        if (Math.floor((m.charge / BAT_CAP) * 20) !== step) this.hooks.machineChanged(m);
+        if (Math.floor((m.charge / batCap()) * 20) !== step) this.hooks.machineChanged(m);
       }
     }
     if (prev !== m.status + m.reason) this.hooks.machineChanged(m);

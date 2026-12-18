@@ -5,6 +5,7 @@
  */
 import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '../core/babylon.js';
 import { MACHINES } from './MachineRegistry.js';
+import { batCap } from './Power.js';
 import { plateMat, beamMat, grilleMat, hazardMat, panelMat, concreteMat, glassMat, texMat, batteryMat, woodMat, brickMat } from './MachineTextures.js';
 
 let sharedMats = null;
@@ -263,7 +264,7 @@ export class MachineView {
       }, { emissive: 0.9 }), half + 0.39, 1.3, 0.2);
     }
     if (this.batBar) {
-      const f = Math.max(0.03, Math.min(1, (data.bat || 0) / 6000));
+      const f = Math.max(0.03, Math.min(1, (data.bat || 0) / batCap()));
       this.batBar.scaling.y = f;
       this.batBar.position.y = 1.0 + 0.3 * f;
     }
@@ -691,7 +692,7 @@ export class WallboxView extends SimpleView {
   }
   setData(data) {
     super.setData(data);
-    const f = Math.max(0.02, Math.min(1, (data.charge || 0) / 6000));
+    const f = Math.max(0.02, Math.min(1, (data.charge || 0) / batCap()));
     this.bar.scaling.x = f;
     this.bar.position.x = -0.17 + 0.17 * f;
   }
