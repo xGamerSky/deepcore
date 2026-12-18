@@ -1,5 +1,17 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.1 – Komfort rund um Maschinen**
+- Bau-Vorschau zeigt, ob und woran die neue Maschine Strom bekommt (gelbe Linien) oder dass sie unter Tage mit Akku läuft
+- Warnsymbole über Maschinen mit Problem (kein Strom, Akku leer, Kiste fehlt oder voll, Kohle oder Erz fehlt)
+- Anvisierte Maschine: Status, Akku- bzw. Brennstoffstand direkt im HUD
+- **Shift+E** an einer Maschine füllt passende Items aus dem Rucksack ein und leert den Ausgang
+- Neuer Inventar-Tab „Maschinen“: alle Maschinen mit Status, Wegpunkt und Fernzugriff
+- Karte zeigt Stromkabel, Status-Rahmen und Akkubetrieb
+- Kisten zeigen den Füllstand; mit Rohrpost-Upgrade: Kisteninhalt per Knopf ins Lager schicken
+- Neue Forschungen: Lithium-Akkus, Schnellladen, Festkörper-Akkus
+- Neue Aufträge: Netzwerker, Ladestation, Akkubetrieb, Bis zum Rand
+- Mitspieler sehen Akkustand und Ladefortschritt flüssig mitlaufen; eigene Sounds für Slots und Rohrpost
+
 **Neu in 0.5.0 – großer Maschinen-Umbau**
 - Slots wie in Satisfactory: Kohlegenerator (Kohle-Slot) und Schmelzofen (Erze, Kohle, Barren-Ausgang) ziehen nichts mehr automatisch aus dem gemeinsamen Lager. Einfüllen aus Rucksack oder Lager per Knopf, oder per Förderband
 - Abbaumaschinen füllen Kisten direkt neben der Maschine (je 1.000 Items) oder ein wegführendes Band – ohne Kiste stoppen sie mit Hinweis

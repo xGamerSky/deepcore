@@ -71,7 +71,7 @@ export function openChest(game, key) {
         if ((game.pneumaticT || 0) > 0) return;
         game.net.sendToHost({ t: 'chestShip', k: key });
         game.pneumaticT = playerStats(game.playerState).pneumaticCooldown;
-        game.sound.play('ui');
+        game.sound.playFx('pneumatic');
       },
       takeAll: () => {
         const c = chest();

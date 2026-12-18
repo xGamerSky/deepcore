@@ -62,12 +62,12 @@ export function openMachine(game, machineId) {
         const have = src === 'storage' ? game.state.economy.storage[k] || 0 : game.playerState.inventory[k] || 0;
         const amount = Math.min(n === 'all' ? have : +n, have);
         if (amount > 0) game.net.sendToHost({ t: 'mslot', id: machineId, op: 'put', key: k, n: amount, src });
-        game.sound.play('ui');
+        game.sound.playFx(amount > 0 ? 'slotin' : 'click');
       },
       take: (arg) => {
         const [k, n] = String(arg).split(':');
         game.net.sendToHost({ t: 'mslot', id: machineId, op: 'take', key: k, n: n === 'all' ? 1e9 : +n, room: game.inventory.free });
-        game.sound.play('ui');
+        game.sound.playFx('slotout');
       },
     },
   });
@@ -102,7 +102,7 @@ export function quickTransfer(game, machineId) {
     game.ui.toast(spec.any ? 'Nichts Passendes im Rucksack und der Ausgang ist leer.' : 'Diese Maschine hat keine Slots.', 'warn');
     return;
   }
-  game.sound.play('ui');
+  game.sound.playFx(put.length ? 'slotin' : 'slotout');
   game.ui.toast([put.length ? 'Eingefüllt: ' + put.join(', ') : '', took.length ? 'Entnommen: ' + took.join(', ') : ''].filter(Boolean).join(' · '), 'good');
 }
 

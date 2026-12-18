@@ -290,6 +290,19 @@ export class Sound {
       case 'click':
         this._tone(t, 0.05, 'square', 1200, 900, v * 0.08);
         break;
+      case 'slotin': // Ware rutscht in einen Maschinen-Slot
+        this._noise(t, 0.12, 'bandpass', 900, 500, v * 0.5, 2, 1.5);
+        this._tone(t + 0.06, 0.12, 'triangle', 320, 180, v * 0.28);
+        this._tone(t + 0.1, 0.08, 'square', 140, 110, v * 0.06);
+        break;
+      case 'slotout': // Ware aus dem Ausgang nehmen
+        this._tone(t, 0.09, 'triangle', 260, 420, v * 0.22);
+        this._noise(t + 0.03, 0.1, 'highpass', 1600, 2400, v * 0.25, 1, 1.5);
+        break;
+      case 'pneumatic': // Rohrpost: Zischen + Plopp
+        this._noise(t, 0.55, 'bandpass', 600, 3200, v * 0.5, 1.2, 0.8);
+        this._tone(t + 0.5, 0.1, 'sine', 520, 180, v * 0.3);
+        break;
       case 'drip': {
         const f = 1300 + Math.random() * 900;
         this._tone(t, 0.09, 'sine', f, f * 1.7, v * 0.22);

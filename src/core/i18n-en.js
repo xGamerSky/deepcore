@@ -855,6 +855,14 @@ Schnellladen|Fast charging
 Wallboxen laden 50 % schneller.|Wallboxes charge 50 % faster.
 Festkörper-Akkus|Solid-state batteries
 Weitere +100 % Akkukapazität.|Another +100 % battery capacity.
+Netzwerker|Networker
+Stellt einen Strommast auf (Shop → Maschinen, 120 ¢) – er verbindet Maschinen und Windräder bis 20 m weit.|Set up a power pole (Shop → Machines, 120 ¢) – it connects machines and windmills up to 20 m away.
+Ladestation|Charging station
+Unter Tage gibt es keine Stromleitungen: Stellt an der Oberfläche eine Wallbox auf, um Akkus zu laden.|There are no power cables underground: set up a wallbox on the surface to charge batteries.
+Akkubetrieb|Battery powered
+Stellt eine Maschine unter Tage auf und legt einen geladenen Akku in ihren Slot ([E] an der Maschine).|Set up a machine underground and put a charged battery into its slot ([E] at the machine).
+Bis zum Rand|Filled to the brim
+Füllt eine Kiste mit 1.000 Gegenständen – z. B. mit einer Abbaumaschine daneben.|Fill a chest with 1,000 items – e.g. with a mining machine next to it.
 `;
 
 export const EN = {};

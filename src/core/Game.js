@@ -27,7 +27,7 @@ import { Inventory } from '../player/PlayerState.js';
 import { RemotePlayers } from '../player/RemotePlayers.js';
 import { MachineManager } from '../machines/MachineManager.js';
 import { BuildSystem } from '../machines/BuildSystem.js';
-import { MACHINES } from '../machines/MachineRegistry.js';
+import { MACHINES, machineDemand } from '../machines/MachineRegistry.js';
 import { HostManager } from '../multiplayer/HostManager.js';
 import { SyncManager } from '../multiplayer/SyncManager.js';
 import { SnapshotManager } from '../multiplayer/SnapshotManager.js';
@@ -41,7 +41,8 @@ import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine, quickTransfer } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Tutorial } from '../ui/Tutorial.js';
-import { setResearch } from '../progression/Research.js';
+import { setResearch, bonus } from '../progression/Research.js';
+import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
@@ -417,8 +418,8 @@ export class Game extends Emitter {
     this.day = dayInfo(this.state.meta.dayTime);
     this.machines.update(dt);
     // Mitspieler: Brennstoff-Timer der Generatoren lokal weiterlaufen lassen (der Host korrigiert bei jeder neuen Kohle)
-    if (!this.host)
-      for (const m of this.state.machines.values()) if (m.type === 'generator' && m.status === 'active' && m.fuel > 0) m.fuel = Math.max(0, m.fuel - dt);
+    // … ebenso Akkustand unter Tage und Ladefortschritt der Wallboxen
+    if (!this.host) this.clientMachineTimers(dt);
     this.drops.update(dt);
     this.falling.update(dt);
     this.remotePlayers.update(dt);
@@ -450,6 +451,23 @@ export class Game extends Emitter {
    * Wasser & Lava am Spieler: Schwimmgeräusche, Überlagerung unter Wasser,
    * Hitze in Lava -> nach kurzer Zeit Rettung zur Basis (Items bleiben erhalten).
    */
+
+  /** Mitspieler: Timer der Maschinen lokal weiterlaufen lassen, der Host korrigiert regelmäßig */
+  clientMachineTimers(dt) {
+    let nets = null;
+    for (const m of this.state.machines.values()) {
+      if (m.status !== 'active') continue;
+      const kind = MACHINES[m.type]?.kind;
+      if (kind === 'generator') {
+        if (m.fuel > 0) m.fuel = Math.max(0, m.fuel - dt);
+      } else if (kind === 'wallbox') {
+        if (!(m.slots?.akku_leer > 0)) continue;
+        nets = nets || powerNetworks(this.state.machines);
+        const p = machinePower(this.state.machines, m, nets);
+        if (p.speed > 0) m.charge = Math.min(batCap() * 0.999, (m.charge || 0) + wallboxKw(m) * p.ratio * dt * (1 + bonus('grid')));
+      } else if (m.ug && m.bat > 0) m.bat = Math.max(0, m.bat - machineDemand(m) * dt);
+    }
+  }
   updateFluidHazards(dt) {
     const pl = this.player;
     const moving = Math.hypot(pl.vel.x, pl.vel.z) > 0.6 || Math.abs(pl.vel.y) > 1;
