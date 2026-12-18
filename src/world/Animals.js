@@ -1,7 +1,7 @@
 /**
  * Tierwelt im Minecraft-Stil – Entwürfe nach Vorschlägen aus ChatGPT („Voxel Wildlife Pack“).
  *
- *  - Herdentiere am Boden: grasen, wandern um ihr Revier, fliehen vor Spielern (die ganze Herde)
+ *  - Herdentiere am Boden: grasen und wandern um ihr Revier (keine Flucht vor Spielern)
  *  - Vögel: Schwärme kreisen über ihrem Gebiet, Gänse fliegen in V-Formation, Eulen nur nachts
  *  - jedes Biom hat eigene Tiere (Savanne: Zebras, Giraffen, Elefanten, Erdmännchen …),
  *    die anderen Planeten eigene Kreaturen (Glutläufer, Frostfuchs, Kristallhirsch …)
@@ -661,12 +661,7 @@ export class Animals {
   updateHerd(h, dt, cam) {
     const sp = h.sp,
       R = h.R;
-    // Spieler zu nah? -> die ganze Herde flieht
-    if (sp.flee > 0) {
-      let near = false;
-      for (const a of h.animals) if (Math.hypot(a.x - cam.x, a.z - cam.z) < sp.flee && cam.y < 12) near = true;
-      if (near) h.flee = 4;
-    }
+    // Tiere fliehen nicht mehr vor Spielern (Wunsch des Spielers) – h.flee bleibt 0
     h.flee = Math.max(0, h.flee - dt);
     // Revier wandert langsam
     if (R() < dt / 40) {
