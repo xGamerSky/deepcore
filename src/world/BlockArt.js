@@ -202,6 +202,53 @@ function crystalPrism(d, cx, cy, h, rgb, tilt = 0) {
   }
 }
 
+/** Vier-Strahlen-Funkeln (logisches Raster) */
+function sparkle(d, x, y, core, ray) {
+  d.P(x, y, core);
+  d.p(x * 2 - 1, y * 2, ray);
+  d.p(x * 2 + 2, y * 2 + 1, ray);
+  d.p(x * 2, y * 2 - 1, ray);
+  d.p(x * 2 + 1, y * 2 + 2, ray);
+}
+/** Edelstein im Sechseck-Schliff, pal = [Glanz, hell, mittel, dunkel, Rand] */
+function gem(d, x, y, pal) {
+  const rows = ['.oooo.', 'oabbco', 'abbbcc', 'bbbccd', 'obccdo', '.oddo.'];
+  const map = { o: pal[4], a: pal[0], b: pal[1], c: pal[2], d: pal[3] };
+  rows.forEach((row, yy) => [...row].forEach((ch, xx) => ch !== '.' && d.P(x + xx, y + yy, map[ch])));
+}
+function scoriaBase(d) {
+  const b = C('#5b3a32');
+  d.base(b, 0.1);
+  for (let i = 0; i < 9; i++) {
+    const x = (d.R() * 16) | 0,
+      y = (d.R() * 16) | 0;
+    d.P(x, y, '#1e110d');
+    d.P(x, y + 1, shade(b, 1.3));
+  }
+}
+function magmaBase(d) {
+  const b = C('#3e1a12');
+  d.base(b, 0.1);
+  for (let i = 0; i < 4; i++) d.walk(d.R() * 32, d.R() * 32, 12, d.R() < 0.5 ? '#ff7a1a' : '#c23a0e');
+  for (let i = 0; i < 4; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, '#ffd36a');
+}
+function permafrostBase(d) {
+  const b = C('#6d8597');
+  d.base(b, 0.08);
+  for (let i = 0; i < 8; i++) d.P((d.R() * 16) | 0, (d.R() * 16) | 0, '#4f5f6c');
+  for (let k = 0; k < 3; k++) d.walk(d.R() * 32, d.R() * 32, 9, '#dbe9f5');
+}
+function voidBase(d) {
+  const b = C('#1d1430');
+  d.base(b, 0.1);
+  for (let k = 0; k < 2; k++) {
+    const cx = d.R() * 16,
+      cy = d.R() * 16;
+    for (let a = 0; a < 6; a += 0.4) d.P(Math.round(cx + Math.cos(a) * a * 0.6), Math.round(cy + Math.sin(a) * a * 0.6), '#3b2470');
+  }
+  for (let i = 0; i < 6; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, '#7b4dff');
+}
+
 /** Förderband-Oberseite: Gummiband mit gelben Pfeilen; Richtung 'n' zeigt im Bild nach oben */
 function beltTop(dir) {
   const rot = {
@@ -365,101 +412,156 @@ export const ART = {
     }
   },
   // ------------------------------------------------------------------ Erze & Funde
+  // Jedes Erz hat eine eigene Form + Farbe, damit man es auch aus der Ferne erkennt.
   coal(d) {
+    // große, kantige Kohlebrocken mit Anthrazit-Glanz
     stoneBase(d);
-    for (let i = 0; i < 6; i++) {
-      const cx = 2 + d.R() * 12,
-        cy = 2 + d.R() * 12;
-      d.blob(cx, cy, 1.3 + d.R(), (dx, dy) => (dx + dy < -0.8 ? '#3a3a42' : '#16161b'));
+    for (let i = 0; i < 5; i++) {
+      const cx = 2.5 + d.R() * 11,
+        cy = 2.5 + d.R() * 11,
+        r = 2 + d.R() * 0.9;
+      d.blob(cx, cy, r + 0.7, (dx, dy, dist) => (dist > r ? '#55565c' : null));
+      d.blob(cx, cy, r, (dx, dy) => (Math.abs(dx) + Math.abs(dy) > r * 1.25 ? null : dx + dy < -0.9 ? '#4a4b57' : dx - dy > 1 ? '#0a0a0d' : '#18181e'));
+      d.P(Math.round(cx - 1), Math.round(cy - 1), '#8d93a6');
     }
-    for (let i = 0; i < 4; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, '#6c6c78');
+    for (let i = 0; i < 6; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, '#c3c8d6');
   },
   copper(d) {
+    // gediegenes Kupfer als verästelte Dendriten + grüne Malachit-Patina
     stoneBase(d);
-    for (let k = 0; k < 3; k++) {
-      let x = 1 + d.R() * 14,
-        y = 1 + d.R() * 14;
-      for (let s = 0; s < 7; s++) {
-        d.P(Math.round(x), Math.round(y), s % 3 ? '#e07b39' : '#f4a361');
-        x += d.R() * 2 - 1;
-        y += d.R() * 2 - 0.6;
-      }
+    for (let k = 0; k < 2; k++) {
+      const cx = 3 + d.R() * 10,
+        cy = 3 + d.R() * 10;
+      d.blob(cx, cy, 2.2, (dx, dy, dist) => (dist > 1.6 ? '#2b7a58' : (Math.round(dist * 2) % 2 ? '#3fae7d' : '#6fd6a3')));
     }
-    for (let i = 0; i < 5; i++) d.P((d.R() * 16) | 0, (d.R() * 16) | 0, '#4fb59a');
+    const branch = (x, y, ang, len, depth) => {
+      for (let i = 0; i < len; i++) {
+        d.P(Math.round(x), Math.round(y), i === 0 ? '#ffc08a' : '#e8843c');
+        d.P(Math.round(x) + 1, Math.round(y) + 1, '#8a3f16');
+        x += Math.cos(ang);
+        y += Math.sin(ang);
+        if (depth < 2 && i === 2) branch(x, y, ang + (d.R() < 0.5 ? 0.9 : -0.9), len - 2, depth + 1);
+      }
+    };
+    for (let k = 0; k < 3; k++) branch(2 + d.R() * 12, 2 + d.R() * 12, d.R() * 6.28, 6, 0);
   },
   iron(d) {
+    // Bändererz: rostrote Streifen mit Hämatit-Glanz
     slateBase(d);
-    for (let i = 0; i < 5; i++) d.nugget(2.5 + d.R() * 11, 2.5 + d.R() * 11, 1.2 + d.R() * 0.6, C('#d8b49a'), '#7a4a2e', '#f3dcc9');
+    for (let band = 0; band < 3; band++) {
+      const off = band * 6 + ((d.R() * 3) | 0);
+      for (let x = 0; x < 16; x++) {
+        const y0 = off + Math.round(Math.sin(x * 0.5 + band) * 1.3) - Math.floor(x / 4);
+        for (let k = 0; k < 2; k++) {
+          const y = (((y0 + k) % 16) + 16) % 16;
+          d.P(x, y, k === 0 ? (d.R() < 0.25 ? '#e0714a' : '#c0502a') : '#7a2a14');
+        }
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = (d.R() * 16) | 0,
+        y = (d.R() * 16) | 0;
+      d.P(x, y, '#a9aebb');
+      d.p(x * 2, y * 2, '#ffffff');
+    }
   },
   tin(d) {
+    // Zinnstein: silberweiße Würfel mit Kanten
     slateBase(d);
     for (let i = 0; i < 6; i++) {
-      const x = 1 + ((d.R() * 13) | 0),
-        y = 1 + ((d.R() * 13) | 0);
-      d.P(x, y, '#ffffff');
-      d.P(x + 1, y, '#d8dde6');
-      d.P(x, y + 1, '#b9c0cc');
-      d.P(x + 1, y + 1, '#8f97a5');
+      const x = 1 + ((d.R() * 12) | 0),
+        y = 1 + ((d.R() * 12) | 0),
+        s = 2 + ((d.R() * 2) | 0);
+      for (let yy = 0; yy < s; yy++)
+        for (let xx = 0; xx < s; xx++) d.P(x + xx, y + yy, yy === 0 || xx === 0 ? '#ffffff' : yy === s - 1 || xx === s - 1 ? '#7d8796' : '#cfd6e2');
+      d.P(x + s, y + 1, '#3a3f49');
+      d.P(x + 1, y + s, '#3a3f49');
+      d.P(x + s, y + s, '#3a3f49');
     }
   },
   silver(d) {
+    // Drahtsilber: geschwungene, glänzende Fäden mit dunklem Rand
     graniteBase(d);
-    for (let k = 0; k < 3; k++) d.walk(d.R() * 32, d.R() * 32, 12, '#f2f6ff', true);
-    for (let i = 0; i < 3; i++) {
-      const x = (d.R() * 28 + 2) | 0,
-        y = (d.R() * 28 + 2) | 0;
-      d.p(x, y, '#fff');
-      d.p(x - 1, y, '#dfe8ff');
-      d.p(x + 1, y, '#dfe8ff');
-      d.p(x, y - 1, '#dfe8ff');
-      d.p(x, y + 1, '#dfe8ff');
+    for (let k = 0; k < 4; k++) {
+      let x = 1 + d.R() * 14,
+        y = 1 + d.R() * 14,
+        a = d.R() * 6.28;
+      for (let s = 0; s < 13; s++) {
+        d.P(Math.round(x) + 1, Math.round(y) + 1, '#3c3a46');
+        d.P(Math.round(x), Math.round(y) + 1, '#a9b4c8');
+        d.P(Math.round(x), Math.round(y), s % 3 === 0 ? '#ffffff' : '#e3ebfa');
+        a += (d.R() - 0.5) * 1.6;
+        x += Math.cos(a);
+        y += Math.sin(a);
+      }
     }
+    for (let i = 0; i < 3; i++) sparkle(d, 1 + ((d.R() * 14) | 0), 1 + ((d.R() * 14) | 0), '#ffffff', '#c9d6ff');
   },
   gold(d) {
+    // dicke Goldnuggets mit Funkeln
     graniteBase(d);
-    for (let i = 0; i < 5; i++) d.nugget(2.5 + d.R() * 11, 2.5 + d.R() * 11, 1.1 + d.R() * 0.8, C('#ffd23f'), '#a8620d', '#fff6c2');
+    for (let i = 0; i < 3; i++) d.nugget(3 + d.R() * 10, 3 + d.R() * 10, 1.8 + d.R() * 0.6, C('#ffcc1a'), '#8a4d05', '#fffbe0');
+    for (let i = 0; i < 4; i++) d.P((d.R() * 16) | 0, (d.R() * 16) | 0, '#ffe066');
+    for (let i = 0; i < 3; i++) sparkle(d, 1 + ((d.R() * 14) | 0), 1 + ((d.R() * 14) | 0), '#ffffff', '#ffe98a');
   },
   platinum(d) {
+    // flache, kantige Platin-Schuppen (silbrig-türkis, harte Glanzkante)
     basaltBase(d);
-    for (let i = 0; i < 5; i++) {
-      const x = 2 + ((d.R() * 12) | 0),
-        y = 2 + ((d.R() * 12) | 0);
-      d.P(x, y - 1, '#e8fffd');
-      d.P(x - 1, y, '#c8f0ee');
-      d.P(x, y, '#ffffff');
-      d.P(x + 1, y, '#9fd4d1');
-      d.P(x, y + 1, '#7fb3b0');
+    for (let i = 0; i < 4; i++) {
+      const x = 1 + ((d.R() * 11) | 0),
+        y = 2 + ((d.R() * 11) | 0);
+      const rows = [[1, 3], [0, 4], [0, 5], [1, 4]];
+      rows.forEach(([a, b], yy) => {
+        for (let xx = a; xx < b; xx++) d.P(x + xx, y + yy, yy === 0 ? '#ffffff' : xx === a ? '#e3fffd' : xx === b - 1 ? '#6fa6a3' : '#b8e3e0');
+      });
+      d.P(x + 2, y + 4, '#24262c');
+      d.P(x + 3, y + 4, '#24262c');
     }
+    sparkle(d, 3 + ((d.R() * 10) | 0), 3 + ((d.R() * 10) | 0), '#ffffff', '#c8f0ee');
   },
   titanium(d) {
+    // Rutil-Nadeln: blaue Kristallspieße strahlen aus einem Punkt
     basaltBase(d);
-    for (let i = 0; i < 5; i++) {
-      const x = 2 + ((d.R() * 11) | 0),
-        y = 3 + ((d.R() * 11) | 0);
-      for (let k = 0; k < 3; k++) for (let j = 0; j <= k; j++) d.P(x + j, y - k, k === 2 ? '#d6e4ff' : j === 0 ? '#8ab4ff' : '#4f7fd6');
+    for (let k = 0; k < 2; k++) {
+      const cx = 4 + d.R() * 8,
+        cy = 4 + d.R() * 8;
+      for (let n = 0; n < 5; n++) {
+        const a = d.R() * 6.28,
+          len = 4 + d.R() * 4;
+        for (let i = 0; i < len; i++) {
+          const x = Math.round(cx + Math.cos(a) * i),
+            y = Math.round(cy + Math.sin(a) * i);
+          d.P(x, y, i > len - 2 ? '#e6efff' : i % 2 ? '#5d8fff' : '#7fa8ff');
+          d.p(x * 2 + 1, y * 2 + 1, '#2d4fa8');
+        }
+      }
+      d.P(Math.round(cx), Math.round(cy), '#bcd2ff');
     }
   },
   uranium(d) {
+    // leuchtend grüne Brocken mit Strahlenkranz
     abyssBase(d);
-    for (let i = 0; i < 5; i++) {
-      const cx = 2.5 + d.R() * 11,
-        cy = 2.5 + d.R() * 11;
-      d.blob(cx, cy, 2.2, (dx, dy, dist) => (dist > 1.6 ? '#2f6b24' : null));
-      d.nugget(cx, cy, 1.4, C('#7dff5a'), '#3fbf2a', '#eaffdf');
+    for (let i = 0; i < 3; i++) {
+      const cx = 3 + d.R() * 10,
+        cy = 3 + d.R() * 10;
+      d.blob(cx, cy, 3, (dx, dy, dist) => (dist > 2.4 && (Math.round(Math.atan2(dy, dx) * 2) % 2 === 0) ? '#4fdc2c' : dist > 1.9 ? '#1f4a18' : null));
+      d.nugget(cx, cy, 1.6, C('#8dff5a'), '#3fbf2a', '#f4ffe8');
     }
   },
   rareearth(d) {
+    // bunte Mini-Prismen in Regenbogenfarben
     abyssBase(d);
-    const cols = [C('#ff6ad5'), C('#c04bff'), C('#53e0ff')];
-    for (let i = 0; i < 4; i++) crystalPrism(d, 3 + d.R() * 10, 5 + d.R() * 10, 3 + ((d.R() * 2) | 0), cols[i % 3], d.R() < 0.5 ? 0.3 : -0.3);
+    const cols = [C('#ff6ad5'), C('#c04bff'), C('#53e0ff'), C('#ffe14d'), C('#6dff9c')];
+    for (let i = 0; i < 6; i++) crystalPrism(d, 2 + d.R() * 12, 5 + d.R() * 10, 3 + ((d.R() * 2) | 0), cols[i % cols.length], d.R() < 0.5 ? 0.3 : -0.3);
   },
   xenite(d) {
     xenoBase(d);
     for (let i = 0; i < 3; i++) {
       const cx = 3 + ((d.R() * 10) | 0),
         cy = 3 + ((d.R() * 10) | 0);
-      for (let y = -2; y <= 2; y++)
-        for (let x = -2 + Math.abs(y); x <= 2 - Math.abs(y); x++) d.P(cx + x, cy + y, x < 0 ? (y < 0 ? '#e3d0ff' : '#b388ff') : y < 0 ? '#9a66ff' : '#5d2fb8');
+      for (let y = -3; y <= 3; y++)
+        for (let x = -3 + Math.abs(y); x <= 3 - Math.abs(y); x++)
+          d.P(cx + x, cy + y, Math.abs(x) + Math.abs(y) === 3 ? '#2a1060' : x < 0 ? (y < 0 ? '#efe3ff' : '#b388ff') : y < 0 ? '#9a66ff' : '#5d2fb8');
     }
   },
   corecrystal(d) {
@@ -467,7 +569,145 @@ export const ART = {
     crystalPrism(d, 5, 15, 9, C('#5ef2ff'), 0.15);
     crystalPrism(d, 11, 14, 7, C('#5ef2ff'), -0.2);
     crystalPrism(d, 8, 12, 4, C('#bffbff'), 0);
+    sparkle(d, 4, 4, '#ffffff', '#bffbff');
   },
+  // ------------------------------------------------------------------ Planeten-Erze
+  sulfur(d) {
+    // gelbe Schwefelkrusten mit Zacken auf poröser Schlacke
+    scoriaBase(d);
+    for (let i = 0; i < 4; i++) {
+      const cx = 2.5 + d.R() * 11,
+        cy = 2.5 + d.R() * 11;
+      d.blob(cx, cy, 2, (dx, dy, dist) => (dist > 1.4 ? (d.R() < 0.5 ? '#b8a21a' : null) : dy < -0.3 ? '#fff36a' : '#e8d22a'));
+      d.P(Math.round(cx), Math.round(cy - 2.5), '#fff9b0');
+      d.P(Math.round(cx - 2), Math.round(cy - 1), '#e8d22a');
+      d.P(Math.round(cx + 2), Math.round(cy - 1), '#e8d22a');
+    }
+  },
+  ruby(d) {
+    // facettierte Rubine (Sechseck-Schliff) auf Glutgestein
+    magmaBase(d);
+    for (let i = 0; i < 2; i++) gem(d, 3 + ((d.R() * 8) | 0), 3 + ((d.R() * 8) | 0), ['#ffd0dc', '#ff4d6d', '#d0102e', '#7a0418', '#2a0008']);
+    sparkle(d, 2 + ((d.R() * 12) | 0), 2 + ((d.R() * 12) | 0), '#ffffff', '#ffb3c1');
+  },
+  cobalt(d) {
+    // traubige, blaue Kobaltkugeln + pinke Kobaltblüte
+    basaltBase(d);
+    for (let k = 0; k < 3; k++) {
+      const cx = 3 + d.R() * 10,
+        cy = 3 + d.R() * 10;
+      for (let i = 0; i < 4; i++) {
+        const x = cx + (d.R() - 0.5) * 4,
+          y = cy + (d.R() - 0.5) * 4;
+        d.blob(x, y, 1.8, (dx, dy, dist) => (dist > 1.1 ? '#1a2a7a' : dx + dy < -0.4 ? '#9db6ff' : '#3d6bff'));
+      }
+    }
+    for (let i = 0; i < 6; i++) d.P((d.R() * 16) | 0, (d.R() * 16) | 0, '#e05fb0');
+  },
+  frostcrystal(d) {
+    // Eissterne (sechsarmig) auf Permafrost
+    permafrostBase(d);
+    for (let k = 0; k < 2; k++) {
+      const cx = 4 + ((d.R() * 8) | 0),
+        cy = 4 + ((d.R() * 8) | 0);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]])
+        for (let i = 1; i <= 3; i++) d.P(cx + dx * i, cy + dy * i, i === 3 ? '#ffffff' : '#8ff3ff');
+      d.P(cx, cy, '#ffffff');
+    }
+    for (let i = 0; i < 5; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, '#ffffff');
+  },
+  lithium(d) {
+    // Lepidolith: gestapelte rosa-violette Glimmerplättchen
+    permafrostBase(d);
+    for (let i = 0; i < 6; i++) {
+      const x = ((d.R() * 12) | 0),
+        y = 1 + ((d.R() * 13) | 0),
+        w = 4 + ((d.R() * 3) | 0);
+      for (let yy = 0; yy < 3; yy++) for (let xx = yy === 1 ? 0 : 1; xx < (yy === 1 ? w : w - 1); xx++) d.P(x + xx, y + yy, yy === 0 ? '#ffd6ff' : yy === 1 ? '#f5a3ff' : '#a052b8');
+      d.p(x * 2 + 3, y * 2 + 1, '#ffffff');
+    }
+  },
+  sapphire(d) {
+    // großer, längs geschliffener Saphir
+    basaltBase(d);
+    const x = 4 + ((d.R() * 6) | 0),
+      y = 2 + ((d.R() * 5) | 0);
+    const rows = ['..ooo..', '.oLLLo.', 'oLlmmdo', 'oLlmmdo', 'oLlmmdo', 'oLlmmdo', 'oLlmmdo', '.oddDo.', '..ooo..'];
+    const pal = { o: '#0a1440', L: '#bcd0ff', l: '#5b8cff', m: '#2f5fe8', d: '#1a3aa8', D: '#0e2370' };
+    rows.forEach((row, yy) => [...row].forEach((ch, xx) => ch !== '.' && d.P(x + xx - 3, y + yy, pal[ch])));
+    gem(d, (x + 7) % 13, (y + 8) % 12, ['#dfe8ff', '#6f97ff', '#2f5fe8', '#162f8a', '#070d30']);
+    sparkle(d, x - 2, y + 1, '#ffffff', '#bcd0ff');
+  },
+  nexium(d) {
+    // leuchtend mintgrüne Ringe auf Leerenstein
+    voidBase(d);
+    for (let i = 0; i < 4; i++) {
+      const cx = 3 + d.R() * 10,
+        cy = 3 + d.R() * 10;
+      d.blob(cx, cy, 2.6, (dx, dy, dist) => (dist > 2 ? '#0f6b4c' : dist > 1.1 ? (dx + dy < 0 ? '#b6ffe5' : '#39ffb0') : '#0a2a20'));
+      d.P(Math.round(cx), Math.round(cy), '#39ffb0');
+    }
+  },
+  plasmaore(d) {
+    // magentafarbene Blitze mit weißem Kern
+    abyssBase(d);
+    for (let k = 0; k < 3; k++) {
+      let x = 1 + ((d.R() * 14) | 0),
+        y = 0;
+      while (y < 16) {
+        d.P(x + 1, y, '#8a1a7a');
+        d.P(x, y, y % 3 ? '#ff4df0' : '#ffffff');
+        y++;
+        x += d.R() < 0.5 ? 1 : -1;
+      }
+    }
+    for (let i = 0; i < 2; i++) d.nugget(3 + d.R() * 10, 3 + d.R() * 10, 1.4, C('#ff4df0'), '#5a0a50', '#ffe0fb');
+  },
+  // ------------------------------------------------------------------ Planeten-Gestein
+  ash(d) {
+    const b = C('#4a4644');
+    d.base(b, 0.08, true);
+    for (let i = 0; i < 26; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, d.R() < 0.7 ? '#8a8480' : '#2a2725');
+    for (let i = 0; i < 3; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, '#ff8a3a');
+  },
+  scoria: scoriaBase,
+  magmarock: magmaBase,
+  snow(d) {
+    const b = C('#eef3f8');
+    d.base(b, 0.035, true);
+    for (let y = 3; y < 16; y += 5) for (let x = 0; x < 16; x++) if (d.R() > 0.3) d.P(x, y + Math.round(Math.sin(x * 0.6 + y)), '#dfe8f2');
+    for (let i = 0; i < 8; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, d.R() < 0.5 ? '#ffffff' : '#bfe6ff');
+  },
+  ice(d) {
+    const b = C('#a8d4f0');
+    d.base(b, 0.05);
+    for (let k = 0; k < 3; k++) {
+      let x = d.R() * 32,
+        y = d.R() * 32;
+      const dx = d.R() * 2 - 1,
+        dy = d.R() * 2 - 1;
+      for (let s = 0; s < 12; s++) d.p((x += dx + (d.R() - 0.5) * 0.6) | 0, (y += dy + (d.R() - 0.5) * 0.6) | 0, '#f4fbff');
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = (d.R() * 15) | 0,
+        y = (d.R() * 15) | 0;
+      d.p(x * 2, y * 2, '#e6f6ff');
+      d.p(x * 2 + 1, y * 2 + 1, '#7fb4da');
+    }
+  },
+  permafrost: permafrostBase,
+  xenosoil(d) {
+    const b = C('#5d3f7a');
+    d.base(b, 0.12);
+    for (let i = 0; i < 8; i++) d.P((d.R() * 16) | 0, (d.R() * 16) | 0, shade(b, 0.7));
+    for (let i = 0; i < 6; i++) {
+      const x = (d.R() * 30) | 0,
+        y = (d.R() * 30) | 0;
+      d.p(x, y, '#7dfff0');
+      d.p(x + 1, y + 1, '#2ea89c');
+    }
+  },
+  voidstone: voidBase,
   flint(d) {
     dirtBase(d);
     for (let i = 0; i < 4; i++) {
