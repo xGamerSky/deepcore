@@ -3,7 +3,7 @@
  *
  * Oberirdisch: Maschinen hängen an Stromnetzen. Generatoren, Strommasten, Wallboxen und
  * Verbraucher verbinden sich automatisch per Kabel, wenn sie nah genug beieinander stehen
- * (Mast ↔ Mast 20 m, Mast ↔ Maschine 12 m, Maschine ↔ Maschine 8 m). Jedes zusammenhängende
+ * (Mast ↔ Mast 20 m, Mast ↔ Maschine 12 m, Maschine ↔ Maschine 10 m). Jedes zusammenhängende
  * Netz hat seine eigene Versorgung.
  *
  * Unter Tage gibt es keine Kabel: Dort laufen Maschinen mit Akkus, die man an der Wallbox lädt.
@@ -25,7 +25,7 @@ export const WALLBOX_KW = 12;
 /** Kisten fassen so viele Items (Maschinen-Ausgabe hört dann auf) */
 export const CHEST_CAP = 1000;
 /** Kabel-Reichweiten (m) */
-export const REACH = { pole: 20, poleOther: 12, direct: 8 };
+export const REACH = { pole: 20, poleOther: 12, direct: 10 };
 
 const INGREDIENTS = new Set(RECIPES.flatMap((r) => Object.keys(r.in)));
 

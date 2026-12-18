@@ -103,6 +103,7 @@ export class MachineManager {
   counts() {
     const c = { active: 0, blocked: 0, done: 0, total: 0 };
     for (const m of this.getState().machines.values()) {
+      if (MACHINES[m.type]?.kind === 'pole') continue; // Strommasten zählen nicht als Maschinen
       c.total++;
       c[m.status] = (c[m.status] || 0) + 1;
     }

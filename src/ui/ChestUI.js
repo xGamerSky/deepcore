@@ -6,6 +6,7 @@ import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { tradeable, itemsCount, itemsValue } from '../resources/Economy.js';
 import { fmt, escapeHtml } from '../core/util.js';
 import { resIcon } from './InventoryUI.js';
+import { CHEST_CAP } from '../machines/Power.js';
 
 function rows(items, dir) {
   const list = Object.entries(items || {})
@@ -43,7 +44,7 @@ export function openChest(game, key) {
           Wird sie abgebaut, fällt der Inhalt heraus.</p>
         <div class="two-col">
           <div><div class="section-title">Dein Rucksack · ${fmt(game.inventory.count)}/${fmt(game.inventory.capacity)}</div>${rows(inv, 'put')}</div>
-          <div><div class="section-title">Kiste · ${fmt(itemsValue(c.items))} ¢</div>${rows(c.items, 'take')}</div>
+          <div><div class="section-title">Kiste · ${fmt(itemsCount(c.items))} / ${fmt(CHEST_CAP)} · ${fmt(itemsValue(c.items))} ¢</div>${rows(c.items, 'take')}</div>
         </div>`;
     },
     footer: () => {

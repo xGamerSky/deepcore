@@ -799,7 +799,7 @@ Lädt leere Akkus aus dem Stromnetz (12 kW). Geladene Akkus treiben Maschinen un
 Stromspeicher für Maschinen unter Tage (dort gibt es keine Kabel): in den Akku-Slot der Maschine legen. Leere Akkus lädt die Wallbox wieder auf.|Energy storage for underground machines (there are no cables there): put it into the machine's battery slot. The wallbox recharges empty batteries.
 Maschine unter Tage mit [E] öffnen und den Akku einlegen.|Open the underground machine with [E] and insert the battery.
 . Maschinen brauchen Strom: An der Oberfläche per Kabel von einem Windrad oder Kohlegenerator (Strommasten verlängern die Reichweite), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen füllen eine Kiste direkt daneben. Kisten, Förderbänder und Akkus gibt es unter „Ausrüstung“.|. Machines need power: on the surface by cable from a wind turbine or coal generator (power poles extend the reach), underground with batteries from the wallbox. Mining machines fill a chest right next to them. Chests, conveyors and batteries are under “Gear”.
-Maschinen brauchen Strom: Stellt ein Windrad höchstens 8 m neben den Bagger (Shop → Maschinen, 700 ¢ + 10 Kalkstein) – 4 kW reichen. Weiter weg verbinden Strommasten. Und: Der Bagger braucht eine Kiste direkt daneben!|Machines need power: put a wind turbine at most 8 m from the excavator (Shop → Machines, 700 ¢ + 10 limestone) – 4 kW is enough. Power poles connect things further away. And: the excavator needs a chest right next to it!
+Maschinen brauchen Strom: Stellt ein Windrad höchstens 10 m neben den Bagger (Shop → Maschinen, 700 ¢ + 10 Kalkstein) – 4 kW reichen. Weiter weg verbinden Strommasten. Und: Der Bagger braucht eine Kiste direkt daneben!|Machines need power: put a wind turbine at most 10 m from the excavator (Shop → Machines, 700 ¢ + 10 limestone) – 4 kW is enough. Power poles connect things further away. And: the excavator needs a chest right next to it!
 Kaufe einen Automatischen Bagger, stelle ihn mit [B] auf und setze eine Kiste direkt daneben – dort landet seine Ausbeute.|Buy an automatic excavator, place it with [B] and put a chest right next to it – that's where its yield goes.
 ↩|↩
 ← 1|← 1
@@ -824,7 +824,8 @@ Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.
 Bohrt sich nach unten und holt im Umkreis von 3 m nur Erze & Funde heraus – taubes Gestein bleibt stehen.|Drills down and extracts only ores & finds within 3 m – barren rock stays in place.
 Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed.
 Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: +60 % power, +1 hardness tier every 2 levels.
-Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 8 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.|Cables connect automatically: machine ↔ machine up to 8 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Offline, wind turbines keep running and coal generators run as long as their slot lasts.
+Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 10 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.|Cables connect automatically: machine ↔ machine up to 10 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Offline, wind turbines keep running and coal generators run as long as their slot lasts.
+Stellt 10 Barren her – füllt Erz und Kohle in die Slots des Ofens ([E] am Ofen).|Make 10 bars – fill ore and coal into the furnace slots ([E] at the furnace).
 `;
 
 export const EN = {};
@@ -838,6 +839,7 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^Kiste · (.+) \/ (.+) · (.+)$/, 'Chest · $1 / $2 · $3'],
   [/^(.+) zu hart \(Stufe (\d+)\)$/, (b, n) => `${t(b)} too hard (tier ${n})`],
   [/^Maximale Tiefe \((.+) m\) erreicht$/, 'Maximum depth ($1 m) reached'],
   [/^(\d+) m \(max\. (.+) m\)$/, '$1 m (max. $2 m)'],
