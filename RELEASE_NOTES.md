@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.7 – neue Schaufeln & kein Klick-Overlay mehr**
+- Holz- und Eisenschaufel haben ein neues Modell: spitzer Spaten mit glattem Blatt (von ChatGPT entworfen, vom Spieler ausgewählt)
+- Das Overlay „Klicken zum Weiterspielen“ ist weg: Pause und Rausgehen laufen über Esc, ein Klick ins Spiel oder eine Taste fängt die Maus wieder ein
+
 **Neu in 0.5.6 – neue Werkzeug-Designs (von ChatGPT entworfen)**
 - Alle 13 Werkzeuge haben eigene Pixel-Icons in Hotbar, Inventar und Shop: Schaufeln mit breitem Blatt, Spitzhacken mit gebogenem Kopf, Maschinenwerkzeuge als Handgeräte
 - Schaufeln und Spitzhacken zeigen ihre Stufe auch in der Hand: Stein grob mit Seilwicklung, Eisen mit Nieten und heller Schneide, Stahl mit Goldring, hellen Spitzen, anthrazitfarbenem Stiel und Gummigriff

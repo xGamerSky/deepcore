@@ -9,7 +9,7 @@
  * Modell-Koordinaten: Stiel entlang +Y (Hand bei y≈0, Kopf vorne bei +Y).
  */
 import { Mesh, VertexData, StandardMaterial, DynamicTexture, Texture, Color3, Vector3, MeshBuilder, TransformNode } from '../core/babylon.js';
-import { TIER_PARTS, POWER_PARTS } from './ToolDesigns.js';
+import { TIER_PARTS, POWER_PARTS, FULL_MODELS } from './ToolDesigns.js';
 
 const TEX = 32;
 const texCache = new Map();
@@ -262,6 +262,11 @@ function sweep(name, path, size, side, scene) {
  * tool: Eintrag aus ToolRegistry (kind, color, mat)
  */
 export function buildToolModel(scene, tool, parent, setup) {
+  if (FULL_MODELS[tool.key]) {
+    // vom Spieler ausgewählter ChatGPT-Entwurf als komplettes Modell
+    const m = buildPartsModel(scene, FULL_MODELS[tool.key], parent, setup);
+    return { root: m.root, parts: m.parts, mats: [] };
+  }
   const parts = [],
     mats = [];
   const root = new TransformNode('vmTool', scene);
