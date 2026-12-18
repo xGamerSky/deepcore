@@ -13,9 +13,22 @@ import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../wor
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
-import { gridSummary } from '../machines/Power.js';
+import { gridSummary, slotSpec } from '../machines/Power.js';
+import { machineBrief } from './MachineUI.js';
 
 /** Stromnetz-Zeile fürs HUD */
+/** Bau-Vorschau: Stromanschluss der neuen Maschine */
+function powerHint(type, pw) {
+  const def = MACHINES[type];
+  if (!pw) return '';
+  const kabel = (s) => `<br><span class="muted">${s}</span>`;
+  if (pw.ug) return def.demand ? kabel('🔋 Unter Tage: keine Kabel – läuft mit Akkus') : '';
+  if (!pw.links.length) return def.kind === 'generator' || def.kind === 'pole' || def.demand ? `<br><span class="warn">⚡ Kein Kabel in Reichweite (Maschine 10 m, Mast 12 m)</span>` : '';
+  const names = pw.links.slice(0, 3).map((l) => `${MACHINES[l.m.type].name} ${Math.round(l.dist)} m`);
+  const tail = pw.powered || def.kind === 'generator' ? '' : ' · <span class="warn">noch kein Generator im Netz</span>';
+  return `<br><span class="good">⚡ Kabel zu: ${escapeHtml(names.join(', '))}${pw.links.length > 3 ? ' …' : ''}</span>${tail}${!def.kind && def.demand ? kabel('📦 Kiste direkt neben die Maschine stellen') : ''}`;
+}
+
 function gridLine(gr) {
   const warn = [];
   if (gr.off) warn.push(`<span class="bad">⚡ ${gr.off} ${gr.off === 1 ? 'Maschine' : 'Maschinen'} ohne Strom – Generator/Strommast in Reichweite?</span>`);
@@ -239,10 +252,12 @@ export class HUD {
     let html = '';
     if (g.build.active) {
       const p = g.build.placement;
-      html = p ? (p.err ? `<span class="bad">${escapeHtml(p.err)}</span>` : '<span class="good">[Linksklick] platzieren</span>') : '';
+      html = p ? (p.err ? `<span class="bad">${escapeHtml(p.err)}</span>` : `<span class="good">[Linksklick] platzieren</span>${powerHint(g.build.type, p.power)}`) : '';
     } else if (m.machineTarget) {
       const mt = m.machineTarget;
-      html = `<b>${escapeHtml(MACHINES[mt.type].name)}</b> · Stufe ${mt.level || 0}<br><span class="muted">[E] Details</span>`;
+      const live = g.state.machines.get(mt.id) || mt;
+      const brief = machineBrief(g, live);
+      html = `<b>${escapeHtml(MACHINES[mt.type].name)}</b> · Stufe ${mt.level || 0}${brief ? `<br>${brief}` : ''}<br><span class="muted">[E] Details${slotSpec(live).any ? ' · [Shift+E] Rucksack einfüllen' : ''}</span>`;
     } else if (m.info) {
       const b = m.info.block;
       html = `<b>${escapeHtml(b.name)}</b>${b.value ? ` <span class="muted">· ${b.value} ¢</span>` : ''}<br>

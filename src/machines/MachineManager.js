@@ -6,7 +6,29 @@ import { createMachineView } from './Machine.js';
 import { MACHINES } from './MachineRegistry.js';
 import { powerNetworks, machinePower, cableEdges } from './Power.js';
 import { rayAabb } from '../world/VoxelRaycast.js';
-import { MeshBuilder, StandardMaterial, Color3, Vector3 } from '../core/babylon.js';
+import { MeshBuilder, StandardMaterial, Color3, Vector3, DynamicTexture, Mesh } from '../core/babylon.js';
+
+/** Warnsymbole über Maschinen: Emoji auf farbigem Kreis */
+const ISSUE_ICONS = {
+  power: ['⚡', '#e5533d'],
+  battery: ['🔋', '#e5533d'],
+  chest: ['📦', '#f2a33a'],
+  full: ['📦', '#e5533d'],
+  fuel: ['🪨', '#f2a33a'],
+  input: ['📥', '#f2a33a'],
+};
+
+/** Welches Problem hat eine Maschine (oder null)? */
+function issueOf(m, p) {
+  if (m.status === 'active' && p.speed <= 0 && p.reason) return p.mode === 'battery' ? 'battery' : 'power';
+  if (m.status !== 'blocked') return null;
+  const r = m.reason || '';
+  if (r.startsWith('Keine Kiste')) return 'chest';
+  if (r.startsWith('Kisten voll') || r.startsWith('Ausgabe voll')) return 'full';
+  if (r.startsWith('Kohle-Slot leer')) return 'fuel';
+  if (r.startsWith('Keine Kohle') || r.startsWith('Keine passenden') || r.startsWith('In den Slots') || r.startsWith('Keine leeren')) return 'input';
+  return null;
+}
 
 /** Kabel-Aufhängepunkt (Höhe über dem Boden) je Maschinenart */
 function attachY(m) {
@@ -30,6 +52,7 @@ export class MachineManager {
     const machines = this.getState().machines;
     for (const [id, v] of this.views) {
       if (!machines.has(id)) {
+        v.issueMesh?.dispose();
         v.dispose();
         this.views.delete(id);
       }
@@ -39,11 +62,66 @@ export class MachineManager {
     for (const [id, m] of machines) {
       let v = this.views.get(id);
       if (!v) this.views.set(id, (v = createMachineView(this.scene, m)));
-      v.unpowered = machinePower(machines, m, nets).speed <= 0;
+      const p = machinePower(machines, m, nets);
+      v.unpowered = p.speed <= 0;
       v.setData(m);
       v.update(dt);
+      this.updateIssue(v, m, issueOf(m, p), dt);
     }
     this.updateCables(machines);
+  }
+
+  /** schwebendes Warnsymbol über der Maschine */
+  updateIssue(v, m, issue, dt) {
+    if (v._issue !== issue) {
+      v._issue = issue;
+      v.issueMesh?.dispose();
+      v.issueMesh = null;
+      if (issue) {
+        const plane = MeshBuilder.CreatePlane('issue', { size: 0.8 }, this.scene);
+        plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
+        plane.material = this.issueMat(issue);
+        plane.isPickable = false;
+        plane.parent = v.root;
+        v.issueMesh = plane;
+        v._bob = Math.random() * 6;
+      }
+    }
+    if (v.issueMesh) {
+      v._bob += dt * 2.5;
+      const top = v.aabb.max[1] - v.root.position.y;
+      v.issueMesh.position.set(0, top + 0.8 + Math.sin(v._bob) * 0.12, 0);
+    }
+  }
+
+  issueMat(issue) {
+    this.issueMats = this.issueMats || {};
+    if (this.issueMats[issue]) return this.issueMats[issue];
+    const [emoji, col] = ISSUE_ICONS[issue];
+    const tex = new DynamicTexture('issueTex_' + issue, { width: 128, height: 128 }, this.scene, true);
+    const ctx = tex.getContext();
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(64, 64, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.font = '72px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 64, 70);
+    tex.hasAlpha = true;
+    tex.update();
+    const mat = new StandardMaterial('issueMat_' + issue, this.scene);
+    mat.diffuseTexture = tex;
+    mat.emissiveColor = new Color3(1, 1, 1);
+    mat.disableLighting = true;
+    mat.useAlphaFromDiffuseTexture = true;
+    mat.backFaceCulling = false;
+    this.issueMats[issue] = mat;
+    return mat;
   }
 
   /** Stromkabel zwischen verbundenen Maschinen (durchhängend) */
@@ -116,5 +194,10 @@ export class MachineManager {
     for (const c of this.cables || []) c.dispose();
     this.cables = [];
     this.cableMat?.dispose();
+    for (const mt of Object.values(this.issueMats || {})) {
+      mt.diffuseTexture?.dispose();
+      mt.dispose();
+    }
+    this.issueMats = {};
   }
 }

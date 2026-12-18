@@ -38,7 +38,7 @@ import { HUD } from '../ui/HUD.js';
 import { ChatUI } from '../ui/ChatUI.js';
 import { openShop } from '../ui/ShopUI.js';
 import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
-import { openMachine } from '../ui/MachineUI.js';
+import { openMachine, quickTransfer } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { setResearch } from '../progression/Research.js';
@@ -546,7 +546,7 @@ export class Game extends Emitter {
         const it = this.interaction;
         if (!it) break;
         this.sound.play('ui');
-        if (it.kind === 'machine') openMachine(this, it.id);
+        if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);

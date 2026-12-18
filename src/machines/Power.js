@@ -222,3 +222,26 @@ export function gridSummary(machines) {
 export function cableEdges(machines) {
   return topology(machines).edges;
 }
+
+/**
+ * Bau-Vorschau: Mit wem würde eine neue Maschine an (x,y,z) per Kabel verbunden?
+ * @returns {{ug:boolean, links:Array<{m:object, dist:number}>, powered:boolean}}
+ */
+export function previewConnection(machines, world, type, x, y, z) {
+  const def = MACHINES[type];
+  const ug = undergroundAt(world, type, x, y, z);
+  if (ug) return { ug, links: [], powered: false };
+  const me = { id: '__preview', type, x, z, baseY: y };
+  const pc = center(me);
+  const links = [];
+  for (const m of machines.values()) {
+    if (m.ug || !MACHINES[m.type]) continue;
+    const q = center(m);
+    const dist = Math.hypot(pc[0] - q[0], pc[1] - q[1], pc[2] - q[2]);
+    if (dist <= reach(me, m)) links.push({ m, dist });
+  }
+  links.sort((a, b) => a.dist - b.dist);
+  const nets = powerNetworks(machines);
+  const powered = def.kind === 'generator' || links.some((l) => nets.netOf.get(l.m.id)?.generators);
+  return { ug, links, powered };
+}

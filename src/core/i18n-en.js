@@ -753,6 +753,9 @@ Nichts Passendes im Rucksack oder Lager.|Nothing suitable in your backpack or st
 Ausgabe|Output
 keine Kiste daneben|no chest next to it
 Kein Stromanschluss – Generator oder Strommast in Reichweite bauen|No power connection – build a generator or power pole within reach
+Kein Stromanschluss|No power connection
+Kein Strom im Netz|No power in the grid
+Akku leer|Battery empty
 Kein Strom im Netz – Generator ohne Brennstoff?|No power in the grid – generator out of fuel?
 Akku leer – geladenen Akku einlegen|Battery empty – insert a charged battery
 kein Stromanschluss|no power connection
@@ -826,6 +829,16 @@ Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planete
 Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: +60 % power, +1 hardness tier every 2 levels.
 Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 10 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Offline laufen Windräder weiter, Kohlegeneratoren solange ihr Slot reicht.|Cables connect automatically: machine ↔ machine up to 10 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Offline, wind turbines keep running and coal generators run as long as their slot lasts.
 Stellt 10 Barren her – füllt Erz und Kohle in die Slots des Ofens ([E] am Ofen).|Make 10 bars – fill ore and coal into the furnace slots ([E] at the furnace).
+Nichts Passendes im Rucksack und der Ausgang ist leer.|Nothing suitable in your backpack and the output is empty.
+Diese Maschine hat keine Slots.|This machine has no slots.
+Slots leer|Slots empty
+keine Kiste daneben|no chest next to it
+🔋 Unter Tage: keine Kabel – läuft mit Akkus|🔋 Underground: no cables – runs on batteries
+⚡ Kein Kabel in Reichweite (Maschine 10 m, Mast 12 m)|⚡ No cable within reach (machine 10 m, pole 12 m)
+noch kein Generator im Netz|no generator in this grid yet
+📦 Kiste direkt neben die Maschine stellen|📦 Put a chest right next to the machine
+[Linksklick] platzieren|[Left click] place
+[E] Details · [Shift+E] Rucksack einfüllen|[E] Details · [Shift+E] fill from backpack
 `;
 
 export const EN = {};
@@ -839,6 +852,17 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^Eingefüllt: (.+?)(?: · Entnommen: (.+))?$/, (a, b) => 'Filled in: ' + a.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ') + (b ? ' · Taken: ' + b.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ') : '')],
+  [/^Entnommen: (.+)$/, (a) => 'Taken: ' + a.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ')],
+  [/^Kohle (\d+)\/50$/, 'Coal $1/50'],
+  [/^noch (.+ min)$/, '$1 left'],
+  [/^Laden (\d+) %$/, 'Charging $1 %'],
+  [/^(\d+) leer ·$/, '$1 empty ·'],
+  [/^(\d+) geladen$/, '$1 charged'],
+  [/^(\d+) Barren im Ausgang$/, '$1 bars in the output'],
+  [/^Kiste (.+)\/(.+)$/, 'Chest $1/$2'],
+  [/^⚡ Kabel zu: (.+)$/, (x) => '⚡ Cable to: ' + x.split(', ').map((p) => p.replace(/^(.+) (\d+ m)$/, (m, n, d) => `${t(n)} ${d}`)).join(', ')],
+  [/^⚡ (Kein Stromanschluss|Kein Strom im Netz|Akku leer)$/, (x) => '⚡ ' + t(x)],
   [/^Kiste · (.+) \/ (.+) · (.+)$/, 'Chest · $1 / $2 · $3'],
   [/^(.+) zu hart \(Stufe (\d+)\)$/, (b, n) => `${t(b)} too hard (tier ${n})`],
   [/^Maximale Tiefe \((.+) m\) erreicht$/, 'Maximum depth ($1 m) reached'],

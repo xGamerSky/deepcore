@@ -73,6 +73,39 @@ export function openMachine(game, machineId) {
   });
 }
 
+/**
+ * Schnell-Transfer (Shift+E): alles Passende aus dem Rucksack einfüllen und den Ausgang
+ * (Barren, Akkus) in den Rucksack nehmen.
+ */
+export function quickTransfer(game, machineId) {
+  const m = game.state.machines.get(machineId);
+  if (!m) return;
+  const spec = slotSpec(m);
+  const inv = game.playerState.inventory;
+  const put = [];
+  for (const [k, have] of Object.entries(inv)) {
+    const cap = spec.accepts(k);
+    if (!cap || !(have > 0)) continue;
+    const n = Math.min(have, cap - (m.slots?.[k] || 0));
+    if (n > 0) {
+      game.net.sendToHost({ t: 'mslot', id: machineId, op: 'put', key: k, n, src: 'inv' });
+      put.push(`${n}× ${resourceName(k)}`);
+    }
+  }
+  const took = [];
+  for (const [k, n] of Object.entries(m.out || {})) {
+    if (!(n > 0)) continue;
+    game.net.sendToHost({ t: 'mslot', id: machineId, op: 'take', key: k, n, room: game.inventory.free });
+    took.push(`${n}× ${resourceName(k)}`);
+  }
+  if (!put.length && !took.length) {
+    game.ui.toast(spec.any ? 'Nichts Passendes im Rucksack und der Ausgang ist leer.' : 'Diese Maschine hat keine Slots.', 'warn');
+    return;
+  }
+  game.sound.play('ui');
+  game.ui.toast([put.length ? 'Eingefüllt: ' + put.join(', ') : '', took.length ? 'Entnommen: ' + took.join(', ') : ''].filter(Boolean).join(' · '), 'good');
+}
+
 // ------------------------------------------------------------------ Bausteine
 
 /** Status-Text inkl. Stromproblem */
@@ -170,8 +203,8 @@ function minerHtml(game, m) {
     <p class="muted small-note">Die Ausbeute landet in Kisten direkt neben der Maschine (je ${fmt(CHEST_CAP)} Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: +60 % Kraft, +1 Härtestufe je 2 Stufen.</p>`;
 }
 
-/** Füllstand der Kisten neben der Maschine (Clients kennen die Kisten auch) */
-function chestTxt(game, m) {
+/** Kisten neben der Maschine: Anzahl und Inhalt (Clients kennen die Kisten auch) */
+function chestFill(game, m) {
   const s = MACHINES[m.type].size;
   let n = 0,
     items = 0;
@@ -184,6 +217,46 @@ function chestTxt(game, m) {
         n++;
         for (const v of Object.values(c.items)) items += v;
       }
+  return { n, items };
+}
+
+/**
+ * Kurzinfo beim Anschauen einer Maschine (HUD): wichtigster Füllstand + Problem.
+ */
+export function machineBrief(game, m) {
+  const def = MACHINES[m.type];
+  const k = def.kind || 'miner';
+  const p = machinePower(game.state.machines, m);
+  const parts = [];
+  if (k === 'generator' && !def.fuelless) {
+    const coal = m.slots?.coal || 0;
+    parts.push(`<span class="${coal ? 'good' : 'bad'}">Kohle ${coal}/50</span>`);
+    if (coal || m.fuel) parts.push(`noch ${fmtClock(coal * def.burn + (m.fuel || 0))}`);
+  } else if (k === 'generator') parts.push(`<span class="good">${fmtDec(generatorKw(m))} kW</span>`);
+  else if (k === 'wallbox') {
+    parts.push(`Laden ${Math.round(((m.charge || 0) / BAT_CAP) * 100)} %`);
+    parts.push(`${m.slots?.akku_leer || 0} leer · <span class="good">${m.out?.akku || 0} geladen</span>`);
+  } else if (k === 'smelter') {
+    const sl = Object.entries(m.slots || {}).filter(([key, n]) => n > 0 && key !== 'akku');
+    parts.push(sl.length ? sl.map(([key, n]) => `${n} ${escapeHtml(resourceName(key))}`).join(', ') : '<span class="warn">Slots leer</span>');
+    const out = Object.values(m.out || {}).reduce((a, b) => a + b, 0);
+    if (out) parts.push(`<span class="good">${out} Barren im Ausgang</span>`);
+  } else if (k === 'miner') {
+    const c = chestFill(game, m);
+    parts.push(c.n ? `<span class="${c.items >= c.n * CHEST_CAP ? 'bad' : 'good'}">Kiste ${fmt(c.items)}/${fmt(c.n * CHEST_CAP)}</span>` : '<span class="bad">keine Kiste daneben</span>');
+  }
+  if (p.mode === 'battery') {
+    const pct = Math.round(((m.bat || 0) / BAT_CAP) * 100);
+    parts.push(`<span class="${pct > 20 ? 'good' : 'bad'}">🔋 ${pct} %${m.slots?.akku ? ` (+${m.slots.akku})` : ''}</span>`);
+  }
+  if (m.status === 'active' && p.speed <= 0 && p.reason) parts.push(`<span class="bad">⚡ ${escapeHtml(p.reason.split(' – ')[0])}</span>`);
+  else if (m.status === 'blocked' && m.reason) parts.push(`<span class="warn">${escapeHtml(m.reason.split(' – ')[0])}</span>`);
+  return parts.join(' · ');
+}
+
+/** Füllstand der Kisten neben der Maschine */
+function chestTxt(game, m) {
+  const { n, items } = chestFill(game, m);
   if (!n) return '<span class="bad">keine Kiste daneben</span>';
   const f = items / (n * CHEST_CAP);
   return `<span class="${f >= 1 ? 'bad' : f > 0.8 ? 'warn' : 'good'}">${n} ${n === 1 ? 'Kiste' : 'Kisten'} · ${fmt(items)} / ${fmt(n * CHEST_CAP)}</span>`;

@@ -3,7 +3,8 @@
  * Zeigt eine Vorschau (grün = möglich, rot = nicht möglich). Die eigentliche
  * Platzierung entscheidet der Host mit denselben Regeln (Placement.js).
  */
-import { MeshBuilder, StandardMaterial, Color3 } from '../core/babylon.js';
+import { MeshBuilder, StandardMaterial, Color3, Color4, Vector3 } from '../core/babylon.js';
+import { previewConnection } from './Power.js';
 import { MACHINES } from './MachineRegistry.js';
 import { checkPlacement, footprintOrigin } from './Placement.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
@@ -54,7 +55,23 @@ export class BuildSystem {
     this.select(kits[(i + dir + kits.length) % kits.length]);
   }
 
+  /** gestrichelte Vorschau-Kabel zu den Maschinen in Reichweite */
+  drawLinks(x, y, z, links) {
+    this.links?.dispose();
+    this.links = null;
+    if (!links.length) return;
+    const lines = links.map(({ m }) => {
+      const s = MACHINES[m.type].size;
+      return [new Vector3(x, y, z), new Vector3(m.x + s / 2, m.baseY + 1 + 2.6, m.z + s / 2)];
+    });
+    this.links = MeshBuilder.CreateLineSystem('ghostLinks', { lines, colors: lines.map((l) => l.map(() => new Color4(1, 0.85, 0.2, 1))) }, this.game.scene);
+    this.links.isPickable = false;
+  }
+
   stop() {
+    this.links?.dispose();
+    this.links = null;
+    this._pk = null;
     this.active = false;
     this.ghost?.dispose();
     this.ghost = null;
@@ -75,8 +92,10 @@ export class BuildSystem {
     this.placement = null;
     if (!hit) {
       this.ghost.isVisible = false;
+      this.links?.setEnabled(false);
       return;
     }
+    this.links?.setEnabled(true);
     // Immer auf der Oberkante des getroffenen Blocks platzieren
     let by = hit.y;
     if (hit.ny < 0) {
@@ -90,7 +109,14 @@ export class BuildSystem {
     this.ghost.position.set(o.x + s / 2, by + 1 + 1.95, o.z + s / 2);
     this.mat.diffuseColor = err ? new Color3(1, 0.25, 0.2) : new Color3(0.2, 1, 0.4);
     this.mat.emissiveColor = this.mat.diffuseColor.scale(0.6);
-    this.placement = { x: o.x, y: by, z: o.z, err };
+    // Stromanschluss-Vorschau (nur neu berechnen, wenn sich die Position ändert)
+    const pk = `${this.type}:${o.x}:${by}:${o.z}:${g.state.machines.size}`;
+    if (pk !== this._pk) {
+      this._pk = pk;
+      this._power = err ? null : previewConnection(g.state.machines, g.state.world, this.type, o.x, by, o.z);
+      this.drawLinks(o.x + s / 2, by + 1 + 3.2, o.z + s / 2, this._power?.links || []);
+    }
+    this.placement = { x: o.x, y: by, z: o.z, err, power: this._power };
     if (input.mouse.leftPressed) {
       if (err) {
         g.ui.toast(err, 'warn');
