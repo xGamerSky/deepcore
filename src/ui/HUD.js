@@ -174,7 +174,7 @@ export class HUD {
       const act = !build.active && !ps.activeItem && ps.activeTool === kind;
       if (act && tool) label = `<b>${escapeHtml(tool.name)}</b> <span class="muted">· Kraft ${fmtDec(stats.power)}${stats.area ? ` · ${stats.area * 2 + 1}×${stats.area * 2 + 1}` : ''}</span>`;
       if (!tool) return `<div class="slot empty" title="${escapeHtml(TOOL_KINDS[kind].name)} – ${kind === 'power' ? 'ab 600 m' : 'im Shop'}"><span class="n">${TOOL_KINDS[kind].slot}</span></div>`;
-      return `<div class="slot ${act ? 'active' : ''}" title="${escapeHtml(tool.name)}"><span class="n">${TOOL_KINDS[kind].slot}</span><img src="${toolIcon(kind, tool.color)}" alt=""></div>`;
+      return `<div class="slot ${act ? 'active' : ''}" title="${escapeHtml(tool.name)}"><span class="n">${TOOL_KINDS[kind].slot}</span><img src="${toolIcon(kind, tool.color, tool.key)}" alt=""></div>`;
     });
     for (const it of HOT_ITEMS) {
       const have = it.has(ps) || ps.activeItem === it.key;

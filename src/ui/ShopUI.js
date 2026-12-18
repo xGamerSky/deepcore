@@ -9,7 +9,7 @@ import { MACHINES } from '../machines/MachineRegistry.js';
 import { RESEARCH, researchBlocker } from '../progression/Research.js';
 import { canAfford, costLabel, missingFor } from '../resources/Economy.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
-import { itemIcon } from '../world/BlockArt.js';
+import { itemIcon, toolIcon } from '../world/BlockArt.js';
 
 /** Was eine Härtestufe umfasst (für die Beschreibung) */
 const HARDNESS_LABEL = {
@@ -74,7 +74,7 @@ export function openShop(game, tab = 'tools') {
               const pack = packFor(game, tool.cost);
               const afford = !!pack;
               return `<div class="card ${owned ? 'owned' : next ? '' : 'locked'}">
-                <h3><span class="dot" style="background:${tool.color}"></span>${escapeHtml(tool.name)}</h3>
+                <h3><img class="tool-ico" src="${toolIcon(kind, tool.color, tool.key)}" alt="">${escapeHtml(tool.name)}</h3>
                 <div class="stats">Kraft ${fmtDec(tool.power)} · Reichweite ${fmtDec(tool.reach)} m${tool.area ? ` · Fläche ${tool.area * 2 + 1}×${tool.area * 2 + 1}` : ''}${tool.energy ? ` · ${tool.energy} kW` : ''}</div>
                 <div class="desc">${kind === 'shovel' ? 'Weiche Böden' : 'Baut ab: ' + escapeHtml(hard(tool.hardness))}</div>
                 ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(tool.cost)}</div>${next ? packHint(pack) : ''}

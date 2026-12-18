@@ -9,6 +9,7 @@
  * Modell-Koordinaten: Stiel entlang +Y (Hand bei y≈0, Kopf vorne bei +Y).
  */
 import { Mesh, VertexData, StandardMaterial, DynamicTexture, Texture, Color3, Vector3, MeshBuilder, TransformNode } from '../core/babylon.js';
+import { TIER_PARTS, POWER_PARTS } from './ToolDesigns.js';
 
 const TEX = 32;
 const texCache = new Map();
@@ -274,7 +275,10 @@ export function buildToolModel(scene, tool, parent, setup) {
   };
   const matKey = tool.mat || 'iron';
   const metal = matKey === 'iron' || matKey === 'steel';
-  const wood = material(scene, 'handle', makeTex(scene, 'handle', (c, R) => drawWood(c, R, '#7a5230')));
+  const tier = TIER_PARTS[tool.key];
+  const handleHex = tier?.[1] || '#7a5230';
+  // Stahl-Werkzeuge: anthrazitfarbener Stiel statt Holz (ChatGPT-Entwurf)
+  const wood = material(scene, 'handle' + handleHex, makeTex(scene, 'handle' + handleHex, (c, R) => drawWood(c, R, handleHex === '#805A38' ? '#7a5230' : handleHex)));
   const head = material(scene, 'head_' + tool.key, makeTex(scene, 'head_' + tool.key, (c, R) => drawHead(c, R, matKey, tool.color)), {
     spec: metal ? 0.6 : 0.05,
     power: metal ? 56 : 16,
@@ -341,6 +345,7 @@ export function buildToolModel(scene, tool, parent, setup) {
     const tread = add(MeshBuilder.CreateBox('vmTread', { width: 0.2, height: 0.018, depth: 0.03 }, scene), head);
     tread.parent = blade;
     tread.position.set(0, 0.008, 0.008);
+    if (tier) addTierParts(scene, tier[2], 'shovel', root, blade, add);
   } else {
     // Spitzhacke: Stiel mit Ledergriff
     const shaft = add(MeshBuilder.CreateCylinder('vmShaft', { diameterTop: 0.046, diameterBottom: 0.04, height: 0.62, tessellation: 8 }, scene), wood);
@@ -379,6 +384,127 @@ export function buildToolModel(scene, tool, parent, setup) {
     eye.position.y = HY;
     const wedge = add(MeshBuilder.CreateBox('vmWedge', { width: 0.03, height: 0.014, depth: 0.05 }, scene), fitting);
     wedge.position.y = HY + 0.048;
+    if (tier) addTierParts(scene, tier[2], 'pickaxe', root, null, add);
   }
   return { root, parts, mats };
+}
+
+/* ------------------------------------------------------------ ChatGPT-Entwürfe */
+
+/** einfarbiges Material für Entwurfsteile (leuchtende Teile ohne Beleuchtung) */
+function flatMat(scene, hex, glow) {
+  const key = 'flat_' + hex + (glow ? '_g' : '');
+  const ck = key + '@' + scene.uid;
+  const hit = matCache.get(ck);
+  if (hit && !hit._wasDisposed) return hit;
+  const m = new StandardMaterial('toolMat_' + key, scene);
+  const c = Color3.FromHexString('#' + hex);
+  m.diffuseColor = c;
+  m.specularColor = new Color3(0.25, 0.25, 0.25);
+  m.specularPower = 32;
+  m.emissiveColor = glow ? c.scale(0.8) : c.scale(0.12);
+  m.backFaceCulling = false;
+  matCache.set(ck, m);
+  return m;
+}
+
+/** Ein Entwurfsteil als Mesh (Box / Zylinder / Torus) */
+function partMesh(scene, [shape, d]) {
+  if (shape === 'b') return MeshBuilder.CreateBox('vmPart', { width: d[0], height: d[1], depth: d[2] }, scene);
+  if (shape === 'c') return MeshBuilder.CreateCylinder('vmPart', { diameterTop: d[0] * 2, diameterBottom: d[1] * 2, height: d[2], tessellation: 12 }, scene);
+  return MeshBuilder.CreateTorus('vmPart', { diameter: d[0] * 2, thickness: d[1] * 2, tessellation: 18 }, scene);
+}
+
+/**
+ * Stufen-Details (Seilwicklung, Nieten, Schneiden, Ringe, Gummigriff) auf die vorhandene
+ * Geometrie setzen. Der Entwurf geht von einem Kopf quer über X aus; bei der Spitzhacke
+ * liegt der Kopf entlang Z und ist gebogen – die Teile werden darauf umgerechnet.
+ */
+function addTierParts(scene, list, kind, root, blade, add) {
+  const HY = 0.46;
+  for (const part of list) {
+    const [shape, d, p, r, hex] = part;
+    const m = add(partMesh(scene, part), flatMat(scene, hex, false));
+    const rot = r || [0, 0, 0];
+    if (kind === 'shovel') {
+      if (p[1] >= 0.46 && blade) {
+        // am Blatt: Höhe auf das Blatt (0..0.31) strecken, direkt auf die Oberfläche legen
+        m.parent = blade;
+        const k = 0.31 / 0.12;
+        // sichtbare Seite des Blatts (zur Kamera) ist -Z
+        m.position.set(p[0] * 1.2, Math.min(0.3, (p[1] - 0.46) * k), -0.011);
+        if (shape === 'b' && d[1] > 0.05) m.scaling.set(1, k * 0.9, 0.5);
+        m.rotation.set(rot[0], rot[1], rot[2]);
+      } else {
+        m.position.set(p[0], p[1], p[2]);
+        m.rotation.set(rot[0], rot[1], rot[2]);
+      }
+      continue;
+    }
+    // Spitzhacke
+    if (p[1] < 0.3) {
+      // Griff: als runde Manschette um den Stiel
+      m.dispose();
+      const g = add(MeshBuilder.CreateCylinder('vmGripPart', { diameter: Math.min(0.064, Math.min(d[0], d[2]) * 0.8), height: d[1], tessellation: 10 }, scene), flatMat(scene, hex, false));
+      g.position.set(0, p[1] - 0.09, 0);
+      continue;
+    }
+    if (Math.abs(p[0]) < 0.08) {
+      // Auge / Ring in der Kopfmitte
+      m.position.set(0, HY + (p[1] - 0.49), 0);
+      m.rotation.set(rot[0], rot[1], rot[2]);
+      continue;
+    }
+    // am gebogenen Kopf: X des Entwurfs -> Z entlang des Kopfs
+    const zq = Math.max(-0.26, Math.min(0.26, p[0] * 1.08));
+    const s = zq / 0.27;
+    const y = HY + 0.015 - 0.11 * s * s;
+    const k = Math.pow(1 - Math.abs(s), 0.75);
+    const half = (s < 0 ? 0.016 + 0.034 * k : 0.05 - 0.004 * Math.abs(s)) / 2;
+    if (shape === 'c') {
+      // Niete auf der Seitenfläche
+      m.position.set(half + 0.004, y, zq);
+      m.rotation.set(0, 0, Math.PI / 2);
+    } else {
+      // Spitzen-/Schneidenkappe: Längsachse (Y) entlang der Kopfrichtung nach außen
+      const dydz = (-0.22 * s) / 0.27;
+      const out = s >= 0 ? [dydz, 1] : [-dydz, -1];
+      m.position.set(0, y, zq);
+      m.rotation.set(Math.atan2(out[1], out[0]), 0, 0);
+      m.scaling.x = Math.min(1, (half * 2 + 0.012) / d[0]);
+    }
+  }
+}
+
+/**
+ * Maschinenwerkzeug (Presslufthammer … Plasmabohrer) aus dem ChatGPT-Entwurf.
+ * Liefert { root, parts, mats, spin, glow } – spin dreht sich beim Arbeiten, glow pulsiert.
+ */
+export function buildPowerModel(scene, tool, parent, setup) {
+  const list = POWER_PARTS[tool.key];
+  if (!list) return null;
+  const root = new TransformNode('vmPower', scene);
+  root.parent = parent;
+  // Entwurf zeigt entlang +Y mit Griff hinten (-Z): nach vorne kippen, Griff nach unten
+  const inner = new TransformNode('vmPowerInner', scene);
+  inner.parent = root;
+  inner.rotation.y = Math.PI;
+  const parts = [],
+    spin = [],
+    glow = [];
+  for (const part of list) {
+    const [, , p, r, hex, flags] = part;
+    const m = partMesh(scene, part);
+    m.material = flatMat(scene, hex, flags & 1);
+    m.parent = inner;
+    m.position.set(p[0], p[1] - 0.22, p[2]);
+    if (r) m.rotation.set(r[0], r[1], r[2]);
+    setup?.(m);
+    parts.push(m);
+    if (flags & 2) spin.push(m);
+    if (flags & 1) glow.push(m);
+  }
+  root.rotation.x = Math.PI / 2;
+  parts.push(inner);
+  return { root, parts, spin, glow };
 }

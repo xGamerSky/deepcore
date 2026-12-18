@@ -9,7 +9,8 @@ import { MeshBuilder, StandardMaterial, Color3, Vector3, Vector4, TransformNode,
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
 import { raycastVoxel } from './VoxelRaycast.js';
-import { buildToolModel } from '../player/ToolModels.js';
+import { buildToolModel, buildPowerModel } from '../player/ToolModels.js';
+import { POWER_PARTS } from '../player/ToolDesigns.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
 import { ownsLand } from './Land.js';
@@ -105,6 +106,8 @@ export class MiningSystem {
     for (const p of this.vmParts) p.dispose();
     this.vmParts = [];
     this.vmBit = null;
+    this.vmSpin = [];
+    this.vmGlow = [];
     const scene = this.game.scene;
     this.vmMats.head.diffuseColor = Color3.FromHexString(tool.color);
     const add = (m) => {
@@ -220,6 +223,17 @@ export class MiningSystem {
         r.position.set(0.06, -0.08, -0.06);
         r.rotation.set(Math.PI / 2.5, -0.5, 0.2);
       }
+    } else if (POWER_PARTS[tool.key]) {
+      // Maschinenwerkzeug nach ChatGPT-Entwurf: Bohrer/Meißel dreht sich, Leuchtteile pulsieren
+      const model = buildPowerModel(scene, tool, this.vm, (m) => {
+        m.isPickable = false;
+        m.renderingGroupId = 1;
+      });
+      this.vmParts.push(...model.parts, model.root);
+      this.vmSpin = model.spin;
+      this.vmGlow = model.glow;
+      model.root.scaling.setAll(0.55);
+      model.root.position.set(0.02, -0.02, 0);
     } else {
       // Bohrer / Hammer
       const body = add(MeshBuilder.CreateBox('vmBody', { width: 0.16, height: 0.18, depth: 0.42 }, scene));
@@ -334,6 +348,11 @@ export class MiningSystem {
       this.vm.position.set(0.38 + (mining ? Math.sin(this.swing) * 0.008 : 0), -0.36 + (mining ? Math.cos(this.swing * 1.3) * 0.008 : 0), 0.62);
       this.vm.rotation.x = 0;
       if (this.vmBit) this.vmBit.rotation.y += mining ? dt * 40 : 0;
+      for (const m of this.vmSpin || []) m.rotation.y += mining ? dt * 40 : 0;
+      if (this.vmGlow?.length) {
+        const k = mining ? 0.75 + Math.sin(this.swing * 0.5) * 0.25 : 0.55;
+        for (const m of this.vmGlow) m.material.emissiveColor.copyFrom(m.material.diffuseColor.scale(k));
+      }
     } else {
       this.vm.rotation.x = mining ? Math.abs(Math.sin(this.swing)) * 0.9 : 0;
     }

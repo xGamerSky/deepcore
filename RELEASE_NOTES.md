@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.6 – neue Werkzeug-Designs (von ChatGPT entworfen)**
+- Alle 13 Werkzeuge haben eigene Pixel-Icons in Hotbar, Inventar und Shop: Schaufeln mit breitem Blatt, Spitzhacken mit gebogenem Kopf, Maschinenwerkzeuge als Handgeräte
+- Schaufeln und Spitzhacken zeigen ihre Stufe auch in der Hand: Stein grob mit Seilwicklung, Eisen mit Nieten und heller Schneide, Stahl mit Goldring, hellen Spitzen, anthrazitfarbenem Stiel und Gummigriff
+- Neue 3D-Modelle für Presslufthammer, Motorbohrer, Industriellen Bohrer, Laserbohrer und Plasmabohrer, mit drehendem Bohrer und leuchtenden Teilen beim Arbeiten
+
 **Neu in 0.5.5 – Maschinen nur beim aktiven Spielen**
 - Keine Offline-Produktion mehr: Beim Laden einer Welt wird nichts nachgeholt
 - Sind alle Spieler 3 Minuten untätig (keine Bewegung, kein Umsehen, keine Aktion), pausieren alle Maschinen und Generatoren – sichtbar im Chat. Sobald jemand wieder spielt, laufen sie weiter

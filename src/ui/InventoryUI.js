@@ -102,7 +102,7 @@ export function openInventory(game, tab = 'inv') {
           const lvl = ps.tools[k] || 0;
           const tool = lvl ? toolFor(k, lvl) : null;
           return `<div class="eq ${tool ? '' : 'off'} ${tool && ps.activeTool === k && !ps.activeItem ? 'on' : ''}">
-            <div class="eqi">${tool ? `<img src="${toolIcon(k, tool.color)}" alt="">` : ''}</div>
+            <div class="eqi">${tool ? `<img src="${toolIcon(k, tool.color, tool.key)}" alt="">` : ''}</div>
             <div><b>${tool ? escapeHtml(tool.name) : escapeHtml(TOOL_KINDS[k].name)}</b><div class="muted">${tool ? `Kraft ${fmtDec(tool.power)} · Taste ${TOOL_KINDS[k].slot}` : k === 'power' ? 'ab 600 m im Shop' : 'im Shop erhältlich'}</div></div>
           </div>`;
         }).join('');

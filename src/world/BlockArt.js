@@ -5,6 +5,7 @@
  * ART[key](d) zeichnet eine Kachel. d enthält Zeichen-Helfer (siehe makeDraw).
  */
 import { BARS } from './BlockRegistry.js';
+import { TOOL_ICON_ART } from './ToolIconArt.js';
 const BAR_COLORS = Object.fromEntries(BARS.map((b) => [b.key, b.color]));
 
 export function rng(seed) {
@@ -899,9 +900,16 @@ export function itemIcon(key) {
 }
 
 /** Werkzeug-Icon (Schaufel / Spitzhacke / Maschinenwerkzeug) in der Materialfarbe */
-export function toolIcon(kind, color) {
-  const ck = `t:${kind}:${color}`;
+export function toolIcon(kind, color, key = null) {
+  // eigenes Design je Werkzeug (ChatGPT-Entwurf), sonst generisches Icon in der Materialfarbe
+  const own = key && TOOL_ICON_ART[key];
+  const ck = own ? `t:${key}` : `t:${kind}:${color}`;
   if (iconCache.has(ck)) return iconCache.get(ck);
+  if (own) {
+    const url = pixIcon(ck, own.pal, own.art);
+    iconCache.set(ck, url);
+    return url;
+  }
   const m = hexToRgb(color);
   const pal = { h: shade(m, 1.3), m: shade(m, 1), d: shade(m, 0.66), o: '#1f1a16', w: '#a06a34', x: '#6b4423', k: '#2b2f38', l: '#5a3a24', g: '#5a6172', f: '#8d939c', y: '#ffd23f' };
   const art = {
