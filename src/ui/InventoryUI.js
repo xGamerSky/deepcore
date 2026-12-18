@@ -8,6 +8,7 @@ import { blockIconUrl } from '../world/TextureAtlas.js';
 import { itemIcon, toolIcon } from '../world/BlockArt.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
+import { openMachine, machineBrief } from './MachineUI.js';
 import { tierLabel } from '../resources/Contracts.js';
 import { DAY_LEN } from '../core/DayCycle.js';
 import { playerStats, UPGRADES, GEAR } from '../progression/UpgradeManager.js';
@@ -86,6 +87,7 @@ export function openInventory(game, tab = 'inv') {
     tabs: [
       { key: 'inv', label: 'Rucksack & Ausrüstung', icon: '🎒' },
       { key: 'storage', label: 'Gemeinsames Lager', icon: '📦' },
+      { key: 'machines', label: 'Maschinen', icon: '⚙' },
       { key: 'stats', label: 'Statistik', icon: '📊' },
     ],
     render: (t) => {
@@ -159,6 +161,7 @@ export function openInventory(game, tab = 'inv') {
           ${kits.length ? `<div class="chips">${kits.map(([k, n]) => `<span class="chip">${n}× ${escapeHtml(MACHINES[k].name)}</span>`).join('')}</div>` : '<p class="muted">Keine.</p>'}
           <p class="muted" style="font-size:13px">Einlagern & verkaufen am <b>Lager</b> in der Basis [E].</p>`;
       }
+      if (t === 'machines') return machinesOverview(game);
       const s = game.state.stats;
       const tile = (l, v, sub = '') => `<div class="tile"><div class="label">${l}</div><div class="tv">${v}</div>${sub ? `<div class="ts">${sub}</div>` : ''}</div>`;
       return `<div class="section-title">Du</div>
@@ -190,6 +193,14 @@ export function openInventory(game, tab = 'inv') {
         selStorage = selStorage === k ? null : k;
         game.ui.refresh();
       },
+      mwp: (id) => {
+        const m = game.state.machines.get(id);
+        if (!m) return;
+        const sz = MACHINES[m.type].size;
+        game.net.sendToHost({ t: 'waypoint', op: 'add', n: MACHINES[m.type].name, x: m.x + Math.floor(sz / 2), y: m.baseY + 1, z: m.z + Math.floor(sz / 2) });
+        game.ui.toast('Wegpunkt gesetzt – der Kompass zeigt den Weg.', 'good');
+      },
+      mopen: (id) => openMachine(game, id),
       drop1: () => dropItems(game, selected, 1),
       dropAll: () => dropItems(game, selected, game.playerState.inventory[selected] || 0),
     },
@@ -383,4 +394,27 @@ export function openStorage(game) {
       autoSell: (_, el) => game.net.sendToHost({ t: 'autoSell', on: el.checked }),
     },
   });
+}
+
+/** Übersicht aller Maschinen: Status, Strom, Füllstände, Wegpunkt */
+function machinesOverview(game) {
+  const list = [...game.state.machines.values()].filter((m) => MACHINES[m.type] && MACHINES[m.type].kind !== 'pole');
+  if (!list.length) return '<p class="muted">Noch keine Maschinen – Bausätze gibt es im Shop (Reiter „Maschinen“), aufstellen mit [B].</p>';
+  const p = game.player.pos;
+  const order = { blocked: 0, active: 1, done: 2 };
+  list.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+  const poles = game.state.machines.size - list.length;
+  return `<p class="muted" style="margin-top:0">${list.length} Maschinen${poles ? ` · ${poles} Strommasten` : ''}. Probleme stehen oben.</p>
+    <table class="list mach-table">${list
+      .map((m) => {
+        const dist = Math.round(Math.hypot(m.x - p.x, m.baseY - p.y, m.z - p.z));
+        const dot = m.status === 'active' ? 'good' : m.status === 'blocked' ? 'warn' : 'muted';
+        return `<tr>
+          <td><span class="${dot}">●</span> <b>${escapeHtml(MACHINES[m.type].name)}</b> <span class="muted">Stufe ${m.level || 0}${m.ug ? ' · unter Tage' : ''}</span><br>
+            <span class="small-note">${machineBrief(game, m) || '<span class="good">läuft</span>'}</span></td>
+          <td class="num muted">${dist} m</td>
+          <td class="num" style="white-space:nowrap"><button class="small" data-act="mwp" data-arg="${m.id}" title="Wegpunkt setzen">📍</button> <button class="small" data-act="mopen" data-arg="${m.id}">Details</button></td>
+        </tr>`;
+      })
+      .join('')}</table>`;
 }

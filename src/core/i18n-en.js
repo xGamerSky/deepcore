@@ -839,6 +839,12 @@ noch kein Generator im Netz|no generator in this grid yet
 📦 Kiste direkt neben die Maschine stellen|📦 Put a chest right next to the machine
 [Linksklick] platzieren|[Left click] place
 [E] Details · [Shift+E] Rucksack einfüllen|[E] Details · [Shift+E] fill from backpack
+Maschinen|Machines
+Wegpunkt gesetzt – der Kompass zeigt den Weg.|Waypoint set – the compass shows the way.
+Wegpunkt setzen|Set waypoint
+Details|Details
+läuft|running
+Noch keine Maschinen – Bausätze gibt es im Shop (Reiter „Maschinen“), aufstellen mit [B].|No machines yet – kits are in the shop (“Machines” tab), place them with [B].
 `;
 
 export const EN = {};
@@ -852,6 +858,7 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^(\d+) Maschinen(?: · (\d+) Strommasten)?\. Probleme stehen oben\.$/, (a, b) => `${a} machines${b ? ` · ${b} power poles` : ''}. Problems are listed first.`],
   [/^Eingefüllt: (.+?)(?: · Entnommen: (.+))?$/, (a, b) => 'Filled in: ' + a.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ') + (b ? ' · Taken: ' + b.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ') : '')],
   [/^Entnommen: (.+)$/, (a) => 'Taken: ' + a.split(', ').map((p) => p.replace(/^(\d+)× (.+)$/, (m, n, r) => `${n}× ${t(r)}`)).join(', ')],
   [/^Kohle (\d+)\/50$/, 'Coal $1/50'],
