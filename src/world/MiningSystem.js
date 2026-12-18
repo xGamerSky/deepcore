@@ -215,14 +215,15 @@ export class MiningSystem {
       this.vmParts.push(...model.parts, model.root);
       const r = model.root;
       if (tool.kind === 'shovel') {
-        r.scaling.setAll(0.9);
-        r.position.set(0.07, -0.07, -0.12);
-        // kürzerer Stiel im Blick: Modell entlang des Stiels zur Hand ziehen (Blatt bleibt groß)
-        for (const c of r.getChildren()) c.position.y -= 0.15;
+        // kurzer Stiel (SHOVEL_CUT): ganze Schaufel mit T-/D-Griff im Bild
+        r.scaling.setAll(1);
+        r.position.set(0, 0.04, -0.1);
         r.rotation.set(Math.PI / 2.6, 0.12, 0.12);
       } else {
         r.scaling.setAll(0.82);
         r.position.set(0.06, -0.08, -0.06);
+        // Spitzhacke näher in der Hand: Modell entlang des Stiels zur Hand ziehen
+        for (const c of r.getChildren()) c.position.y -= 0.12;
         r.rotation.set(Math.PI / 2.5, -0.5, 0.2);
       }
     } else if (POWER_PARTS[tool.key]) {

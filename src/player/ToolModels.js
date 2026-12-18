@@ -12,6 +12,8 @@ import { Mesh, VertexData, StandardMaterial, DynamicTexture, Texture, Color3, Ve
 import { TIER_PARTS, POWER_PARTS, FULL_MODELS } from './ToolDesigns.js';
 
 const TEX = 32;
+/** Schaufelstiel gegenüber dem Ursprungsmodell kürzer (m) – Griff rückt um diesen Wert nach oben */
+export const SHOVEL_CUT = 0.3;
 const texCache = new Map();
 
 /* ------------------------------------------------------------------ Texturen */
@@ -295,18 +297,18 @@ export function buildToolModel(scene, tool, parent, setup) {
 
   if (tool.kind === 'shovel') {
     // Stiel
-    const shaft = add(MeshBuilder.CreateCylinder('vmShaft', { diameterTop: 0.04, diameterBottom: 0.044, height: 0.56, tessellation: 8 }, scene), wood);
-    shaft.position.y = 0.17;
+    const shaft = add(MeshBuilder.CreateCylinder('vmShaft', { diameterTop: 0.04, diameterBottom: 0.044, height: 0.58 - SHOVEL_CUT, tessellation: 8 }, scene), wood);
+    shaft.position.y = 0.45 - (0.58 - SHOVEL_CUT) / 2; // oben bei 0.45, unten bündig auf dem Griffsteg
     // D-Griff am Ende
     const dPath = [];
     for (let i = 0; i <= 10; i++) {
       const a = Math.PI * (i / 10);
-      dPath.push(new Vector3(Math.cos(a) * 0.055, -0.13 - Math.sin(a) * 0.085, 0));
+      dPath.push(new Vector3(Math.cos(a) * 0.055, -0.13 + SHOVEL_CUT - Math.sin(a) * 0.085, 0));
     }
     add(sweep('vmDGrip', dPath, () => [0.024, 0.024], new Vector3(0, 0, 1), scene), wood);
     const bar = add(MeshBuilder.CreateCylinder('vmDBar', { diameter: 0.03, height: 0.13, tessellation: 8 }, scene), wood);
     bar.rotation.z = Math.PI / 2;
-    bar.position.y = -0.2;
+    bar.position.y = -0.13 + SHOVEL_CUT; // Steg oben am D-Griff, verbindet Bogen und Stiel
     // Hülse (Übergang Stiel -> Blatt)
     const sock = add(MeshBuilder.CreateCylinder('vmSock', { diameterTop: 0.07, diameterBottom: 0.048, height: 0.1, tessellation: 8 }, scene), fitting);
     sock.position.y = 0.48;
@@ -450,7 +452,8 @@ function addTierParts(scene, list, kind, root, blade, add) {
         if (shape === 'b' && d[1] > 0.05) m.scaling.set(1, k * 0.9, 0.5);
         m.rotation.set(rot[0], rot[1], rot[2]);
       } else {
-        m.position.set(p[0], p[1], p[2]);
+        // Griffteile (Gummigriff unten am Stiel) sitzen auf dem gekürzten Stiel direkt über dem D-Griff
+        m.position.set(p[0], p[1] < 0.3 ? p[1] + SHOVEL_CUT * 0.45 : p[1], p[2]);
         m.rotation.set(rot[0], rot[1], rot[2]);
       }
       continue;
