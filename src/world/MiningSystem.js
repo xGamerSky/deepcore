@@ -215,8 +215,10 @@ export class MiningSystem {
       this.vmParts.push(...model.parts, model.root);
       const r = model.root;
       if (tool.kind === 'shovel') {
-        r.scaling.setAll(0.74);
-        r.position.set(0.07, -0.07, -0.1);
+        r.scaling.setAll(0.9);
+        r.position.set(0.07, -0.07, -0.12);
+        // kürzerer Stiel im Blick: Modell entlang des Stiels zur Hand ziehen (Blatt bleibt groß)
+        for (const c of r.getChildren()) c.position.y -= 0.15;
         r.rotation.set(Math.PI / 2.6, 0.12, 0.12);
       } else {
         r.scaling.setAll(0.82);

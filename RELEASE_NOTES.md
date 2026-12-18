@@ -1,7 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in 0.5.8**
-- Schaufeln in der Hand etwas kleiner, passend zur Größe der Spitzhacken
+**Neu in 0.5.9**
+- Schaufeln in der Hand: Blatt wieder in voller Größe, dafür kürzerer Stiel im Blickfeld (passend zur Spitzhacke)
+
 
 **Neu in 0.5.7 – neue Schaufeln & kein Klick-Overlay mehr**
 - Holz- und Eisenschaufel haben ein neues Modell: spitzer Spaten mit glattem Blatt (von ChatGPT entworfen, vom Spieler ausgewählt)
