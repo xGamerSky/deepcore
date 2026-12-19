@@ -50,7 +50,7 @@ export class UI {
     this.onOpenChange?.(true);
   }
 
-  _render(isRefresh = false) {
+  _render(isRefresh = false, animate = !isRefresh) {
     const c = this.current;
     if (!c) return;
     // Beim Live-Aktualisieren nur neu zeichnen, wenn sich wirklich etwas geändert hat
@@ -82,13 +82,13 @@ export class UI {
         </div>`;
     const body = this.root.querySelector('.panel .body');
     if (body) body.scrollTop = scroll;
-    // Einblend-Animation nur beim Öffnen bzw. Tab-Wechsel – nicht bei jeder Live-Aktualisierung (sonst „springt“ das Fenster)
-    if (isRefresh) this.root.querySelector('.panel')?.classList.add('still');
+    // Einblend-Animation nur beim Öffnen – nicht beim Reiterwechsel oder Live-Aktualisieren (sonst „wackelt“ das Fenster)
+    if (!animate) this.root.querySelector('.panel')?.classList.add('still');
     this.root.querySelectorAll('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
         c.tab = b.dataset.tab;
         this.root.querySelector('.panel .body').scrollTop = 0;
-        this._render();
+        this._render(false, false);
       }),
     );
     this.root.querySelector('[data-close]')?.addEventListener('click', () => this.closePanel());

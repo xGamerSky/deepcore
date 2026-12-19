@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.9 – Ruhige Fenster**
+- Beim Wechseln der Reiter (z. B. im Shop von Werkzeuge auf Ausrüstung oder im Pausemenü) wackelt das Fenster nicht mehr – die Einblend-Animation läuft nur noch beim Öffnen
+
 **Neu in 0.6.8 – Shop-Design selbst wählen**
 - Neuer Punkt unter **Einstellungen → Shop-Design**: „Automatisch“ (immer die neueste freigeschaltete Stufe) oder fest Bergbau-Händler, Handelskontor bzw. Mining Corporation – mit kleiner Vorschau. Noch gesperrte Designs zeigen, was zum Freischalten fehlt
 - Freigeschaltete Designs gehören jetzt dir: Einmal erreicht (Handelskontor ab 150 m Tiefe oder 3 Forschungen, Mining Corporation ab 600 m oder 10 Forschungen), bleiben sie in allen Welten verfügbar
