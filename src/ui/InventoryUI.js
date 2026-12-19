@@ -176,7 +176,6 @@ export function openInventory(game, tab = 'inv') {
         if (selected && !(ps.inventory[selected] > 0)) selected = null;
         const pct = Math.min(100, (inv.count / inv.capacity) * 100);
         const inHot = hotbarKeys(ps);
-        const hotN = [...inHot].reduce((s, k) => s + (ps.inventory[k] || 0), 0);
         const tools = KIND_ORDER.map((k) => {
           const lvl = ps.tools[k] || 0;
           const tool = lvl ? toolFor(k, lvl) : null;
@@ -226,7 +225,6 @@ export function openInventory(game, tab = 'inv') {
           <div class="inv-right">
             <div class="row"><div class="section-title grow" style="margin:0">Rucksack</div><b class="${inv.full ? 'bad' : ''}">${inv.count} / ${inv.capacity}</b><span class="muted">· ${fmt(itemsValue(tradeable(ps.inventory)))} ¢</span></div>
             <div class="bar ${inv.full ? 'full' : ''}" style="margin:6px 0 10px"><div style="width:${pct}%"></div></div>
-            ${hotN ? `<div class="muted" style="font-size:12px;margin:-4px 0 8px">Belegung inkl. ${fmt(hotN)} Stück in der Schnellleiste</div>` : ''}
             <div class="section-title" style="margin:0 0 6px">Schnellleiste – Werkzeuge, Gegenstände und Blöcke hierher ziehen</div>
             ${hotRow(ps)}
             <div class="muted" style="font-size:12px;margin:4px 0 12px">Ziehen: in einen Slot legen · Maus darauf + Taste 1–9: direkt in diesen Slot · Slot herausziehen: leeren</div>

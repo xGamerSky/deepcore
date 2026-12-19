@@ -1015,7 +1015,6 @@ export const EN_PATTERNS = [
   [/^(.+) Willkommen auf (.+)!$/, '$1 Welcome to $2!'],
   [/^Errungenschaft: (.+)$/, (a) => 'Achievement: ' + t(a)],
   [/^Auftrag erledigt: (.+)$/, (a) => 'Quest complete: ' + t(a)],
-  [/^Belegung inkl\. ([\d.,]+) Stück in der Schnellleiste$/, 'Includes $1 in the hotbar'],
   [/^Stufe (\d+)$/, 'Level $1'],
   [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
 ];
