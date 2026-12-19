@@ -13,7 +13,7 @@ import { tierLabel } from '../resources/Contracts.js';
 import { DAY_LEN } from '../core/DayCycle.js';
 import { playerStats, UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
-import { parseSlot, setSlot, slotKey, slotHas, slotCount } from '../player/Hotbar.js';
+import { parseSlot, setSlot, slotKey, slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
 import { hotSlotVisual } from './HotbarView.js';
 
 /** Was lässt sich aus dem Rucksack in die Schnellleiste ziehen? ('item:torch', 'block:dirt' …) */
@@ -120,9 +120,9 @@ function whereFound(key) {
 }
 
 /** Slot-Raster (Minecraft-Stil) */
-function slotGrid(items, { min = 27, selected = null, act = 'pick', drag = false } = {}) {
+function slotGrid(items, { min = 27, selected = null, act = 'pick', drag = false, hide = null } = {}) {
   const entries = Object.entries(items || {})
-    .filter(([, n]) => n > 0)
+    .filter(([k, n]) => n > 0 && !hide?.has(k))
     // Rohstoffe zuerst (nach Wert), Ausrüstungs-Items (Fackeln, Leitern, Dynamit) ans Ende
     .sort((a, b) => !!RESOURCES[a[0]]?.item - !!RESOURCES[b[0]]?.item || resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
   const cells = entries.map(([k, n]) => {
@@ -175,6 +175,8 @@ export function openInventory(game, tab = 'inv') {
         const inv = game.inventory;
         if (selected && !(ps.inventory[selected] > 0)) selected = null;
         const pct = Math.min(100, (inv.count / inv.capacity) * 100);
+        const inHot = hotbarKeys(ps);
+        const hotN = [...inHot].reduce((s, k) => s + (ps.inventory[k] || 0), 0);
         const tools = KIND_ORDER.map((k) => {
           const lvl = ps.tools[k] || 0;
           const tool = lvl ? toolFor(k, lvl) : null;
@@ -224,10 +226,11 @@ export function openInventory(game, tab = 'inv') {
           <div class="inv-right">
             <div class="row"><div class="section-title grow" style="margin:0">Rucksack</div><b class="${inv.full ? 'bad' : ''}">${inv.count} / ${inv.capacity}</b><span class="muted">· ${fmt(itemsValue(tradeable(ps.inventory)))} ¢</span></div>
             <div class="bar ${inv.full ? 'full' : ''}" style="margin:6px 0 10px"><div style="width:${pct}%"></div></div>
+            ${hotN ? `<div class="muted" style="font-size:12px;margin:-4px 0 8px">Belegung inkl. ${fmt(hotN)} Stück in der Schnellleiste</div>` : ''}
             <div class="section-title" style="margin:0 0 6px">Schnellleiste – Werkzeuge, Gegenstände und Blöcke hierher ziehen</div>
             ${hotRow(ps)}
             <div class="muted" style="font-size:12px;margin:4px 0 12px">Ziehen: in einen Slot legen · Maus darauf + Taste 1–9: direkt in diesen Slot · Slot herausziehen: leeren</div>
-            ${slotGrid(ps.inventory, { selected, drag: true })}
+            ${slotGrid(ps.inventory, { selected, drag: true, hide: inHot })}
             ${detail}
           </div>
         </div>`;

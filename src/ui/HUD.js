@@ -41,7 +41,7 @@ function gridLine(gr) {
 }
 import { planetByKey } from '../progression/PlanetManager.js';
 import { QUESTS } from '../progression/Achievements.js';
-import { slotHas, slotCount } from '../player/Hotbar.js';
+import { slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
 import { hotSlotVisual, hotSlotLabel } from './HotbarView.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { ownsLand } from '../world/Land.js';
@@ -110,7 +110,8 @@ export class HUD {
 
     // Unten links: Rucksack
     const inv = g.inventory;
-    const entries = Object.entries(tradeable(inv.items)).sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
+    const inHot = hotbarKeys(g.playerState);
+    const entries = Object.entries(tradeable(inv.items)).filter(([k]) => !inHot.has(k)).sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
     const full = inv.count >= inv.capacity;
     const rows = entries
       .slice(0, 7)
@@ -121,7 +122,7 @@ export class HUD {
       'hud-bl',
       `<div class="row"><div class="label grow">Rucksack</div><div class="${full ? 'bad' : ''}">${inv.count} / ${inv.capacity}</div></div>
        <div class="bar ${full ? 'full' : ''}" style="margin-top:6px"><div style="width:${Math.min(100, (inv.count / inv.capacity) * 100)}%"></div></div>
-       <div class="items">${rows || '<span class="muted">leer – fang an zu graben!</span><span></span>'}</div>
+       <div class="items">${rows || (inv.count ? '<span class="muted">alles in der Schnellleiste</span><span></span>' : '<span class="muted">leer – fang an zu graben!</span><span></span>')}</div>
        ${entries.length ? `<div class="muted" style="font-size:12px;margin-top:6px">Wert: ${fmt(itemsValue(tradeable(inv.items)))} ¢${entries.length > 7 ? ` · +${entries.length - 7} weitere` : ''}</div>` : ''}`,
     );
 

@@ -46,6 +46,13 @@ export function slotCount(ps, e) {
   return null;
 }
 
+/** Rucksack-Schlüssel, deren Stapel in der Schnellleiste liegen (werden im Rucksack-Raster nicht doppelt gezeigt) */
+export function hotbarKeys(ps) {
+  const out = new Set();
+  for (const e of ps.hotbar || []) if (e && slotCount(ps, e) !== null) out.add(e.k);
+  return out;
+}
+
 /** Alte Spielstände: Schnellleiste aus der bisherigen festen Belegung anlegen */
 export function ensureHotbar(ps) {
   if (Array.isArray(ps.hotbar) && ps.hotbar.length === HOTBAR_SIZE) {

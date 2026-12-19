@@ -188,6 +188,7 @@ An einer Leiter: hoch bis zum Leiterende, [Shift] festhalten|On a ladder: up to 
 Rechtsklick|Right click
 W / Leertaste|W / Space
 Schnellleiste|Hotbar
+alles in der Schnellleiste|all in the hotbar
 Schnellleiste – Werkzeuge, Gegenstände und Blöcke hierher ziehen|Hotbar – drag tools, items and blocks here
 Ziehen: in einen Slot legen · Maus darauf + Taste 1–9: direkt in diesen Slot · Slot herausziehen: leeren|Drag: put into a slot · hover + key 1–9: straight into that slot · drag a slot out: clear it
 Leere Hand|Empty hand
@@ -1014,6 +1015,7 @@ export const EN_PATTERNS = [
   [/^(.+) Willkommen auf (.+)!$/, '$1 Welcome to $2!'],
   [/^Errungenschaft: (.+)$/, (a) => 'Achievement: ' + t(a)],
   [/^Auftrag erledigt: (.+)$/, (a) => 'Quest complete: ' + t(a)],
+  [/^Belegung inkl\. ([\d.,]+) Stück in der Schnellleiste$/, 'Includes $1 in the hotbar'],
   [/^Stufe (\d+)$/, 'Level $1'],
   [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
 ];

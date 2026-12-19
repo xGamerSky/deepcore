@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.15**
+- Was in der Schnellleiste liegt, erscheint nicht mehr zusätzlich im Rucksack-Raster (und in der Rucksack-Anzeige unten links) – so sieht nichts mehr doppelt aus. Zieht man es aus der Leiste, taucht es wieder im Rucksack auf. Die Traglast zählt weiter alles mit, die Anzeige nennt, wie viel davon in der Schnellleiste liegt
+
 **Neu in 0.5.14 – Schnellleiste mit 9 frei belegbaren Slots**
 - Unten gibt es jetzt 9 Slots, die man selbst belegt: Im Inventar [I] Werkzeuge, Leiter, Fackel, Dynamit, Enterhaken, Eimer und Blöcke einfach auf einen Slot ziehen
 - Auf einen belegten Slot ziehen tauscht die Plätze, aus der Leiste herausziehen leert den Slot; Maus über ein Item + Taste 1–9 belegt direkt

@@ -1,6 +1,6 @@
 {
   "name": "deepcore",
-  "version": "0.5.14",
+  "version": "0.5.15",
   "description": "DEEPCORE – kooperatives First-Person-Mining-, Idle- und Automatisierungsspiel (Babylon.js)",
   "type": "module",
   "private": true,
