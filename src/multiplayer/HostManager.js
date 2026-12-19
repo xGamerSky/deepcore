@@ -71,6 +71,7 @@ export class HostManager {
       retireMachine: (m) => this.retireMachine(m),
     });
     this.retireKits();
+    this.state.economy.autoSell = false; // Auto-Verkauf gibt es nicht mehr – verkauft wird nur an der Verkaufsstation
 
     /** Wasser & Lava (nur der Host simuliert) */
     this.fluids = new FluidSim(this);
@@ -469,14 +470,9 @@ export class HostManager {
     for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, x, y, z);
   }
 
-  /** Ins gemeinsame Lager (oder bei Auto-Verkauf direkt zu Credits) */
+  /** Ins gemeinsame Lager (verkauft wird nur noch an der Verkaufsstation) */
   toStorage(items) {
-    const eco = this.state.economy;
-    if (eco.autoSell) {
-      const v = itemsValue(items);
-      eco.credits += v;
-      eco.totalEarned += v;
-    } else addItems(eco.storage, items);
+    addItems(this.state.economy.storage, items);
     this.econDirty = true;
   }
 
@@ -927,8 +923,8 @@ export class HostManager {
           return this.onDeliver(pl, msg);
         case 'deposit':
           return this.onDeposit(pl, msg);
-        case 'sellStorage':
-          return this.onSellStorage(pl, msg);
+        case 'withdraw':
+          return this.onWithdraw(pl, msg);
         case 'buy':
           return this.onBuy(pl, msg);
         case 'pcolor':
@@ -966,11 +962,6 @@ export class HostManager {
           this.events.push(['so', k, f]);
           return;
         }
-        case 'autoSell':
-          this.state.economy.autoSell = !!msg.on;
-          this.econDirty = true;
-          this.notice(`${pl.name} hat den Auto-Verkauf ${msg.on ? 'aktiviert' : 'deaktiviert'}.`);
-          break;
         case 'chat': {
           const text = String(msg.text || '').slice(0, 200).trim();
           if (text) this.net.broadcast({ t: 'chat', from: pl.name, color: pl.color, text }, { includeLocal: true });
@@ -1232,31 +1223,29 @@ export class HostManager {
     if (!remote && !this.nearStation(pl, 'storage') && !this.nearStation(pl, 'sell')) return this.fail(pl.id, 'Du musst am Lager stehen.');
     const items = tradeable(this.sanitizeItems(msg.items));
     if (!itemsCount(items)) return;
-    const eco = this.state.economy;
-    let value = 0;
-    if (eco.autoSell) {
-      value = itemsValue(items);
-      eco.credits += value;
-      eco.totalEarned += value;
-      const tma = this.teamOf(pl);
-      if (tma) tma.earned += value;
-    } else addItems(eco.storage, items);
-    this.econDirty = true;
-    this.reply(pl.id, { t: 'deposited', items, value, remote });
+    this.toStorage(items);
+    this.reply(pl.id, { t: 'deposited', items, value: 0, remote });
   }
 
-  onSellStorage(pl, msg) {
+  /** Aus dem gemeinsamen Lager in den Rucksack (nur am Lager bzw. an der Verkaufsstation) */
+  onWithdraw(pl, msg) {
+    if (!this.nearStation(pl, 'storage') && !this.nearStation(pl, 'sell')) return this.fail(pl.id, 'Du musst am Lager stehen.');
     const eco = this.state.economy;
-    const items = msg.key ? { [msg.key]: eco.storage[msg.key] || 0 } : { ...eco.storage };
-    const value = itemsValue(items);
-    if (!value) return this.fail(pl.id, 'Nichts zu verkaufen.');
-    for (const k of Object.keys(items)) delete eco.storage[k];
-    eco.credits += value;
-    eco.totalEarned += value;
-    const tmx = this.teamOf(pl);
-    if (tmx) tmx.earned += value;
+    const want = this.sanitizeItems(msg.items);
+    let room = msg.room === undefined ? Infinity : Math.max(0, msg.room | 0);
+    const given = {};
+    for (const [k, n] of Object.entries(want)) {
+      let take = Math.min(n, eco.storage[k] || 0);
+      if (!isGearItem(k)) take = Math.min(take, room);
+      if (take <= 0) continue;
+      if (!isGearItem(k)) room -= take;
+      given[k] = take;
+      eco.storage[k] -= take;
+      if (eco.storage[k] <= 0) delete eco.storage[k];
+    }
+    if (!itemsCount(given)) return this.fail(pl.id, 'Kein Platz im Rucksack.');
     this.econDirty = true;
-    this.notice(`${pl.name} hat Lagerbestände für ${fmt(value)} ¢ verkauft.`);
+    this.reply(pl.id, { t: 'withdrew', items: given });
   }
 
   onBuy(pl, msg) {
@@ -1458,13 +1447,8 @@ export class HostManager {
     if (!itemsCount(items)) return this.fail(pl.id, 'Keine Rohstoffe in der Kiste.');
     for (const k of Object.keys(items)) delete c.items[k];
     this.toStorage(items);
-    const eco = this.state.economy;
-    if (eco.autoSell) {
-      const tma = this.teamOf(pl);
-      if (tma) tma.earned += itemsValue(items);
-    }
     this.events.push(['ch', String(msg.k), c.items, c.by]);
-    this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: eco.autoSell ? itemsValue(items) : 0 });
+    this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: 0 });
   }
 
   /** Raketenstart (nur der Host): beim ersten Flug wird die Rakete bezahlt */

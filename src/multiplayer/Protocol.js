@@ -8,12 +8,11 @@
  *   mine         { x, y, z, nx, ny, nz }
  *   sell         { items }
  *   deposit      { items, remote }
- *   sellStorage  { key? }
+ *   withdraw     { items, room }   (aus dem gemeinsamen Lager nehmen)
  *   buy          { kind:'tool'|'upgrade'|'machine', tier?, key?, level?, type? }
  *   placeMachine { type, x, y, z }
  *   removeMachine{ id }
  *   upgradeMachine{ id }
- *   autoSell     { on }
  *   chat         { text }
  *   snapAck      { snapshotId, rev }
  *   bye          {}

@@ -137,7 +137,7 @@ export class SyncManager {
         g.ui.refresh();
         break;
       case 'chestShipped':
-        g.ui.toast(msg.value ? `Per Rohrpost verschickt und verkauft: +${fmt(msg.value)} ¢` : `Per Rohrpost ins Lager: ${fmt(msg.n)} Items`, 'good');
+        g.ui.toast(`Per Rohrpost ins Lager: ${fmt(msg.n)} Items`, 'good');
         g.ui.refresh();
         break;
       case 'slotPut':
@@ -158,9 +158,16 @@ export class SyncManager {
       }
       case 'deposited':
         g.inventory.remove(msg.items);
-        g.ui.toast(msg.value ? `Eingelagert & automatisch verkauft: +${fmt(msg.value)} ¢` : `${msg.remote ? 'Per Rohrpost' : 'Ins Lager'} eingelagert.`, 'good');
+        g.ui.toast(`${msg.remote ? 'Per Rohrpost' : 'Ins Lager'} eingelagert.`, 'good');
         g.ui.refresh();
         break;
+      case 'withdrew': {
+        const over = g.inventory.add(msg.items);
+        if (Object.values(over).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: over });
+        g.sound.play('ui');
+        g.ui.refresh();
+        break;
+      }
       case 'bought':
         this.onBought(msg);
         break;

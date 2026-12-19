@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.17 – Lager: einlagern und entnehmen**
+- Im gemeinsamen Lager [E] kann man jetzt nicht nur einlagern, sondern auch wieder herausnehmen: pro Rohstoff 1, 10, 64 oder alle, oder „Alles entnehmen“ (so viel in den Rucksack passt)
+- Das Lager verkauft nichts mehr: „Verkaufen“, „Lager komplett verkaufen“ und der Auto-Verkauf sind entfernt. Zum Verkaufen nimmt man die Rohstoffe heraus und bringt sie zur Verkaufsstation
+- Maschinen, Förderbänder und Rohrpost liefern weiterhin ins Lager, ein bisher eingeschalteter Auto-Verkauf wird beim Laden abgeschaltet
+
 **Neu in 0.5.16**
 - Hinweis „Belegung inkl. … Stück in der Schnellleiste“ im Inventar entfernt (Schnellleisten-Items zählen weiterhin zur Traglast)
 

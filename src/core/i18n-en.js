@@ -341,6 +341,12 @@ Rucksack einlagern|Store backpack
 Rohstoffe einlagern|Store resources
 Alle ablegen|Drop all
 Alles nehmen|Take all
+Alles entnehmen|Take all
+Das Lager ist leer.|The storage is empty.
+Das Lager gehört allen: Maschinen liefern hierher, jeder kann einlagern und entnehmen. Zum Verkaufen nimm die Rohstoffe heraus und bring sie zur|Storage belongs to everyone: machines deliver here, anyone can store and take items. To sell, take the resources out and bring them to the
+Einlagern & entnehmen am|Store & take at the
+in der Basis [E] – verkauft wird an der Verkaufsstation.|in the base [E] – selling happens at the sell station.
+Lager|Storage
 Ins Lager|To storage
 Lager komplett verkaufen|Sell entire storage
 Lager verkaufen?|Sell storage?
@@ -945,6 +951,8 @@ export const EN_PATTERNS = [
   [/^⚡ Kabel zu: (.+)$/, (x) => '⚡ Cable to: ' + x.split(', ').map((p) => p.replace(/^(.+) (\d+ m)$/, (m, n, d) => `${t(n)} ${d}`)).join(', ')],
   [/^⚡ (Kein Stromanschluss|Kein Strom im Netz|Akku leer)$/, (x) => '⚡ ' + t(x)],
   [/^Kiste · (.+) \/ (.+) · (.+)$/, 'Chest · $1 / $2 · $3'],
+  [/^Dein Rucksack · (.+)$/, 'Your backpack · $1'],
+  [/^Lager \(alle Spieler\) · (.+)$/, 'Storage (all players) · $1'],
   [/^(.+) zu hart \(Stufe (\d+)\) – Upgrade auf Stufe (\d+) nötig$/, (b, n, l) => `${t(b)} too hard (tier ${n}) – upgrade to level ${l} needed`],
   [/^(.+) zu hart \(Stufe (\d+)\) – für diese Maschine zu hart$/, (b, n) => `${t(b)} too hard (tier ${n}) – too hard for this machine`],
   [/^🔧 Der (.+) wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet \((.+)\)\. Der Automatische Bagger übernimmt – seine Upgrades durchbrechen härteres Gestein\.$/, (n, c) => `🔧 The ${t(n)} has been retired: one was removed and refunded (${c}). The automatic excavator takes over – its upgrades break through harder rock.`],

@@ -130,7 +130,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern.
   Auf Höhlenböden liegen gelegentlich Schatztruhen, im Lehm und Kalk stecken Fossilien.
 - **Errungenschaften:** 49 Stück, davon 14 versteckte **Easter Eggs**. Sie erscheinen im Menü nur als „???“ mit einem Rätsel-Hinweis, die Lösung wird hier nicht verraten. Jede Errungenschaft zahlt Credits in die gemeinsame Kasse.
 - Abgebaute Blöcke verschwinden wirklich, der Schacht wird sichtbar tiefer, neue Schichten und Erzadern tauchen auf.
-- **Verkaufsstation:** Rucksack → gemeinsame Credits. **Lager:** Rohstoffe gemeinsam einlagern (Metalle werden für Werkzeuge und Maschinen gebraucht), optional mit Auto-Verkauf.
+- **Verkaufsstation:** Rucksack → gemeinsame Credits. **Lager:** Rohstoffe gemeinsam einlagern und wieder entnehmen (Metalle werden für Werkzeuge und Maschinen gebraucht). Verkauft wird nur an der Verkaufsstation – wer Lagerbestände verkaufen will, nimmt sie heraus und bringt sie hin.
 - **Werkzeuge wie in Minecraft:** Schaufel (weiche Böden, 4 Stufen: Holz/Stein/Eisen/Stahl), Spitzhacke (Gestein & Erze, 4 Stufen – das Material bestimmt, welche Erze gehen) und ab 600 m Maschinenwerkzeuge (Presslufthammer bis Plasmabohrer). Wechseln mit 1/2/3 oder Mausrad.
 - **Shop:** Werkzeuge, 6 Upgrades (Geschwindigkeit, Ertrag, kritische Treffer, Rucksack, Abbaufläche 3×3/5×5, Rohrpost) und Maschinen-Bausätze. **Verkaufsstation:** frei wählen, was und wie viel verkauft wird.
 - **Voller Rucksack:** Abgebaute Blöcke bleiben als kleine Items liegen (für alle sichtbar) und werden beim Drüberlaufen aufgehoben, sobald Platz ist. Sie verschwinden nach 20 Minuten Spielzeit.
