@@ -123,7 +123,7 @@ export const MACHINES = {
     key: 'survey',
     kind: 'survey',
     name: 'Vermessungsturm',
-    desc: 'Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die noch fremden Grundstücks-Sektoren (32 × 32 m) in seiner Reichweite. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.',
+    desc: 'Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die fremden Grundstücks-Sektoren (32 × 32 m) am Rand eures Landes in seiner Reichweite. Die Grenzpfähle wandern dabei einzeln Block für Block vor – alle 15 Sekunden einer. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.',
     size: 2,
     cost: { credits: 900, limestone: 10 },
     upgradeBase: 2500,

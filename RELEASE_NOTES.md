@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.5 – Die Grenze wandert wie in Die Siedler**
+- Der Vermessungsturm verschiebt die Grenze nicht mehr schlagartig um einen ganzen Sektor: Die rot-weißen Grenzpfähle rücken einzeln Block für Block ins Neuland vor – alle 15 Sekunden (bei voller Stromversorgung) der Pfahl, der am weitesten zurückliegt. So schiebt sich die Grenze wie eine Welle voran
+- Was hinter der Pfahl-Linie liegt, gehört euch sofort – dort könnt ihr schon graben und bauen. Stehen alle Pfähle am Ende, gehört der ganze Sektor euch und der Turm fängt den nächsten an
+- Vermessen wird nur noch am Rand eures Landes (keine Inseln). Ein 32 × 32-m-Sektor dauert so rund 72 Minuten
+- Turmfenster zeigt Fortschritt in Prozent, Pfahl-Schritte und Restzeit; die Karte [M] zeigt die wandernde Grenze
+- Wird ein Turm abgebaut, bevor sich ein Pfahl bewegt hat, gibt es die Credits zurück – sonst bleibt das erschlossene Stück und ein anderer Turm kann weitermachen
+- Laufende Vermessungen alter Spielstände werden übernommen (die Pfähle beginnen an der bisherigen Grenze)
+
 **Neu in 0.6.4 – Schönere Bäume, keine losen Blöcke mehr**
 - Die einzeln herumstehenden Blöcke neben Bäumen waren Baumteile, die nur über eine Kante am Baum hingen: Stelzwurzeln der Mangroven, Stamm-Versätze der Palmen, Äste von Akazie, Affenbrotbaum, Kirsche und Palisander sowie ausgefranste Laubränder. Jetzt ist jeder Baum durchgehend verbunden, Wurzeln reichen bis auf den Boden, loses Laub entfällt
 - Tote Bäume haben schräg aufsteigende Äste statt einer Kreuzform, Kakteen sind mindestens 2 Blöcke hoch

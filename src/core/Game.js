@@ -42,7 +42,7 @@ import { openMachine, quickTransfer } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Animals } from '../world/Animals.js';
 import { LandBorder } from '../world/LandBorder.js';
-import { SURVEY_TIME } from '../world/Land.js';
+import { POLE_TIME } from '../world/Land.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
@@ -428,7 +428,7 @@ export class Game extends Emitter {
         if (!m.target) continue;
         nets = nets || powerNetworks(this.state.machines);
         const p = machinePower(this.state.machines, m, nets);
-        if (p.speed > 0) m.progress = Math.min(SURVEY_TIME * 0.999, (m.progress || 0) + dt * p.speed * (1 + bonus('machines')));
+        if (p.speed > 0) m.progress = Math.min(POLE_TIME * 0.999, (m.progress || 0) + dt * p.speed * (1 + bonus('machines')));
       } else if (m.ug && m.bat > 0) m.bat = Math.max(0, m.bat - machineDemand(m) * dt);
     }
   }

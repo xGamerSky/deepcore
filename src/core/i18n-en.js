@@ -11,7 +11,7 @@ Doppelte Kraft|Double power
 +50 % Tempo|+50 % speed
 Vermessungsturm|Survey tower
 🚩 Vermessungsturm|🚩 Survey tower
-Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die noch fremden Grundstücks-Sektoren (32 × 32 m) in seiner Reichweite. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.|Claims new land like a border tower: surveys the unclaimed plot sectors (32 × 32 m) within its range one after another. Each sector costs credits (more expensive the more land you own) and needs power. Upgrades increase the range.
+Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die fremden Grundstücks-Sektoren (32 × 32 m) am Rand eures Landes in seiner Reichweite. Die Grenzpfähle wandern dabei einzeln Block für Block vor – alle 15 Sekunden einer. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.|Claims new land like a border tower: surveys the unclaimed plot sectors (32 × 32 m) at the edge of your land within its range one after another. The border posts move forward one block at a time – one every 15 seconds. Each sector costs credits (more expensive the more land you own) and needs power. Upgrades increase the range.
 Landvermesser|Land surveyor
 Erschließt neues Land: Stellt einen Vermessungsturm (Shop → Maschinen) nah an eure Grenze und versorgt ihn mit Strom – er vermisst die angrenzenden Sektoren.|Claim new land: place a survey tower (Shop → Machines) close to your border and give it power – it surveys the neighbouring sectors.
 Großgrundbesitzer|Landowner

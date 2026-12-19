@@ -8,7 +8,7 @@ import { MACHINES } from '../machines/MachineRegistry.js';
 import { cableEdges, powerNetworks, machinePower } from '../machines/Power.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { escapeHtml, fmt } from '../core/util.js';
-import { inSectorGrid, sectorRect, sectorKey, sectorOf, surveyRange, landCost } from '../world/Land.js';
+import { inSectorGrid, sectorRect, sectorKey, sectorOf, surveyRange, landCost, claimPole, POLES, SECTOR, ownsLand } from '../world/Land.js';
 
 export const WP_COLORS = ['#ffd23f', '#4fc3f7', '#f06292', '#9ccc65', '#ff7043', '#ba68c8'];
 const ZOOMS = [24, 48, 96];
@@ -124,6 +124,7 @@ function draw(game, canvas) {
 
   // Grundbesitz: fremde Sektoren abdunkeln, eure Grenze rot
   const land = game.state.land;
+  const claims = game.state.claims;
   if (land) {
     const owned = (sx, sz) => !inSectorGrid(sx, sz) || land.has(sectorKey(sx, sz));
     ctx.fillStyle = 'rgba(8,10,14,0.55)';
@@ -139,14 +140,54 @@ function draw(game, canvas) {
         const [a0, b0] = toScreen(r.x0, r.z0);
         const [a1, b1] = toScreen(r.x1 + 1, r.z1 + 1);
         if (a1 < 0 || b1 < 0 || a0 > SIZE || b0 > SIZE) continue;
+        const c = claims?.get(sectorKey(sx, sz));
+        if (c) {
+          // laufende Vermessung: nur der Teil hinter der Pfahl-Linie ist noch fremd
+          const front = [];
+          for (let i = 0; i < POLES; i++) front.push(toScreen(...claimPole(c.side, sx, sz, i, c.reach[i])));
+          const far = [toScreen(...claimPole(c.side, sx, sz, POLES - 1, SECTOR)), toScreen(...claimPole(c.side, sx, sz, 0, SECTOR))];
+          const poly = [...front, ...far];
+          ctx.moveTo(poly[0][0], poly[0][1]);
+          for (const [x, y] of poly.slice(1)) ctx.lineTo(x, y);
+          ctx.closePath();
+          for (let i = 1; i < front.length; i++) edges.push([front[i - 1][0], front[i - 1][1], front[i][0], front[i][1]]);
+          const along = c.side === 'w' || c.side === 'e';
+          for (const end of [0, POLES - 1]) {
+            if (owned(sx + (along ? 0 : end ? 1 : -1), sz + (along ? (end ? 1 : -1) : 0))) continue;
+            const [ea, eb] = toScreen(...claimPole(c.side, sx, sz, end, 0));
+            edges.push([ea, eb, front[end][0], front[end][1]]);
+          }
+          continue;
+        }
         if (!land.has(sectorKey(sx, sz))) {
           ctx.rect(a0, b0, a1 - a0, b1 - b0);
           continue;
         }
-        if (!owned(sx - 1, sz)) edges.push([a0, b0, a0, b1]);
-        if (!owned(sx + 1, sz)) edges.push([a1, b0, a1, b1]);
-        if (!owned(sx, sz - 1)) edges.push([a0, b0, a1, b0]);
-        if (!owned(sx, sz + 1)) edges.push([a0, b1, a1, b1]);
+        // Kanten zu einem Sektor mit laufender Vermessung nur dort zeichnen, wo dahinter noch fremdes Land liegt
+        const side = (nx, nz, x0, z0, dx, dz, ox, oz) => {
+          if (owned(nx, nz)) return;
+          if (!claims?.has(sectorKey(nx, nz))) {
+            const [p0, q0] = toScreen(x0, z0),
+              [p1, q1] = toScreen(x0 + dx * SECTOR, z0 + dz * SECTOR);
+            edges.push([p0, q0, p1, q1]);
+            return;
+          }
+          let start = null;
+          for (let i = 0; i <= SECTOR; i++) {
+            const free = i < SECTOR && !ownsLand(game.state, x0 + dx * i + ox, z0 + dz * i + oz);
+            if (free && start === null) start = i;
+            if (!free && start !== null) {
+              const [p0, q0] = toScreen(x0 + dx * start, z0 + dz * start),
+                [p1, q1] = toScreen(x0 + dx * i, z0 + dz * i);
+              edges.push([p0, q0, p1, q1]);
+              start = null;
+            }
+          }
+        };
+        side(sx - 1, sz, r.x0, r.z0, 0, 1, -1, 0);
+        side(sx + 1, sz, r.x1 + 1, r.z0, 0, 1, 0, 0);
+        side(sx, sz - 1, r.x0, r.z0, 1, 0, 0, -1);
+        side(sx, sz + 1, r.x0, r.z1 + 1, 1, 0, 0, 0);
       }
     ctx.fill();
     ctx.strokeStyle = '#e84d3d';

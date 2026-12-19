@@ -9,7 +9,7 @@ import { machinePower, slotSpec, batCap, REACH, CHEST_CAP, wallboxKw, generatorK
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
-import { surveyRange, surveyTargets, landCost, SURVEY_TIME } from '../world/Land.js';
+import { surveyRange, surveyTargets, landCost, POLE_TIME, POLES, SECTOR } from '../world/Land.js';
 
 const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
 /** Restzeit als m:ss */
@@ -351,9 +351,13 @@ function surveyHtml(game, m) {
   const land = game.state.land;
   const p = machinePower(game.state.machines, m);
   const targets = surveyTargets(game.state, m);
-  const f = (m.progress || 0) / SURVEY_TIME;
+  // Fortschritt = wie weit alle Pfähle zusammen schon vorgerückt sind
+  const claim = m.target ? game.state.claims?.get(m.target) : null;
+  const done = claim ? claim.reach.reduce((a, b) => a + b, 0) : 0;
+  const total = POLES * SECTOR;
+  const f = done / total;
   const speed = p.speed > 0 ? p.speed : 0;
-  const left = m.target && speed ? (SURVEY_TIME - (m.progress || 0)) / speed : 0;
+  const left = claim && speed ? ((total - done) * POLE_TIME - (m.progress || 0)) / speed : 0;
   const owned = land ? land.size : 0;
   return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
@@ -366,8 +370,9 @@ function surveyHtml(game, m) {
       ${land ? `<tr><td>Nächster Sektor kostet</td><td class="num">${fmt(landCost(land.size))} ¢</td></tr>` : ''}
       <tr><td>Von diesem Turm vermessen</td><td class="num">${fmt(m.mined || 0)}</td></tr>
     </table>
-    ${m.target ? `<div class="section-title" style="margin-top:12px">Vermessung läuft ${left ? `<span class="muted">· fertig in ${fmtClock(left)}</span>` : ''}</div>${batteryBar(f)}` : ''}
-    <p class="muted small-note">Die Credits werden beim Start jedes Sektors abgebucht (beim Abbauen des Turms während einer Vermessung gibt es sie zurück). Auf der Karte [M] seht ihr eure Grenze (rot) und die Reichweite des Turms.</p>`;
+    ${m.target ? `<div class="section-title" style="margin-top:12px">Vermessung läuft · ${Math.floor(f * 100)} % ${left ? `<span class="muted">· Sektor fertig in ${fmtClock(left)}</span>` : ''}</div>${batteryBar(f)}
+      <div class="muted" style="font-size:12px">Alle ${POLE_TIME} s rückt ein Grenzpfahl einen Block vor (${fmt(done)} / ${fmt(total)} Schritte). Was hinter den Pfählen liegt, gehört euch schon.</div>` : ''}
+    <p class="muted small-note">Die Credits werden beim Start jedes Sektors abgebucht. Wird der Turm abgebaut, bevor sich ein Pfahl bewegt hat, gibt es sie zurück; sonst bleibt das erschlossene Stück euer und ein anderer Turm kann dort weitermachen. Auf der Karte [M] seht ihr eure Grenze (rot) und die Reichweite des Turms.</p>`;
 }
 
 function wallboxHtml(game, m) {

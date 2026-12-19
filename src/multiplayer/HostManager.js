@@ -24,7 +24,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { ownsLand, LAND_MSG } from '../world/Land.js';
+import { ownsLand, LAND_MSG, serializeClaims } from '../world/Land.js';
 
 /** Nach so langer Untätigkeit aller Spieler pausieren die Maschinen (ms) */
 const AFK_LIMIT = 3 * 60 * 1000;
@@ -68,6 +68,7 @@ export class HostManager {
       outputBlocked: (m) => this.outputBlocked(m),
       econChanged: () => (this.econDirty = true),
       landClaimed: (m, k) => this.landClaimed(m, k),
+      claimsChanged: () => (this.claimsDirty = true),
       retireMachine: (m) => this.retireMachine(m),
     });
     this.retireKits();
@@ -535,7 +536,7 @@ export class HostManager {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -546,6 +547,10 @@ export class HostManager {
     if (this.statsDirty) {
       this.events.push(['st', this.state.stats]);
       this.statsDirty = false;
+    }
+    if (this.claimsDirty) {
+      this.events.push(['lc', serializeClaims(this.state.claims)]);
+      this.claimsDirty = false;
     }
     if (!this.events.length) return;
     // Terrain/Items geändert -> wenige Sekunden später sichern (entprellt)
@@ -1573,8 +1578,17 @@ export class HostManager {
     if (m.bat > BAT_CAP_HALF) eco.storage.akku = (eco.storage.akku || 0) + 1;
     else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
     eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
-    // Vermessungsturm mitten in der Vermessung: bezahlter Sektor wird erstattet
-    if (m.paid) eco.credits += m.paid;
+    // Vermessungsturm mitten in der Vermessung: Hat noch kein Pfahl angefangen, gibt es das Geld zurück.
+    // Sonst bleibt das schon erschlossene Teilstück – ein anderer Turm kann dort weitermachen.
+    const claim = m.target && this.state.claims?.get(m.target);
+    if (claim && claim.reach.every((r) => r === 0)) {
+      this.state.claims.delete(m.target);
+      this.claimsDirty = true;
+      if (m.paid) eco.credits += m.paid;
+    } else if (claim) {
+      claim.by = null;
+      this.claimsDirty = true;
+    } else if (m.paid) eco.credits += m.paid;
     this.econDirty = true;
     this.events.push(['m-', m.id]);
     this.notice(`${pl.name} hat einen ${MACHINES[m.type].name} abgebaut (Bausatz zurück im Lager).`);

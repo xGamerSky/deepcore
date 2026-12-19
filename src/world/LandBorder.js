@@ -4,9 +4,9 @@
  * Wird neu aufgebaut, sobald sich der Grundbesitz ändert.
  */
 import { MeshBuilder, StandardMaterial, DynamicTexture, Texture, Color3, Vector3 } from '../core/babylon.js';
-import { inSectorGrid, SECTOR, sectorRect, sectorKey } from './Land.js';
+import { inSectorGrid, SECTOR, sectorRect, sectorKey, ownsLand, claimPole, POLES, POLE_STEP } from './Land.js';
 
-const STEP = 4; // Abstand der Pfähle (m)
+const STEP = POLE_STEP; // Abstand der Pfähle (m)
 
 export class LandBorder {
   constructor(game) {
@@ -61,7 +61,8 @@ export class LandBorder {
   signature() {
     const st = this.game.state;
     if (!st?.land) return 'all';
-    return st.meta.planet + ':' + st.land.size + ':' + [...st.land].sort().join(';');
+    const claims = st.claims ? [...st.claims].map(([k, c]) => k + c.side + c.reach.join('.')).join('|') : '';
+    return st.meta.planet + ':' + st.land.size + ':' + [...st.land].sort().join(';') + '#' + claims;
   }
 
   update(dt) {
@@ -88,28 +89,62 @@ export class LandBorder {
 
   rebuild() {
     this.clear();
-    const land = this.game.state.land;
+    const st = this.game.state;
+    const land = st.land;
     if (!land) return;
     const foreign = (sx, sz) => inSectorGrid(sx, sz) && !land.has(sectorKey(sx, sz));
     const posts = new Map();
     const ropes = [];
-    // Kante als Pfahlreihe: (x,z) Start, (dx,dz) Richtung, (ox,oz) Versatz zur fremden Spalte
+    const post = (px, pz, gx, gz, corner) => {
+      const k = px + ',' + pz;
+      let p = posts.get(k);
+      if (!p) {
+        p = { x: px, z: pz, y: this.ground(gx, gz), corner };
+        posts.set(k, p);
+      } else if (corner) p.corner = true;
+      return p;
+    };
+    // Kante als Pfahlreihe: (x,z) Start, (dx,dz) Richtung, (ox,oz) Versatz zur fremden Spalte.
+    // Teile, die eine laufende Vermessung schon erschlossen hat, sind keine Grenze mehr.
     const edge = (x, z, dx, dz, ox, oz) => {
       let prev = null;
       for (let i = 0; i <= SECTOR; i += STEP) {
         const px = x + dx * i,
           pz = z + dz * i;
-        const k = px + ',' + pz;
-        let p = posts.get(k);
-        if (!p) {
-          // fremde Spalte an dieser Stelle (an der Sektor-Ecke die innere)
-          const cx = px + ox - (dx && i === SECTOR ? 1 : 0),
-            cz = pz + oz - (dz && i === SECTOR ? 1 : 0);
-          p = { x: px, z: pz, y: this.ground(cx, cz), corner: i === 0 || i === SECTOR };
-          posts.set(k, p);
+        // fremde Spalte an dieser Stelle (an der Sektor-Ecke die innere)
+        const cx = px + ox - (dx && i === SECTOR ? 1 : 0),
+          cz = pz + oz - (dz && i === SECTOR ? 1 : 0);
+        if (ownsLand(st, cx, cz)) {
+          prev = null;
+          continue;
         }
+        const p = post(px, pz, cx, cz, i === 0 || i === SECTOR);
         if (prev) ropes.push([prev, p]);
         prev = p;
+      }
+    };
+    // Laufende Vermessung: Pfahl-Linie im Sektor + Seitenlinien zum fremden Nachbarn
+    const claimLine = (sx, sz, c) => {
+      let prev = null;
+      for (let i = 0; i < POLES; i++) {
+        const [px, pz] = claimPole(c.side, sx, sz, i, c.reach[i]);
+        const p = post(px, pz, px - (c.side === 'e' ? 1 : 0), pz - (c.side === 's' ? 1 : 0), false);
+        if (prev) ropes.push([prev, p]);
+        prev = p;
+      }
+      const along = c.side === 'w' || c.side === 'e';
+      for (const end of [0, POLES - 1]) {
+        const nsx = sx + (along ? 0 : end ? 1 : -1),
+          nsz = sz + (along ? (end ? 1 : -1) : 0);
+        if (!foreign(nsx, nsz) || !c.reach[end]) continue;
+        let p0 = null;
+        for (let d = 0; ; d = Math.min(c.reach[end], d + STEP)) {
+          const [px, pz] = claimPole(c.side, sx, sz, end, d);
+          const p = post(px, pz, px, pz, d === 0);
+          if (p0) ropes.push([p0, p]);
+          p0 = p;
+          if (d >= c.reach[end]) break;
+        }
       }
     };
     for (const k of land) {
@@ -121,6 +156,10 @@ export class LandBorder {
       if (foreign(sx + 1, sz)) edge(x1, r.z0, 0, 1, 0, 0);
       if (foreign(sx, sz - 1)) edge(r.x0, r.z0, 1, 0, 0, -1);
       if (foreign(sx, sz + 1)) edge(r.x0, z1, 1, 0, 0, 0);
+    }
+    for (const [k, c] of st.claims || []) {
+      const [sx, sz] = k.split(',').map(Number);
+      claimLine(sx, sz, c);
     }
     const add = (src, name) => {
       const m = src.createInstance(name);

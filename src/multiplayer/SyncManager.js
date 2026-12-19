@@ -12,6 +12,7 @@ import { fmt } from '../core/util.js';
 import { toolFor } from '../progression/ToolRegistry.js';
 import { UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { takeInHand, parseSlot } from '../player/Hotbar.js';
+import { loadClaims } from '../world/Land.js';
 
 export class SyncManager {
   constructor(game) {
@@ -231,6 +232,9 @@ export class SyncManager {
         case 'land':
           st.land = e[1] === 'all' ? null : new Set(e[1] || []);
           if (g.ui.isPanel('map')) g.ui.refresh();
+          break;
+        case 'lc':
+          st.claims = loadClaims(e[1]);
           break;
         case 'rs':
           st.research = e[1] || {};
