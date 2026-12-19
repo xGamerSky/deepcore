@@ -39,6 +39,28 @@ const pair = (g, w, h, d, x, y, z, c, o) => [
   [g, w, h, d, x, y, z, c, o],
 ];
 
+/** Prüfpunkte rund um den Körper (Richtungen, mit dem Körperradius skaliert) */
+const RING = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [0.7, 0.7],
+  [-0.7, 0.7],
+  [0.7, -0.7],
+  [-0.7, -0.7],
+];
+/** Halbe Körperlänge einer Art (aus den Modellteilen, zwischengespeichert) */
+function bodyRadius(sp) {
+  if (!sp) return 0.4;
+  if (sp._r === undefined) {
+    let r = 0.3;
+    for (const [, w, , d, x, , z] of sp.parts) r = Math.max(r, Math.abs(x) + w / 2, Math.abs(z) + d / 2);
+    sp._r = Math.min(1.4, r * 0.85);
+  }
+  return sp._r;
+}
+
 const FOREST = ['forest', 'birch_forest', 'autumn_forest', 'dark_forest', 'cherry_grove', 'redwood_forest'];
 
 export const SPECIES = {
@@ -438,7 +460,8 @@ export class Animals {
 
   /**
    * Boden in der Voxel-Welt: oberster fester Block (ohne Baumstämme/Laub) in Geländehöhe,
-   * darüber zwei freie Blöcke und kein Wasser. Liefert die Block-Y oder null.
+   * darüber zwei freie Blöcke und kein Wasser. Liefert die Block-Y oder null
+   * (undefined: Gelände noch nicht geladen – dann nichts im Hauptthread erzeugen).
    */
   voxGround(x, z) {
     const w = this.world;
@@ -447,6 +470,7 @@ export class Animals {
       bz = Math.floor(z);
     if (!w.gen.inBounds(bx, bz)) return null;
     const top = w.gen.surfaceTop(bx, bz);
+    if (!w.hasChunkAt(bx, top - 8, bz) || !w.hasChunkAt(bx, top + 5, bz)) return undefined;
     for (let y = top + 3; y >= top - 8; y--) {
       const id = w.getBlock(bx, y, bz);
       if (!id) continue;
@@ -460,14 +484,29 @@ export class Animals {
     return null;
   }
 
-  /** Darf ein Tier hier stehen? (Voxel-Welt: max. 1 Block Stufe zur bisherigen Höhe) */
+  /**
+   * Darf ein Tier hier stehen? Prüft nicht nur den Mittelpunkt, sondern den ganzen Körper
+   * (Radius je Art), damit kein Tier halb durch einen Baumstamm läuft.
+   * Voxel-Welt: max. 1 Block Stufe zur bisherigen Höhe.
+   */
   canStand(h, x, z, fromY = null) {
-    if (!h.vox) return this.free(x, z);
+    const r = bodyRadius(h.sp);
+    if (!h.vox) {
+      if (!this.free(x, z)) return false;
+      for (const [ox, oz] of RING) if (this.env.isSolid(Math.floor(x + ox * r), 0, Math.floor(z + oz * r)) || this.env.isSolid(Math.floor(x + ox * r), 1, Math.floor(z + oz * r))) return false;
+      return true;
+    }
     const w = this.world;
     if (!w || w.gen.noTreeAt(Math.floor(x), Math.floor(z))) return false;
     const gy = this.voxGround(x, z);
-    if (gy === null) return false;
-    return fromY === null || Math.abs(gy + 1 - fromY) <= 1.01;
+    if (gy === null || gy === undefined) return false;
+    if (fromY !== null && Math.abs(gy + 1 - fromY) > 1.01) return false;
+    for (const [ox, oz] of RING) {
+      const bx = Math.floor(x + ox * r),
+        bz = Math.floor(z + oz * r);
+      if (w.isSolid(bx, gy + 1, bz) || w.isSolid(bx, gy + 2, bz)) return false;
+    }
+    return true;
   }
 
   /** Reviere der Voxel-Welt um den Spieler anlegen bzw. entfernen (etwa 1× pro Sekunde) */
@@ -496,11 +535,12 @@ export class Animals {
         const x = gx * C + 6 + hash3(gx, 2, gz, this.seed) * (C - 12);
         const z = gz * C + 6 + hash3(gx, 3, gz, this.seed) * (C - 12);
         if (!near(x, z, VOX_SPAWN)) continue;
-        this.voxSeen.set(k, [x, z]);
-        if (hash3(gx, 1, gz, this.seed) > 0.4) continue;
         const bx = Math.floor(x),
           bz = Math.floor(z);
-        if (!w.gen.inBounds(bx, bz) || w.gen.noTreeAt(bx, bz) || this.voxGround(x, z) === null) continue;
+        const gy = hash3(gx, 1, gz, this.seed) > 0.4 || !w.gen.inBounds(bx, bz) || w.gen.noTreeAt(bx, bz) ? null : this.voxGround(x, z);
+        if (gy === undefined) continue; // Gelände lädt noch – später erneut prüfen
+        this.voxSeen.set(k, [x, z]);
+        if (gy === null) continue;
         const biome = w.gen.biomes.at(bx, bz).id;
         const options = groundIds.filter((id) => SPECIES[id].biomes.includes(biome) && !(terra && SPECIES[id].planetOnly));
         if (!options.length) continue;
@@ -577,7 +617,7 @@ export class Animals {
     const R = treeRng(Math.floor(r * 1e9));
     const n = sp.herd[0] + Math.floor(R() * (sp.herd[1] - sp.herd[0] + 1));
     const animals = [];
-    const hv = { vox };
+    const hv = { vox, sp };
     for (let i = 0; i < n; i++) {
       let ax = x,
         az = z;
@@ -591,7 +631,7 @@ export class Animals {
         }
       }
       const gy = vox ? this.voxGround(ax, az) : null;
-      animals.push({ x: ax, y: gy === null ? 0 : gy + 1, z: az, yaw: R() * Math.PI * 2, state: 'idle', timer: R() * 4, tx: ax, tz: az, phase: R() * 10, graze: 0, speed: 0, view: null });
+      animals.push({ x: ax, y: gy === null || gy === undefined ? 0 : gy + 1, z: az, yaw: R() * Math.PI * 2, state: 'idle', timer: R() * 4, tx: ax, tz: az, phase: R() * 10, graze: 0, speed: 0, view: null });
     }
     return { id, sp, hx: x, hz: z, home: [x, z], animals, flee: 0, R, active: false, vox };
   }

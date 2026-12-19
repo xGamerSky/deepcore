@@ -27,6 +27,12 @@ const TREE_REACH = 7;
 /** Deko-ID (Baum-Baukasten) -> Terrain-Block-ID */
 const DECOR_TO_BLOCK = new Uint8Array(256);
 for (const [id, , , decor] of TREE_BLOCKS) DECOR_TO_BLOCK[DECOR_ID[decor]] = id;
+/** Block-ID -> ist Laub (alles andere aus TREE_BLOCKS ist tragend: Holz, Kaktus) */
+const IS_LEAF = new Uint8Array(256);
+for (const [id, , , , type] of TREE_BLOCKS) if (type === 'leaves') IS_LEAF[id] = 1;
+/** Nachbarn über Fläche oder Kante (Laub, das nur mit einer Ecke hängt, wirkt lose) */
+const N18 = [];
+for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) if ((dx || dy || dz) && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) <= 2) N18.push([dx, dy, dz]);
 /** Biom -> Oberflächenblock (nur Terra) */
 const SURFACE = { snowy_plains: 'snow', snowy_taiga: 'snow', desert: 'sand', palm_coast: 'sand' };
 
@@ -371,11 +377,35 @@ export class TerrainGenerator {
       };
       growTree(b, c.sp.id, c.x, c.z, treeRng(c.rs), c.snow);
       const y0 = c.top + 1;
+      const blocks = new Map();
       for (const [kk, id] of map) {
         const bid = DECOR_TO_BLOCK[id];
-        if (!bid) continue;
+        if (bid) blocks.set(kk, bid);
+      }
+      // Laub, das nicht (über Fläche/Kante) mit dem Holz verbunden ist, weglassen – keine schwebenden Einzelblöcke
+      const keep = new Set();
+      const stack = [];
+      for (const [kk, bid] of blocks)
+        if (!IS_LEAF[bid]) {
+          keep.add(kk);
+          stack.push(kk);
+        }
+      while (stack.length) {
+        const [x, y, z] = stack.pop().split(',').map(Number);
+        for (const [dx, dy, dz] of N18) {
+          const nk = x + dx + ',' + (y + dy) + ',' + (z + dz);
+          if (!keep.has(nk) && blocks.has(nk) && IS_LEAF[blocks.get(nk)]) {
+            keep.add(nk);
+            stack.push(nk);
+          }
+        }
+      }
+      for (const kk of keep) {
+        const bid = blocks.get(kk);
         const [x, y, z] = kk.split(',').map(Number);
         list.push(x, y + y0, z, bid);
+        // Wurzeln/Stelzen am Boden bis aufs Gelände verlängern, wenn es neben dem Stamm tiefer liegt
+        if (y === 0 && !IS_LEAF[bid]) for (let yy = y0 - 1, t = this.surfaceTop(x, z); yy > t && yy >= y0 - 3; yy--) list.push(x, yy, z, bid);
       }
     }
     if (this.treeCache.size > 4000) this.treeCache.clear();

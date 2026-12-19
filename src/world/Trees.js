@@ -66,6 +66,20 @@ function disc(b, cx, y, cz, r, id, R, rough = 0.3) {
     }
 }
 
+/** Holz-Linie von A nach B, die Blöcke immer über eine ganze Fläche verbindet (keine losen Ecken) */
+function path(b, x0, y0, z0, x1, y1, z1, id) {
+  let x = x0,
+    y = y0,
+    z = z0;
+  b.set(x, y, z, id);
+  while (x !== x1 || y !== y1 || z !== z1) {
+    if (x !== x1) x += Math.sign(x1 - x);
+    else if (z !== z1) z += Math.sign(z1 - z);
+    else y += Math.sign(y1 - y);
+    b.set(x, y, z, id);
+  }
+}
+
 // ------------------------------------------------------------------ Baumarten
 function oakLike(b, x, z, R, log, leaf, h, wide) {
   column(b, x, z, 0, h, log);
@@ -116,6 +130,7 @@ const GROW = {
     column(b, x, z, 0, h + 1, D.cherry_log);
     const [ax, az] = DIRS[ri(R, 0, 3)];
     b.set(x + ax, h - 1, z + az, D.cherry_log);
+    b.set(x + ax, h, z + az, D.cherry_log);
     b.set(x + 2 * ax, h, z + 2 * az, D.cherry_log);
     b.set(x - ax, h, z - az, D.cherry_log);
     blob(b, x, h + 1, z, 3.6, 1.6, 3.6, D.leaves_cherry, R);
@@ -147,6 +162,7 @@ const GROW = {
       pz = z;
     for (let y = 0; y < h; y++) {
       if (y === Math.floor(h * 0.45) || y === Math.floor(h * 0.8)) {
+        b.set(px, y, pz, D.palm_log); // Versatz mit Fläche verbinden (sonst wirkt der Stamm zerbrochen)
         px += lx;
         pz += lz;
       }
@@ -157,7 +173,7 @@ const GROW = {
     for (const [dx, dz] of DIRS8) {
       const diag = dx !== 0 && dz !== 0;
       const len = diag ? 2 : ri(R, 3, 4);
-      for (let i = 1; i <= len; i++) b.setIfEmpty(px + dx * i, i === len ? h - 1 : h, pz + dz * i, D.leaves_palm);
+      for (let i = 1; i <= len; i++) b.setIfEmpty(px + dx * i, i === len && !diag ? h - 1 : h, pz + dz * i, D.leaves_palm);
     }
   },
   acacia(b, x, z, R) {
@@ -169,6 +185,7 @@ const GROW = {
       cz = z,
       y = h0;
     for (let s = 0; s < steps; s++) {
+      b.set(cx, y, cz, D.acacia_log); // Stufe auffüllen: Ast wächst schräg, aber zusammenhängend
       cx += ax;
       cz += az;
       b.set(cx, y, cz, D.acacia_log);
@@ -179,6 +196,7 @@ const GROW = {
     // zweiter, kleinerer Ast in die Gegenrichtung
     if (R() < 0.7) {
       b.set(x - ax, h0 - 1, z - az, D.acacia_log);
+      b.set(x - ax, h0, z - az, D.acacia_log);
       b.set(x - 2 * ax, h0, z - 2 * az, D.acacia_log);
       disc(b, x - 2 * ax, h0 + 1, z - 2 * az, 2, D.leaves_acacia, R);
     }
@@ -207,14 +225,15 @@ const GROW = {
   mangrove(b, x, z, R) {
     const h = ri(R, 6, 7);
     column(b, x, z, 2, h, D.mangrove_log);
-    // Stelzwurzeln
+    // Stelzwurzeln: vom Stamm schräg nach außen und hinunter bis zum Boden (durchgehend verbunden)
     for (const [dx, dz] of DIRS8) {
       if (R() < 0.45) continue;
-      b.set(x + dx, 2, z + dz, D.mangrove_log);
-      b.set(x + 2 * dx, 1, z + 2 * dz, D.mangrove_log);
+      path(b, x, 2, z, x + dx, 2, z + dz, D.mangrove_log);
+      path(b, x + dx, 2, z + dz, x + 2 * dx, 1, z + 2 * dz, D.mangrove_log);
       b.set(x + 2 * dx, 0, z + 2 * dz, D.mangrove_log);
     }
     b.set(x, 1, z, D.mangrove_log);
+    b.set(x, 0, z, D.mangrove_log);
     blob(b, x, h, z, 3.2, 2, 3.2, D.leaves_mangrove, R, 0.3);
   },
   cypress(b, x, z, R) {
@@ -235,7 +254,9 @@ const GROW = {
     for (const [dx, dz] of DIRS) {
       const bx1 = dx > 0 ? x + 2 : dx < 0 ? x - 1 : x + ri(R, 0, 1);
       const bz1 = dz > 0 ? z + 2 : dz < 0 ? z - 1 : z + ri(R, 0, 1);
+      b.set(bx1, h - 1, bz1, D.baobab_log);
       b.set(bx1, h, bz1, D.baobab_log);
+      b.set(bx1 + dx, h, bz1 + dz, D.baobab_log);
       b.set(bx1 + dx, h + 1, bz1 + dz, D.baobab_log);
       disc(b, bx1 + dx, h + 2, bz1 + dz, 1.6, D.leaves_baobab, R, 0.2);
     }
@@ -247,6 +268,7 @@ const GROW = {
     for (const [dx, dz] of DIRS) {
       if (R() < 0.4) continue;
       b.set(x + dx, h - 1, z + dz, D.dark_oak_log);
+      b.set(x + dx, h, z + dz, D.dark_oak_log);
       b.set(x + 2 * dx, h, z + 2 * dz, D.dark_oak_log);
     }
     blob(b, x, h + 1, z, 4.2, 1.6, 4.2, D.leaves_jacaranda, R, 0.35);
@@ -265,13 +287,15 @@ const GROW = {
       const y = ri(R, 2, h - 1);
       b.set(x + dx, y, z + dz, D.dead_log);
       if (R() < 0.6) {
-        b.set(x + 2 * dx, y, z + 2 * dz, D.dead_log);
+        // Ast steigt schräg nach außen (statt eines Kreuzes aus geraden Klötzen)
+        b.set(x + dx, y + 1, z + dz, D.dead_log);
         b.set(x + 2 * dx, y + 1, z + 2 * dz, D.dead_log);
+        b.set(x + 2 * dx, y + 2, z + 2 * dz, D.dead_log);
       }
     }
   },
   cactus(b, x, z, R) {
-    column(b, x, z, 0, ri(R, 1, 3), D.cactus);
+    column(b, x, z, 0, ri(R, 2, 3), D.cactus);
   },
   aspen(b, x, z, R) {
     const h = ri(R, 8, 10);

@@ -62,6 +62,11 @@ export class World extends Emitter {
     this._lastChunk = null;
   }
 
+  /** Sind die Rohdaten des Chunks an dieser Position schon da (ohne sie zu erzeugen)? */
+  hasChunkAt(x, y, z) {
+    return this.chunks.has(chunkKey(toChunk(x), toChunk(y), toChunk(z)));
+  }
+
   /** Block-ID an Weltkoordinate. Außerhalb des Grundstücks: unter 0 fest, darüber Luft */
   getBlock(x, y, z) {
     if (!this.gen.inBounds(x, z)) return y < 0 ? 25 : 0;

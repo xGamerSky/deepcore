@@ -25,16 +25,16 @@ const FAR_TREE = {
   oak: FT(7, 2.5, 0.45, '#3f8f3a'),
   birch: FT(8, 2, 0.45, '#7cbc52', BIRCH),
   aspen: FT(11, 2, 0.4, '#e8d04a', BIRCH),
-  pine: FT(11, 2, 0.2, '#2f5d3e', BARK, 1, { snow: true }),
-  larch: FT(12, 2, 0.2, '#e0b43a'),
-  redwood: FT(21, 4, 0.45, '#2f5d3e', rgb('#7a3b24'), 2),
+  pine: FT(11, 2, 0.2, '#2f5d3e', BARK, 1, { snow: true, cone: true }),
+  larch: FT(12, 2, 0.2, '#e0b43a', BARK, 1, { cone: true }),
+  redwood: FT(21, 4, 0.45, '#2f5d3e', rgb('#7a3b24'), 2, { cone: true }),
   dead: FT(6, 0, 0, '#7d756b', rgb('#7d756b'), 1, { crownless: true }),
   maple: FT(9, 3, 0.4, '#d8642a'),
   apple: FT(7, 2, 0.45, '#4a9a3a'),
   cherry: FT(8, 3.5, 0.45, '#e98fb8', rgb('#4a2b2e')),
   dark_oak: FT(11, 4, 0.45, '#2f6a26', rgb('#3f2a17'), 2),
   willow: FT(7, 3, 0.35, '#7fae4a', rgb('#5c5238')),
-  cypress: FT(12, 1, 0.2, '#2c5a4a'),
+  cypress: FT(12, 1, 0.2, '#2c5a4a', BARK, 1, { cone: true }),
   jacaranda: FT(8, 3.5, 0.5, '#9a6ad0'),
   acacia: FT(8, 4.5, 0.65, '#7d9a32', rgb('#6f6a60')),
   baobab: FT(11, 3.5, 0.7, '#8aa83e', rgb('#8e7a66'), 2),
@@ -192,13 +192,18 @@ export class ChunkRenderer {
     this.farTile = tile;
     this.farMat = m;
     // Ferne Bäume als einfache Klötze (Stamm + Krone), damit Wälder am Horizont nicht verschwinden
+    // Laub-/Rindenstruktur (graues Rauschen, eingefärbt per Instanzfarbe) statt Flachfarbe
     const pm = new StandardMaterial('farTreeMat', this.scene);
     pm.specularColor = Color3.Black();
     pm.diffuseColor = Color3.White();
+    pm.diffuseTexture = createTileTexture(this.scene, 'farTreeTex', 'grass', '#c8c8c8', null, 7);
+    pm.diffuseTexture.uScale = pm.diffuseTexture.vScale = 3;
     this.farTreeMat = pm;
     this.farTrunk = MeshBuilder.CreateBox('farTrunk', { size: 1 }, this.scene);
     this.farCrown = MeshBuilder.CreateBox('farCrown', { size: 1 }, this.scene);
-    for (const b of [this.farTrunk, this.farCrown]) {
+    // Nadelbäume als spitze Kegel (Fichte, Lärche, Mammutbaum, Zypresse)
+    this.farCone = MeshBuilder.CreateCylinder('farCone', { diameterTop: 0, diameterBottom: 1, height: 1, tessellation: 8 }, this.scene);
+    for (const b of [this.farTrunk, this.farCrown, this.farCone]) {
       b.material = pm;
       b.isPickable = false;
       b.alwaysSelectAsActiveMesh = true;
@@ -227,7 +232,10 @@ export class ChunkRenderer {
         if (this.world.mods.has(chunkKey(cx, toChunk(t.top + 1), cz)) && !this.world.getBlock(t.x, t.top + 1, t.z)) continue;
         const P = FAR_TREE[t.sp.id] || FAR_TREE.oak;
         const crown = t.snow && P.snow ? [0.92, 0.95, 0.97] : P.crown;
-        list.push([t.x + 0.5, t.top + 1, t.z + 0.5, P.tw, P.h * (P.crownless ? 1 : 0.5), P.r * 2 + 1, P.h * P.c0, P.h * (1 - P.c0) + 1, P.trunk, crown, !!P.crownless]);
+        // jeder Baum etwas anders groß (wie die echten Voxel-Bäume)
+        const k = 0.85 + t.prio * 0.3;
+        const h = P.h * k;
+        list.push([t.x + 0.5, t.top + 1, t.z + 0.5, P.tw, h * (P.crownless ? 1 : 0.5), (P.r * 2 + 1) * (P.cone ? 1.1 : k), h * P.c0, h * (1 - P.c0) + 1, P.trunk, crown, !!P.crownless, !!P.cone]);
       }
     if (this.farTreeCache.size > 6000) this.farTreeCache.clear();
     this.farTreeCache.set(k, list);
@@ -241,7 +249,9 @@ export class ChunkRenderer {
     const tm = [],
       tc = [],
       cm = [],
-      cc = [];
+      cc = [],
+      km = [],
+      kc = [];
     // Nur bis an den Nebel (die Welt selbst ist viele Kilometer groß)
     const FR = FAR_RADIUS,
       TR = FAR_TREE_RADIUS;
@@ -252,12 +262,20 @@ export class ChunkRenderer {
         mats.push(Matrix.Translation(cx * CS + CS / 2, 0, cz * CS + CS / 2));
         cols.push(...this.farColor(cx * CS + CS / 2, cz * CS + CS / 2));
         if (d2 > TR * TR) continue;
-        for (const [x, y0, z, tw, th, cw, cy0, ch, trunk, crown, bare] of this.farTreesOf(cx, cz)) {
+        for (const [x, y0, z, tw, th, cw, cy0, ch, trunk, crown, bare, cone] of this.farTreesOf(cx, cz)) {
           tm.push(Matrix.Scaling(tw, th, tw).multiply(Matrix.Translation(x, y0 + th / 2, z)));
           tc.push(trunk[0], trunk[1], trunk[2], 1);
           if (bare) continue;
-          cm.push(Matrix.Scaling(cw, ch, cw).multiply(Matrix.Translation(x, y0 + cy0 + ch / 2, z)));
-          cc.push(crown[0], crown[1], crown[2], 1);
+          if (cone) {
+            km.push(Matrix.Scaling(cw, ch, cw).multiply(Matrix.Translation(x, y0 + cy0 + ch / 2, z)));
+            kc.push(crown[0], crown[1], crown[2], 1);
+          } else {
+            // gestufte Krone (breiter Unterteil + schmalere Kuppe) statt eines einzelnen Quaders
+            const lo = ch * 0.7;
+            cm.push(Matrix.Scaling(cw, lo, cw).multiply(Matrix.Translation(x, y0 + cy0 + lo / 2, z)));
+            cm.push(Matrix.Scaling(cw * 0.6, ch * 0.4, cw * 0.6).multiply(Matrix.Translation(x, y0 + cy0 + ch * 0.8, z)));
+            cc.push(crown[0], crown[1], crown[2], 1, crown[0] * 1.08, crown[1] * 1.08, crown[2] * 1.08, 1);
+          }
         }
       }
     const put = (mesh, list, colors) => {
@@ -270,6 +288,7 @@ export class ChunkRenderer {
     put(this.farTile, mats, cols);
     put(this.farTrunk, tm, tc);
     put(this.farCrown, cm, cc);
+    put(this.farCone, km, kc);
   }
 
   /** Bodenfarbe einer fernen Kachel (Biom; altes Grundstück alter Welten bleibt grün) */
@@ -507,6 +526,7 @@ export class ChunkRenderer {
     this.farMat?.dispose();
     this.farTrunk?.dispose();
     this.farCrown?.dispose();
+    this.farCone?.dispose();
     this.farTreeMat?.dispose();
   }
 }

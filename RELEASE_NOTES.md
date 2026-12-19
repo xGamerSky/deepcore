@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.4 – Schönere Bäume, keine losen Blöcke mehr**
+- Die einzeln herumstehenden Blöcke neben Bäumen waren Baumteile, die nur über eine Kante am Baum hingen: Stelzwurzeln der Mangroven, Stamm-Versätze der Palmen, Äste von Akazie, Affenbrotbaum, Kirsche und Palisander sowie ausgefranste Laubränder. Jetzt ist jeder Baum durchgehend verbunden, Wurzeln reichen bis auf den Boden, loses Laub entfällt
+- Tote Bäume haben schräg aufsteigende Äste statt einer Kreuzform, Kakteen sind mindestens 2 Blöcke hoch
+- Ferne Bäume: statt einfarbiger Kästen jetzt Laub- und Rindenstruktur, Nadelbäume als spitze Kegel, Laubbäume mit gestufter Krone und leicht unterschiedlichen Größen
+- Tiere laufen nicht mehr durch Baumstämme: geprüft wird der ganze Körper, nicht nur die Mitte
+- Tiere erzeugen kein Gelände mehr im Hauptthread (weniger Ruckler beim Erkunden)
+- Hinweis: In bereits erkundeten Gebieten sehen manche Bäume jetzt etwas anders aus; bei schon gefällten Bäumen können einzelne neue Ast- oder Wurzelblöcke stehen bleiben
+
 **Neu in 0.6.3 – Fehlerbehebung: Tiere in der großen Welt**
 - Seit 0.6.1 lebten alle Tiere nur noch in einem schmalen Streifen hinter der Basis. Jetzt entstehen Herden und Vogelschwärme wieder überall in der Welt – passend zum Biom rund um den Spieler (Rehe im Wald, Zebras und Erdmännchen in der Savanne, Schneehasen im Norden …)
 - Die Tiere laufen auf dem echten Gelände, nehmen Stufen bis 1 Block, meiden Wasser und Bäume und bleiben vom Start-Grundstück fern
