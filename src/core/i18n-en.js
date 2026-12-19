@@ -19,7 +19,7 @@ Besitzt 20 Grundstücks-Sektoren (Karte [M] zeigt eure Grenze).|Own 20 plot sect
 Fremdes Land|Unclaimed land
 Fremdes Land – erst mit einem Vermessungsturm erschließen|Unclaimed land – claim it with a survey tower first
 Dieses Land gehört euch noch nicht – mit einem Vermessungsturm erschließen.|This land isn't yours yet – claim it with a survey tower.
-Alles Land in Reichweite gehört euch – ein Upgrade erhöht die Reichweite|All land in range is yours – an upgrade increases the range
+Kein neues Land in Reichweite – Turm näher an die Grundstücksgrenze stellen oder per Upgrade die Reichweite erhöhen|No new land in range – place the tower closer to the property border or upgrade it for more range
 Das ganze Grundstück gehört euch|The whole plot is yours
 +10 m Reichweite|+10 m range
 Reichweite|Range

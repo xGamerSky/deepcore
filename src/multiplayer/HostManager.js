@@ -299,7 +299,7 @@ export class HostManager {
     const k = `${x},${y},${z}`;
     if (Math.abs(nx) + Math.abs(nz) !== 1) return this.fail(pl.id, 'Leitern nur an Wände setzen.');
     if (!ownsLand(this.state, x, z)) return this.fail(pl.id, LAND_MSG);
-    if (!w.gen.inBounds(x, z) || w.isSolid(x, y, z) || this.state.ladders.has(k) || this.isMachineCell(x, y, z)) return this.fail(pl.id, 'Hier ist kein Platz für eine Leiter.');
+    if (!w.gen.inBounds(x, z) || w.isSolid(x, y, z) || this.state.ladders.has(k) || this.state.torches.has(k) || this.isMachineCell(x, y, z)) return this.fail(pl.id, 'Hier ist kein Platz für eine Leiter.');
     if (!w.isSolid(x - nx, y, z - nz)) return this.fail(pl.id, 'Die Leiter braucht eine Wand dahinter.');
     if (Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - pl.p[1] - 1, z + 0.5 - pl.p[2]) > 7) return this.fail(pl.id, 'Zu weit entfernt.');
     const l = { x, y, z, nx, nz };
@@ -354,6 +354,14 @@ export class HostManager {
     this.state.torches.delete(k);
     this.events.push(['tc-', k]);
     this.spawnDrop('torch', 1, t.x, t.y, t.z);
+  }
+
+  dropLadder(k) {
+    const l = this.state.ladders.get(k);
+    if (!l) return;
+    this.state.ladders.delete(k);
+    this.events.push(['l-', k]);
+    this.spawnDrop('ladder', 1, l.x, l.y, l.z);
   }
 
   /** FluidSim: Flüssigkeit läuft in eine Zelle -> Fackel wird weggespült (als Item, nicht zerstört) */
@@ -780,12 +788,8 @@ export class HostManager {
       return;
     }
     const k = `${f.x},${y},${f.z}`;
-    if (this.state.torches.has(k)) this.dropTorch(k);
-    if (this.state.ladders.has(k)) {
-      this.state.ladders.delete(k);
-      this.events.push(['l-', k]);
-      this.spawnDrop('ladder', 1, f.x, y, f.z);
-    }
+    this.dropTorch(k);
+    this.dropLadder(k);
     this.setBlock(f.x, y, f.z, f.id);
   }
 
@@ -1343,6 +1347,14 @@ export class HostManager {
       out: {},
     };
     this.state.machines.set(m.id, m);
+    // Fackeln und Leitern im Bauraum fallen als Item heraus (sonst stecken sie in der Maschine)
+    for (let dx = 0; dx < def.size; dx++)
+      for (let dz = 0; dz < def.size; dz++)
+        for (let h = 1; h <= 4; h++) {
+          const k = `${x + dx},${y + h},${z + dz}`;
+          this.dropTorch(k);
+          this.dropLadder(k);
+        }
     const tmm = this.teamOf(pl);
     if (tmm) tmm.machines++;
     eco.kits[msg.type]--;
@@ -1642,6 +1654,7 @@ export class HostManager {
   onUpgradeMachine(pl, msg) {
     const m = this.state.machines.get(msg.id);
     if (!m) return;
+    if (MACHINES[m.type].kind === 'pole') return; // Masten haben keine Stufen
     if ((m.level || 0) >= 10) return this.fail(pl.id, 'Maximale Stufe erreicht.');
     const st = machineStats(m);
     const cost = { credits: st.upgradeCost };

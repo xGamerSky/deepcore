@@ -169,7 +169,7 @@ export class ProductionManager {
       const next = targets[0];
       if (!next) {
         m.status = 'done';
-        m.reason = st.land ? 'Alles Land in Reichweite gehört euch – ein Upgrade erhöht die Reichweite' : 'Das ganze Grundstück gehört euch';
+        m.reason = st.land ? 'Kein neues Land in Reichweite – Turm näher an die Grundstücksgrenze stellen oder per Upgrade die Reichweite erhöhen' : 'Das ganze Grundstück gehört euch';
       } else if (p.speed <= 0) {
         m.status = 'blocked';
         m.reason = p.reason;

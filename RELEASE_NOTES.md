@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.6 – Systemcheck Werkzeuge & Maschinen**
+- Alle 17 Werkzeuge (Schaufeln, Spitzhacken, Äxte, Bohrer) und alle Maschinen wurden durchgetestet: Kauf, Aufstellen, Strom, Produktion, Upgrades, Slots und Abbau funktionieren
+- Behoben: Stellt man eine Maschine auf Fackeln oder Leitern, fallen diese jetzt als Item heraus, statt in der Maschine zu stecken
+- Behoben: Leitern lassen sich nicht mehr in dieselbe Zelle wie eine Fackel setzen
+- Behoben: Strommasten konnten (ohne Knopf, nur über das Netzwerk) kostenlos „verbessert“ werden
+- Vermessungsturm: Findet er kein angrenzendes Land in Reichweite, sagt er jetzt, dass er näher an die Grenze muss oder ein Upgrade braucht
+
 **Neu in 0.6.5 – Die Grenze wandert wie in Die Siedler**
 - Der Vermessungsturm verschiebt die Grenze nicht mehr schlagartig um einen ganzen Sektor: Die rot-weißen Grenzpfähle rücken einzeln Block für Block ins Neuland vor – alle 15 Sekunden (bei voller Stromversorgung) der Pfahl, der am weitesten zurückliegt. So schiebt sich die Grenze wie eine Welle voran
 - Was hinter der Pfahl-Linie liegt, gehört euch sofort – dort könnt ihr schon graben und bauen. Stehen alle Pfähle am Ende, gehört der ganze Sektor euch und der Turm fängt den nächsten an

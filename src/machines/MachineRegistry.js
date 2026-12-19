@@ -176,7 +176,7 @@ export function machineStats(m) {
 export function machineSpent(m) {
   const def = MACHINES[m.type];
   let credits = def.cost.credits || 0;
-  for (let l = 0; l < (m.level || 0); l++) credits += Math.round(def.upgradeBase * Math.pow(2.4, l));
+  for (let l = 0; l < (m.level || 0); l++) credits += machineStats({ type: m.type, level: l }).upgradeCost;
   const items = Object.fromEntries(Object.entries(def.cost).filter(([k]) => k !== 'credits'));
   return { credits, items };
 }
