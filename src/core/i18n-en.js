@@ -181,6 +181,21 @@ Linksklick (halten)|Left click (hold)
 Abbauen / im Bau-Modus platzieren|Mine / place in build mode
 1 / 2 / 3 · Mausrad|1 / 2 / 3 · Mouse wheel
 Schaufel / Spitzhacke / Maschinenwerkzeug wählen|Select shovel / pickaxe / machine tool
+1 – 9 · Mausrad|1 – 9 · Mouse wheel
+Slot der Schnellleiste wählen – belegen im Inventar [I]: Werkzeuge, Gegenstände und Blöcke in die Slots ziehen|Select a hotbar slot – fill it in the inventory [I]: drag tools, items and blocks into the slots
+Gegenstand in der Hand benutzen: Block, Leiter oder Fackel setzen (Linksklick nimmt Leiter/Fackel ab), Eimer schöpfen bzw. ausgießen, Enterhaken schießen|Use the item in your hand: place a block, ladder or torch (left click removes ladders/torches), scoop or pour with the bucket, shoot the grappling hook
+An einer Leiter: hoch bis zum Leiterende, [Shift] festhalten|On a ladder: up to the top, [Shift] to hold on
+Rechtsklick|Right click
+W / Leertaste|W / Space
+Schnellleiste|Hotbar
+Schnellleiste – Werkzeuge, Gegenstände und Blöcke hierher ziehen|Hotbar – drag tools, items and blocks here
+Ziehen: in einen Slot legen · Maus darauf + Taste 1–9: direkt in diesen Slot · Slot herausziehen: leeren|Drag: put into a slot · hover + key 1–9: straight into that slot · drag a slot out: clear it
+Leere Hand|Empty hand
+Leerer Slot – im Inventar [I] belegen|Empty slot – fill it in the inventory [I]
+Nicht im Rucksack|Not in your backpack
+Kaufe Fackeln und setze eine mit Rechtsklick (Fackel in der Schnellleiste wählen).|Buy torches and place one with right click (select the torch in the hotbar).
+Setze einen Block aus dem Rucksack: in die Schnellleiste ziehen ([I]), wählen und Rechtsklick (z. B. um ein Loch zu schließen).|Place a block from your backpack: drag it into the hotbar ([I]), select it and right click (e.g. to close a hole).
+Stelle tiefer als 30 m eine Kiste auf (Shop → Ausrüstung, in der Schnellleiste wählen).|Place a chest deeper than 30 m (shop → equipment, select it in the hotbar).
 Interagieren (Verkauf, Shop, Lager, Maschinen)|Interact (sell, shop, storage, machines)
 Inventar & gemeinsames Lager|Inventory & shared storage
 Karte & Wegpunkte|Map & waypoints
@@ -759,7 +774,7 @@ In einem Bernstein steckte eine uralte Mücke.|An ancient mosquito was stuck in 
 💡 Die Schaufel ist auf Erde viel schneller als die Spitzhacke – wechsle mit [1] und [2].|💡 The shovel is much faster on dirt than the pickaxe – switch with [1] and [2].
 💡 Ab 10 m Tiefe findest du Kalkstein – daraus werden Steinwerkzeuge.|💡 From 10 m down you'll find limestone – it makes stone tools.
 💡 Jeder Seed erzeugt eigene Höhlensysteme. Höhlen sparen viel Grabarbeit!|💡 Every seed creates its own cave systems. Caves save a lot of digging!
-💡 Leitern [4] bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.|💡 Ladders [4] bring you back up safely, [H] teleports you to spawn.
+💡 Leitern aus der Schnellleiste bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.|💡 Ladders from the hotbar bring you back up safely, [H] teleports you to spawn.
 💡 Manche Errungenschaften sind versteckt. Augen (und Ohren) offen halten …|💡 Some achievements are hidden. Keep your eyes (and ears) open …
 💡 Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.|💡 A full backpack is no problem: blocks drop as items on the ground.
 💡 Maschinen arbeiten nur, solange jemand aktiv spielt – wer 3 Minuten nichts tut, pausiert sie.|💡 Machines only work while someone is actively playing – 3 minutes of inactivity pauses them.

@@ -79,24 +79,22 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 
 | Taste | Aktion |
 |---|---|
-| Klick ins Bild | Maus einfangen / weiterspielen |
+| Klick ins Bild · Taste | Maus wieder einfangen |
 | W A S D · Maus | Bewegen · Umsehen |
 | Leertaste · Shift | Springen (1 Block hoch, auf Blöcke hinauf) · Sprinten (1-Block-Stufen werden beim Laufen automatisch erstiegen) |
 | Linksklick halten | Abbauen · im Bau-Modus: platzieren |
 | E | Interagieren (Verkaufsstation, Shop, Lager, Maschine, Kiste) |
 | Tab / I | Inventar & gemeinsames Lager |
 | J | Aufträge & Erfolge |
-| 1 / 2 / 3 · Mausrad | Schaufel / Spitzhacke / Maschinenwerkzeug |
+| 1 – 9 · Mausrad | Slot der Schnellleiste wählen (unten, 9 frei belegbare Slots; leerer Slot = leere Hand) |
+| Inventar: Ziehen auf Slot | Werkzeuge, Leiter, Fackel, Dynamit, Haken, Eimer und Blöcke in die Schnellleiste ziehen · auf einen belegten Slot = tauschen · aus der Leiste herausziehen = leeren · Maus über ein Item + 1–9 = direkt belegen |
+| Rechtsklick | Je nach Slot: Block setzen, Leiter/Fackel setzen, Enterhaken, Eimer schöpfen/ausgießen, Kiste öffnen |
+| W / Leertaste | An der Leiter hoch (bis zum Leiterende), Shift festhalten |
+| F · G | Enterhaken (24 m, zieht über die Kante) · Dynamit werfen (Zündzeit 2,5 s) |
 | B · Mausrad | Bau-Modus (Maschinen-Bausätze platzieren) · Bausatz wechseln |
 | Shift+E | An einer Maschine: passende Items aus dem Rucksack einfüllen und den Ausgang leeren |
 | X | Anvisierte Maschine abbauen (Bausatz zurück ins Lager) |
 | H | Zurück zum Startpunkt (auch im Menü [Esc]) |
-| 4 · Rechts-/Linksklick | Leiter an eine Wand setzen / abnehmen · an der Leiter: W/Leertaste hoch (bis zum Leiterende), Shift festhalten |
-| 5 + Rechtsklick · F | Enterhaken (24 m) – zieht über die Kante nach oben |
-| 6 · Rechts-/Linksklick | Fackel setzen / abnehmen |
-| 7 · Rechtsklick | Eimer: Wasser-/Lavaquelle schöpfen bzw. ausgießen |
-| 8 · G | Dynamit werfen (Zündzeit 2,5 s) |
-| 9 · Rechtsklick | Bauen: Blöcke aus dem Rucksack setzen · erneut 9 wechselt die Sorte · Rechtsklick auf eine Kiste öffnet sie |
 | R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) |
 | M | Karte & Wegpunkte (Klick auf die Karte setzt einen Wegpunkt, 🧭 = Navigation im Kompass) |
 | Leertaste im Wasser | Nach oben schwimmen |

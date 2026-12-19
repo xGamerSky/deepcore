@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.14 – Schnellleiste mit 9 frei belegbaren Slots**
+- Unten gibt es jetzt 9 Slots, die man selbst belegt: Im Inventar [I] Werkzeuge, Leiter, Fackel, Dynamit, Enterhaken, Eimer und Blöcke einfach auf einen Slot ziehen
+- Auf einen belegten Slot ziehen tauscht die Plätze, aus der Leiste herausziehen leert den Slot; Maus über ein Item + Taste 1–9 belegt direkt
+- 1–9 oder Mausrad wählen den Slot, ein leerer Slot bedeutet leere Hand. Blöcke im Slot setzt man mit Rechtsklick, die Anzahl steht am Slot
+- Neu gekaufte Werkzeuge und Items landen automatisch im nächsten freien Slot
+- Bestehende Spielstände übernehmen die bisherige Belegung (Schaufel, Spitzhacke, Maschinenwerkzeug, Leiter, Haken, Fackel, Eimer, Dynamit, Block)
+
 **Neu in 0.5.13 – Bagger statt Steinbohrer**
 - Der Steinbohrer ist aus dem Spiel genommen. Vorhandene Steinbohrer und Bausätze werden beim Laden automatisch abgebaut und voll erstattet (Kaufpreis + Upgrades, Kupfer und Slot-Inhalte ins Lager)
 - Der Automatische Bagger übernimmt: Er startet in Erde, Sand und Lehm, jede 2. Upgrade-Stufe bringt +1 Härtestufe – Stufe 2 bricht Kalkstein, Gestein, Kohle und Kupfer, Stufe 8 kommt bis in den Basalt. Arbeitstiefe jetzt bis 1.000 m

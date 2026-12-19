@@ -9,7 +9,7 @@ import { buildRemap } from './KeyBindings.js';
 import { Color3 } from './babylon.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { openMap } from '../ui/MapUI.js';
-import { normalizeLoadout, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
+import { normalizeLoadout } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
 import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
@@ -54,7 +54,7 @@ import { Ambience } from '../world/Ambience.js';
 import { Music } from './Music.js';
 import { Weather } from '../world/Weather.js';
 import { setWeatherKind } from '../world/WeatherState.js';
-import { HOT_ITEMS, placeableKeys } from '../player/Items.js';
+import { ensureHotbar, autoAdd, applySlot, HOTBAR_SIZE } from '../player/Hotbar.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
@@ -87,8 +87,11 @@ export class Game extends Emitter {
       playerState.tools = l.tools;
       playerState.activeTool = l.active;
       delete playerState.toolTier;
+      delete playerState.active; // Fremdfeld (überschrieb sonst activeTool in playerStats)
       playerState.gear = playerState.gear || {};
-      playerState.activeItem = null;
+      // Schnellleiste (9 Slots) anlegen bzw. aus der alten festen Belegung übernehmen
+      ensureHotbar(playerState);
+      applySlot(playerState);
     }
     this.net = net;
     this.inventory = new Inventory(playerState);
@@ -218,73 +221,27 @@ export class Game extends Emitter {
     const p = this.player?.pos;
     return p ? [p.x, p.y, p.z] : null;
   }
-  /** Werkzeug in der Hotbar wählen (1 Schaufel, 2 Spitzhacke, 3 Maschinenwerkzeug) */
-  selectTool(kind, quiet = false) {
+  /** Slot der Schnellleiste wählen (Tasten 1–9) */
+  selectSlot(i) {
     const ps = this.playerState;
     this.build.stop();
-    if (!ps.tools[kind]) {
-      if (!quiet) {
-        this.ui.toast(`Noch keine ${TOOL_KINDS[kind].name} – im Shop [E] kaufen.`, 'warn');
-        this.sound.play('error');
-      }
-      return false;
-    }
-    const wasItem = !!ps.activeItem;
-    ps.activeItem = null;
-    if (ps.activeTool === kind) {
-      if (wasItem) this.sound.play('ui');
-      return true;
-    }
-    ps.activeTool = kind;
-    this.sendLoadout();
+    if (ps.hotSel === i) return;
+    ps.hotSel = i;
+    if (applySlot(ps)) this.sendLoadout();
     this.sound.play('ui');
-    return true;
   }
 
-  /** Leiter (4) oder Enterhaken (5) in die Hand nehmen */
-  selectItem(item) {
+  /** Mausrad: durch alle 9 Slots der Schnellleiste */
+  cycleSlot(dir) {
     const ps = this.playerState;
-    this.build.stop();
-    if (item === 'ladder' && !(ps.inventory.ladder > 0)) {
-      this.ui.toast('Keine Leitern – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
-      return false;
-    }
-    if (item === 'hook' && !ps.gear?.hook) {
-      this.ui.toast('Kein Enterhaken – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
-      return false;
-    }
-    if ((item === 'torch' || item === 'dynamite') && !(ps.inventory[item] > 0)) {
-      this.ui.toast(`Keine ${item === 'torch' ? 'Fackeln' : 'Dynamitstangen'} – im Shop [E] unter „Ausrüstung“ kaufen.`, 'warn');
-      return false;
-    }
-    if (item === 'block') {
-      const keys = placeableKeys(ps);
-      if (!keys.length) {
-        this.ui.toast('Keine Blöcke im Rucksack – grab erst welche ab (Erde, Stein, Sand …).', 'warn');
-        return false;
-      }
-      // erneut [9]: nächste Blocksorte
-      if (ps.activeItem === 'block' && keys.includes(ps.placeBlock)) ps.placeBlock = keys[(keys.indexOf(ps.placeBlock) + 1) % keys.length];
-      else if (!keys.includes(ps.placeBlock)) ps.placeBlock = keys[0];
-    }
-    if (item === 'bucket' && !ps.gear?.bucket) {
-      this.ui.toast('Kein Eimer – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
-      return false;
-    }
-    ps.activeItem = item;
-    this.sound.play('ui');
-    return true;
+    this.selectSlot((ps.hotSel + (dir > 0 ? 1 : -1) + HOTBAR_SIZE) % HOTBAR_SIZE);
   }
 
-  /** Mausrad: zum nächsten vorhandenen Werkzeug / Gegenstand */
-  cycleTool(dir) {
+  /** Hand jeden Frame aus dem gewählten Slot ableiten (neue Werkzeuge/Gegenstände landen automatisch in freien Slots) */
+  syncHand() {
     const ps = this.playerState;
-    const slots = KIND_ORDER.filter((k) => ps.tools[k]).map((k) => ['tool', k]);
-    for (const it of HOT_ITEMS) if (it.has(ps)) slots.push(['item', it.key]);
-    const cur = ps.activeItem ? slots.findIndex(([t, k]) => t === 'item' && k === ps.activeItem) : slots.findIndex(([t, k]) => t === 'tool' && k === ps.activeTool);
-    const [type, key] = slots[(cur + (dir > 0 ? 1 : -1) + slots.length) % slots.length];
-    if (type === 'tool') this.selectTool(key, true);
-    else this.selectItem(key);
+    autoAdd(ps);
+    if (applySlot(ps)) this.sendLoadout();
   }
 
   /** Zurück zum Startpunkt (wie [H]) */
@@ -367,7 +324,7 @@ export class Game extends Emitter {
       const m = this.input.consumeMouse();
       this.player.look(m.dx, m.dy);
       if (m.wheel && this.build.active) this.build.cycle(m.wheel);
-      else if (m.wheel) this.cycleTool(m.wheel);
+      else if (m.wheel) this.cycleSlot(m.wheel);
     } else this.input.consumeMouse();
 
     this.player.update(dt, this.input);
@@ -375,6 +332,7 @@ export class Game extends Emitter {
     this.footsteps.update(dt);
     this.achievements.update(dt);
     this.updateDuck(dt);
+    this.syncHand();
     this.mining.update(dt, this.input, locked && !this.build.active && (!this.playerState.activeItem || this.playerState.activeItem === 'block'));
     this.gear.update(dt, this.input, locked && !this.build.active);
     // Einmaliger Tipp, wenn man sich tiefer eingegraben hat
@@ -556,6 +514,8 @@ export class Game extends Emitter {
       return;
     }
     if (panel) {
+      // Inventar: Maus über einem Gegenstand + Zifferntaste legt ihn in diesen Slot
+      if (/^Digit[1-9]$/.test(code) && this.ui.current?.onDigit) return this.ui.current.onDigit(+code.slice(5) - 1);
       if (code === 'Escape') this.ui.closePanel();
       else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
       else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine'].includes(this.ui.current?.key)) this.ui.closePanel();
@@ -601,35 +561,19 @@ export class Game extends Emitter {
       case 'KeyG':
         this.gear.throwDynamite();
         break;
+      case 'Digit1':
+      case 'Digit2':
+      case 'Digit3':
+      case 'Digit4':
+      case 'Digit5':
       case 'Digit6':
-        this.selectItem('torch');
-        break;
       case 'Digit7':
-        this.selectItem('bucket');
-        break;
       case 'Digit8':
-        this.selectItem('dynamite');
-        break;
       case 'Digit9':
-        this.selectItem('block');
+        this.selectSlot(+code.slice(5) - 1);
         break;
       case 'KeyB':
         this.build.toggle();
-        break;
-      case 'Digit1':
-        this.selectTool('shovel');
-        break;
-      case 'Digit2':
-        this.selectTool('pickaxe');
-        break;
-      case 'Digit3':
-        this.selectTool('power');
-        break;
-      case 'Digit4':
-        this.selectItem('ladder');
-        break;
-      case 'Digit5':
-        this.selectItem('hook');
         break;
       case 'KeyF':
         this.gear.fireHook();

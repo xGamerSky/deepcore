@@ -1,5 +1,5 @@
 /**
- * Gegenstände in der Hotbar (Tasten 4–9) – gemeinsame Definition für HUD, Mausrad und Inventar.
+ * Gegenstände für die Schnellleiste (siehe Hotbar.js) – gemeinsame Definition für HUD und Inventar.
  */
 import { isPlaceable, resourceName } from '../world/BlockRegistry.js';
 
@@ -18,7 +18,7 @@ export const HOT_ITEMS = [
     name: 'Bauen',
     icon: (ps) => ps.placeBlock || placeableKeys(ps)[0] || 'dirt',
     has: (ps) => placeableKeys(ps).length > 0,
-    info: (ps) => (ps.placeBlock ? `${resourceName(ps.placeBlock)} · ${ps.inventory[ps.placeBlock] || 0} Stück · [9] wechselt` : ''),
+    info: (ps) => (ps.placeBlock ? `${resourceName(ps.placeBlock)} · ${ps.inventory[ps.placeBlock] || 0} Stück` : ''),
     countOf: (ps) => ps.inventory[ps.placeBlock] || 0,
   },
 ];

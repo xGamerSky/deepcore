@@ -11,6 +11,7 @@ import { setResearch } from '../progression/Research.js';
 import { fmt } from '../core/util.js';
 import { toolFor } from '../progression/ToolRegistry.js';
 import { UPGRADES, GEAR } from '../progression/UpgradeManager.js';
+import { takeInHand, parseSlot } from '../player/Hotbar.js';
 
 export class SyncManager {
   constructor(game) {
@@ -313,8 +314,9 @@ export class SyncManager {
     if (msg.pack) g.inventory.remove(msg.pack); // aus dem Rucksack beigesteuerte Materialien
     if (msg.kind === 'tool') {
       ps.tools[msg.toolKind] = msg.level;
-      ps.activeTool = msg.toolKind;
-      g.ui.toast(`Neues Werkzeug: ${toolFor(msg.toolKind, msg.level).name}! (Taste ${{ shovel: 1, pickaxe: 2, power: 3 }[msg.toolKind]})`, 'good');
+      g.build.stop();
+      const i = takeInHand(ps, { t: 'tool', k: msg.toolKind });
+      g.ui.toast(`Neues Werkzeug: ${toolFor(msg.toolKind, msg.level).name}! ${i >= 0 ? `(Taste ${i + 1})` : '(Schnellleiste voll – im Inventar [I] hineinziehen)'}`, 'good');
     } else if (msg.kind === 'gear') {
       const def = GEAR[msg.key];
       if (def.amount) {
@@ -322,12 +324,10 @@ export class SyncManager {
         const overflow = g.inventory.add({ [item]: def.amount });
         if (Object.values(overflow).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: overflow });
         g.build.stop();
-        // Kiste & Co. werden über den Bau-Slot (9) gesetzt
-        if (isPlaceable(item)) {
-          g.playerState.activeItem = 'block';
-          g.playerState.placeBlock = item;
-        } else g.playerState.activeItem = item;
-        g.ui.toast(`${def.name} gekauft – ${def.hint}`, 'good');
+        // gleich in die Hand: vorhandener oder freier Slot der Schnellleiste
+        const e = parseSlot(`${isPlaceable(item) ? 'block' : 'item'}:${item}`); // Akkus u. Ä. gehören nicht in die Hand
+        const i = e ? takeInHand(ps, e) : 0;
+        g.ui.toast(`${def.name} gekauft – ${def.hint}${i < 0 ? ' (Schnellleiste voll – im Inventar [I] hineinziehen)' : ''}`, 'good');
       } else {
         ps.gear = { ...(ps.gear || {}), [msg.key]: 1 };
         g.ui.toast(`${def.name} gekauft – ${def.hint}`, 'good');

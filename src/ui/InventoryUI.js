@@ -3,7 +3,7 @@
  */
 import { PLANETS } from '../progression/PlanetManager.js';
 import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
-import { resourceName, resourceColor, resourceValue, RESOURCES, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
+import { resourceName, resourceColor, resourceValue, RESOURCES, BLOCK_BY_KEY, isPlaceable } from '../world/BlockRegistry.js';
 import { blockIconUrl } from '../world/TextureAtlas.js';
 import { itemIcon, toolIcon } from '../world/BlockArt.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
@@ -13,6 +13,70 @@ import { tierLabel } from '../resources/Contracts.js';
 import { DAY_LEN } from '../core/DayCycle.js';
 import { playerStats, UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
+import { parseSlot, setSlot, slotKey, slotHas, slotCount } from '../player/Hotbar.js';
+import { hotSlotVisual } from './HotbarView.js';
+
+/** Was lässt sich aus dem Rucksack in die Schnellleiste ziehen? ('item:torch', 'block:dirt' …) */
+function dragOf(k) {
+  if (k === 'ladder' || k === 'torch' || k === 'dynamite') return 'item:' + k;
+  return isPlaceable(k) ? 'block:' + k : '';
+}
+
+/** Schnellleiste im Inventar: 9 Ablageflächen */
+function hotRow(ps) {
+  return `<div class="hotrow">${ps.hotbar
+    .map((e, i) => {
+      const v = hotSlotVisual(ps, e);
+      const cnt = slotCount(ps, e);
+      return `<div class="islot hot ${ps.hotSel === i ? 'sel' : ''} ${e && !slotHas(ps, e) ? 'gone' : ''}" data-hot="${i}" data-act="hotsel" data-arg="${i}" ${e ? `data-drag="${slotKey(e)}"` : ''}>
+        <span class="hn">${i + 1}</span>${e ? `<img src="${v.icon}" alt="">` : ''}${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}
+        ${e ? `<span class="tip"><b>${escapeHtml(v.name)}</b></span>` : ''}
+      </div>`;
+    })
+    .join('')}</div>`;
+}
+
+/**
+ * Ziehen mit der Maus (Pointer-Events): Quelle [data-drag] -> Ziel [data-hot].
+ * Ein Slot der Schnellleiste, der ins Leere gezogen wird, wird geleert.
+ */
+function startDrag(game, ev, el) {
+  if (ev.button !== 0) return;
+  const ps = game.playerState;
+  const src = el.dataset.drag;
+  const fromHot = el.dataset.hot !== undefined ? +el.dataset.hot : -1;
+  const x0 = ev.clientX,
+    y0 = ev.clientY;
+  let ghost = null;
+  const over = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-hot]');
+  const move = (e) => {
+    if (!ghost && Math.hypot(e.clientX - x0, e.clientY - y0) < 5) return;
+    if (!ghost) {
+      ghost = document.createElement('img');
+      ghost.className = 'drag-ghost';
+      ghost.src = el.querySelector('img')?.src || '';
+      document.body.append(ghost);
+    }
+    ghost.style.left = e.clientX + 'px';
+    ghost.style.top = e.clientY + 'px';
+    document.querySelectorAll('.hotrow .over').forEach((n) => n.classList.remove('over'));
+    over(e)?.classList.add('over');
+  };
+  const up = (e) => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    if (!ghost) return;
+    ghost.remove();
+    const tgt = over(e);
+    if (tgt) setSlot(ps, +tgt.dataset.hot, parseSlot(src));
+    else if (fromHot >= 0) setSlot(ps, fromHot, null);
+    else return;
+    game.sound.playFx('click', 0.7);
+    setTimeout(() => game.ui.refresh(), 0);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+}
 
 function itemTable(items, { sellButtons = false } = {}) {
   const entries = Object.entries(items || {}).sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
@@ -56,14 +120,15 @@ function whereFound(key) {
 }
 
 /** Slot-Raster (Minecraft-Stil) */
-function slotGrid(items, { min = 27, selected = null, act = 'pick' } = {}) {
+function slotGrid(items, { min = 27, selected = null, act = 'pick', drag = false } = {}) {
   const entries = Object.entries(items || {})
     .filter(([, n]) => n > 0)
     // Rohstoffe zuerst (nach Wert), Ausrüstungs-Items (Fackeln, Leitern, Dynamit) ans Ende
     .sort((a, b) => !!RESOURCES[a[0]]?.item - !!RESOURCES[b[0]]?.item || resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
   const cells = entries.map(([k, n]) => {
     const icon = resIcon(k);
-    return `<button class="islot ${selected === k ? 'sel' : ''}" data-act="${act}" data-arg="${k}">
+    const dk = drag ? dragOf(k) : '';
+    return `<button class="islot ${selected === k ? 'sel' : ''}" data-act="${act}" data-arg="${k}" ${dk ? `data-drag="${dk}"` : ''}>
       ${icon ? `<img src="${icon}" alt="">` : `<i class="dot big" style="background:${resourceColor(k)}"></i>`}
       <span class="c">${n >= 1000 ? fmt(n) : n}</span>
       <span class="tip"><b>${escapeHtml(resourceName(k))}</b><br>${fmt(n)} × ${fmt(resourceValue(k))} ¢ = <b>${fmt(resourceValue(k) * n)} ¢</b></span>
@@ -79,6 +144,18 @@ export function openInventory(game, tab = 'inv') {
   let selected = null;
   let selStorage = null;
   game.ui.openPanel({
+    afterRender: (root) => {
+      root.querySelectorAll('[data-drag]').forEach((el) => el.addEventListener('pointerdown', (ev) => startDrag(game, ev, el)));
+    },
+    // Maus über einem Gegenstand + Zifferntaste: direkt in diesen Slot
+    onDigit: (i) => {
+      const hovered = [...document.querySelectorAll('#panel-root [data-drag]:hover')].pop();
+      const e = parseSlot(hovered?.dataset.drag);
+      if (!e) return;
+      setSlot(game.playerState, i, e);
+      game.sound.playFx('click', 0.7);
+      game.ui.refresh();
+    },
     key: 'inventory',
     title: '🎒 Inventar',
     cls: 'inv-panel',
@@ -101,9 +178,9 @@ export function openInventory(game, tab = 'inv') {
         const tools = KIND_ORDER.map((k) => {
           const lvl = ps.tools[k] || 0;
           const tool = lvl ? toolFor(k, lvl) : null;
-          return `<div class="eq ${tool ? '' : 'off'} ${tool && ps.activeTool === k && !ps.activeItem ? 'on' : ''}">
+          return `<div class="eq ${tool ? '' : 'off'} ${tool && ps.activeTool === k && !ps.activeItem ? 'on' : ''}" ${tool ? `data-drag="tool:${k}" title="In die Schnellleiste ziehen"` : ''}>
             <div class="eqi">${tool ? `<img src="${toolIcon(k, tool.color, tool.key)}" alt="">` : ''}</div>
-            <div><b>${tool ? escapeHtml(tool.name) : escapeHtml(TOOL_KINDS[k].name)}</b><div class="muted">${tool ? `Kraft ${fmtDec(tool.power)} · Taste ${TOOL_KINDS[k].slot}` : k === 'power' ? 'ab 600 m im Shop' : 'im Shop erhältlich'}</div></div>
+            <div><b>${tool ? escapeHtml(tool.name) : escapeHtml(TOOL_KINDS[k].name)}</b><div class="muted">${tool ? `Kraft ${fmtDec(tool.power)}` : k === 'power' ? 'ab 600 m im Shop' : 'im Shop erhältlich'}</div></div>
           </div>`;
         }).join('');
         const gearKeys = ['compass', 'lamp', 'hook', 'bucket', 'scanner'];
@@ -112,7 +189,8 @@ export function openInventory(game, tab = 'inv') {
             const d = GEAR[k];
             const own = !!ps.gear?.[k];
             const ic = k === 'bucket' && ps.bucket ? 'bucket_' + ps.bucket : d.icon;
-            return `<div class="gslot ${own ? '' : 'off'}" title="${escapeHtml(d.name)}${own ? '' : ' (nicht gekauft)'} – ${escapeHtml(d.desc)}"><img src="${itemIcon(ic)}" alt=""><span>${escapeHtml(d.name)}</span></div>`;
+            const drag = own && (k === 'hook' || k === 'bucket') ? `data-drag="item:${k}"` : '';
+            return `<div class="gslot ${own ? '' : 'off'}" ${drag} title="${escapeHtml(d.name)}${own ? '' : ' (nicht gekauft)'} – ${escapeHtml(d.desc)}"><img src="${itemIcon(ic)}" alt=""><span>${escapeHtml(d.name)}</span></div>`;
           })
           .join('');
         const ups = Object.entries(ps.upgrades).filter(([, l]) => l > 0);
@@ -146,7 +224,10 @@ export function openInventory(game, tab = 'inv') {
           <div class="inv-right">
             <div class="row"><div class="section-title grow" style="margin:0">Rucksack</div><b class="${inv.full ? 'bad' : ''}">${inv.count} / ${inv.capacity}</b><span class="muted">· ${fmt(itemsValue(tradeable(ps.inventory)))} ¢</span></div>
             <div class="bar ${inv.full ? 'full' : ''}" style="margin:6px 0 10px"><div style="width:${pct}%"></div></div>
-            ${slotGrid(ps.inventory, { selected })}
+            <div class="section-title" style="margin:0 0 6px">Schnellleiste – Werkzeuge, Gegenstände und Blöcke hierher ziehen</div>
+            ${hotRow(ps)}
+            <div class="muted" style="font-size:12px;margin:4px 0 12px">Ziehen: in einen Slot legen · Maus darauf + Taste 1–9: direkt in diesen Slot · Slot herausziehen: leeren</div>
+            ${slotGrid(ps.inventory, { selected, drag: true })}
             ${detail}
           </div>
         </div>`;
@@ -184,6 +265,11 @@ export function openInventory(game, tab = 'inv') {
         </div>`;
     },
     actions: {
+      hotsel: (i) => {
+        game.playerState.hotSel = +i;
+        game.sound.playFx('click', 0.6);
+        game.ui.refresh();
+      },
       pick: (k) => {
         selected = selected === k ? null : k;
         game.sound.playFx('click', 0.6);

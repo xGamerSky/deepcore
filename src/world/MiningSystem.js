@@ -206,6 +206,8 @@ export class MiningSystem {
         prong.position.set(Math.cos(a) * 0.05, 0.1 + Math.sin(a) * 0.05, 0.33);
         prong.rotation.set(-Math.sin(a) * 0.7, Math.cos(a) * 0.7, 0);
       }
+    } else if (item === 'empty') {
+      // leerer Slot: nichts in der Hand
     } else if (tool.kind === 'shovel' || tool.kind === 'pickaxe') {
       // Detailmodelle mit Texturen (ToolModels.js)
       const model = buildToolModel(scene, tool, this.vm, (m) => {

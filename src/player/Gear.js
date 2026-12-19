@@ -11,7 +11,6 @@
 import { MeshBuilder, StandardMaterial, DynamicTexture, Texture, Color3, Vector3 } from '../core/babylon.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
-import { placeableKeys } from './Items.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
 import { DYNAMITE } from './Dynamite.js';
@@ -170,14 +169,10 @@ export class Gear {
   }
 
   /** Antwort des Hosts: Block wurde gesetzt (Rucksack bereits abgezogen) */
-  onPlaced(key) {
+  onPlaced() {
     const ps = this.game.playerState;
     ps.stats.placed = (ps.stats.placed || 0) + 1;
-    if (ps.inventory[key] > 0) return;
-    // Sorte aufgebraucht -> nächste Sorte oder Werkzeug
-    const keys = placeableKeys(ps);
-    if (keys.length) ps.placeBlock = keys[0];
-    else if (ps.activeItem === 'block') ps.activeItem = null;
+    // aufgebraucht: der Slot bleibt belegt (leere Hand), bis wieder Blöcke dieser Sorte im Rucksack sind
   }
 
   // ------------------------------------------------------------------ Eimer

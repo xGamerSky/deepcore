@@ -7,7 +7,6 @@
  */
 import { activeWaypoint } from './MapUI.js';
 import { weatherDef } from '../world/WeatherState.js';
-import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
 import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
@@ -42,9 +41,8 @@ function gridLine(gr) {
 }
 import { planetByKey } from '../progression/PlanetManager.js';
 import { QUESTS } from '../progression/Achievements.js';
-import { HOT_ITEMS, itemIconKey } from '../player/Items.js';
-import { itemIcon, toolIcon } from '../world/BlockArt.js';
-import { blockIconUrl } from '../world/TextureAtlas.js';
+import { slotHas, slotCount } from '../player/Hotbar.js';
+import { hotSlotVisual, hotSlotLabel } from './HotbarView.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { ownsLand } from '../world/Land.js';
 
@@ -168,24 +166,15 @@ export class HUD {
     const build = g.build;
     const kits = Object.entries(g.state.economy.kits || {}).filter(([, n]) => n > 0);
     let label = '';
-    const slots = KIND_ORDER.map((kind) => {
-      const lvl = ps.tools[kind] || 0;
-      const tool = lvl ? toolFor(kind, lvl) : null;
-      const act = !build.active && !ps.activeItem && ps.activeTool === kind;
-      if (act && tool) label = `<b>${escapeHtml(tool.name)}</b> <span class="muted">· Kraft ${fmtDec(stats.power)}${stats.area ? ` · ${stats.area * 2 + 1}×${stats.area * 2 + 1}` : ''}</span>`;
-      if (!tool) return `<div class="slot empty" title="${escapeHtml(TOOL_KINDS[kind].name)} – ${kind === 'power' ? 'ab 600 m' : 'im Shop'}"><span class="n">${TOOL_KINDS[kind].slot}</span></div>`;
-      return `<div class="slot ${act ? 'active' : ''}" title="${escapeHtml(tool.name)}"><span class="n">${TOOL_KINDS[kind].slot}</span><img src="${toolIcon(kind, tool.color, tool.key)}" alt=""></div>`;
+    const slots = (ps.hotbar || []).map((e, i) => {
+      const act = !build.active && ps.hotSel === i;
+      const have = slotHas(ps, e);
+      const vis = hotSlotVisual(ps, e);
+      if (act) label = hotSlotLabel(ps, e, stats);
+      if (!e) return `<div class="slot empty ${act ? 'active' : ''}" title="Leerer Slot – im Inventar [I] belegen"><span class="n">${i + 1}</span></div>`;
+      const cnt = slotCount(ps, e);
+      return `<div class="slot ${act ? 'active' : ''} ${have ? '' : 'gone'}" title="${escapeHtml(vis.name)}"><span class="n">${i + 1}</span><img src="${vis.icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`;
     });
-    for (const it of HOT_ITEMS) {
-      const have = it.has(ps) || ps.activeItem === it.key;
-      const act = !build.active && ps.activeItem === it.key;
-      if (act) label = `<b>${it.name}</b> <span class="muted">· ${escapeHtml(it.info(ps))}${it.count ? ' Stück' : ''}</span>`;
-      if (!have) continue;
-      const ik = itemIconKey(it, ps);
-      const icon = itemIcon(ik) || blockIconUrl(ik);
-      const cnt = it.countOf ? it.countOf(ps) : it.count ? ps.inventory[it.key] || 0 : null;
-      slots.push(`<div class="slot ${act ? 'active' : ''}" title="${it.name}"><span class="n">${it.slot}</span><img src="${icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`);
-    }
     if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(MACHINES[build.type]?.name || '')} (Mausrad wechselt)</span>`;
     slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits.length ? `<span class="c">${kits.reduce((a, [, n]) => a + n, 0)}</span>` : ''}</div>`);
     return `<div class="hb-label">${label}</div><div class="hb-slots">${slots.join('')}</div>`;

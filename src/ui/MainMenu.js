@@ -12,7 +12,7 @@ const TIPS = [
   'Die Schaufel ist auf Erde viel schneller als die Spitzhacke – wechsle mit [1] und [2].',
   'Ab 10 m Tiefe findest du Kalkstein – daraus werden Steinwerkzeuge.',
   'Jeder Seed erzeugt eigene Höhlensysteme. Höhlen sparen viel Grabarbeit!',
-  'Leitern [4] bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.',
+  'Leitern aus der Schnellleiste bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.',
   'Manche Errungenschaften sind versteckt. Augen (und Ohren) offen halten …',
   'Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.',
   'Maschinen arbeiten nur, solange jemand aktiv spielt – wer 3 Minuten nichts tut, pausiert sie.',
