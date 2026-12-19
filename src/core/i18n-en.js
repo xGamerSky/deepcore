@@ -19,6 +19,52 @@ Besitzt 20 Grundstücks-Sektoren (Karte [M] zeigt eure Grenze).|Own 20 plot sect
 Fremdes Land|Unclaimed land
 Fremdes Land – erst mit einem Vermessungsturm erschließen|Unclaimed land – claim it with a survey tower first
 Dieses Land gehört euch noch nicht – mit einem Vermessungsturm erschließen.|This land isn't yours yet – claim it with a survey tower.
+Bergbau-Händler|Mining Trader
+Handelskontor|Trading Post
+Nächster Ausbau|Next expansion
+🏆 Höchste Ausbaustufe|🏆 Highest expansion stage
+Licht & Orientierung|Light & navigation
+Klettern & Sprengen|Climbing & blasting
+Logistik & Strom|Logistics & power
+Abbau|Mining
+Stromversorgung|Power supply
+Verarbeitung|Processing
+Persönlich|Personal
+Einmalig|One-time
+Kaufbar|Buyable
+Zu teuer|Too expensive
+Gesperrt|Locked
+✓ Erforscht|✓ Researched
+✓ Maximal|✓ Maxed
+Kosten:|Cost:
+Wähle einen Artikel.|Choose an item.
+🛒 Kaufen|🛒 Buy
+🛒 Bausatz kaufen|🛒 Buy kit
+🛒 Erforschen|🛒 Research
+🛒 Noch nicht genug|🛒 Not enough yet
+Kommt in einer späteren Phase|Coming in a later phase
+nur oberirdisch|surface only
+ohne Brennstoff|no fuel needed
+Mast ↔ Mast 20 m|Pole ↔ pole 20 m
+Mast ↔ Maschine 12 m|Pole ↔ machine 12 m
+Reichweite 24 m (+10 m je Upgrade)|Range 24 m (+10 m per upgrade)
+Weiche Böden: Gras, Erde, Sand, Lehm, Feuerstein.|Soft ground: grass, dirt, sand, clay, flint.
+Holz & Kakteen – rund 3× schneller als mit der Spitzhacke.|Wood & cacti – about 3× faster than with the pickaxe.
+Gestein, Kalkstein, Kohle, Kupfer, Quarz|stone, limestone, coal, copper, quartz
++ Tiefengestein, Eisen, Zinn|+ deepstone, iron, tin
++ Granit, Silber, Gold|+ granite, silver, gold
+alles bis Basalt & Platin|everything up to basalt & platinum
++ Titan, Abyssit, Uran, Seltene Erden|+ titanium, abyssite, uranium, rare earths
++ Xenogestein, Xenit|+ xenostone, xenite
++ Kernkristall (alles)|+ core crystal (everything)
+Ausrüstung für unter Tage. Festgesteckt? [H] bringt dich jederzeit zum Startpunkt.|Equipment for underground. Stuck? [H] takes you back to the start at any time.
+Bausätze liegen im gemeinsamen Lager, aufstellen mit [B]. Strom an der Oberfläche per Kabel (Windrad, Generator, Strommasten), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen füllen eine Kiste direkt daneben.|Kits go to the shared storage, place them with [B]. Power on the surface by cable (wind turbine, generator, power poles), underground with batteries from the wallbox. Mining machines fill a chest right next to them.
+Forschung gilt für die ganze Welt und alle Mitspieler – für immer. Bezahlt mit Credits und Barren aus dem gemeinsamen Lager.|Research applies to the whole world and all players – forever. Paid with credits and bars from the shared storage.
+Maschinenwerkzeug|Machine tool
+Maschinen­werkzeug|Machine­tool
+Gräbt weiche Böden schnell ab (Gras, Erde, Sand, Lehm, Feuerstein). Kein Gestein, keine Erze.|Digs soft ground quickly (grass, dirt, sand, clay, flint). No rock, no ores.
+Für Gestein und Erze. Je besser das Material, desto härtere Erze. Weiche Böden gehen nur langsam.|For rock and ores. The better the material, the harder the ores. Soft ground only goes slowly.
+Für die tiefen, fremdartigen Schichten ab 600 m. Baut alles bis zur eigenen Härtestufe ab.|For the deep, alien layers from 600 m. Mines everything up to its own hardness tier.
 Kein neues Land in Reichweite – Turm näher an die Grundstücksgrenze stellen oder per Upgrade die Reichweite erhöhen|No new land in range – place the tower closer to the property border or upgrade it for more range
 Das ganze Grundstück gehört euch|The whole plot is yours
 +10 m Reichweite|+10 m range
@@ -971,6 +1017,27 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^Stufe ([IVX]+)$/, 'Level $1'],
+  [/^Stufe (\d+)\/(\d+)$/, 'Level $1/$2'],
+  [/^🛒 Stufe (\d+) kaufen$/, '🛒 Buy level $1'],
+  [/^Vorherige Stufe nötig(?: \((.+)\))?$/, (n) => `Previous level required${n ? ` (${t(n)})` : ''}`],
+  [/^Baut ab: (.+)$/, (x) => `Mines: ${t(x)}`],
+  [/^Kraft: (.+)$/, 'Power: $1'],
+  [/^Reichweite: (.+)$/, 'Range: $1'],
+  [/^Fläche: (.+)$/, 'Area: $1'],
+  [/^Fläche (\d)×(\d)$/, 'Area $1×$2'],
+  [/^Im Rucksack: (.+)$/, 'In backpack: $1'],
+  [/^(\d+) Stück$/, '$1 pcs'],
+  [/^(\d+)× im Lager$/, '$1× in storage'],
+  [/^Lädt Akkus mit (\d+) kW$/, 'Charges batteries at $1 kW'],
+  [/^1 Kohle je (.+)$/, '1 coal per $1'],
+  [/^([\d.,]+) s pro Barren$/, '$1 s per bar'],
+  [/^Kraft ([\d.,]+) · Härte (\d+)–(\d+)$/, 'Power $1 · hardness $2–$3'],
+  [/^bis ([\d.]+) m(?: · Umkreis (\d+) m)?$/, (d, r) => `down to ${d} m${r ? ` · radius ${r} m` : ''}`],
+  [/^ab ([\d.]+) m Tiefe$/, 'from $1 m depth'],
+  [/^oder (\d+) Forschungen$/, 'or $1 research projects'],
+  [/^🏗 Der Shop wurde ausgebaut: (.+)!$/, (n) => `🏗 The shop has been expanded: ${t(n)}!`],
+  [/^(.+) – Stufenübersicht$/, (n) => `${t(n)} – level overview`],
   [/^→ (.+) nach Upgrade$/, '→ $1 after upgrade'],
   [/^→ (\d+) ab Stufe (\d+)$/, '→ $1 from level $2'],
   [/^(– )?Zu wenig Credits für den nächsten Sektor \((.+) ¢\)$/, (d, c) => `${d || ''}Not enough credits for the next sector (${c} ¢)`],

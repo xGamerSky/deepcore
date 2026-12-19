@@ -1,15 +1,70 @@
 /**
- * Shop: Werkzeuge, Upgrades und Maschinen-Bausätze.
- * Gekauft wird mit gemeinsamen Credits (+ Materialien aus dem gemeinsamen Lager).
+ * Shop: Werkzeuge, Ausrüstung, Upgrades, Maschinen-Bausätze und Forschung.
+ * Gekauft wird mit gemeinsamen Credits (+ Materialien aus dem gemeinsamen Lager, Lücken aus dem Rucksack).
  * Werkzeuge und Upgrades gehören danach dem kaufenden Spieler.
+ *
+ * Aufbau (Entwürfe von ChatGPT): links Kategorien, in der Mitte die Artikel, rechts der Detailbereich
+ * mit großem Bild, Werten, Kosten und Kaufknopf.
+ *
+ * Der Shop wächst mit dem Spielfortschritt der Welt (drei Ausbaustufen, je ein eigener Stil):
+ *   A  Bergbau-Händler     – von Anfang an (Holz, Pergament, Laternen)
+ *   B  Handelskontor       – ab 150 m Tiefe oder 3 Forschungen (Stein, große Pixel-Slots)
+ *   C  Mining Corporation  – ab 600 m Tiefe oder 10 Forschungen (Metall, Warnstreifen, Leuchtakzente)
+ * Freigeschaltete Stile lassen sich oben im Shop wieder wählen (pro Welt gespeichert).
  */
 import { TOOL_KINDS, KIND_ORDER, toolsOfKind } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, GEAR } from '../progression/UpgradeManager.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { RESEARCH, researchBlocker } from '../progression/Research.js';
-import { canAfford, costLabel, missingFor } from '../resources/Economy.js';
+import { canAfford, missingFor } from '../resources/Economy.js';
+import { resourceName } from '../world/BlockRegistry.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 import { itemIcon, toolIcon } from '../world/BlockArt.js';
+import { resIcon } from './InventoryUI.js';
+
+// ------------------------------------------------------------------ Ausbaustufen
+
+export const SHOP_THEMES = [
+  { key: 'a', name: 'Bergbau-Händler', depth: 0, research: 0 },
+  { key: 'b', name: 'Handelskontor', depth: 150, research: 3 },
+  { key: 'c', name: 'Mining Corporation', depth: 600, research: 10 },
+];
+
+/** Höchste freigeschaltete Ausbaustufe (0–2): Tiefe des Teams oder Anzahl Forschungen */
+export function shopLevel(state) {
+  const deep = state.stats?.deepest || 0;
+  const n = Object.keys(state.research || {}).length;
+  let lvl = 0;
+  SHOP_THEMES.forEach((t, i) => {
+    if (deep >= t.depth || n >= t.research) lvl = i;
+  });
+  return lvl;
+}
+
+const storeKey = (game, what) => `deepcore.shop.${what}.${game.state.meta?.worldId || 'x'}`;
+const load = (k) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const save = (k, v) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* privat-Modus o. ä. */
+  }
+};
+
+/** Aktiver Stil: gewählter (falls freigeschaltet), sonst die höchste Stufe */
+function themeIndex(game) {
+  const lvl = shopLevel(game.state);
+  const pick = SHOP_THEMES.findIndex((t) => t.key === load(storeKey(game, 'theme')));
+  return pick >= 0 && pick <= lvl ? pick : lvl;
+}
+
+// ------------------------------------------------------------------ Hilfen
 
 /** Was eine Härtestufe umfasst (für die Beschreibung) */
 const HARDNESS_LABEL = {
@@ -21,6 +76,23 @@ const HARDNESS_LABEL = {
   7: '+ Xenogestein, Xenit',
   8: '+ Kernkristall (alles)',
 };
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const MACHINE_ICON = { excavator: '🚜', oredrill: '⛏️', bigdrill: '🛠️', smelter: '🔥', generator: '⚡', windmill: '🌬️', pole: '🗼', wallbox: '🔌', survey: '🚩' };
+const UPGRADE_ICON = { speed: '⛏️', yield: '✨', crit: '💥', backpack: '🎒', area: '🔲', pneumatic: '📮' };
+const GEAR_GROUPS = [
+  { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner'] },
+  { key: 'climb', label: 'Klettern & Sprengen', keys: ['ladders', 'hook', 'bucket', 'dynamite'] },
+  { key: 'logistics', label: 'Logistik & Strom', keys: [] }, // alles Übrige
+];
+const MACHINE_GROUPS = [
+  { key: 'mining', label: 'Abbau', test: (d) => !d.kind },
+  { key: 'power', label: 'Stromversorgung', test: (d) => ['generator', 'pole', 'wallbox'].includes(d.kind) },
+  { key: 'process', label: 'Verarbeitung', test: (d) => d.kind === 'smelter' },
+  { key: 'land', label: 'Land', test: (d) => d.kind === 'survey' },
+];
+
+const img = (src, cls = '') => (src ? `<img class="${cls}" src="${src}" alt="">` : '');
+const emo = (e) => `<span class="emo">${e}</span>`;
 
 /**
  * Materialien aus dem Rucksack, die die Lücke im gemeinsamen Lager schließen.
@@ -37,130 +109,361 @@ function packFor(game, cost) {
   }
   return pack;
 }
-const packHint = (pack) => (pack && Object.keys(pack).length ? `<div class="muted" style="font-size:12px">🎒 ${escapeHtml(costLabel(pack))} kommt aus deinem Rucksack</div>` : '');
+
+/** Kosten als Zeilen mit Symbol; fehlende Posten rot */
+function costLines(game, cost) {
+  const eco = game.state.economy;
+  const miss = new Map(missingFor(eco, cost).map((m) => [m.key, m]));
+  const inv = game.playerState.inventory || {};
+  const rows = Object.entries(cost || {})
+    .filter(([, n]) => n)
+    .map(([k, n]) => {
+      const m = miss.get(k);
+      // fehlt im Lager, liegt aber im Rucksack -> nicht rot
+      const bad = m && (k === 'credits' || k === 'energyCores' || (inv[k] || 0) < m.need - m.have);
+      const ic = k === 'credits' ? '<span class="coin"></span>' : k === 'energyCores' ? emo('💠') : img(resIcon(k) || itemIcon(k), 'ci');
+      const label = k === 'credits' ? `${fmt(n)} ¢` : k === 'energyCores' ? `${n} Energiekerne` : `${n}× ${escapeHtml(resourceName(k))}`;
+      return `<div class="cl ${bad ? 'bad' : ''}">${ic}<span>${label}</span></div>`;
+    });
+  return rows.length ? rows.join('') : '<div class="cl">gratis</div>';
+}
+const packHint = (pack) => (pack && Object.keys(pack).length ? `<div class="pack">🎒 ${Object.entries(pack).map(([k, n]) => `${n}× ${escapeHtml(resourceName(k))}`).join(', ')} kommt aus deinem Rucksack</div>` : '');
+
+// ------------------------------------------------------------------ Artikel je Reiter
+
+/**
+ * Ein Artikel: { id, name, icon(html), badge, stats:[[symbol, text]], desc, state, note, cost, act, arg, btn, extra }
+ * state: owned (gekauft) | buy (kaufbar) | poor (zu teuer) | locked (gesperrt)
+ */
+function toolSections(game) {
+  const ps = game.playerState;
+  return KIND_ORDER.map((kind) => {
+    const have = ps.tools[kind] || 0;
+    const tools = toolsOfKind(kind);
+    const cur = tools.find((t) => t.level === have);
+    const items = tools.map((tool) => {
+      const owned = tool.level <= have;
+      const next = tool.level === have + 1;
+      const pack = packFor(game, tool.cost);
+      const d = (v, base) => (!owned && base != null && v > base ? ` <i class="up">(+${fmtDec(v - base)})</i>` : '');
+      const prev = tools.find((t) => t.level === tool.level - 1);
+      return {
+        id: tool.key,
+        name: tool.name,
+        icon: img(toolIcon(kind, tool.color, tool.key)),
+        badge: `Stufe ${ROMAN[tool.level] || tool.level}`,
+        stats: [
+          ['⛏', `Kraft: ${fmtDec(tool.power)}${d(tool.power, cur?.power)}`],
+          ['↔', `Reichweite: ${fmtDec(tool.reach)} m${d(tool.reach, cur?.reach)}`],
+          ...(tool.area ? [['▦', `Fläche: ${tool.area * 2 + 1}×${tool.area * 2 + 1}`]] : []),
+          ...(tool.energy ? [['⚡', `${tool.energy} kW`]] : []),
+        ],
+        desc: kind === 'shovel' ? 'Weiche Böden: Gras, Erde, Sand, Lehm, Feuerstein.' : kind === 'axe' ? 'Holz & Kakteen – rund 3× schneller als mit der Spitzhacke.' : `Baut ab: ${HARDNESS_LABEL[tool.hardness] || `Härte ${tool.hardness}`}`,
+        state: owned ? 'owned' : !next ? 'locked' : pack ? 'buy' : 'poor',
+        note: !owned && !next ? `Vorherige Stufe nötig${prev ? ` (${prev.name})` : ''}` : '',
+        cost: tool.cost,
+        pack: next ? pack : null,
+        act: 'tool',
+        arg: `${kind}:${tool.level}`,
+        btn: 'Kaufen',
+        level: tool.level,
+      };
+    });
+    return {
+      key: kind,
+      label: kind === 'power' ? 'Maschinen\u00ADwerkzeug' : TOOL_KINDS[kind].name,
+      icon: img(toolIcon(kind, tools[Math.max(0, have - 1)]?.color || tools[0].color, tools[Math.max(0, have - 1)]?.key || tools[0].key)),
+      intro: TOOL_KINDS[kind].desc,
+      items,
+      ladder: true,
+    };
+  });
+}
+
+function gearSections(game) {
+  const ps = game.playerState;
+  const all = Object.keys(GEAR);
+  const used = new Set(GEAR_GROUPS.flatMap((g) => g.keys));
+  return GEAR_GROUPS.map((g) => {
+    const keys = (g.keys.length ? g.keys : all.filter((k) => !used.has(k))).filter((k) => GEAR[k]);
+    const items = keys.map((key) => {
+      const d = GEAR[key];
+      const owned = d.once && ps.gear?.[key];
+      const pack = packFor(game, d.cost);
+      return {
+        id: key,
+        name: d.name,
+        icon: img(d.icon ? itemIcon(d.icon) : null) || emo('🎒'),
+        badge: d.once ? 'Einmalig' : `${d.amount || 1} Stück`,
+        stats: d.item ? [['🎒', `Im Rucksack: ${fmt(ps.inventory[d.item] || 0)}`]] : [],
+        desc: d.desc,
+        state: owned ? 'owned' : pack ? 'buy' : 'poor',
+        cost: d.cost,
+        pack,
+        act: 'gear',
+        arg: key,
+        btn: 'Kaufen',
+      };
+    });
+    return { key: g.key, label: g.label, icon: items[0]?.icon || '', intro: 'Ausrüstung für unter Tage. Festgesteckt? [H] bringt dich jederzeit zum Startpunkt.', items };
+  }).filter((s) => s.items.length);
+}
+
+function upgradeSections(game) {
+  const ps = game.playerState;
+  const eco = game.state.economy;
+  const items = Object.entries(UPGRADES).map(([key, u]) => {
+    const lvl = ps.upgrades[key] || 0;
+    const maxed = lvl >= u.max;
+    const cost = upgradeCost(key, lvl);
+    return {
+      id: key,
+      name: u.name,
+      icon: emo(UPGRADE_ICON[key] || '⬆️'),
+      badge: `Stufe ${lvl}/${u.max}`,
+      stats: [['▮', `<span class="bar"><b style="width:${Math.round((lvl / u.max) * 100)}%"></b></span>`]],
+      desc: u.desc,
+      state: maxed ? 'owned' : eco.credits >= cost ? 'buy' : 'poor',
+      note: '',
+      ownedLabel: 'Maximal',
+      cost: maxed ? null : { credits: cost },
+      act: 'upgrade',
+      arg: key,
+      btn: `Stufe ${lvl + 1} kaufen`,
+    };
+  });
+  return [{ key: 'personal', label: 'Persönlich', icon: emo('⬆️'), intro: 'Upgrades sind persönliche Ausrüstung, bezahlt aus der gemeinsamen Kasse.', items }];
+}
+
+function machineStatsLine(d) {
+  if (d.kind === 'pole') return [['🔗', 'Mast ↔ Mast 20 m'], ['🔗', 'Mast ↔ Maschine 12 m'], ['☀', 'nur oberirdisch']];
+  if (d.kind === 'wallbox') return [['⚡', `Lädt Akkus mit ${d.demand} kW`], ['☀', 'nur oberirdisch']];
+  if (d.kind === 'survey') return [['▦', `Fläche ${d.size}×${d.size}`], ['📡', 'Reichweite 24 m (+10 m je Upgrade)'], ['⚡', `${d.demand} kW`]];
+  if (d.kind === 'generator') return [['▦', `Fläche ${d.size}×${d.size}`], ['⚡', `${d.power} kW`], ['🔥', d.fuelless ? 'ohne Brennstoff' : `1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`]];
+  if (d.kind === 'smelter') return [['▦', `Fläche ${d.size}×${d.size}`], ['⏱', `${d.cycle} s pro Barren`], ['⚡', `${d.demand} kW`]];
+  return [
+    ['▦', `Fläche ${d.size}×${d.size}`],
+    ['⛏', `Kraft ${fmtDec(d.power)} · Härte ${d.tier}–${d.maxTier}`],
+    ['⬇', `bis ${d.maxDepth} m${d.scan ? ` · Umkreis ${d.scan} m` : ''}`],
+    ['⚡', `${d.demand} kW`],
+  ];
+}
+
+function machineSections(game) {
+  const eco = game.state.economy;
+  const defs = Object.values(MACHINES).filter((d) => !d.retired);
+  return MACHINE_GROUPS.map((g) => {
+    const items = defs.filter(g.test).map((d) => {
+      const pack = packFor(game, d.cost);
+      const kits = eco.kits?.[d.key] || 0;
+      return {
+        id: d.key,
+        name: d.name,
+        icon: emo(MACHINE_ICON[d.key] || '⚙️'),
+        badge: kits ? `${kits}× im Lager` : `${d.size}×${d.size}`,
+        stats: d.available ? machineStatsLine(d) : [],
+        desc: d.desc,
+        state: !d.available ? 'locked' : pack ? 'buy' : 'poor',
+        note: d.available ? '' : 'Kommt in einer späteren Phase',
+        cost: d.cost,
+        pack: d.available ? pack : null,
+        act: 'machine',
+        arg: d.key,
+        btn: 'Bausatz kaufen',
+      };
+    });
+    return {
+      key: g.key,
+      label: g.label,
+      icon: items[0]?.icon || '',
+      intro: 'Bausätze liegen im gemeinsamen Lager, aufstellen mit [B]. Strom an der Oberfläche per Kabel (Windrad, Generator, Strommasten), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen füllen eine Kiste direkt daneben.',
+      items,
+    };
+  }).filter((s) => s.items.length);
+}
+
+function researchSections(game) {
+  const done = game.state.research || {};
+  const eco = game.state.economy;
+  return [1, 2, 3].map((tier) => {
+    const items = RESEARCH.filter((r) => r.tier === tier).map((r) => {
+      const owned = !!done[r.id];
+      const blocker = owned ? null : researchBlocker(r, done);
+      return {
+        id: r.id,
+        name: r.name,
+        icon: emo(r.icon),
+        badge: `Stufe ${ROMAN[tier]}`,
+        stats: [],
+        desc: r.desc,
+        state: owned ? 'owned' : blocker ? 'locked' : canAfford(eco, r.cost) ? 'buy' : 'poor',
+        ownedLabel: 'Erforscht',
+        note: blocker || '',
+        cost: r.cost,
+        act: 'research',
+        arg: r.id,
+        btn: 'Erforschen',
+      };
+    });
+    const n = items.filter((i) => i.state === 'owned').length;
+    return {
+      key: 't' + tier,
+      label: `Stufe ${ROMAN[tier]}`,
+      icon: emo(['', '🧪', '⚗️', '🚀'][tier]),
+      count: `${n}/${items.length}`,
+      intro: 'Forschung gilt für die ganze Welt und alle Mitspieler – für immer. Bezahlt mit Credits und Barren aus dem gemeinsamen Lager.',
+      items,
+    };
+  });
+}
+
+const SECTIONS = { tools: toolSections, gear: gearSections, upgrades: upgradeSections, machines: machineSections, research: researchSections };
+
+// ------------------------------------------------------------------ Darstellung
+
+const STATE_LABEL = { owned: 'Im Besitz', buy: 'Kaufbar', poor: 'Zu teuer', locked: 'Gesperrt' };
+
+function actionHtml(it, big = false) {
+  if (it.state === 'owned') return `<div class="okbox">✓ ${it.ownedLabel || 'Im Besitz'}</div>`;
+  if (it.state === 'locked') return `<div class="lockbox">🔒 <span>${escapeHtml(it.note || 'Gesperrt')}</span></div>`;
+  const can = it.state === 'buy';
+  return `<button class="buy ${can ? 'primary' : ''} ${big ? 'buy-lg' : ''}" ${can ? '' : 'disabled'} data-act="${it.act}" data-arg="${escapeHtml(it.arg)}">🛒 ${escapeHtml(can ? it.btn : 'Noch nicht genug')}</button>`;
+}
+
+function itemHtml(game, it, selected) {
+  const price = it.state === 'owned' || it.state === 'locked' || !it.cost ? '' : `<div class="price">${costLines(game, it.cost)}</div>`;
+  return `<div class="shop-item st-${it.state} ${selected ? 'sel' : ''}" data-act="sel" data-arg="${escapeHtml(it.id)}" title="${escapeHtml(STATE_LABEL[it.state])}">
+    <div class="ico">${it.icon}</div>
+    <div class="nm"><span class="t">${escapeHtml(it.name)}</span><span class="badge">${escapeHtml(it.badge)}</span></div>
+    <div class="st">${it.stats
+      .slice(0, 3)
+      .map(([s, t]) => `<div><i>${s}</i> ${t}</div>`)
+      .join('')}</div>
+    <div class="act">${price}${actionHtml(it)}</div>
+  </div>`;
+}
+
+function detailHtml(game, it) {
+  if (!it) return '<div class="muted">Wähle einen Artikel.</div>';
+  return `<div class="big">${it.icon}</div>
+    <h3>${escapeHtml(it.name)}</h3>
+    <div class="badge center">${escapeHtml(it.badge)}</div>
+    ${it.stats.length ? `<div class="dstats">${it.stats.map(([s, t]) => `<div><i>${s}</i> ${t}</div>`).join('')}</div>` : ''}
+    <p class="ddesc">${escapeHtml(it.desc)}</p>
+    ${it.cost && it.state !== 'owned' ? `<div class="dcost"><div class="lbl">Kosten:</div>${costLines(game, it.cost)}${packHint(it.pack)}</div>` : ''}
+    <div class="dact">${actionHtml(it, true)}</div>
+    <div class="stamp st-${it.state}">${STATE_LABEL[it.state]}</div>`;
+}
+
+/** Stufenleiste (im Stil B sichtbar): I > II > III > IV */
+function ladderHtml(sec) {
+  return `<div class="shop-ladder"><span class="lt">${escapeHtml(sec.label)} – Stufenübersicht</span>${sec.items
+    .map((it, i) => `${i ? '<span class="arr">›</span>' : ''}<div class="lstep st-${it.state}" data-act="sel" data-arg="${escapeHtml(it.id)}" title="${escapeHtml(it.name)}">${it.icon}<b>${ROMAN[it.level] || ''}</b>${it.state === 'locked' ? '<span class="lk">🔒</span>' : ''}</div>`)
+    .join('')}</div>`;
+}
+
+function nextStageHtml(game) {
+  const lvl = shopLevel(game.state);
+  const next = SHOP_THEMES[lvl + 1];
+  if (!next) return '<div class="shop-next done">🏆 Höchste Ausbaustufe</div>';
+  const deep = game.state.stats?.deepest || 0;
+  const n = Object.keys(game.state.research || {}).length;
+  return `<div class="shop-next"><div class="lbl">Nächster Ausbau</div><b>${escapeHtml(next.name)}</b>
+    <div>ab ${fmt(next.depth)} m Tiefe <span class="muted">(${fmt(deep)} m)</span></div>
+    <div>oder ${next.research} Forschungen <span class="muted">(${n}/${next.research})</span></div></div>`;
+}
 
 export function openShop(game, tab = 'tools') {
   const send = (msg) => {
     game.net.sendToHost(msg);
     game.sound.play('ui');
   };
+  // Ausbau seit dem letzten Besuch? -> kurze Meldung
+  const lvl = shopLevel(game.state);
+  const seenKey = storeKey(game, 'seen');
+  const seen = +(load(seenKey) || 0);
+  if (lvl > seen) {
+    save(seenKey, String(lvl));
+    if (seen > 0 || lvl > 0) game.ui.toast(`🏗 Der Shop wurde ausgebaut: ${SHOP_THEMES[lvl].name}!`, 'good', 5000);
+  }
+  // Auswahl je Reiter: Kategorie + Artikel
+  const sel = {};
+  const view = (t) => {
+    const secs = SECTIONS[t](game);
+    const s = (sel[t] = sel[t] || {});
+    const sec = secs.find((x) => x.key === s.cat) || secs[0];
+    s.cat = sec.key;
+    let it = sec.items.find((x) => x.id === s.item);
+    if (!it) it = sec.items.find((x) => x.state === 'buy' || x.state === 'poor') || sec.items[0];
+    s.item = it?.id;
+    return { secs, sec, it };
+  };
   game.ui.openPanel({
     key: 'shop',
-    title: '🛒 Shop',
+    cls: 'shop',
+    title: () => {
+      const th = SHOP_THEMES[themeIndex(game)];
+      return `<span class="shop-brand"><b>DEEPCORE</b><small>${escapeHtml(th.name)}</small></span>`;
+    },
     live: true,
     tab,
     tabs: [
-      { key: 'tools', label: 'Werkzeuge' },
-      { key: 'gear', label: 'Ausrüstung' },
-      { key: 'upgrades', label: 'Upgrades' },
-      { key: 'machines', label: 'Maschinen' },
-      { key: 'research', label: 'Forschung' },
+      { key: 'tools', label: 'Werkzeuge', icon: '⚒' },
+      { key: 'gear', label: 'Ausrüstung', icon: '🎒' },
+      { key: 'upgrades', label: 'Upgrades', icon: '⬆' },
+      { key: 'machines', label: 'Maschinen', icon: '⚙' },
+      { key: 'research', label: 'Forschung', icon: '⚗' },
     ],
-    headerExtra: () => `<div class="credits" style="font-weight:800">${fmt(game.state.economy.credits)} ¢</div>`,
+    headerExtra: () => {
+      const cur = themeIndex(game);
+      const max = shopLevel(game.state);
+      return `<div class="shop-style" title="Stil des Shops – weitere Stile schaltet ihr mit dem Spielfortschritt frei">${SHOP_THEMES.map(
+        (t, i) => `<button class="${i === cur ? 'on' : ''}" ${i > max ? 'disabled' : ''} data-act="theme" data-arg="${t.key}" title="${escapeHtml(t.name)}${i > max ? ` – ab ${t.depth} m Tiefe oder ${t.research} Forschungen` : ''}">${i > max ? '🔒' : t.key.toUpperCase()}</button>`,
+      ).join('')}</div>
+      <div class="credits shop-credits"><span class="coin"></span> ${fmt(game.state.economy.credits)} ¢</div>`;
+    },
     render: (t) => {
-      const eco = game.state.economy;
-      const ps = game.playerState;
-      if (t === 'tools') {
-        const hard = (h) => HARDNESS_LABEL[h] || `Härte ${h}`;
-        return `<p class="muted" style="margin-top:0">Wie in Minecraft: <b>Schaufel</b> für weiche Böden, <b>Spitzhacke</b> für Gestein & Erze, <b>Axt</b> für Bäume. Maschinenwerkzeuge braucht ihr erst in den fremdartigen Tiefen ab 600 m. Gekaufte Werkzeuge landen in der Schnellleiste (Tasten <span class="key">1</span>–<span class="key">9</span> oder Mausrad).</p>
-        ${KIND_ORDER.map((kind) => {
-          const have = ps.tools[kind] || 0;
-          return `<div class="section-title" style="margin-top:14px">${escapeHtml(TOOL_KINDS[kind].name)}</div>
-          <div class="muted" style="font-size:13px;margin-bottom:8px">${escapeHtml(TOOL_KINDS[kind].desc)}</div>
-          <div class="cards">${toolsOfKind(kind)
-            .map((tool) => {
-              const owned = tool.level <= have;
-              const next = tool.level === have + 1;
-              const pack = packFor(game, tool.cost);
-              const afford = !!pack;
-              return `<div class="card ${owned ? 'owned' : next ? '' : 'locked'}">
-                <h3><img class="tool-ico" src="${toolIcon(kind, tool.color, tool.key)}" alt="">${escapeHtml(tool.name)}</h3>
-                <div class="stats">Kraft ${fmtDec(tool.power)} · Reichweite ${fmtDec(tool.reach)} m${tool.area ? ` · Fläche ${tool.area * 2 + 1}×${tool.area * 2 + 1}` : ''}${tool.energy ? ` · ${tool.energy} kW` : ''}</div>
-                <div class="desc">${kind === 'shovel' ? 'Weiche Böden' : kind === 'axe' ? 'Holz & Kakteen' : 'Baut ab: ' + escapeHtml(hard(tool.hardness))}</div>
-                ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(tool.cost)}</div>${next ? packHint(pack) : ''}
-                <button class="${next && afford ? 'primary' : ''}" ${next && afford ? '' : 'disabled'} data-act="tool" data-arg="${kind}:${tool.level}">${!next ? 'Vorherige Stufe nötig' : afford ? 'Kaufen' : 'Noch nicht genug'}</button>`}
-              </div>`;
-            })
-            .join('')}</div>`;
-        }).join('')}`;
-      }
-      if (t === 'gear') {
-        return `<p class="muted" style="margin-top:0">Nützliche Ausrüstung für unter Tage: Licht, Orientierung, Klettern, Wasser &amp; Lava und Sprengstoff. Festgesteckt? <span class="key">H</span> bringt dich jederzeit zum Startpunkt.</p>
-        <div class="cards">${Object.entries(GEAR)
-          .map(([key, d]) => {
-            const owned = d.once && ps.gear?.[key];
-            const pack = packFor(game, d.cost);
-            const afford = !!pack;
-            return `<div class="card ${owned ? 'owned' : ''}">
-              <h3 class="gear-h">${d.icon ? `<img class="gear-ic" src="${itemIcon(d.icon)}" alt="">` : ''}${escapeHtml(d.name)}</h3>
-              <div class="desc">${escapeHtml(d.desc)}</div>
-              ${d.item ? `<div class="stats">Im Rucksack: ${ps.inventory[d.item] || 0}</div>` : ''}
-              ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>${packHint(pack)}
-              <button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="gear" data-arg="${key}">Kaufen</button>`}
-            </div>`;
-          })
-          .join('')}</div>`;
-      }
-      if (t === 'upgrades') {
-        return `<p class="muted" style="margin-top:0">Upgrades sind persönliche Ausrüstung, bezahlt aus der gemeinsamen Kasse.</p>
-        <div class="cards">${Object.entries(UPGRADES)
-          .map(([key, u]) => {
-            const lvl = ps.upgrades[key] || 0;
-            const maxed = lvl >= u.max;
-            const cost = upgradeCost(key, lvl);
-            const afford = eco.credits >= cost;
-            return `<div class="card">
-              <h3>${escapeHtml(u.name)} <span class="muted" style="font-weight:400">${lvl}/${u.max}</span></h3>
-              <div class="desc">${escapeHtml(u.desc)}</div>
-              ${maxed ? '<div class="good">Maximal</div>' : `<div class="cost ${afford ? '' : 'bad'}">${fmt(cost)} ¢</div>
-              <button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="upgrade" data-arg="${key}">Stufe ${lvl + 1} kaufen</button>`}
-            </div>`;
-          })
-          .join('')}</div>`;
-      }
-      if (t === 'research') {
-        const done = game.state.research || {};
-        const n = RESEARCH.filter((r) => done[r.id]).length;
-        return `<p class="muted" style="margin-top:0">Forschung gilt für die <b>ganze Welt</b> und alle Mitspieler – für immer. Bezahlt wird mit Credits und <b>Barren</b> aus dem gemeinsamen Lager (Schmelzofen!). Erforscht: <b>${n}/${RESEARCH.length}</b></p>
-        ${[1, 2, 3]
-          .map(
-            (tier) => `<div class="section-title" style="margin-top:12px">Stufe ${tier}</div><div class="cards">${RESEARCH.filter((r) => r.tier === tier)
-              .map((r) => {
-                const owned = !!done[r.id];
-                const blocker = owned ? null : researchBlocker(r, done);
-                const afford = canAfford(eco, r.cost);
-                return `<div class="card ${owned ? 'owned' : blocker ? 'locked' : ''}">
-                  <h3>${r.icon} ${escapeHtml(r.name)}</h3>
-                  <div class="desc">${escapeHtml(r.desc)}</div>
-                  ${owned ? '<div class="good">✓ Erforscht</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(r.cost)}</div>
-                  ${blocker ? `<button disabled>${escapeHtml(blocker)}</button>` : `<button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="research" data-arg="${r.id}">${afford ? 'Erforschen' : 'Noch nicht genug'}</button>`}`}
-                </div>`;
-              })
-              .join('')}</div>`,
-          )
-          .join('')}`;
-      }
-      // Maschinen
-      return `<p class="muted" style="margin-top:0">Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit <span class="key">B</span>. Maschinen brauchen Strom: An der Oberfläche per Kabel von einem Windrad oder Kohlegenerator (Strommasten verlängern die Reichweite), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen füllen eine Kiste direkt daneben. Kisten, Förderbänder und Akkus gibt es unter „Ausrüstung“.</p>
-      <div class="cards">${Object.values(MACHINES)
-        .filter((d) => !d.retired)
-        .map((d) => {
-          const pack = packFor(game, d.cost);
-          const afford = !!pack;
-          const kits = eco.kits?.[d.key] || 0;
-          const miss = missingFor(eco, d.cost);
-          return `<div class="card ${d.available ? '' : 'locked'}">
-            <h3>${escapeHtml(d.name)}</h3>
-            <div class="desc">${escapeHtml(d.desc)}</div>
-            ${d.available ? `<div class="stats">${d.kind === 'pole' ? 'Kabel: Mast ↔ Mast 20 m · Mast ↔ Maschine 12 m · nur oberirdisch' : d.kind === 'wallbox' ? `Lädt Akkus mit ${d.demand} kW · nur oberirdisch` : d.kind === 'survey' ? `Fläche ${d.size}×${d.size} · Reichweite 24 m (+10 m je Upgrade) · ${d.demand} kW · nur oberirdisch` : d.kind === 'generator' ? `Fläche ${d.size}×${d.size} · ${d.power} kW${d.fuelless ? ' · ohne Brennstoff' : ` · 1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`}` : d.kind === 'smelter' ? `Fläche ${d.size}×${d.size} · ${d.cycle} s pro Barren · ${d.demand} kW` : `Fläche ${d.size}×${d.size} · Kraft ${fmtDec(d.power)} · Härtestufe ${d.tier}–${d.maxTier} · bis ${d.maxDepth} m${d.scan ? ` · Umkreis ${d.scan} m` : ''} · ${d.demand} kW`}</div>` : ''}
-            <div class="cost ${afford ? '' : 'bad'}">${costLabel(d.cost)}</div>${d.available ? packHint(pack) : ''}
-            ${kits ? `<div class="good">${kits}× im Lager</div>` : ''}
-            ${d.available ? `<button class="${afford ? 'primary' : ''}" ${afford ? '' : 'disabled'} data-act="machine" data-arg="${d.key}" title="${miss.length ? 'Fehlt: ' + escapeHtml(costLabel(Object.fromEntries(miss.map((m) => [m.key, m.need - m.have])))) : ''}">Bausatz kaufen</button>` : '<button disabled>Kommt in einer späteren Phase</button>'}
-          </div>`;
-        })
-        .join('')}</div>`;
+      const th = SHOP_THEMES[themeIndex(game)];
+      // Stil am Panel setzen (das Panel-Element wird bei jedem Rendern neu gebaut -> afterRender)
+      sel._theme = th.key;
+      const { secs, sec, it } = view(t);
+      return `<div class="shop-wrap">
+        <nav class="shop-cats">${secs
+          .map((s) => `<button class="shop-cat ${s.key === sec.key ? 'on' : ''}" data-act="cat" data-arg="${s.key}"><span class="ico">${s.icon}</span><span class="cn">${escapeHtml(s.label)}${s.count ? `<small>${s.count}</small>` : ''}</span></button>`)
+          .join('')}
+          ${nextStageHtml(game)}
+        </nav>
+        <section class="shop-main">
+          <div class="shop-sechead"><span class="ico">${sec.icon}</span><div><h3>${escapeHtml(sec.label)}</h3><p>${escapeHtml(sec.intro || '')}</p></div></div>
+          <div class="shop-items">${sec.items.map((x) => itemHtml(game, x, x.id === it?.id)).join('')}</div>
+          ${sec.ladder ? ladderHtml(sec) : ''}
+        </section>
+        <aside class="shop-detail">${detailHtml(game, it)}</aside>
+      </div>`;
+    },
+    afterRender: (root) => {
+      const p = root.querySelector('.panel.shop');
+      if (p) p.dataset.theme = sel._theme || 'a';
     },
     actions: {
+      cat: (k) => {
+        const s = (sel[game.ui.current.tab] = sel[game.ui.current.tab] || {});
+        s.cat = k;
+        s.item = null;
+        game.sound.play('ui');
+        game.ui.refresh();
+      },
+      sel: (id) => {
+        const s = (sel[game.ui.current.tab] = sel[game.ui.current.tab] || {});
+        if (s.item === id) return;
+        s.item = id;
+        game.ui.refresh();
+      },
+      theme: (k) => {
+        save(storeKey(game, 'theme'), k);
+        game.sound.play('ui');
+        game.ui.refresh();
+      },
       tool: (arg) => {
         const [toolKind, level] = String(arg).split(':');
         const tool = toolsOfKind(toolKind).find((t) => t.level === +level);

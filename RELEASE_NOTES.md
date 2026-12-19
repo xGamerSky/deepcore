@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.7 – Neuer Shop, der mit euch wächst**
+- Komplett neu gestalteter Shop (Entwürfe von ChatGPT): links die Kategorien (z. B. Schaufel, Spitzhacke, Axt), in der Mitte die Artikel mit großen Symbolen, rechts ein Detailbereich mit großem Bild, Werten, Verbesserung gegenüber dem aktuellen Werkzeug (z. B. „+0,9“) und Kaufknopf
+- Status auf einen Blick: grün = im Besitz, gold = kaufbar, fehlende Kosten rot, grau mit Schloss = gesperrt
+- Drei Ausbaustufen mit eigenem Stil: **Bergbau-Händler** (Holz, Pergament, Laternen) von Anfang an, **Handelskontor** (Minecraft-artiges Pixel-Inventar mit großen Slots und Stufenleiste) ab 150 m Tiefe oder 3 Forschungen, **Mining Corporation** (Industrie-Terminal mit Warnstreifen) ab 600 m Tiefe oder 10 Forschungen. Links unten steht, was zum nächsten Ausbau fehlt
+- Freigeschaltete Stile lassen sich oben rechts im Shop (A / B / C) jederzeit wechseln
+- Ausrüstung, Maschinen und Forschung sind jetzt in Gruppen sortiert (z. B. Licht & Orientierung, Abbau, Stromversorgung, Forschungsstufe I–III)
+
 **Neu in 0.6.6 – Systemcheck Werkzeuge & Maschinen**
 - Alle 17 Werkzeuge (Schaufeln, Spitzhacken, Äxte, Bohrer) und alle Maschinen wurden durchgetestet: Kauf, Aufstellen, Strom, Produktion, Upgrades, Slots und Abbau funktionieren
 - Behoben: Stellt man eine Maschine auf Fackeln oder Leitern, fallen diese jetzt als Item heraus, statt in der Maschine zu stecken
