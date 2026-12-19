@@ -25,6 +25,8 @@ export const KIND_ORDER = ['shovel', 'pickaxe', 'power'];
 
 /** Faktor, wenn eine Spitzhacke weichen Boden abbaut (wie in Minecraft deutlich langsamer) */
 export const PICK_ON_SOIL = 0.35;
+/** Faktor für Holz ohne Axt */
+export const WOOD_NO_AXE = 0.4;
 
 const T = (kind, level, key, name, hardness, power, reach, area, cost, color, extra = {}) => ({ kind, level, key, name, hardness, power, reach, area, cost, color, ...extra });
 
@@ -77,6 +79,9 @@ export function mineCheck(tool, block) {
     const need = weakestToolFor(block);
     return { ok: false, factor: 0, why: `${block.name} braucht mindestens: ${need ? need.name : '?'}.` };
   }
+  // Holz & Kakteen: ohne Axt nur langsam; Laub geht mit allem schnell
+  if (block.type === 'wood' || block.type === 'plant') return { ok: true, factor: tool.kind === 'power' ? 1 : WOOD_NO_AXE };
+  if (block.type === 'leaves') return { ok: true, factor: 1 };
   const factor = tool.kind === 'pickaxe' && block.tier <= 1 ? PICK_ON_SOIL : 1;
   return { ok: true, factor };
 }

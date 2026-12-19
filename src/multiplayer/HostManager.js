@@ -24,7 +24,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { ownsLand, LAND_MSG, SECTORS_X, SECTORS_Z } from '../world/Land.js';
+import { ownsLand, LAND_MSG, SECTOR_TOTAL } from '../world/Land.js';
 
 /** Nach so langer Untätigkeit aller Spieler pausieren die Maschinen (ms) */
 const AFK_LIMIT = 3 * 60 * 1000;
@@ -426,7 +426,7 @@ export class HostManager {
           if (!id || !bl.solid || bl.unbreakable || bl.tier > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || !ownsLand(this.state, x, z) || this.isMachineCell(x, y, z)) continue;
           this.setBlock(x, y, z, 0);
           if (bl.loot) for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
-          else if (bl.drop) items[bl.drop] = (items[bl.drop] || 0) + 1;
+          else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
           if (bl.key === 'treasure' || bl.key === 'duck' || bl.key === 'fossil') found.push(bl.key);
           if (bl.coreChance && Math.random() < bl.coreChance) cores++;
           deepest = Math.max(deepest, -1 - y);
@@ -1088,6 +1088,7 @@ export class HostManager {
       if (b.coreChance && Math.random() < b.coreChance) cores++;
       n++;
     }
+    delete items.none; // Laub ergibt nichts
     if (!n) return rejected('');
     // Was nicht in den Rucksack passt, bleibt als Item liegen (wie in Minecraft)
     let room = msg.room === undefined ? Infinity : Math.max(0, msg.room | 0);
@@ -1617,7 +1618,7 @@ export class HostManager {
   landClaimed(m, k) {
     const land = this.state.land;
     this.events.push(['land', land ? [...land] : 'all']);
-    this.notice(`🚩 Neues Land vermessen! Euch gehören jetzt ${land.size} von ${SECTORS_X * SECTORS_Z} Grundstücks-Sektoren.`);
+    this.notice(`🚩 Neues Land vermessen! Euch gehören jetzt ${land.size} von ${SECTOR_TOTAL} Sektoren der Welt.`);
     this.net.broadcast({ t: 'fx', k: 'land', s: k }, { includeLocal: true });
     this.game.snapshots?.requestSave('Land vermessen');
   }

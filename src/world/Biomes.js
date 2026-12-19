@@ -61,15 +61,13 @@ const PLANET_BIOMES = {
 
 const stretch = (n, k) => Math.max(0, Math.min(0.9999, (n - 0.5) * k + 0.5));
 
-/** Biom-Karte eines Seeds; vorberechnet für ±extent Blöcke um den Ursprung */
+/** Biom-Karte eines Seeds; wird kachelweise (16 × 16) bei Bedarf berechnet und zwischengespeichert */
 export class BiomeMap {
-  constructor(seedValue, extent = 260, planet = 'terra') {
+  constructor(seedValue, _extent = 0, planet = 'terra') {
     this.seed = seedFrom('biome:' + seedValue + (planet === 'terra' ? '' : ':' + planet));
     this.planet = PLANET_BIOMES[planet] || null;
-    this.extent = extent;
-    this.size = extent * 2 + 1;
-    this.grid = new Uint8Array(this.size * this.size);
-    for (let z = -extent; z <= extent; z++) for (let x = -extent; x <= extent; x++) this.grid[x + extent + (z + extent) * this.size] = this._compute(x, z);
+    /** "tx,tz" -> Uint8Array(256) */
+    this.tiles = new Map();
   }
 
   _compute(x, z) {
@@ -77,11 +75,12 @@ export class BiomeMap {
     // Grenzen leicht verwirbeln, damit sie natürlich aussehen
     const wx = x + (noise2(x / 22, z / 22, s + 11) - 0.5) * 20;
     const wz = z + (noise2(x / 22, z / 22, s + 12) - 0.5) * 20;
-    // Ebene rund um die Basis (Spawn) – das Grundstück liegt in -z davor
+    // Ebene rund um die Basis (Spawn) und das Start-Grundstück davor (x/z −32…31)
     const dz = z - 45;
     const d = Math.sqrt(x * x + dz * dz) + (noise2(x / 14, z / 14, s + 13) - 0.5) * 20;
+    const ds = Math.sqrt(x * x + z * z) + (noise2(x / 14, z / 14, s + 14) - 0.5) * 16;
     const pl = this.planet;
-    if (d < 55) return BIOME_BY_ID[pl ? pl[0] : 'plains'].index;
+    if (d < 55 || ds < 66) return BIOME_BY_ID[pl ? pl[0] : 'plains'].index;
     const t = stretch(fbm2(wx / 130, wz / 130, s + 101), 2.1);
     const h = stretch(fbm2(wx / 110, wz / 110, s + 202), 2.1);
     // Andere Planeten: nur zwei Biome, nach Feuchtigkeit verteilt
@@ -91,11 +90,19 @@ export class BiomeMap {
 
   /** Biom-Index an einer Blockposition */
   indexAt(x, z) {
-    const e = this.extent;
     x = Math.floor(x);
     z = Math.floor(z);
-    if (x < -e || x > e || z < -e || z > e) return this._compute(x, z);
-    return this.grid[x + e + (z + e) * this.size];
+    const tx = x >> 4,
+      tz = z >> 4;
+    const k = tx * 65536 + tz;
+    let t = this.tiles.get(k);
+    if (!t) {
+      if (this.tiles.size > 20000) this.tiles.clear();
+      t = new Uint8Array(256);
+      for (let lz = 0; lz < 16; lz++) for (let lx = 0; lx < 16; lx++) t[lx + lz * 16] = this._compute(tx * 16 + lx, tz * 16 + lz);
+      this.tiles.set(k, t);
+    }
+    return t[(x & 15) + (z & 15) * 16];
   }
 
   /** Biom-Objekt an einer Blockposition */

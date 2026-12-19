@@ -8,7 +8,7 @@ import { MACHINES } from '../machines/MachineRegistry.js';
 import { cableEdges, powerNetworks, machinePower } from '../machines/Power.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { escapeHtml, fmt } from '../core/util.js';
-import { SECTORS_X, SECTORS_Z, sectorRect, sectorKey, surveyRange, landCost } from '../world/Land.js';
+import { SX0, SZ0, SX1, SZ1, SECTOR_TOTAL, inSectorGrid, sectorRect, sectorKey, surveyRange, landCost } from '../world/Land.js';
 
 export const WP_COLORS = ['#ffd23f', '#4fc3f7', '#f06292', '#9ccc65', '#ff7043', '#ba68c8'];
 const ZOOMS = [24, 48, 96];
@@ -61,7 +61,7 @@ function terrain(game, cx, cz, cy, R, mode) {
         if (env.isSolid(x, 1, z) || env.isSolid(x, 3, z)) c = c.map((v) => v * 0.6);
       } else {
         let found = null;
-        let y = 6;
+        let y = 24; // Baumkronen sichtbar
         for (; y >= -40; y--) {
           const id = world.getBlock(x, y, z);
           if (id) {
@@ -112,7 +112,7 @@ function draw(game, canvas) {
   const [ox, oy] = toScreen(k.cx - k.R, k.cz - k.R);
   ctx.drawImage(k.off, ox, oy, k.off.width * s, k.off.height * s);
 
-  // Grundstücksgrenze
+  // Weltgrenze (Ende der abbaubaren Welt)
   const W = GameConfig.world;
   const [bx0, bz0] = toScreen(W.minX, W.minZ);
   const [bx1, bz1] = toScreen(W.maxX + 1, W.maxZ + 1);
@@ -125,12 +125,12 @@ function draw(game, canvas) {
   // Grundbesitz: fremde Sektoren abdunkeln, eure Grenze rot
   const land = game.state.land;
   if (land) {
-    const owned = (sx, sz) => sx < 0 || sz < 0 || sx >= SECTORS_X || sz >= SECTORS_Z || land.has(sectorKey(sx, sz));
+    const owned = (sx, sz) => !inSectorGrid(sx, sz) || land.has(sectorKey(sx, sz));
     ctx.fillStyle = 'rgba(8,10,14,0.55)';
     ctx.beginPath();
     const edges = [];
-    for (let sx = 0; sx < SECTORS_X; sx++)
-      for (let sz = 0; sz < SECTORS_Z; sz++) {
+    for (let sx = SX0; sx <= SX1; sx++)
+      for (let sz = SZ0; sz <= SZ1; sz++) {
         const r = sectorRect(sx, sz);
         const [a0, b0] = toScreen(r.x0, r.z0);
         const [a1, b1] = toScreen(r.x1 + 1, r.z1 + 1);
@@ -373,7 +373,7 @@ export function openMap(game) {
 function landNote(game) {
   const land = game.state.land;
   if (!land) return '';
-  const total = SECTORS_X * SECTORS_Z;
+  const total = SECTOR_TOTAL;
   return `<div class="small-note land-note">🚩 <b>Land: ${land.size} / ${total} Sektoren</b><br><span class="muted">Dunkle Flächen gehören euch noch nicht (rote Linie = eure Grenze). Ein Vermessungsturm erschließt sie – nächster Sektor: ${fmt(landCost(land.size))} ¢.</span></div>`;
 }
 

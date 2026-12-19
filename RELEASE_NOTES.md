@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.0 – Die Welt öffnet sich: Biome, Wälder und Holz**
+- Die feste Grundstücksgrenze (320 × 320 m) ist weg: Die abbaubare Welt reicht jetzt 960 × 640 m weit in die Biome hinein – Laub-, Birken-, Herbst- und Dunkelwald, Taiga, Mammutwald, Kirschhain, Savanne, Wüste, Palmenstrand, Tropen, Sümpfe und Schnee
+- Das eingezäunte Start-Grundstück bleibt; mit dem Vermessungsturm erschließt ihr Sektor für Sektor neues Land bis in die Wälder
+- Bäume bestehen jetzt aus echten Blöcken: 12 Holzarten (Eiche, Birke, Espe, Akazie, Affenbrotbaum, Kirsche, Dunkeleiche, Totholz, Mangrove, Palme, Mammutbaum, Weide) mit eigenem Laub. Stämme ergeben Holz zum Verkaufen und Bauen, Laub zerfällt
+- Gras hat die Farbe seines Bioms, in Wüste und am Strand liegt Sand, im Norden Schnee – auch die Bodenflächen in der Ferne
+- Alte Welten behalten ihr bisheriges Grundstück unverändert; dahinter beginnt die neue Welt mit sanftem Übergang. Wem das ganze alte Grundstück gehörte, dem gehört es weiter
+- Eine Axt zum schnellen Holzfällen folgt (Design-Auswahl läuft) – bis dahin geht Holz mit Schaufel oder Spitzhacke, nur langsamer
+
 **Neu in 0.5.17 – Lager: einlagern und entnehmen**
 - Im gemeinsamen Lager [E] kann man jetzt nicht nur einlagern, sondern auch wieder herausnehmen: pro Rohstoff 1, 10, 64 oder alle, oder „Alles entnehmen“ (so viel in den Rucksack passt)
 - Das Lager verkauft nichts mehr: „Verkaufen“, „Lager komplett verkaufen“ und der Auto-Verkauf sind entfernt. Zum Verkaufen nimmt man die Rohstoffe heraus und bringt sie zur Verkaufsstation

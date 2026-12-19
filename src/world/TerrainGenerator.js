@@ -7,17 +7,42 @@
  *
  * Die Generierung hängt nur vom Seed ab – abgebaute Blöcke werden separat als
  * Änderungen (World.mods) gespeichert und übertragen.
+ *
+ * Seit 0.6 reicht die Welt weit über das alte Grundstück hinaus: Die Oberfläche folgt den
+ * Biomen (Gras in Biomfarbe, Schnee, Sand) und dort wachsen echte Bäume aus Holz- und Laubblöcken.
+ * Welten von vor 0.6 (meta.gen < 2) behalten auf dem alten Grundstück ihr bisheriges Gelände.
  */
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
-import { B, BLOCK_BY_KEY, TERRA_LAYERS } from './BlockRegistry.js';
+import { B, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { planetByKey } from '../progression/PlanetManager.js';
+import { BiomeMap } from './Biomes.js';
+import { growTree, pickFrom, treeRng } from './Trees.js';
+import { DECOR_ID } from './DecorIds.js';
 
 const CS = GameConfig.chunkSize;
+/** Baum-Raster (m) und größte seitliche Ausdehnung einer Krone */
+const TREE_CELL = 5;
+const TREE_REACH = 7;
+/** Deko-ID (Baum-Baukasten) -> Terrain-Block-ID */
+const DECOR_TO_BLOCK = new Uint8Array(256);
+for (const [id, , , decor] of TREE_BLOCKS) DECOR_TO_BLOCK[DECOR_ID[decor]] = id;
+/** Biom -> Oberflächenblock (nur Terra) */
+const SURFACE = { snowy_plains: 'snow', snowy_taiga: 'snow', desert: 'sand', palm_coast: 'sand' };
 
 export class TerrainGenerator {
-  constructor(seed, planetKey = 'terra') {
+  /**
+   * @param {{legacy?: boolean}} opt  legacy = Welt von vor 0.6: altes Grundstück ohne Bäume/Biome
+   */
+  constructor(seed, planetKey = 'terra', opt = {}) {
     const planet = (this.planet = planetByKey(planetKey));
+    this.terra = planet.key === 'terra';
+    this.legacy = !!opt.legacy;
+    this.biomes = new BiomeMap(seed, 0, planet.key);
+    this.treeSeed = seedFrom('trees:' + seed + ':' + planet.key);
+    /** zwischengespeicherte Bäume: Zellschlüssel -> [x,y,z,id, …] */
+    this.treeCache = new Map();
+    this.surfIds = new Map();
     // Jeder Planet hat ein eigenes Gelände (gleicher Welt-Seed, anderer Planeten-Seed)
     this.seed = seedFrom(planet.key === 'terra' ? seed : `${seed}:${planet.key}`);
     const S = planet.surface;
@@ -35,13 +60,46 @@ export class TerrainGenerator {
     this.minZ = w.minZ;
     this.maxZ = w.maxZ;
     this.coreDepth = w.coreDepth;
-    // Ein Quietscheentchen pro Welt – versteckt in einer kleinen Grotte (Position aus dem Seed)
+    this.plot = w.plot;
+    // Ein Quietscheentchen pro Welt – versteckt in einer kleinen Grotte (Position aus dem Seed, im alten Grundstück)
     const h = (k) => hash3(k, 17, 4, this.seed ^ 0x5eed);
+    const P = this.plot;
     this.duck = {
-      x: this.minX + 24 + Math.floor(h(1) * (this.maxX - this.minX - 48)),
-      z: this.minZ + 24 + Math.floor(h(2) * (this.maxZ - this.minZ - 48)),
+      x: P.minX + 24 + Math.floor(h(1) * (P.maxX - P.minX - 48)),
+      z: P.minZ + 24 + Math.floor(h(2) * (P.maxZ - P.minZ - 48)),
       y: -1 - (22 + Math.floor(h(3) * 26)),
     };
+  }
+
+  /** Liegt (x,z) im alten Grundstück einer Welt von vor 0.6? Dort bleibt das alte Gelände. */
+  legacyAt(x, z) {
+    const P = this.plot;
+    return this.legacy && x >= P.minX && x <= P.maxX && z >= P.minZ && z <= P.maxZ;
+  }
+
+  /**
+   * Abstand zum Rand des alten Grundstücks (nur alte Welten, sonst groß) – innen wie außen,
+   * damit das flache alte Grundstück sanft ins neue Gelände übergeht.
+   */
+  plotEdge(x, z) {
+    if (!this.legacy) return 99;
+    const P = this.plot;
+    if (this.legacyAt(x, z)) return Math.min(x - P.minX, P.maxX - x, z - P.minZ, P.maxZ - z);
+    return Math.max(P.minX - x, x - P.maxX, P.minZ - z, z - P.maxZ) - 1;
+  }
+
+  /** Oberflächenblöcke einer Spalte: [oben, darunter, Fleck] nach Biom */
+  surfaceAt(x, z) {
+    if (!this.terra || this.legacyAt(x, z)) return null;
+    const biome = this.biomes.at(x, z);
+    let ids = this.surfIds.get(biome.id);
+    if (!ids) {
+      const s = SURFACE[biome.id];
+      const grass = BLOCK_BY_KEY['grass_' + biome.id] || BLOCK_BY_KEY.grass;
+      ids = s === 'sand' ? [B.SAND, B.SAND, B.SAND] : s === 'snow' ? [B.SNOW, B.DIRT, B.SNOW] : [grass.id, B.DIRT, B.SAND];
+      this.surfIds.set(biome.id, ids);
+    }
+    return ids;
   }
 
   /**
@@ -84,7 +142,7 @@ export class TerrainGenerator {
    */
   pondDepth(x, z) {
     if (!this.inBounds(x, z)) return 0;
-    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z);
+    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.plotEdge(x, z));
     if (edge < 8) return 0;
     if (Math.abs(x) < 16 && z > 6) return 0;
     const n = noise2(x / 26, z / 26, this.seed + 33);
@@ -160,7 +218,7 @@ export class TerrainGenerator {
 
   /** Höhe des obersten festen Blocks einer Spalte */
   surfaceTop(x, z) {
-    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z);
+    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.plotEdge(x, z));
     if (edge < 4) return -1; // zum Rand hin flach (Anschluss an die Umgebung)
     const n = fbm2(x / 15, z / 15, this.seed + 1);
     let h = Math.floor((n - 0.36) * 10); // 0..2
@@ -207,8 +265,11 @@ export class TerrainGenerator {
       if (depth > 8 && hash3(x, y, z, this.seed ^ 0x7c5) < 0.0025 && !this.caveAt(x, y - 1, z, depth + 1) && this.caveAt(x, y + 1, z, depth - 1) && this.caveAt(x, y + 2, z, depth - 2)) return B.TREASURE;
       return 0;
     }
-    if (y === top) return sand ? this.surf.patch : this.surf.top;
-    if (y > top - 3 && depth < 4) return sand ? this.surf.patch : this.surf.sub;
+    if (y > top - 3 && depth < 4) {
+      const bs = this.surfaceAt(x, z);
+      if (y === top) return bs ? (sand ? bs[2] : bs[0]) : sand ? this.surf.patch : this.surf.top;
+      return bs ? (sand ? bs[2] : bs[1]) : sand ? this.surf.patch : this.surf.sub;
+    }
 
     const layer = this.layerFor(x, y, z, depth);
     for (const ore of layer.oreIds) {
@@ -242,6 +303,104 @@ export class TerrainGenerator {
         }
       }
     }
+    if (oy + CS > 0 && oy < 32) this.addTrees(data, ox, oy, oz);
     return data;
+  }
+
+  // ------------------------------------------------------------------ Bäume
+
+  /** Keine Bäume: altes Grundstück alter Welten, Start-Grundstück, Weltrand */
+  noTreeAt(x, z) {
+    if (this.legacyAt(x, z)) return true;
+    if (x > -44 && x < 43 && z > -44) return true; // Start-Grundstück (−32…31) mit Rand und die Basis dahinter
+    return Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z) < 4;
+  }
+
+  /** Baum-Kandidat einer Rasterzelle (ohne Rücksicht auf Nachbarn) oder null */
+  treeCandidate(cx, cz) {
+    const s = this.treeSeed;
+    const x = cx * TREE_CELL + Math.floor(hash3(cx, 1, cz, s) * TREE_CELL);
+    const z = cz * TREE_CELL + Math.floor(hash3(cx, 2, cz, s) * TREE_CELL);
+    if (!this.inBounds(x, z) || this.noTreeAt(x, z)) return null;
+    const biome = this.biomes.at(x, z);
+    // Dichte schwankt innerhalb des Bioms leicht (Lichtungen, dichtere Stellen)
+    const density = biome.density * (0.55 + 0.9 * fbm2(x / 30, z / 30, s + 303));
+    if (hash3(cx, 3, cz, s) >= density) return null;
+    const sp = pickFrom(biome.trees, hash3(cx, 4, cz, s));
+    // Große Bäume nur, wenn ihre Krone komplett im selben Biom steht
+    if (sp.r >= 4) for (const [dx, dz] of [[-4, -4], [4, 4], [-4, 4], [4, -4]]) if (this.biomes.at(x + dx, z + dz) !== biome) return null;
+    if (this.pondDepth(x, z)) return null;
+    const top = this.surfaceTop(x, z);
+    // nicht über einem Höhleneingang
+    if (this.caveAt(x, top, z, -1 - top)) return null;
+    return { x, z, sp, top, snow: !!biome.snow, prio: hash3(cx, 6, cz, s), rs: (hash3(cx, 5, cz, s) * 4294967296) >>> 0 };
+  }
+
+  /** Baum einer Zelle, falls er nicht mit einem Nachbarn höherer Priorität kollidiert */
+  treeAt(cx, cz) {
+    const c = this.treeCandidate(cx, cz);
+    if (!c) return null;
+    for (let i = -2; i <= 2; i++)
+      for (let j = -2; j <= 2; j++) {
+        if (!i && !j) continue;
+        const o = this.treeCandidate(cx + i, cz + j);
+        if (!o || o.prio > c.prio) continue;
+        const d2 = (o.x - c.x) ** 2 + (o.z - c.z) ** 2;
+        if (d2 <= (o.sp.r + c.sp.r) ** 2 * 0.9) return null;
+      }
+    return c;
+  }
+
+  /** Blöcke eines Baums als flache Liste [x,y,z,id, …] (zwischengespeichert) */
+  treeBlocks(cx, cz) {
+    const k = cx * 100000 + cz;
+    let list = this.treeCache.get(k);
+    if (list) return list;
+    list = [];
+    const c = this.treeAt(cx, cz);
+    if (c) {
+      const map = new Map();
+      const key = (x, y, z) => x + ',' + y + ',' + z;
+      const b = {
+        set: (x, y, z, id) => id && map.set(key(x, y, z), id),
+        setIfEmpty: (x, y, z, id) => {
+          const kk = key(x, y, z);
+          if (!map.has(kk)) map.set(kk, id);
+        },
+        get: (x, y, z) => map.get(key(x, y, z)) || 0,
+      };
+      growTree(b, c.sp.id, c.x, c.z, treeRng(c.rs), c.snow);
+      const y0 = c.top + 1;
+      for (const [kk, id] of map) {
+        const bid = DECOR_TO_BLOCK[id];
+        if (!bid) continue;
+        const [x, y, z] = kk.split(',').map(Number);
+        list.push(x, y + y0, z, bid);
+      }
+    }
+    if (this.treeCache.size > 4000) this.treeCache.clear();
+    this.treeCache.set(k, list);
+    return list;
+  }
+
+  /** Bäume, die in diesen Chunk ragen, in die Rohdaten schreiben (nur in Luft) */
+  addTrees(data, ox, oy, oz) {
+    const c0x = Math.floor((ox - TREE_REACH) / TREE_CELL),
+      c1x = Math.floor((ox + CS + TREE_REACH) / TREE_CELL),
+      c0z = Math.floor((oz - TREE_REACH) / TREE_CELL),
+      c1z = Math.floor((oz + CS + TREE_REACH) / TREE_CELL);
+    for (let cz = c0z; cz <= c1z; cz++)
+      for (let cx = c0x; cx <= c1x; cx++) {
+        const list = this.treeBlocks(cx, cz);
+        for (let i = 0; i < list.length; i += 4) {
+          const lx = list[i] - ox,
+            ly = list[i + 1] - oy,
+            lz = list[i + 2] - oz;
+          if (lx < 0 || ly < 0 || lz < 0 || lx >= CS || ly >= CS || lz >= CS) continue;
+          if (!this.inBounds(list[i], list[i + 2])) continue;
+          const idx = lx + lz * CS + ly * CS * CS;
+          if (!data[idx]) data[idx] = list[i + 3];
+        }
+      }
   }
 }

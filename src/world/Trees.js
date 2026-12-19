@@ -6,7 +6,7 @@
  *    -> Gleicher Seed = gleicher Wald auf allen Rechnern; neuer Seed = neue Landschaft.
  *  - In Schnee-Biomen bekommen Fichten Schnee auf die Zweige.
  */
-import { DECOR_ID as D } from './DecorBlocks.js';
+import { DECOR_ID as D } from './DecorIds.js';
 import { hash3, fbm2, seedFrom } from './Noise.js';
 import { BIOMES } from './Biomes.js';
 
@@ -309,7 +309,7 @@ export function placeTree(batch, kind, x, z, rand) {
   (GROW[kind] || GROW.oak)(batch, x, z, rand);
 }
 
-function pickFrom(list, roll) {
+export function pickFrom(list, roll) {
   let total = 0;
   for (const [, w] of list) total += w;
   let r = roll * total;
@@ -327,6 +327,12 @@ function snowCap(b, x, z) {
         if (id === D.leaves_pine) b.set(x + dx, y, z + dz, D.leaves_pine_snow);
         break;
       }
+}
+
+/** Einen Baum (inkl. Schnee in Schnee-Biomen) in einen Baukasten mit set/setIfEmpty/get setzen */
+export function growTree(b, kind, x, z, rand, snow = false) {
+  (GROW[kind] || GROW.oak)(b, x, z, rand);
+  if (snow) snowCap(b, x, z);
 }
 
 /**

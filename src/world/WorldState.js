@@ -52,7 +52,8 @@ export class WorldState {
     this.sorters = new Map((data.sorters || []).map((o) => [o.k, o.f || 'ores']));
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
-    this.world = new World(this.meta.seed, this.meta.planet);
+    // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume
+    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2) });
     this.world.loadMods(data.terrain || {});
     /** Grundbesitz: Set der vermessenen Sektoren ("sx,sz"), null = ganzes Grundstück (siehe Land.js) */
     this.land = loadLand(data);
@@ -85,6 +86,8 @@ export class WorldState {
         name: name || 'Neue Welt',
         seed: seed || Math.floor(Math.random() * 1e9).toString(36),
         planet: 'terra',
+        /** Gelände-Generation: 2 = offene Welt mit Biomen und Bäumen (seit 0.6) */
+        gen: 2,
         createdAt: now,
         rev: 0,
         snapshotId: '',

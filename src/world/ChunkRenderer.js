@@ -97,7 +97,7 @@ export class ChunkRenderer {
           console.warn('Mesh-Worker-Fehler, nutze Hauptthread', e.message);
           this.stopWorkers();
         };
-        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet } });
+        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy } });
         this.workers.push(w);
       }
     } catch (err) {
@@ -150,7 +150,8 @@ export class ChunkRenderer {
   buildFarTiles() {
     const tile = MeshBuilder.CreateGround('farTile', { width: CS, height: CS }, this.scene);
     const m = new StandardMaterial('farTileMat', this.scene);
-    m.diffuseTexture = createTileTexture(this.scene, 'farTileTex', 'grass', '#6db644', null, 1);
+    // Graues Gras, eingefärbt pro Kachel in der Bodenfarbe des Bioms (Instanzfarbe)
+    m.diffuseTexture = createTileTexture(this.scene, 'farTileTex', 'grass', '#d0d0d0', null, 1);
     m.diffuseTexture.uScale = CS;
     m.diffuseTexture.vScale = CS;
     m.specularColor = Color3.Black();
@@ -165,15 +166,34 @@ export class ChunkRenderer {
   /** Kacheln für alle Spalten, deren Oberfläche gerade nicht als Mesh geladen ist */
   updateFarTiles(pcx, pcz, R) {
     const mats = [];
+    const cols = [];
     for (let cx = this.cxMin; cx <= this.cxMax; cx++)
       for (let cz = this.czMin; cz <= this.czMax; cz++) {
         if ((cx - pcx) ** 2 + (cz - pcz) ** 2 <= R * R) continue;
         mats.push(Matrix.Translation(cx * CS + CS / 2, 0, cz * CS + CS / 2));
+        cols.push(...this.farColor(cx * CS + CS / 2, cz * CS + CS / 2));
       }
     const buf = new Float32Array(mats.length * 16);
     mats.forEach((mm, i) => mm.copyToArray(buf, i * 16));
     this.farTile.thinInstanceSetBuffer('matrix', buf, 16, true);
+    this.farTile.thinInstanceSetBuffer('color', new Float32Array(cols), 4, true);
     this.farTile.isVisible = mats.length > 0;
+  }
+
+  /** Bodenfarbe einer fernen Kachel (Biom; altes Grundstück alter Welten bleibt grün) */
+  farColor(x, z) {
+    const g = this.world.gen;
+    const k = (x >> 4) + ',' + (z >> 4);
+    this.farCols ??= new Map();
+    let c = this.farCols.get(k);
+    if (!c) {
+      const hex = g.legacyAt(x, z) || !g.terra ? '#6db644' : g.biomes.at(x, z).ground;
+      const n = parseInt(hex.slice(1), 16);
+      const f = 1 / 0.82;
+      c = [Math.min(1, (((n >> 16) & 255) / 255) * f), Math.min(1, (((n >> 8) & 255) / 255) * f), Math.min(1, ((n & 255) / 255) * f), 1];
+      this.farCols.set(k, c);
+    }
+    return c;
   }
 
   onBlockChange(x, y, z) {

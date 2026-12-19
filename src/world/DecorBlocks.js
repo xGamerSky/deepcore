@@ -6,7 +6,10 @@
  * Texturen werden prozedural gezeichnet (Platzhalter) – siehe TEXTURES unten.
  */
 import { DynamicTexture, Texture } from '../core/babylon.js';
-import { TILE } from './TextureAtlas.js';
+import { TILE } from './AtlasLayout.js';
+import { WOODS, LEAVES, DECOR, DECOR_ID } from './DecorIds.js';
+
+export { DECOR, DECOR_ID };
 
 export const DECOR_COLS = 16;
 export const DECOR_ROWS = 8;
@@ -300,17 +303,6 @@ const TEXTURES = {
 };
 
 // ------------------------------------------------------------------ Baumarten (Stämme & Laub)
-/** Stamm: [key, Rinde, Holz innen, Rand oben] */
-const WOODS = [
-  ['cherry_log', '#4a2b2e', '#c98f86', '#3f2527'],
-  ['acacia_log', '#6f6a60', '#c66a2e', '#5e5a52'],
-  ['dark_oak_log', '#3f2a17', '#6e4c2c', '#2e1f10'],
-  ['redwood_log', '#7a3b24', '#b0603e', '#55281a'],
-  ['mangrove_log', '#6a3328', '#a2483a', '#4a2219'],
-  ['baobab_log', '#8e7a66', '#b59a78', '#6e5c4a'],
-  ['dead_log', '#7d756b', '#a39a8c', '#5f584f'],
-  ['willow_log', '#5c5238', '#9c8a5e', '#463e2a'],
-];
 for (const [key, bark, wood, rim] of WOODS) {
   TEXTURES[key + '_side'] = (ctx, ox, oy, s) => TEXTURES.log_side(ctx, ox, oy, s, bark);
   TEXTURES[key + '_top'] = (ctx, ox, oy, s) => TEXTURES.log_top(ctx, ox, oy, s, wood, rim);
@@ -318,23 +310,6 @@ for (const [key, bark, wood, rim] of WOODS) {
 TEXTURES.aspen_side = (ctx, ox, oy, s) => TEXTURES.birch_side(ctx, ox, oy, s, '#c9ccbd', '#4a4a3a');
 TEXTURES.palm_top = (ctx, ox, oy, s) => TEXTURES.log_top(ctx, ox, oy, s, '#c4a774', '#7d6640');
 
-/** Laub: [key, Farbe, Blüten-/Fruchtfarbe, Anzahl] */
-const LEAVES = [
-  ['leaves_cherry', '#e98fb8', '#ffd6ea', 10],
-  ['leaves_maple', '#d8642a', '#f2a03a', 6],
-  ['leaves_willow', '#7fae4a', null, 0],
-  ['leaves_palm', '#4fa83a', null, 0],
-  ['leaves_acacia', '#7d9a32', null, 0],
-  ['leaves_dark_oak', '#2f6a26', null, 0],
-  ['leaves_redwood', '#2f5d3e', null, 0],
-  ['leaves_mangrove', '#4d8c34', null, 0],
-  ['leaves_cypress', '#2c5a4a', null, 0],
-  ['leaves_baobab', '#8aa83e', null, 0],
-  ['leaves_larch', '#e0b43a', '#f5d66a', 5],
-  ['leaves_jacaranda', '#9a6ad0', '#c9a6f0', 8],
-  ['leaves_apple', '#4a9a3a', '#d22b2b', 5],
-  ['leaves_aspen', '#e8d04a', '#fff08a', 5],
-];
 for (const [key, color, speck, n] of LEAVES) TEXTURES[key] = (ctx, ox, oy, s) => TEXTURES.leaves(ctx, ox, oy, s, color, speck, n);
 
 // Schnee, verschneite Fichtenzweige, Kaktus
@@ -370,51 +345,9 @@ TEXTURES.cactus_top = (ctx, ox, oy, s) => {
   p(14, 14, '#9cd17a', 4, 4);
 };
 
-// ------------------------------------------------------------------ Blöcke
-const DEFS = [
-  // key,           top,          side,              bottom,       optionen
-  ['log', 'log_top', 'log_side', 'log_top'],
-  ['birch_log', 'birch_top', 'birch_side', 'birch_top'],
-  ['leaves', 'leaves', 'leaves', 'leaves'],
-  ['leaves_birch', 'leaves_birch', 'leaves_birch', 'leaves_birch'],
-  ['leaves_pine', 'leaves_pine', 'leaves_pine', 'leaves_pine'],
-  ['planks', 'planks', 'planks', 'planks'],
-  ['planks_dark', 'planks_dark', 'planks_dark', 'planks_dark'],
-  ['cobble', 'cobble', 'cobble', 'cobble'],
-  ['mossy', 'mossy', 'mossy', 'mossy'],
-  ['stonebrick', 'stonebrick', 'stonebrick', 'stonebrick'],
-  ['roof_red', 'roof_red', 'roof_red', 'planks_dark'],
-  ['roof_blue', 'roof_blue', 'roof_blue', 'planks_dark'],
-  ['glass', 'glass', 'glass', 'glass'],
-  ['metal', 'metal', 'metal', 'metal'],
-  ['metal_dark', 'metal_dark', 'metal_dark', 'metal_dark'],
-  ['container_orange', 'metal', 'container_orange', 'metal_dark'],
-  ['container_teal', 'metal', 'container_teal', 'metal_dark'],
-  ['container_blue', 'metal', 'container_blue', 'metal_dark'],
-  ['gold', 'gold', 'gold', 'gold'],
-  ['crate', 'crate', 'crate', 'crate'],
-  ['wool_red', 'wool_red', 'wool_red', 'wool_red'],
-  ['wool_white', 'wool_white', 'wool_white', 'wool_white'],
-  ['lamp', 'lamp', 'lamp', 'lamp', { glow: true }],
-  ['screen', 'screen', 'screen', 'screen', { glow: true }],
-  ['hay', 'hay_top', 'hay_side', 'hay_top'],
-  ['barrel', 'barrel_top', 'barrel_side', 'barrel_top'],
-  ['gravel', 'gravel', 'gravel', 'gravel'],
-  ...WOODS.map(([key]) => [key, key + '_top', key + '_side', key + '_top']),
-  ['palm_log', 'palm_top', 'palm_side', 'palm_top'],
-  ['aspen_log', 'birch_top', 'aspen_side', 'birch_top'],
-  ...LEAVES.map(([key]) => [key, key, key, key]),
-  ['leaves_pine_snow', 'snow', 'pine_snow_side', 'leaves_pine'],
-  ['cactus', 'cactus_top', 'cactus_side', 'cactus_top'],
-  ['snow', 'snow', 'snow', 'snow'],
-];
-
-export const DECOR = [null];
-export const DECOR_ID = {};
-for (const [key, top, side, bottom, opt = {}] of DEFS) {
-  const id = DECOR.length;
-  DECOR.push({ id, key, tex: { top, side, bottom }, glow: !!opt.glow, solid: opt.solid !== false });
-  DECOR_ID[key] = id;
+/** Eine Deko-Textur in einen 2D-Kontext zeichnen (auch für Terrain-Blöcke wie Stämme und Laub) */
+export function drawDecorTexture(name, ctx, ox, oy, seed) {
+  (TEXTURES[name] || TEXTURES.leaves)(ctx, ox, oy, seed);
 }
 
 /** Atlas aus allen benötigten Texturen; liefert tiles[id] = [top, side, bottom] */

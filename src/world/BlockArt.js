@@ -325,8 +325,8 @@ export const ART = {
     for (const x of [2, 8, 15]) d.P(x, 5, '#c9ced6');
   },
   // ------------------------------------------------------------------ Böden
-  grass(d) {
-    const g = C('#6db644');
+  grass(d, color) {
+    const g = C(color && color.startsWith('#') ? color : '#6db644');
     d.base(g, 0.12);
     for (let i = 0; i < 40; i++) d.p((d.R() * 32) | 0, (d.R() * 32) | 0, shade(g, d.R() < 0.5 ? 0.78 : 1.22));
     for (let i = 0; i < 7; i++) {
@@ -336,9 +336,9 @@ export const ART = {
       d.P(x, y + 1, shade(g, 0.85));
     }
   },
-  grassSide(d) {
+  grassSide(d, color) {
     dirtBase(d);
-    const g = C('#6db644');
+    const g = C(color && color.startsWith('#') ? color : '#6db644');
     for (let x = 0; x < 16; x++) {
       const h = 2 + ((d.R() * 2.4) | 0) + (d.R() < 0.18 ? 2 : 0);
       for (let y = 0; y < h; y++) d.P(x, y, shade(g, y === h - 1 ? 0.78 : 0.92 + d.R() * 0.22));

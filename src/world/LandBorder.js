@@ -4,7 +4,7 @@
  * Wird neu aufgebaut, sobald sich der Grundbesitz ändert.
  */
 import { MeshBuilder, StandardMaterial, DynamicTexture, Texture, Color3, Vector3 } from '../core/babylon.js';
-import { SECTORS_X, SECTORS_Z, SECTOR, sectorRect, sectorKey } from './Land.js';
+import { inSectorGrid, SECTOR, sectorRect, sectorKey } from './Land.js';
 
 const STEP = 4; // Abstand der Pfähle (m)
 
@@ -90,8 +90,7 @@ export class LandBorder {
     this.clear();
     const land = this.game.state.land;
     if (!land) return;
-    const inGrid = (sx, sz) => sx >= 0 && sz >= 0 && sx < SECTORS_X && sz < SECTORS_Z;
-    const foreign = (sx, sz) => inGrid(sx, sz) && !land.has(sectorKey(sx, sz));
+    const foreign = (sx, sz) => inSectorGrid(sx, sz) && !land.has(sectorKey(sx, sz));
     const posts = new Map();
     const ropes = [];
     // Kante als Pfahlreihe: (x,z) Start, (dx,dz) Richtung, (ox,oz) Versatz zur fremden Spalte

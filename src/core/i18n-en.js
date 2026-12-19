@@ -342,6 +342,37 @@ Rohstoffe einlagern|Store resources
 Alle ablegen|Drop all
 Alles nehmen|Take all
 Alles entnehmen|Take all
+Eichenholz|Oak wood
+Birkenholz|Birch wood
+Espenholz|Aspen wood
+Akazienholz|Acacia wood
+Affenbrotholz|Baobab wood
+Kirschholz|Cherry wood
+Dunkeleichenholz|Dark oak wood
+Totholz|Deadwood
+Mangrovenholz|Mangrove wood
+Palmenholz|Palm wood
+Mammutholz|Redwood
+Weidenholz|Willow wood
+Eichenlaub|Oak leaves
+Birkenlaub|Birch leaves
+Fichtennadeln|Spruce needles
+Verschneite Nadeln|Snowy needles
+Kirschblüten|Cherry blossoms
+Ahornlaub|Maple leaves
+Weidenlaub|Willow leaves
+Palmwedel|Palm fronds
+Akazienlaub|Acacia leaves
+Dunkeleichenlaub|Dark oak leaves
+Mammutnadeln|Redwood needles
+Mangrovenlaub|Mangrove leaves
+Zypressenlaub|Cypress leaves
+Affenbrotlaub|Baobab leaves
+Lärchennadeln|Larch needles
+Jacarandablüten|Jacaranda blossoms
+Apfelbaumlaub|Apple leaves
+Espenlaub|Aspen leaves
+Kaktus|Cactus
 Das Lager ist leer.|The storage is empty.
 Das Lager gehört allen: Maschinen liefern hierher, jeder kann einlagern und entnehmen. Zum Verkaufen nimm die Rohstoffe heraus und bring sie zur|Storage belongs to everyone: machines deliver here, anyone can store and take items. To sell, take the resources out and bring them to the
 Einlagern & entnehmen am|Store & take at the
@@ -929,6 +960,7 @@ export const EN_PATTERNS = [
   [/^→ (\d+) ab Stufe (\d+)$/, '→ $1 from level $2'],
   [/^(– )?Zu wenig Credits für den nächsten Sektor \((.+) ¢\)$/, (d, c) => `${d || ''}Not enough credits for the next sector (${c} ¢)`],
   [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) von (\d+) Grundstücks-Sektoren\.$/, '🚩 New land surveyed! You now own $1 of $2 plot sectors.'],
+  [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) von (\d+) Sektoren der Welt\.$/, '🚩 New land surveyed! You now own $1 of $2 sectors of the world.'],
   [/^Land: (\d+) \/ (\d+) Sektoren$/, 'Land: $1 / $2 sectors'],
   [/^(\d+) \/ (\d+) Sektoren$/, '$1 / $2 sectors'],
   [/^(\d+) Sektoren$/, '$1 sectors'],

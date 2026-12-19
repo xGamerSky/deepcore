@@ -6,6 +6,8 @@
 import { DynamicTexture, Texture } from '../core/babylon.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ART, makeDraw, isoBlockIcon } from './BlockArt.js';
+import { drawDecorTexture } from './DecorBlocks.js';
+import { DECOR, DECOR_ID } from './DecorIds.js';
 
 import { TILE, ATLAS_COLS, ATLAS_ROWS } from './AtlasLayout.js';
 export { TILE, ATLAS_COLS, ATLAS_ROWS };
@@ -31,7 +33,12 @@ const shade = ([r, g, b], f) => `rgb(${Math.min(255, r * f) | 0},${Math.min(255,
 export function drawTile(ctx, ox, oy, pattern, color, spot, seed) {
   // Eigenes Block-Design vorhanden?
   if (ART[pattern]) {
-    ART[pattern](makeDraw(ctx, ox, oy, seed));
+    ART[pattern](makeDraw(ctx, ox, oy, seed), color);
+    return;
+  }
+  // Stämme & Laub: Deko-Design (pattern = 'decor:<Texturname>')
+  if (pattern.startsWith('decor:')) {
+    drawDecorTexture(pattern.slice(6), ctx, ox, oy, 1000 + seed * 31);
     return;
   }
   const R = rng(seed * 7919 + 13);
@@ -223,17 +230,25 @@ export function createBlockAtlas(scene) {
       // Förderband: Pfeil oben, Metallrahmen an den Seiten
       tiles.beltSide ??= place('belt_side', b.color, null, 777);
       tiles[b.id] = [place(b.key, b.color, null, b.id), tiles.beltSide, tiles.beltSide];
-    } else if (b.key === 'grass') {
+    } else if (b.pattern === 'grass') {
       const top = place('grass', b.color, null, b.id);
       const side = place('grassSide', b.color, null, b.id + 100);
       tiles[b.id] = [top, side, null];
+    } else if (b.decor) {
+      // Stämme & Laub mit den Deko-Texturen (gleiche Kachel wird nur einmal gezeichnet)
+      const tex = DECOR[DECOR_ID[b.decor]].tex;
+      tiles.decor ??= {};
+      const tileOf = (name) => (tiles.decor[name] ??= place('decor:' + name, b.color, null, b.id));
+      tiles[b.id] = [tileOf(tex.top), tileOf(tex.side), tileOf(tex.bottom)];
     } else {
       const t = place(ART[b.key] ? b.key : b.pattern, b.color, b.spot, b.id);
       tiles[b.id] = [t, t, t];
     }
   }
-  // Grasunterseite = Erde
-  tiles[1][2] = tiles[2][0];
+  // Grasunterseite = Erde (auch bei den Biom-Grasarten)
+  for (const b of BLOCKS) if (b.pattern === 'grass') tiles[b.id][2] = tiles[2][0];
+  delete tiles.decor;
+  if (next > ATLAS_COLS * ATLAS_ROWS) console.warn(`[atlas] ${next} Kacheln, Platz für ${ATLAS_COLS * ATLAS_ROWS}`);
   tex.update(false);
   return { texture: tex, tiles };
 }
@@ -255,5 +270,9 @@ export function blockIconUrl(key) {
   if (!b) return null;
   const pat = ART[b.key] ? b.key : b.pattern;
   const draw = (p) => (ctx) => drawTile(ctx, 0, 0, p, b.color, b.spot, b.id);
-  return b.key === 'grass' ? isoBlockIcon(key, draw('grass'), draw('grassSide')) : isoBlockIcon(key, draw(pat));
+  if (b.decor) {
+    const tex = DECOR[DECOR_ID[b.decor]].tex;
+    return isoBlockIcon(key, draw('decor:' + tex.top), draw('decor:' + tex.side));
+  }
+  return b.pattern === 'grass' ? isoBlockIcon(key, draw('grass'), draw('grassSide')) : isoBlockIcon(key, draw(pat));
 }

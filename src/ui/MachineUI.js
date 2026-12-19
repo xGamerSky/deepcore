@@ -9,7 +9,7 @@ import { machinePower, slotSpec, batCap, REACH, CHEST_CAP, wallboxKw, generatorK
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
-import { surveyRange, surveyTargets, landCost, SURVEY_TIME, SECTORS_X, SECTORS_Z } from '../world/Land.js';
+import { surveyRange, surveyTargets, landCost, SURVEY_TIME, SECTOR_TOTAL } from '../world/Land.js';
 
 const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
 /** Restzeit als m:ss */
@@ -354,14 +354,14 @@ function surveyHtml(game, m) {
   const f = (m.progress || 0) / SURVEY_TIME;
   const speed = p.speed > 0 ? p.speed : 0;
   const left = m.target && speed ? (SURVEY_TIME - (m.progress || 0)) / speed : 0;
-  const owned = land ? land.size : SECTORS_X * SECTORS_Z;
+  const owned = land ? land.size : SECTOR_TOTAL;
   return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
     <table class="list">
       <tr><td>Status</td><td class="num">${statusTxt(game, m, 'vermisst')}</td></tr>
       <tr><td>Reichweite</td><td class="num">${surveyRange(m)} m</td></tr>
       <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
-      <tr><td>Euer Land</td><td class="num">${owned} / ${SECTORS_X * SECTORS_Z} Sektoren</td></tr>
+      <tr><td>Euer Land</td><td class="num">${owned} / ${SECTOR_TOTAL} Sektoren</td></tr>
       <tr><td>Noch fremd in Reichweite</td><td class="num">${targets.length} Sektoren</td></tr>
       ${land ? `<tr><td>Nächster Sektor kostet</td><td class="num">${fmt(landCost(land.size))} ¢</td></tr>` : ''}
       <tr><td>Von diesem Turm vermessen</td><td class="num">${fmt(m.mined || 0)}</td></tr>

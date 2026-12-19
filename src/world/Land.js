@@ -1,12 +1,15 @@
 /**
  * Grundbesitz (wie die Grenzen in Die Siedler).
  *
- * Das Grundstück (320 × 320 m) ist in Sektoren zu 32 × 32 m geteilt. Neue Welten besitzen nur
- * das ursprüngliche 64 × 64-Grundstück vor der Basis (4 Sektoren). Weitere Sektoren vermisst ein
+ * Die Welt ist in Sektoren zu 32 × 32 m geteilt. Neue Welten besitzen nur das eingezäunte
+ * Start-Grundstück vor der Basis (64 × 64 m, 4 Sektoren). Weitere Sektoren vermisst ein
  * Vermessungsturm: Er steht auf eigenem Land, braucht Strom und kostet je Sektor Credits.
+ * Seit 0.6 gibt es keine feste Höchstgrenze mehr – das Land reicht bis in die Biome der ganzen Welt.
  *
- * state.land = Set der Sektor-Schlüssel "sx,sz" (null = alles gehört euch, alte Spielstände).
- * Graben, Bauen, Sprengen und Maschinen gehen nur auf eigenem Land.
+ * Sektor-Schlüssel "sx,sz" zählen ab der Ecke des alten Grundstücks (GameConfig.world.plot),
+ * damit gespeicherte Sektoren gültig bleiben; Sektoren davor haben negative Nummern.
+ *
+ * state.land = Set der Sektor-Schlüssel. Graben, Bauen, Sprengen und Maschinen gehen nur auf eigenem Land.
  */
 import { GameConfig } from '../core/GameConfig.js';
 
@@ -14,23 +17,32 @@ export const SECTOR = 32;
 /** Hinweis, wenn etwas auf noch nicht vermessenem Land passieren soll */
 export const LAND_MSG = 'Dieses Land gehört euch noch nicht – mit einem Vermessungsturm erschließen.';
 const W = GameConfig.world;
-export const SECTORS_X = Math.ceil((W.maxX - W.minX + 1) / SECTOR);
-export const SECTORS_Z = Math.ceil((W.maxZ - W.minZ + 1) / SECTOR);
+const OX = W.plot.minX,
+  OZ = W.plot.minZ;
 
 export const sectorKey = (sx, sz) => sx + ',' + sz;
-export const sectorOf = (x, z) => [Math.floor((x - W.minX) / SECTOR), Math.floor((z - W.minZ) / SECTOR)];
+export const sectorOf = (x, z) => [Math.floor((x - OX) / SECTOR), Math.floor((z - OZ) / SECTOR)];
+/** Sektor-Bereich der ganzen Welt (inklusive) */
+export const SX0 = sectorOf(W.minX, W.minZ)[0],
+  SZ0 = sectorOf(W.minX, W.minZ)[1],
+  SX1 = sectorOf(W.maxX, W.maxZ)[0],
+  SZ1 = sectorOf(W.maxX, W.maxZ)[1];
+/** Anzahl Sektoren der ganzen Welt */
+export const SECTOR_TOTAL = (SX1 - SX0 + 1) * (SZ1 - SZ0 + 1);
+export const inSectorGrid = (sx, sz) => sx >= SX0 && sx <= SX1 && sz >= SZ0 && sz <= SZ1;
 
-/** Blockbereich eines Sektors (inklusive) */
+/** Blockbereich eines Sektors (inklusive, auf die Welt begrenzt) */
 export function sectorRect(sx, sz) {
-  const x0 = W.minX + sx * SECTOR,
-    z0 = W.minZ + sz * SECTOR;
-  return { x0, z0, x1: Math.min(W.maxX, x0 + SECTOR - 1), z1: Math.min(W.maxZ, z0 + SECTOR - 1) };
+  const x0 = OX + sx * SECTOR,
+    z0 = OZ + sz * SECTOR;
+  return { x0: Math.max(W.minX, x0), z0: Math.max(W.minZ, z0), x1: Math.min(W.maxX, x0 + SECTOR - 1), z1: Math.min(W.maxZ, z0 + SECTOR - 1) };
 }
 
-/** Alle Sektor-Schlüssel des Grundstücks */
-export function allSectors() {
-  const out = [];
-  for (let sx = 0; sx < SECTORS_X; sx++) for (let sz = 0; sz < SECTORS_Z; sz++) out.push(sectorKey(sx, sz));
+/** Alle Sektoren des alten, festen Grundstücks (320 × 320 m) */
+export function plotSectors() {
+  const out = new Set();
+  const P = W.plot;
+  for (let x = P.minX; x <= P.maxX; x += SECTOR) for (let z = P.minZ; z <= P.maxZ; z += SECTOR) out.add(sectorKey(...sectorOf(x, z)));
   return out;
 }
 
@@ -41,7 +53,7 @@ export function startLand() {
   return out;
 }
 
-/** Für den Spielstand: Liste der Sektoren oder 'all' */
+/** Für den Spielstand: Liste der Sektoren */
 export const serializeLand = (land) => (land ? [...land] : 'all');
 
 /** Gehört die Spalte (x,z) euch? */
@@ -78,8 +90,10 @@ export function surveyTargets(state, m) {
     cz = m.z + 0.5;
   const range = surveyRange(m);
   const out = [];
-  for (let sx = 0; sx < SECTORS_X; sx++)
-    for (let sz = 0; sz < SECTORS_Z; sz++) {
+  const [msx, msz] = sectorOf(cx, cz);
+  const n = Math.ceil(range / SECTOR) + 1;
+  for (let sx = Math.max(SX0, msx - n); sx <= Math.min(SX1, msx + n); sx++)
+    for (let sz = Math.max(SZ0, msz - n); sz <= Math.min(SZ1, msz + n); sz++) {
       const k = sectorKey(sx, sz);
       if (state.land.has(k)) continue;
       const d = distToSector(cx, cz, sx, sz);
@@ -90,11 +104,12 @@ export function surveyTargets(state, m) {
 
 /**
  * Land beim Laden festlegen: gespeicherte Liste übernehmen; neue Welten/Planeten bekommen das
- * Startgebiet; alte Spielstände (schon bebaut, aber ohne Landliste) behalten das ganze Grundstück.
+ * Startgebiet; alte Spielstände, denen das ganze alte Grundstück gehörte ('all' bzw. schon bebaut,
+ * aber ohne Landliste), behalten genau dieses Grundstück – die neue, größere Welt muss vermessen werden.
  */
 export function loadLand(data) {
-  if (data.land === 'all') return null;
+  if (data.land === 'all') return plotSectors();
   if (Array.isArray(data.land)) return new Set(data.land);
   const used = (data.machines && data.machines.length) || (data.terrain && Object.keys(data.terrain).length);
-  return used ? null : startLand();
+  return used ? plotSectors() : startLand();
 }

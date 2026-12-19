@@ -18,14 +18,20 @@ export const GameConfig = {
    * 64 × 64-Grundstück (x/z -32..31) liegt darin direkt vor der Basis.
    */
   world: {
-    minX: -160,
-    maxX: 159,
-    minZ: -288,
+    /**
+     * Abbaubare Voxel-Welt (seit 0.6: weit über das alte Grundstück hinaus, mit Biomen und Bäumen).
+     * Die Basis liegt bei +z dahinter; Land erschließt der Vermessungsturm sektorweise.
+     */
+    minX: -480,
+    maxX: 479,
+    minZ: -608,
     maxZ: 31,
+    /** Das alte, feste Grundstück (320 × 320 m) – Bezugspunkt der Sektoren und Gelände alter Welten */
+    plot: { minX: -160, maxX: 159, minZ: -288, maxZ: 31 },
     /** Tiefe des unzerstörbaren Planetenkerns (in Metern / Blöcken) */
     coreDepth: 3000,
-    /** Bewegungsgrenzen (Grundstück + Umland) */
-    roam: { minX: -230, maxX: 229, minZ: -358, maxZ: 100 },
+    /** Bewegungsgrenzen (Welt + Umland) */
+    roam: { minX: -520, maxX: 519, minZ: -648, maxZ: 100 },
     spawn: { x: 0.5, y: 0.05, z: 37.5, yaw: Math.PI },
   },
 

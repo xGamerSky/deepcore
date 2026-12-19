@@ -83,6 +83,58 @@ const DEFS = [
 ];
 
 /**
+ * Bäume aus echten Blöcken (seit 0.6): Stämme (Holz, Typ 'wood') und Laub der 18 Baumarten.
+ * Texturen kommen aus den Deko-Designs (DecorBlocks), damit Wald und Umland gleich aussehen.
+ * [id, key, name, Deko-Schlüssel (für die Texturen), Typ, hp, Wert, Farbe]
+ */
+// prettier-ignore
+export const TREE_BLOCKS = [
+  [75, 'oak_log',          'Eichenholz',          'log',              'wood',   2.0, 2, '#6b4a2b'],
+  [76, 'birch_log',        'Birkenholz',          'birch_log',        'wood',   2.0, 2, '#d9d4c7'],
+  [77, 'aspen_log',        'Espenholz',           'aspen_log',        'wood',   2.0, 2, '#c9ccbd'],
+  [78, 'acacia_log',       'Akazienholz',         'acacia_log',       'wood',   2.0, 3, '#c66a2e'],
+  [79, 'baobab_log',       'Affenbrotholz',       'baobab_log',       'wood',   2.4, 3, '#b59a78'],
+  [80, 'cherry_log',       'Kirschholz',          'cherry_log',       'wood',   2.0, 4, '#c98f86'],
+  [81, 'dark_oak_log',     'Dunkeleichenholz',    'dark_oak_log',     'wood',   2.4, 3, '#6e4c2c'],
+  [82, 'dead_log',         'Totholz',             'dead_log',         'wood',   1.4, 1, '#a39a8c'],
+  [83, 'mangrove_log',     'Mangrovenholz',       'mangrove_log',     'wood',   2.0, 3, '#a2483a'],
+  [84, 'palm_log',         'Palmenholz',          'palm_log',         'wood',   1.8, 3, '#c4a774'],
+  [85, 'redwood_log',      'Mammutholz',          'redwood_log',      'wood',   2.8, 4, '#b0603e'],
+  [86, 'willow_log',       'Weidenholz',          'willow_log',       'wood',   1.8, 2, '#9c8a5e'],
+  [87, 'leaves',           'Eichenlaub',          'leaves',           'leaves', 0.3, 0, '#3f8f3a'],
+  [88, 'leaves_birch',     'Birkenlaub',          'leaves_birch',     'leaves', 0.3, 0, '#7cbc52'],
+  [89, 'leaves_pine',      'Fichtennadeln',       'leaves_pine',      'leaves', 0.3, 0, '#2f5d3e'],
+  [90, 'leaves_pine_snow', 'Verschneite Nadeln',  'leaves_pine_snow', 'leaves', 0.3, 0, '#eef3f8'],
+  [91, 'leaves_cherry',    'Kirschblüten',        'leaves_cherry',    'leaves', 0.3, 0, '#e98fb8'],
+  [92, 'leaves_maple',     'Ahornlaub',           'leaves_maple',     'leaves', 0.3, 0, '#d8642a'],
+  [93, 'leaves_willow',    'Weidenlaub',          'leaves_willow',    'leaves', 0.3, 0, '#7fae4a'],
+  [94, 'leaves_palm',      'Palmwedel',           'leaves_palm',      'leaves', 0.3, 0, '#4fa83a'],
+  [95, 'leaves_acacia',    'Akazienlaub',         'leaves_acacia',    'leaves', 0.3, 0, '#7d9a32'],
+  [96, 'leaves_dark_oak',  'Dunkeleichenlaub',    'leaves_dark_oak',  'leaves', 0.3, 0, '#2f6a26'],
+  [97, 'leaves_redwood',   'Mammutnadeln',        'leaves_redwood',   'leaves', 0.3, 0, '#2f5d3e'],
+  [98, 'leaves_mangrove',  'Mangrovenlaub',       'leaves_mangrove',  'leaves', 0.3, 0, '#4d8c34'],
+  [99, 'leaves_cypress',   'Zypressenlaub',       'leaves_cypress',   'leaves', 0.3, 0, '#2c5a4a'],
+  [100, 'leaves_baobab',   'Affenbrotlaub',       'leaves_baobab',    'leaves', 0.3, 0, '#8aa83e'],
+  [101, 'leaves_larch',    'Lärchennadeln',       'leaves_larch',     'leaves', 0.3, 0, '#e0b43a'],
+  [102, 'leaves_jacaranda','Jacarandablüten',     'leaves_jacaranda', 'leaves', 0.3, 0, '#9a6ad0'],
+  [103, 'leaves_apple',    'Apfelbaumlaub',       'leaves_apple',     'leaves', 0.3, 0, '#4a9a3a'],
+  [104, 'leaves_aspen',    'Espenlaub',           'leaves_aspen',     'leaves', 0.3, 0, '#e8d04a'],
+  [105, 'cactus',          'Kaktus',              'cactus',           'plant',  0.6, 1, '#4f8a32'],
+];
+for (const [id, key, name, decor, type, hp, value, color] of TREE_BLOCKS)
+  DEFS.push([id, key, name, type, hp, 1, value, color, 'decor', { decor, drop: type === 'leaves' ? 'none' : key }]);
+
+/** Gras in der Farbe des Bioms (wie die Gras-Einfärbung in Minecraft); Schnee & Wüste nutzen Schnee bzw. Sand */
+// prettier-ignore
+export const BIOME_GRASS = [
+  [106, 'forest', '#5fa83e'], [107, 'birch_forest', '#7cbc52'], [108, 'autumn_forest', '#a6a648'],
+  [109, 'dark_forest', '#4c8a2e'], [110, 'cherry_grove', '#86c95a'], [111, 'taiga', '#5d8f52'],
+  [112, 'redwood_forest', '#6b8a45'], [113, 'savanna', '#b1ad55'], [114, 'mediterranean', '#93b356'],
+  [115, 'tropical', '#4fbf38'], [116, 'swamp', '#5a7a3c'], [117, 'mangrove_swamp', '#557f3a'],
+];
+for (const [id, biome, color] of BIOME_GRASS) DEFS.push([id, 'grass_' + biome, 'Grasboden', 'soil', 0.6, 1, 1, color, 'grass', { drop: 'dirt' }]);
+
+/**
  * Flüssigkeiten wie in Minecraft: Quelle (Level 0), fließend (Level 1–7) und fallend.
  * Wasser: 35 Quelle, 36–42 fließend, 43 fallend · Lava: 44 Quelle, 45–51 fließend, 52 fallend
  */
@@ -110,7 +162,10 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     value,
     color,
     pattern,
+    /** 'none' = ergibt nichts (Laub) */
     drop: extra.drop || key,
+    /** Deko-Textur (Stämme & Laub): Schlüssel aus DecorIds */
+    decor: extra.decor || null,
     spot: extra.spot || null,
     metal: !!extra.metal,
     glow: !!extra.glow,
@@ -158,14 +213,14 @@ export function lootItems(rand = Math.random) {
 
 /** Was ein abgebauter Block ergibt (ohne Ertrags-Upgrade) */
 export function blockYield(b, rand = Math.random) {
-  return b.loot ? lootItems(rand) : { [b.drop]: 1 };
+  return b.loot ? lootItems(rand) : b.drop === 'none' ? {} : { [b.drop]: 1 };
 }
 export const B = Object.fromEntries(BLOCKS.map((b) => [b.key.toUpperCase(), b.id]));
 
 /** Ressourcen = Drop-Schlüssel, inkl. Anzeigename und Wert */
 export const RESOURCES = {};
 for (const b of BLOCKS) {
-  if (!b.solid || b.unbreakable || b.loot) continue;
+  if (!b.solid || b.unbreakable || b.loot || b.drop === 'none') continue;
   if (!RESOURCES[b.drop]) {
     const src = BLOCK_BY_KEY[b.drop] || b;
     RESOURCES[b.drop] = { key: b.drop, name: src.name.replace(/erz$/, ''), value: src.value, color: src.spot || src.color, metal: src.metal };
