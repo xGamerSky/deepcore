@@ -14,6 +14,13 @@ import { MeshBuilder, TransformNode, StandardMaterial, DynamicTexture, Texture, 
 import { hash3, seedFrom } from './Noise.js';
 import { treeRng } from './Trees.js';
 import { GameConfig } from '../core/GameConfig.js';
+import { BLOCKS } from './BlockRegistry.js';
+
+/** Raster der Tierreviere in der Voxel-Welt (m), Erzeugungs- und Abbauradius um den Spieler */
+const VOX_CELL = 30,
+  VOX_BIRD = 80,
+  VOX_SPAWN = 170,
+  VOX_DROP = 230;
 
 // ---------------------------------------------------------------------------
 // Tierarten
@@ -415,8 +422,113 @@ export class Animals {
     this.sources = new Map();
     this.herds = [];
     this.flocks = [];
+    /** Reviere in der Voxel-Welt: entstehen rund um den Spieler und verschwinden in der Ferne wieder */
+    this.voxHerds = new Map();
+    this.voxFlocks = new Map();
+    /** bereits geprüfte Rasterzellen (auch leere), damit sie nicht jede Sekunde neu geprüft werden */
+    this.voxSeen = new Map();
+    this.voxT = 0;
     this.t = 0;
     this.spawn();
+  }
+
+  get world() {
+    return this.game.chunks?.world || null;
+  }
+
+  /**
+   * Boden in der Voxel-Welt: oberster fester Block (ohne Baumstämme/Laub) in Geländehöhe,
+   * darüber zwei freie Blöcke und kein Wasser. Liefert die Block-Y oder null.
+   */
+  voxGround(x, z) {
+    const w = this.world;
+    if (!w) return null;
+    const bx = Math.floor(x),
+      bz = Math.floor(z);
+    if (!w.gen.inBounds(bx, bz)) return null;
+    const top = w.gen.surfaceTop(bx, bz);
+    for (let y = top + 3; y >= top - 8; y--) {
+      const id = w.getBlock(bx, y, bz);
+      if (!id) continue;
+      const b = BLOCKS[id];
+      if (b?.fluid || w.fluidAt(bx, y, bz)) return null;
+      if (!w.isSolid(bx, y, bz)) continue;
+      if (b?.type === 'wood' || b?.type === 'leaves' || b?.type === 'plant') return null;
+      if (w.isSolid(bx, y + 1, bz) || w.isSolid(bx, y + 2, bz) || w.fluidAt(bx, y + 1, bz)) return null;
+      return y;
+    }
+    return null;
+  }
+
+  /** Darf ein Tier hier stehen? (Voxel-Welt: max. 1 Block Stufe zur bisherigen Höhe) */
+  canStand(h, x, z, fromY = null) {
+    if (!h.vox) return this.free(x, z);
+    const w = this.world;
+    if (!w || w.gen.noTreeAt(Math.floor(x), Math.floor(z))) return false;
+    const gy = this.voxGround(x, z);
+    if (gy === null) return false;
+    return fromY === null || Math.abs(gy + 1 - fromY) <= 1.01;
+  }
+
+  /** Reviere der Voxel-Welt um den Spieler anlegen bzw. entfernen (etwa 1× pro Sekunde) */
+  updateVox(cam) {
+    const w = this.world;
+    if (!w) return;
+    const terra = this.env.planet === 'terra';
+    const near = (x, z, r) => Math.hypot(x - cam.x, z - cam.z) < r;
+    for (const [k, h] of this.voxHerds)
+      if (!near(h.home[0], h.home[1], VOX_DROP)) {
+        for (const a of h.animals) this.disposeView(a.view);
+        this.voxHerds.delete(k);
+      }
+    for (const [k, f] of this.voxFlocks)
+      if (!near(f.x, f.z, VOX_DROP + f.radius)) {
+        for (const b of f.birds) this.disposeView(b.view);
+        this.voxFlocks.delete(k);
+      }
+    for (const [k, [x, z]] of this.voxSeen) if (!near(x, z, VOX_DROP)) this.voxSeen.delete(k);
+    const groundIds = Object.keys(SPECIES);
+    const C = VOX_CELL;
+    for (let gx = Math.floor((cam.x - VOX_SPAWN) / C); gx <= Math.floor((cam.x + VOX_SPAWN) / C); gx++)
+      for (let gz = Math.floor((cam.z - VOX_SPAWN) / C); gz <= Math.floor((cam.z + VOX_SPAWN) / C); gz++) {
+        const k = 'h' + gx + ',' + gz;
+        if (this.voxSeen.has(k) || this.voxHerds.has(k)) continue;
+        const x = gx * C + 6 + hash3(gx, 2, gz, this.seed) * (C - 12);
+        const z = gz * C + 6 + hash3(gx, 3, gz, this.seed) * (C - 12);
+        if (!near(x, z, VOX_SPAWN)) continue;
+        this.voxSeen.set(k, [x, z]);
+        if (hash3(gx, 1, gz, this.seed) > 0.4) continue;
+        const bx = Math.floor(x),
+          bz = Math.floor(z);
+        if (!w.gen.inBounds(bx, bz) || w.gen.noTreeAt(bx, bz) || this.voxGround(x, z) === null) continue;
+        const biome = w.gen.biomes.at(bx, bz).id;
+        const options = groundIds.filter((id) => SPECIES[id].biomes.includes(biome) && !(terra && SPECIES[id].planetOnly));
+        if (!options.length) continue;
+        const id = options[Math.floor(hash3(gx, 4, gz, this.seed) * options.length)];
+        this.voxHerds.set(k, this.makeHerd(id, x, z, hash3(gx, 5, gz, this.seed), true));
+      }
+    const birdIds = Object.keys(BIRDS);
+    const B = VOX_BIRD;
+    for (let gx = Math.floor((cam.x - VOX_SPAWN) / B); gx <= Math.floor((cam.x + VOX_SPAWN) / B); gx++)
+      for (let gz = Math.floor((cam.z - VOX_SPAWN) / B); gz <= Math.floor((cam.z + VOX_SPAWN) / B); gz++) {
+        const k = 'f' + gx + ',' + gz;
+        if (this.voxSeen.has(k) || this.voxFlocks.has(k)) continue;
+        const x = gx * B + 20 + hash3(gx, 12, gz, this.seed) * (B - 40);
+        const z = gz * B + 20 + hash3(gx, 13, gz, this.seed) * (B - 40);
+        if (!near(x, z, VOX_SPAWN)) continue;
+        this.voxSeen.set(k, [x, z]);
+        if (hash3(gx, 11, gz, this.seed) > 0.55) continue;
+        const bx = Math.floor(x),
+          bz = Math.floor(z);
+        if (!w.gen.inBounds(bx, bz)) continue;
+        const biome = w.gen.biomes.at(bx, bz).id;
+        const options = birdIds.filter((id) => BIRDS[id].biomes.includes(biome));
+        if (!options.length) continue;
+        const id = options[Math.floor(hash3(gx, 14, gz, this.seed) * options.length)];
+        const f = this.makeFlock(id, x, z, hash3(gx, 15, gz, this.seed));
+        f.base = w.gen.surfaceTop(bx, bz) + 1;
+        this.voxFlocks.set(k, f);
+      }
   }
 
   // --- Reviere festlegen (deterministisch aus dem Seed) -----------------------
@@ -460,26 +572,28 @@ export class Animals {
       }
   }
 
-  makeHerd(id, x, z, r) {
+  makeHerd(id, x, z, r, vox = false) {
     const sp = SPECIES[id];
     const R = treeRng(Math.floor(r * 1e9));
     const n = sp.herd[0] + Math.floor(R() * (sp.herd[1] - sp.herd[0] + 1));
     const animals = [];
+    const hv = { vox };
     for (let i = 0; i < n; i++) {
       let ax = x,
         az = z;
       for (let k = 0; k < 8; k++) {
         const tx = x + (R() - 0.5) * 10,
           tz = z + (R() - 0.5) * 10;
-        if (this.free(tx, tz)) {
+        if (this.canStand(hv, tx, tz)) {
           ax = tx;
           az = tz;
           break;
         }
       }
-      animals.push({ x: ax, z: az, yaw: R() * Math.PI * 2, state: 'idle', timer: R() * 4, tx: ax, tz: az, phase: R() * 10, graze: 0, speed: 0, view: null });
+      const gy = vox ? this.voxGround(ax, az) : null;
+      animals.push({ x: ax, y: gy === null ? 0 : gy + 1, z: az, yaw: R() * Math.PI * 2, state: 'idle', timer: R() * 4, tx: ax, tz: az, phase: R() * 10, graze: 0, speed: 0, view: null });
     }
-    return { id, sp, hx: x, hz: z, home: [x, z], animals, flee: 0, R, active: false };
+    return { id, sp, hx: x, hz: z, home: [x, z], animals, flee: 0, R, active: false, vox };
   }
 
   makeFlock(id, x, z, r) {
@@ -625,13 +739,18 @@ export class Animals {
     this.t += dt;
     const NEAR = 120,
       FAR = 150;
-    for (const h of this.herds) {
+    this.voxT -= dt;
+    if (this.voxT <= 0) {
+      this.voxT = 1;
+      this.updateVox(cam);
+    }
+    for (const h of this.allHerds()) {
       const d = Math.hypot(h.hx - cam.x, h.hz - cam.z);
       if (!h.active && d < NEAR) {
         h.active = true;
         for (const a of h.animals) {
           a.view = this.buildAnimal(h.id, h.sp);
-          a.view.root.position.set(a.x, 0, a.z);
+          a.view.root.position.set(a.x, a.y || 0, a.z);
         }
       } else if (h.active && d > FAR) {
         h.active = false;
@@ -642,7 +761,7 @@ export class Animals {
       }
       if (h.active) this.updateHerd(h, dt, cam);
     }
-    for (const f of this.flocks) {
+    for (const f of this.allFlocks()) {
       const show = (f.sp.night ? night : !night) && Math.hypot(f.x - cam.x, f.z - cam.z) < NEAR + f.radius;
       if (show && !f.active) {
         f.active = true;
@@ -667,7 +786,7 @@ export class Animals {
     if (R() < dt / 40) {
       const nx = h.home[0] + (R() - 0.5) * 24,
         nz = h.home[1] + (R() - 0.5) * 24;
-      if (this.free(nx, nz)) [h.hx, h.hz] = [nx, nz];
+      if (this.canStand(h, nx, nz)) [h.hx, h.hz] = [nx, nz];
     }
     for (const a of h.animals) {
       if (h.flee > 0) {
@@ -711,7 +830,7 @@ export class Animals {
               s = Math.sin(ang);
             const vx = ux * c - uz * s,
               vz = ux * s + uz * c;
-            if (this.free(a.x + vx * step, a.z + vz * step)) {
+            if (this.canStand(h, a.x + vx * step, a.z + vz * step, h.vox ? a.y : null)) {
               ux = vx;
               uz = vz;
               ok = true;
@@ -721,6 +840,7 @@ export class Animals {
           if (ok) {
             a.x += ux * step;
             a.z += uz * step;
+            if (h.vox) a.gy = this.voxGround(a.x, a.z);
             moving = true;
             const want = Math.atan2(-ux, -uz);
             let diff = ((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -732,6 +852,12 @@ export class Animals {
         }
         a.speed = moving ? sp0 : 0;
       } else a.speed = 0;
+      if (h.vox) {
+        // Höhe weich nachführen (Stufen, abgebauter Boden)
+        if (a.gy === undefined || !moving) a.gy = this.voxGround(a.x, a.z);
+        const want = a.gy === null || a.gy === undefined ? a.y : a.gy + 1;
+        a.y += (want - a.y) * Math.min(1, dt * 10);
+      }
       this.animate(a, sp, dt, moving);
     }
   }
@@ -741,7 +867,7 @@ export class Animals {
     if (!v) return;
     a.phase += dt * (moving ? 3 + a.speed * 1.6 : 1);
     const p = a.phase;
-    v.root.position.set(a.x, 0, a.z);
+    v.root.position.set(a.x, a.y || 0, a.z);
     v.root.rotation.y = a.yaw;
     // Grasen: Kopf langsam senken, solange das Tier steht
     const grazeTarget = !moving && a.state === 'idle' && Math.sin(p * 0.35 + a.x) > 0.2 ? 1 : 0;
@@ -780,7 +906,7 @@ export class Animals {
     const yaw = Math.atan2(-vx, -vz);
     const cos = Math.cos(yaw),
       sin = Math.sin(yaw);
-    const alt = f.alt + Math.sin(this.t * 0.3 + f.x) * 2;
+    const alt = (f.base || 0) + f.alt + Math.sin(this.t * 0.3 + f.x) * 2;
     for (const b of f.birds) {
       const v = b.view;
       if (!v) continue;
@@ -812,14 +938,24 @@ export class Animals {
   stats() {
     let ground = 0,
       birds = 0;
-    for (const h of this.herds) if (h.active) ground += h.animals.length;
-    for (const f of this.flocks) if (f.active) birds += f.birds.length;
-    return { herds: this.herds.length, flocks: this.flocks.length, ground, birds };
+    for (const h of this.allHerds()) if (h.active) ground += h.animals.length;
+    for (const f of this.allFlocks()) if (f.active) birds += f.birds.length;
+    return { herds: this.herds.length + this.voxHerds.size, flocks: this.flocks.length + this.voxFlocks.size, ground, birds };
+  }
+
+  *allHerds() {
+    yield* this.herds;
+    yield* this.voxHerds.values();
+  }
+
+  *allFlocks() {
+    yield* this.flocks;
+    yield* this.voxFlocks.values();
   }
 
   dispose() {
-    for (const h of this.herds) for (const a of h.animals) this.disposeView(a.view);
-    for (const f of this.flocks) for (const b of f.birds) this.disposeView(b.view);
+    for (const h of this.allHerds()) for (const a of h.animals) this.disposeView(a.view);
+    for (const f of this.allFlocks()) for (const b of f.birds) this.disposeView(b.view);
     for (const s of this.sources.values()) s.dispose();
     for (const m of this.mats.values()) m.dispose();
     for (const t of Object.values(this.tex)) t.dispose();

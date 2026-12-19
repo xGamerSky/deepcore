@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.3 – Fehlerbehebung: Tiere in der großen Welt**
+- Seit 0.6.1 lebten alle Tiere nur noch in einem schmalen Streifen hinter der Basis. Jetzt entstehen Herden und Vogelschwärme wieder überall in der Welt – passend zum Biom rund um den Spieler (Rehe im Wald, Zebras und Erdmännchen in der Savanne, Schneehasen im Norden …)
+- Die Tiere laufen auf dem echten Gelände, nehmen Stufen bis 1 Block, meiden Wasser und Bäume und bleiben vom Start-Grundstück fern
+
 **Neu in 0.6.2 – Aufträge fragen vor dem Griff ins Lager**
 - Lieferaufträge nehmen Rohstoffe nicht mehr automatisch aus dem gemeinsamen Lager. Reicht der Rucksack nicht, zeigt der Knopf „Liefern (mit Lager) …“ und fragt nach, wie viel aus dem Lager genommen würde – erst nach „Ja, Lager verwenden“ wird geliefert
 - Reicht der Rucksack, wird wie bisher direkt geliefert. Die Team-Meldung nennt, wie viel aus dem Lager kam
