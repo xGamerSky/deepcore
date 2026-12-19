@@ -13,6 +13,36 @@ import { CS, chunkKey, keyToChunk, toChunk, toLocal } from './Chunk.js';
 import { buildChunkGeometry, fillPad } from './ChunkMesher.js';
 import { createBlockAtlas, createTileTexture } from './TextureAtlas.js';
 
+/** Ferne Bodenkacheln bis hierhin (Chunks), ferne Klotz-Bäume bis hierhin – danach Nebel */
+const FAR_RADIUS = 26;
+const FAR_TREE_RADIUS = 20;
+const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const BARK = rgb('#5e4128'),
+  BIRCH = rgb('#d9d4c7');
+/** Ferne Baum-Klötze je Art: Höhe, Kronenradius, Kronenbeginn (Anteil), Stammbreite, Farben */
+const FT = (h, r, c0, crown, trunk = BARK, tw = 1, extra = {}) => ({ h, r, c0, crown: rgb(crown), trunk, tw, ...extra });
+const FAR_TREE = {
+  oak: FT(7, 2.5, 0.45, '#3f8f3a'),
+  birch: FT(8, 2, 0.45, '#7cbc52', BIRCH),
+  aspen: FT(11, 2, 0.4, '#e8d04a', BIRCH),
+  pine: FT(11, 2, 0.2, '#2f5d3e', BARK, 1, { snow: true }),
+  larch: FT(12, 2, 0.2, '#e0b43a'),
+  redwood: FT(21, 4, 0.45, '#2f5d3e', rgb('#7a3b24'), 2),
+  dead: FT(6, 0, 0, '#7d756b', rgb('#7d756b'), 1, { crownless: true }),
+  maple: FT(9, 3, 0.4, '#d8642a'),
+  apple: FT(7, 2, 0.45, '#4a9a3a'),
+  cherry: FT(8, 3.5, 0.45, '#e98fb8', rgb('#4a2b2e')),
+  dark_oak: FT(11, 4, 0.45, '#2f6a26', rgb('#3f2a17'), 2),
+  willow: FT(7, 3, 0.35, '#7fae4a', rgb('#5c5238')),
+  cypress: FT(12, 1, 0.2, '#2c5a4a'),
+  jacaranda: FT(8, 3.5, 0.5, '#9a6ad0'),
+  acacia: FT(8, 4.5, 0.65, '#7d9a32', rgb('#6f6a60')),
+  baobab: FT(11, 3.5, 0.7, '#8aa83e', rgb('#8e7a66'), 2),
+  palm: FT(9, 3, 0.85, '#4fa83a', rgb('#8a7350')),
+  mangrove: FT(9, 3, 0.45, '#4d8c34', rgb('#6a3328')),
+  cactus: FT(2, 0, 0, '#4f8a32', rgb('#4f8a32'), 1, { crownless: true }),
+};
+
 export class ChunkRenderer {
   constructor(scene, world) {
     this.scene = scene;
@@ -161,23 +191,85 @@ export class ChunkRenderer {
     tile.alwaysSelectAsActiveMesh = true;
     this.farTile = tile;
     this.farMat = m;
+    // Ferne Bäume als einfache Klötze (Stamm + Krone), damit Wälder am Horizont nicht verschwinden
+    const pm = new StandardMaterial('farTreeMat', this.scene);
+    pm.specularColor = Color3.Black();
+    pm.diffuseColor = Color3.White();
+    this.farTreeMat = pm;
+    this.farTrunk = MeshBuilder.CreateBox('farTrunk', { size: 1 }, this.scene);
+    this.farCrown = MeshBuilder.CreateBox('farCrown', { size: 1 }, this.scene);
+    for (const b of [this.farTrunk, this.farCrown]) {
+      b.material = pm;
+      b.isPickable = false;
+      b.alwaysSelectAsActiveMesh = true;
+      b.isVisible = false;
+    }
+    /** chunk "cx,cz" -> [[x, y0, z, trunkW, trunkH, crownW, crownY0, crownH, trunkRGB, crownRGB], …] */
+    this.farTreeCache = new Map();
+  }
+
+  /** Bäume eines Chunks (für die Klotz-Darstellung in der Ferne) */
+  farTreesOf(cx, cz) {
+    const k = cx + ',' + cz;
+    let list = this.farTreeCache.get(k);
+    if (list) return list;
+    list = [];
+    const g = this.world.gen;
+    const c0x = Math.floor((cx * CS) / 5),
+      c1x = Math.floor((cx * CS + CS - 1) / 5),
+      c0z = Math.floor((cz * CS) / 5),
+      c1z = Math.floor((cz * CS + CS - 1) / 5);
+    for (let tx = c0x; tx <= c1x; tx++)
+      for (let tz = c0z; tz <= c1z; tz++) {
+        const t = g.treeAt(tx, tz);
+        if (!t || t.x < cx * CS || t.x >= cx * CS + CS || t.z < cz * CS || t.z >= cz * CS + CS) continue;
+        // gefällte Bäume (geänderter Chunk) nicht mehr zeigen
+        if (this.world.mods.has(chunkKey(cx, toChunk(t.top + 1), cz)) && !this.world.getBlock(t.x, t.top + 1, t.z)) continue;
+        const P = FAR_TREE[t.sp.id] || FAR_TREE.oak;
+        const crown = t.snow && P.snow ? [0.92, 0.95, 0.97] : P.crown;
+        list.push([t.x + 0.5, t.top + 1, t.z + 0.5, P.tw, P.h * (P.crownless ? 1 : 0.5), P.r * 2 + 1, P.h * P.c0, P.h * (1 - P.c0) + 1, P.trunk, crown, !!P.crownless]);
+      }
+    if (this.farTreeCache.size > 6000) this.farTreeCache.clear();
+    this.farTreeCache.set(k, list);
+    return list;
   }
 
   /** Kacheln für alle Spalten, deren Oberfläche gerade nicht als Mesh geladen ist */
   updateFarTiles(pcx, pcz, R) {
     const mats = [];
     const cols = [];
-    for (let cx = this.cxMin; cx <= this.cxMax; cx++)
-      for (let cz = this.czMin; cz <= this.czMax; cz++) {
-        if ((cx - pcx) ** 2 + (cz - pcz) ** 2 <= R * R) continue;
+    const tm = [],
+      tc = [],
+      cm = [],
+      cc = [];
+    // Nur bis an den Nebel (die Welt selbst ist viele Kilometer groß)
+    const FR = FAR_RADIUS,
+      TR = FAR_TREE_RADIUS;
+    for (let cx = Math.max(this.cxMin, pcx - FR); cx <= Math.min(this.cxMax, pcx + FR); cx++)
+      for (let cz = Math.max(this.czMin, pcz - FR); cz <= Math.min(this.czMax, pcz + FR); cz++) {
+        const d2 = (cx - pcx) ** 2 + (cz - pcz) ** 2;
+        if (d2 <= R * R || d2 > FR * FR) continue;
         mats.push(Matrix.Translation(cx * CS + CS / 2, 0, cz * CS + CS / 2));
         cols.push(...this.farColor(cx * CS + CS / 2, cz * CS + CS / 2));
+        if (d2 > TR * TR) continue;
+        for (const [x, y0, z, tw, th, cw, cy0, ch, trunk, crown, bare] of this.farTreesOf(cx, cz)) {
+          tm.push(Matrix.Scaling(tw, th, tw).multiply(Matrix.Translation(x, y0 + th / 2, z)));
+          tc.push(trunk[0], trunk[1], trunk[2], 1);
+          if (bare) continue;
+          cm.push(Matrix.Scaling(cw, ch, cw).multiply(Matrix.Translation(x, y0 + cy0 + ch / 2, z)));
+          cc.push(crown[0], crown[1], crown[2], 1);
+        }
       }
-    const buf = new Float32Array(mats.length * 16);
-    mats.forEach((mm, i) => mm.copyToArray(buf, i * 16));
-    this.farTile.thinInstanceSetBuffer('matrix', buf, 16, true);
-    this.farTile.thinInstanceSetBuffer('color', new Float32Array(cols), 4, true);
-    this.farTile.isVisible = mats.length > 0;
+    const put = (mesh, list, colors) => {
+      const buf = new Float32Array(list.length * 16);
+      list.forEach((mm, i) => mm.copyToArray(buf, i * 16));
+      mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
+      mesh.thinInstanceSetBuffer('color', new Float32Array(colors), 4, true);
+      mesh.isVisible = list.length > 0;
+    };
+    put(this.farTile, mats, cols);
+    put(this.farTrunk, tm, tc);
+    put(this.farCrown, cm, cc);
   }
 
   /** Bodenfarbe einer fernen Kachel (Biom; altes Grundstück alter Welten bleibt grün) */
@@ -200,6 +292,7 @@ export class ChunkRenderer {
     const cx = toChunk(x),
       cy = toChunk(y),
       cz = toChunk(z);
+    this.farTreeCache?.delete(cx + ',' + cz);
     this.markDirty(cx, cy, cz, true);
     // Nachbarchunks bei Randblöcken (Flächen + AO)
     const lx = toLocal(x),
@@ -412,5 +505,8 @@ export class ChunkRenderer {
     this.lavaMat.dispose();
     this.farTile?.dispose();
     this.farMat?.dispose();
+    this.farTrunk?.dispose();
+    this.farCrown?.dispose();
+    this.farTreeMat?.dispose();
   }
 }

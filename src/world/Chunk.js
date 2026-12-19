@@ -9,12 +9,13 @@ export const CS2 = CS * CS;
 export const CS3 = CS * CS * CS;
 
 /** Numerischer Chunk-Schlüssel (schneller als Strings in heißen Schleifen) */
-export const chunkKey = (cx, cy, cz) => ((cy + 4096) * 256 + (cx + 128)) * 256 + (cz + 128);
+// cx/cz: ±32768 Chunks (±524 km), cy: ±4096 – bleibt unter 2^53
+export const chunkKey = (cx, cy, cz) => ((cy + 4096) * 65536 + (cx + 32768)) * 65536 + (cz + 32768);
 export const keyToChunk = (k) => {
-  const cz = (k % 256) - 128;
-  const r = Math.floor(k / 256);
-  const cx = (r % 256) - 128;
-  const cy = Math.floor(r / 256) - 4096;
+  const cz = (k % 65536) - 32768;
+  const r = Math.floor(k / 65536);
+  const cx = (r % 65536) - 32768;
+  const cy = Math.floor(r / 65536) - 4096;
   return [cx, cy, cz];
 };
 

@@ -2,7 +2,7 @@
  * Schnellleiste (Minecraft-Stil): 9 frei belegbare Slots, Tasten 1–9 / Mausrad.
  * Belegt wird sie im Inventar per Ziehen (oder Maus über ein Item + Zifferntaste).
  *
- * Slot = null | { t: 'tool', k: 'shovel'|'pickaxe'|'power' }
+ * Slot = null | { t: 'tool', k: 'shovel'|'pickaxe'|'axe'|'power' }
  *             | { t: 'item', k: 'ladder'|'hook'|'torch'|'bucket'|'dynamite' }
  *             | { t: 'block', k: <setzbarer Block, z. B. 'dirt', 'chest'> }
  *

@@ -314,6 +314,9 @@ export class Player {
     const R = GameConfig.world.roam;
     this.pos.x = clamp(this.pos.x, R.minX, R.maxX);
     this.pos.z = clamp(this.pos.z, R.minZ, R.maxZ);
+    // Hinter der Welt (Basis-Seite) gibt es nur den Bereich um die Stationen
+    const W = GameConfig.world;
+    if (this.pos.z > W.maxZ + 1) this.pos.x = clamp(this.pos.x, -W.baseHalfWidth, W.baseHalfWidth);
 
     // Kamera
     this.eyeOffset *= Math.max(0, 1 - dt * 12);

@@ -6,11 +6,12 @@
  *  - SPITZHACKE   nötig für Gestein & Erze. Die Ausbaustufe entscheidet, wie harte Erze gehen:
  *                 Holz -> Stein/Kohle/Kupfer, Stein -> Eisen/Zinn, Eisen & Stahl -> Silber/Gold.
  *                 Weiche Böden gehen auch, aber langsam (wie in Minecraft).
+ *  - AXT         fällt Bäume: Holz und Kakteen gehen schnell (ohne Axt nur 40 %), kein Gestein.
  *  - MASCHINENWERKZEUG  erst für die Tiefen, die nichts mehr mit Minecraft zu tun haben
  *                 (ab dem Basaltmantel, 600 m): Presslufthammer, Bohrer, Laser, Plasma.
  *                 Baut alles bis zu seiner Härtestufe ab.
  *
- * Jede Werkzeugart hat einen eigenen Hotbar-Platz (1 / 2 / 3) und eigene Ausbaustufen.
+ * Jede Werkzeugart hat eigene Ausbaustufen; gekaufte Werkzeuge landen in der Schnellleiste.
  * hardness = maximale Härtestufe der Blöcke (siehe BlockRegistry, Spalte "tier")
  * power    = Abbaukraft (HP pro Sekunde), reach = Reichweite (m), area = 0: 1 Block, 1: 3×3, 2: 5×5
  * cost     = Credits + Materialien aus dem gemeinsamen Lager
@@ -19,9 +20,10 @@
 export const TOOL_KINDS = {
   shovel: { key: 'shovel', name: 'Schaufel', slot: 1, desc: 'Gräbt weiche Böden schnell ab (Gras, Erde, Sand, Lehm, Feuerstein). Kein Gestein, keine Erze.' },
   pickaxe: { key: 'pickaxe', name: 'Spitzhacke', slot: 2, desc: 'Für Gestein und Erze. Je besser das Material, desto härtere Erze. Weiche Böden gehen nur langsam.' },
+  axe: { key: 'axe', name: 'Axt', slot: 4, desc: 'Fällt Bäume: Holz und Kakteen gehen schnell. Weiche Böden nur langsam, kein Gestein.' },
   power: { key: 'power', name: 'Maschinenwerkzeug', slot: 3, desc: 'Für die tiefen, fremdartigen Schichten ab 600 m. Baut alles bis zur eigenen Härtestufe ab.' },
 };
-export const KIND_ORDER = ['shovel', 'pickaxe', 'power'];
+export const KIND_ORDER = ['shovel', 'pickaxe', 'axe', 'power'];
 
 /** Faktor, wenn eine Spitzhacke weichen Boden abbaut (wie in Minecraft deutlich langsamer) */
 export const PICK_ON_SOIL = 0.35;
@@ -49,6 +51,12 @@ export const TOOLS = [
   T('power', 3, 'industrialdrill', 'Industrieller Bohrer', 7, 50, 6, 1, { credits: 1500000, titanium: 30, rareearth: 10 }, '#ffcf33', { energy: 12 }),
   T('power', 4, 'laserdrill', 'Laserbohrer', 8, 110, 8, 1, { credits: 6000000, xenite: 25, uranium: 5 }, '#ff3b6b', { energy: 30 }),
   T('power', 5, 'plasmadrill', 'Plasmabohrer', 8, 240, 9, 2, { credits: 18000000, corecrystal: 10, energyCores: 5 }, '#7c4dff', { energy: 80 }),
+
+  // Äxte (seit 0.6): für Holz – hinten angehängt, damit die Netzwerk-Nummern der anderen Werkzeuge bleiben
+  T('axe', 1, 'wood_axe', 'Holzaxt', 1, 1.6, 4.2, 0, { credits: 25 }, '#a0703c', { mat: 'wood' }),
+  T('axe', 2, 'stone_axe', 'Steinaxt', 1, 2.8, 4.3, 0, { credits: 120, limestone: 15 }, '#8e9196', { mat: 'stone' }),
+  T('axe', 3, 'iron_axe', 'Eisenaxt', 1, 4.5, 4.5, 0, { credits: 1200, iron: 15 }, '#d6dbe0', { mat: 'iron' }),
+  T('axe', 4, 'steel_axe', 'Stahlaxt', 1, 7, 4.8, 0, { credits: 8000, iron: 30, coal: 25 }, '#7f9bb3', { mat: 'steel' }),
 ];
 TOOLS.forEach((t, i) => (t.code = i + 1)); // kompakte Nummer fürs Netzwerk
 
@@ -60,8 +68,9 @@ export const maxLevel = (kind) => toolsOfKind(kind).length;
 
 /** Schwächstes Werkzeug, das einen Block abbauen kann (für Hinweise) */
 export function weakestToolFor(block) {
+  if (block.type === 'wood' || block.type === 'plant') return TOOL_BY_KEY.wood_axe;
   if (block.tier <= 1) return TOOLS[0];
-  return TOOLS.find((t) => t.kind !== 'shovel' && t.hardness >= block.tier) || null;
+  return TOOLS.find((t) => t.kind !== 'shovel' && t.kind !== 'axe' && t.hardness >= block.tier) || null;
 }
 
 /**
@@ -71,18 +80,18 @@ export function weakestToolFor(block) {
 export function mineCheck(tool, block) {
   if (!block || block.unbreakable) return { ok: false, factor: 0, why: block ? `${block.name} ist unzerstörbar.` : '' };
   if (!tool) return { ok: false, factor: 0, why: 'Kein Werkzeug ausgewählt.' };
-  if (tool.kind === 'shovel' && block.tier > 1) {
+  if ((tool.kind === 'shovel' || tool.kind === 'axe') && block.tier > 1) {
     const need = weakestToolFor(block);
-    return { ok: false, factor: 0, why: `${block.name} braucht eine ${need?.kind === 'power' ? need.name : 'Spitzhacke'} – Schaufel geht nicht.` };
+    return { ok: false, factor: 0, why: `${block.name} braucht eine ${need?.kind === 'power' ? need.name : 'Spitzhacke'} – ${tool.kind === 'axe' ? 'Axt' : 'Schaufel'} geht nicht.` };
   }
   if (block.tier > tool.hardness) {
     const need = weakestToolFor(block);
     return { ok: false, factor: 0, why: `${block.name} braucht mindestens: ${need ? need.name : '?'}.` };
   }
   // Holz & Kakteen: ohne Axt nur langsam; Laub geht mit allem schnell
-  if (block.type === 'wood' || block.type === 'plant') return { ok: true, factor: tool.kind === 'power' ? 1 : WOOD_NO_AXE };
+  if (block.type === 'wood' || block.type === 'plant') return { ok: true, factor: tool.kind === 'power' || tool.kind === 'axe' ? 1 : WOOD_NO_AXE };
   if (block.type === 'leaves') return { ok: true, factor: 1 };
-  const factor = tool.kind === 'pickaxe' && block.tier <= 1 ? PICK_ON_SOIL : 1;
+  const factor = (tool.kind === 'pickaxe' || tool.kind === 'axe') && block.tier <= 1 ? PICK_ON_SOIL : 1;
   return { ok: true, factor };
 }
 

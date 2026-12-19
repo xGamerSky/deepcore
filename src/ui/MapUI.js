@@ -8,7 +8,7 @@ import { MACHINES } from '../machines/MachineRegistry.js';
 import { cableEdges, powerNetworks, machinePower } from '../machines/Power.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { escapeHtml, fmt } from '../core/util.js';
-import { SX0, SZ0, SX1, SZ1, SECTOR_TOTAL, inSectorGrid, sectorRect, sectorKey, surveyRange, landCost } from '../world/Land.js';
+import { inSectorGrid, sectorRect, sectorKey, sectorOf, surveyRange, landCost } from '../world/Land.js';
 
 export const WP_COLORS = ['#ffd23f', '#4fc3f7', '#f06292', '#9ccc65', '#ff7043', '#ba68c8'];
 const ZOOMS = [24, 48, 96];
@@ -129,8 +129,12 @@ function draw(game, canvas) {
     ctx.fillStyle = 'rgba(8,10,14,0.55)';
     ctx.beginPath();
     const edges = [];
-    for (let sx = SX0; sx <= SX1; sx++)
-      for (let sz = SZ0; sz <= SZ1; sz++) {
+    // nur die sichtbaren Sektoren (die Welt ist riesig)
+    const [vx0, vz0] = sectorOf(p.x - SIZE / s / 2 - 32, p.z - SIZE / s / 2 - 32);
+    const [vx1, vz1] = sectorOf(p.x + SIZE / s / 2 + 32, p.z + SIZE / s / 2 + 32);
+    for (let sx = vx0; sx <= vx1; sx++)
+      for (let sz = vz0; sz <= vz1; sz++) {
+        if (!inSectorGrid(sx, sz)) continue;
         const r = sectorRect(sx, sz);
         const [a0, b0] = toScreen(r.x0, r.z0);
         const [a1, b1] = toScreen(r.x1 + 1, r.z1 + 1);
@@ -373,8 +377,7 @@ export function openMap(game) {
 function landNote(game) {
   const land = game.state.land;
   if (!land) return '';
-  const total = SECTOR_TOTAL;
-  return `<div class="small-note land-note">🚩 <b>Land: ${land.size} / ${total} Sektoren</b><br><span class="muted">Dunkle Flächen gehören euch noch nicht (rote Linie = eure Grenze). Ein Vermessungsturm erschließt sie – nächster Sektor: ${fmt(landCost(land.size))} ¢.</span></div>`;
+  return `<div class="small-note land-note">🚩 <b>Land: ${land.size} Sektoren</b><br><span class="muted">Dunkle Flächen gehören euch noch nicht (rote Linie = eure Grenze). Ein Vermessungsturm erschließt sie – nächster Sektor: ${fmt(landCost(land.size))} ¢.</span></div>`;
 }
 
 function surfaceY(game, x, z) {

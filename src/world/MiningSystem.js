@@ -208,7 +208,7 @@ export class MiningSystem {
       }
     } else if (item === 'empty') {
       // leerer Slot: nichts in der Hand
-    } else if (tool.kind === 'shovel' || tool.kind === 'pickaxe') {
+    } else if (tool.kind === 'shovel' || tool.kind === 'pickaxe' || tool.kind === 'axe') {
       // Detailmodelle mit Texturen (ToolModels.js)
       const model = buildToolModel(scene, tool, this.vm, (m) => {
         m.isPickable = false;
@@ -216,7 +216,7 @@ export class MiningSystem {
       });
       this.vmParts.push(...model.parts, model.root);
       const r = model.root;
-      // Schaufel und Spitzhacke: gleiche Lage und gleicher Winkel in der Hand.
+      // Schaufel, Spitzhacke und Axt: gleiche Lage und gleicher Winkel in der Hand.
       // Modell entlang des Stiels zur Hand ziehen – bei der Schaufel so weit, dass das Blatt
       // dort sitzt, wo bei der Spitzhacke der Kopf ist
       r.scaling.setAll(0.82);
@@ -373,7 +373,9 @@ export class MiningSystem {
       const lvl = ps.tools[k] || 0;
       if (!lvl || k === ps.activeTool) continue;
       const tool = toolFor(k, lvl);
-      if (mineCheck(tool, b).ok) return `${check.why} Drücke [${TOOL_KINDS[k].slot}] (${tool.name}).`;
+      if (!mineCheck(tool, b).ok) continue;
+      const i = (ps.hotbar || []).findIndex((e) => e?.t === 'tool' && e.k === k);
+      return i >= 0 ? `${check.why} Drücke [${i + 1}] (${tool.name}).` : `${check.why} Zieh die ${tool.name} im Inventar [I] in die Schnellleiste.`;
     }
     return `${check.why} Gibt's im Shop [E].`;
   }

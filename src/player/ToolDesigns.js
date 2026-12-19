@@ -90,6 +90,42 @@ export const FULL_MODELS = {
   ],
 };
 
+/**
+ * Äxte: ChatGPT-Entwurf „B – Holzfälleraxt“ (vom Spieler gewählt). Der Entwurf zeigt die Schneide
+ * nach +X; in der Hand soll sie nach links zeigen, daher wird er um die Y-Achse gespiegelt
+ * (x und z negiert). Stein/Eisen/Stahl vorerst nur umgefärbt – Texturen werden später überarbeitet.
+ */
+const AXE_B = [
+  ["c",[0.025,0.031,0.48],[0,0.3,0],0,"5A3925"],["c",[0.031,0.023,0.16],[0,0.61,0],0,"805A38"],
+  ["b",[0.075,0.055,0.075],[0,0.735,0],0,"5A3925"],["b",[0.12,0.22,0.14],[-0.015,0.735,0],0,"5A3925"],
+  ["b",[0.075,0.18,0.15],[0.075,0.735,0],0,"805A38"],
+  ["p",[0.17,[[0.1,0.635],[0.1,0.835],[0.2,0.81],[0.27,0.75],[0.2,0.67]]],[0,0,0],0,"B98A5A"],
+  ["b",[0.04,0.13,0.145],[-0.095,0.735,0],0,"805A38"],["b",[0.035,0.12,0.16],[-0.13,0.735,0],0,"5A3925"],
+  ["b",[0.025,0.13,0.155],[0.17,0.735,0],0,"D2AD72"],
+  ["t",[0.032,0.011],[0,0.13,0],0,"5A3925"],["t",[0.031,0.009],[0,0.18,0],0,"C8A86B"],
+  ["t",[0.03,0.009],[0,0.23,0],0,"5A3925"],["t",[0.029,0.009],[0,0.28,0],0,"C8A86B"],
+  ["t",[0.029,0.009],[0,0.33,0],0,"5A3925"],
+  ["b",[0.11,0.028,0.16],[0,0.625,0],0,"C8A86B"],["b",[0.11,0.028,0.16],[0,0.845,0],0,"C8A86B"],
+];
+const AXE_TINTS = {
+  stone: { B98A5A: '8E9196', '805A38': '6E7276', '5A3925': '55595D', D2AD72: 'A9ADB0' },
+  iron: { B98A5A: 'D6DBE0', '805A38': 'AEB8BC', '5A3925': '7B8089', D2AD72: 'F2F4F6' },
+  steel: { B98A5A: '7F9BB3', '805A38': '5F7A90', '5A3925': '343B40', D2AD72: 'B8CCDA' },
+};
+function axeModel(tint) {
+  return AXE_B.map(([shape, d, p, r, hex]) => {
+    const head = p[1] > 0.6 && shape !== 'c' && hex !== 'C8A86B';
+    const col = (head && tint && AXE_TINTS[tint][hex]) || hex;
+    const dims = shape === 'p' ? [d[0], d[1].map(([x, y]) => [-x, y])] : d;
+    return [shape, dims, [-p[0], p[1], -p[2]], r, col];
+  });
+}
+FULL_MODELS.wood_axe = axeModel(null);
+FULL_MODELS.stone_axe = axeModel('stone');
+FULL_MODELS.iron_axe = axeModel('iron');
+FULL_MODELS.steel_axe = axeModel('steel');
+
+
 export const POWER_PARTS = {
   jackhammer: [
     ["b",[0.16,0.23,0.15],[0,0.36,0],0,"D99A32",0],

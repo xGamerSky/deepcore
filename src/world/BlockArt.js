@@ -915,6 +915,7 @@ export function toolIcon(kind, color, key = null) {
   const art = {
     shovel: ['.........ooooo..', '........ohhhmmo.', '.......ohhmmmmdo', '.......ohmmmmddo', '.......ohmmmdddo', '........ommddoo.', '.......offooo...', '......owxo......', '.....owxo.......', '....owxo........', '...owxo.........', '..owxo..........', '.owxo...........', 'ollo............', 'l..l............', 'ollo............'],
     pickaxe: ['......oooo......', '....oohhmmoo....', '...ohmmmmmddo...', '..ohmdoooomddo..', '.ohmo..owxomddo.', '.ohdo.owxo..odo.', '.odo.owxo....odo', '.oo.owxo......oo', '...owxo.........', '..owxo..........', '.owxo...........', 'ollo............', 'olo.............', '.o..............', '................', '................'],
+    axe: ['....ohhdo.......', '...ohhmmdo......', '..ohhmmmdo.oo...', '..ohhmmmmdowxo..', '...oohhmmdwxo...', '.....oohhdxo....', '.......owxddo...', '......owxodo....', '.....owxo.o.....', '....owxo........', '...owxo.........', '..owxo..........', '.olxo...........', 'ollo............', 'olo.............', '.o..............'],
     power: ['................', '...gggggg.......', '..gkkkkkkgmm....', '..gkyykkkgmmmhh.', '..gkkkkkkgmmmhhd', '..gkkkkkkgmm....', '...gggggg.......', '....gk..........', '....gk..........', '...ggk..........', '...gkk..........', '...gkk..........', '...ggg..........', '................', '................', '................'],
   }[kind];
   const url = art ? pixIcon(ck, pal, art) : null;

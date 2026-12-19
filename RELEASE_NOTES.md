@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.1 – Riesige Welt und die Axt**
+- Die Welt ist jetzt 24 × 24 km groß und entsteht wie in Minecraft erst beim Erkunden aus dem Welten-Seed – gespeichert werden nur eure Änderungen, Spielstände bleiben klein
+- In der Ferne stehen vereinfachte Bäume in den Farben ihrer Art, die Wolkendecke wandert mit
+- Neu im Shop: die **Axt** in 4 Stufen (Holz 25 ¢, Stein, Eisen, Stahl). Mit ihr fallen Stämme und Kakteen rund 3× schneller als mit der Spitzhacke; Gestein kann sie nicht. Modell nach dem gewählten Entwurf „Holzfälleraxt“
+- Hinweis beim falschen Werkzeug nennt jetzt die richtige Taste der Schnellleiste
+
 **Neu in 0.6.0 – Die Welt öffnet sich: Biome, Wälder und Holz**
 - Die feste Grundstücksgrenze (320 × 320 m) ist weg: Die abbaubare Welt reicht jetzt 960 × 640 m weit in die Biome hinein – Laub-, Birken-, Herbst- und Dunkelwald, Taiga, Mammutwald, Kirschhain, Savanne, Wüste, Palmenstrand, Tropen, Sümpfe und Schnee
 - Das eingezäunte Start-Grundstück bleibt; mit dem Vermessungsturm erschließt ihr Sektor für Sektor neues Land bis in die Wälder

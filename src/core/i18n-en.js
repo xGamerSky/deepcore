@@ -580,6 +580,13 @@ Eisenspitzhacke|Iron pickaxe
 Stahlschaufel|Steel shovel
 Stahlspitzhacke|Steel pickaxe
 Spitzhacke|Pickaxe
+Holzaxt|Wooden axe
+Steinaxt|Stone axe
+Eisenaxt|Iron axe
+Stahlaxt|Steel axe
+Axt|Axe
+Holz & Kakteen|Wood & cacti
+Fällt Bäume: Holz und Kakteen gehen schnell. Weiche Böden nur langsam, kein Gestein.|Fells trees: wood and cacti go fast. Soft ground only slowly, no rock.
 Schaufel|Shovel
 Presslufthammer|Jackhammer
 Motorbohrer|Power drill
@@ -960,7 +967,9 @@ export const EN_PATTERNS = [
   [/^→ (\d+) ab Stufe (\d+)$/, '→ $1 from level $2'],
   [/^(– )?Zu wenig Credits für den nächsten Sektor \((.+) ¢\)$/, (d, c) => `${d || ''}Not enough credits for the next sector (${c} ¢)`],
   [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) von (\d+) Grundstücks-Sektoren\.$/, '🚩 New land surveyed! You now own $1 of $2 plot sectors.'],
-  [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) von (\d+) Sektoren der Welt\.$/, '🚩 New land surveyed! You now own $1 of $2 sectors of the world.'],
+  [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) Sektoren\.$/, '🚩 New land surveyed! You now own $1 sectors.'],
+  [/^(\d+) Sektoren \(je 32 × 32 m\)$/, '$1 sectors (32 × 32 m each)'],
+  [/^Land: (\d+) Sektoren$/, 'Land: $1 sectors'],
   [/^Land: (\d+) \/ (\d+) Sektoren$/, 'Land: $1 / $2 sectors'],
   [/^(\d+) \/ (\d+) Sektoren$/, '$1 / $2 sectors'],
   [/^(\d+) Sektoren$/, '$1 sectors'],

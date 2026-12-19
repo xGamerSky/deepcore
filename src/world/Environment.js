@@ -96,17 +96,9 @@ export class Environment {
     const s = this.scene;
     const w = GameConfig.world;
     const G = this.groundBounds();
-    // Vier Flächen um das Grundstück herum (das Grundstück selbst ist Voxel-Terrain)
-    const x0 = w.minX,
-      x1 = w.maxX + 1,
-      z0 = w.minZ,
-      z1 = w.maxZ + 1;
-    const rects = [
-      [G.x0, G.x1, z1, G.z1],
-      [G.x0, G.x1, G.z0, z0],
-      [G.x0, x0, z0, z1],
-      [x1, G.x1, z0, z1],
-    ];
+    // Boden hinter der Welt (Basis-Seite); die Welt selbst ist Voxel-Terrain bzw. ferne Bodenkacheln
+    const z1 = w.maxZ + 1;
+    const rects = [[G.x0, G.x1, z1, G.z1]];
     rects.forEach(([ax, bx, az, bz], i) => {
       const g = MeshBuilder.CreateGround('ground' + i, { width: bx - ax, height: bz - az }, s);
       g.position.set((ax + bx) / 2, 0, (az + bz) / 2);
@@ -139,16 +131,16 @@ export class Environment {
     flat('plaza', 0, 45, 30, 18, 0.021);
   }
 
-  /** Bodenfläche bis zum Horizont: Bewegungsgrenze + Rand */
+  /** Bodenfläche hinter der Welt (Basis-Seite) bis zum Horizont */
   groundBounds() {
-    const r = GameConfig.world.roam;
-    return { x0: r.minX - 170, x1: r.maxX + 170, z0: r.minZ - 170, z1: r.maxZ + 170 };
+    const w = GameConfig.world;
+    return { x0: -w.baseHalfWidth - 220, x1: w.baseHalfWidth + 220, z0: w.maxZ + 1, z1: w.roam.maxZ + 220 };
   }
 
-  /** Bereich, in dem Bäume, Büsche und Felsen stehen (Umland innerhalb der Sichtweite) */
+  /** Bereich, in dem Deko-Bäume, Büsche und Felsen stehen (Basis-Seite hinter der Welt) */
   natureBounds() {
-    const r = GameConfig.world.roam;
-    return { x0: r.minX - 45, x1: r.maxX + 45, z0: r.minZ - 45, z1: r.maxZ + 45 };
+    const w = GameConfig.world;
+    return { x0: -w.baseHalfWidth - 45, x1: w.baseHalfWidth + 45, z0: w.maxZ + 1, z1: w.roam.maxZ + 45 };
   }
 
   /** Farbkarte (1 Pixel = 1 Block) mit der Bodenfarbe des jeweiligen Bioms */
@@ -373,14 +365,30 @@ export class Environment {
       merged.isPickable = false;
       this.cloudMesh = merged;
       this.nodes.push(merged);
+      // 720-m-Wolkenfeld kachelweise um den Spieler wiederholen (die Welt ist viele Kilometer groß)
+      this.cloudTiles = [merged];
+      for (let i = 0; i < 8; i++) {
+        const inst = merged.createInstance('cloudTile' + i);
+        inst.isPickable = false;
+        this.cloudTiles.push(inst);
+        this.nodes.push(inst);
+      }
+      this.cloudDrift = 0;
     }
   }
 
-  update(dt) {
-    if (this.cloudMesh) {
-      this.cloudMesh.position.x += dt * 1.2;
-      if (this.cloudMesh.position.x > 120) this.cloudMesh.position.x -= 240;
-    }
+  update(dt, pos) {
+    if (!this.cloudMesh) return;
+    const P = 720;
+    this.cloudDrift = (this.cloudDrift + dt * 1.2) % P;
+    const px = pos ? Math.round((pos.x - this.cloudDrift) / P) * P : 0,
+      pz = pos ? Math.round(pos.z / P) * P : 0;
+    let i = 0;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++) {
+        const t = this.cloudTiles[i++];
+        t.position.set(px + a * P + this.cloudDrift, 0, pz + b * P);
+      }
   }
 
   dispose() {

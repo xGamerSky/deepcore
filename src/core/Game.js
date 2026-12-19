@@ -385,7 +385,7 @@ export class Game extends Emitter {
     this.ambience.update(dt);
     this.weather.update(dt);
     this.music.update(dt, this.player.depth, this.day.night);
-    this.env.update(dt);
+    this.env.update(dt, this.player?.pos);
     this.animals?.update(dt, this.sceneManager.camera.position, this.day.night);
     this.landBorder?.update(dt);
     this.chunks.updateView(this.player.pos);

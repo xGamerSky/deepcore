@@ -62,10 +62,10 @@ export function openShop(game, tab = 'tools') {
       const ps = game.playerState;
       if (t === 'tools') {
         const hard = (h) => HARDNESS_LABEL[h] || `Härte ${h}`;
-        return `<p class="muted" style="margin-top:0">Wie in Minecraft: <b>Schaufel</b> für weiche Böden, <b>Spitzhacke</b> für Gestein & Erze. Maschinenwerkzeuge braucht ihr erst in den fremdartigen Tiefen ab 600 m. Wechseln mit <span class="key">1</span> <span class="key">2</span> <span class="key">3</span> oder Mausrad.</p>
+        return `<p class="muted" style="margin-top:0">Wie in Minecraft: <b>Schaufel</b> für weiche Böden, <b>Spitzhacke</b> für Gestein & Erze, <b>Axt</b> für Bäume. Maschinenwerkzeuge braucht ihr erst in den fremdartigen Tiefen ab 600 m. Gekaufte Werkzeuge landen in der Schnellleiste (Tasten <span class="key">1</span>–<span class="key">9</span> oder Mausrad).</p>
         ${KIND_ORDER.map((kind) => {
           const have = ps.tools[kind] || 0;
-          return `<div class="section-title" style="margin-top:14px">${TOOL_KINDS[kind].slot} · ${escapeHtml(TOOL_KINDS[kind].name)}</div>
+          return `<div class="section-title" style="margin-top:14px">${escapeHtml(TOOL_KINDS[kind].name)}</div>
           <div class="muted" style="font-size:13px;margin-bottom:8px">${escapeHtml(TOOL_KINDS[kind].desc)}</div>
           <div class="cards">${toolsOfKind(kind)
             .map((tool) => {
@@ -76,7 +76,7 @@ export function openShop(game, tab = 'tools') {
               return `<div class="card ${owned ? 'owned' : next ? '' : 'locked'}">
                 <h3><img class="tool-ico" src="${toolIcon(kind, tool.color, tool.key)}" alt="">${escapeHtml(tool.name)}</h3>
                 <div class="stats">Kraft ${fmtDec(tool.power)} · Reichweite ${fmtDec(tool.reach)} m${tool.area ? ` · Fläche ${tool.area * 2 + 1}×${tool.area * 2 + 1}` : ''}${tool.energy ? ` · ${tool.energy} kW` : ''}</div>
-                <div class="desc">${kind === 'shovel' ? 'Weiche Böden' : 'Baut ab: ' + escapeHtml(hard(tool.hardness))}</div>
+                <div class="desc">${kind === 'shovel' ? 'Weiche Böden' : kind === 'axe' ? 'Holz & Kakteen' : 'Baut ab: ' + escapeHtml(hard(tool.hardness))}</div>
                 ${owned ? '<div class="good">✓ Im Besitz</div>' : `<div class="cost ${afford ? '' : 'bad'}">${costLabel(tool.cost)}</div>${next ? packHint(pack) : ''}
                 <button class="${next && afford ? 'primary' : ''}" ${next && afford ? '' : 'disabled'} data-act="tool" data-arg="${kind}:${tool.level}">${!next ? 'Vorherige Stufe nötig' : afford ? 'Kaufen' : 'Noch nicht genug'}</button>`}
               </div>`;

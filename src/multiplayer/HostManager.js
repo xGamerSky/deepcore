@@ -24,7 +24,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { ownsLand, LAND_MSG, SECTOR_TOTAL } from '../world/Land.js';
+import { ownsLand, LAND_MSG } from '../world/Land.js';
 
 /** Nach so langer Untätigkeit aller Spieler pausieren die Maschinen (ms) */
 const AFK_LIMIT = 3 * 60 * 1000;
@@ -1618,7 +1618,7 @@ export class HostManager {
   landClaimed(m, k) {
     const land = this.state.land;
     this.events.push(['land', land ? [...land] : 'all']);
-    this.notice(`🚩 Neues Land vermessen! Euch gehören jetzt ${land.size} von ${SECTOR_TOTAL} Sektoren der Welt.`);
+    this.notice(`🚩 Neues Land vermessen! Euch gehören jetzt ${land.size} Sektoren.`);
     this.net.broadcast({ t: 'fx', k: 'land', s: k }, { includeLocal: true });
     this.game.snapshots?.requestSave('Land vermessen');
   }
