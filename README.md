@@ -95,6 +95,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | Shift+E | An einer Maschine: passende Items aus dem Rucksack einfüllen und den Ausgang leeren |
 | X | Anvisierte Maschine abbauen (Bausatz zurück ins Lager) |
 | H | Zurück zum Startpunkt (auch im Menü [Esc]) |
+| C | Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauft |
 | R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) |
 | M | Karte & Wegpunkte (Klick auf die Karte setzt einen Wegpunkt, 🧭 = Navigation im Kompass) |
 | Leertaste im Wasser | Nach oben schwimmen |
