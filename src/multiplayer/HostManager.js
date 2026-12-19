@@ -906,7 +906,7 @@ export class HostManager {
           break;
         case 'loadout':
           // Werkzeug-Stufen bestimmt der Host (Käufe); vom Client übernommen werden nur Auswahl & Upgrades
-          pl.loadout = normalizeLoadout({ tools: pl.loadout.tools, active: msg.active, upgrades: msg.upgrades });
+          pl.loadout = normalizeLoadout({ tools: pl.loadout.tools, active: msg.active, upgrades: msg.upgrades, areaSel: msg.areaSel });
           break;
         case 'mine':
           return this.onMine(pl, msg);

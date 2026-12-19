@@ -42,6 +42,7 @@ function gridLine(gr) {
 import { planetByKey } from '../progression/PlanetManager.js';
 import { QUESTS } from '../progression/Achievements.js';
 import { slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
+import { keyFor, keyLabel } from '../core/KeyBindings.js';
 import { hotSlotVisual, hotSlotLabel } from './HotbarView.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { ownsLand } from '../world/Land.js';
@@ -171,7 +172,7 @@ export class HUD {
       const act = !build.active && ps.hotSel === i;
       const have = slotHas(ps, e);
       const vis = hotSlotVisual(ps, e);
-      if (act) label = hotSlotLabel(ps, e, stats);
+      if (act) label = hotSlotLabel(ps, e, { ...stats, areaKey: keyLabel(keyFor(g.profile.settings?.keys, 'area')) });
       if (!e) return `<div class="slot empty ${act ? 'active' : ''}" title="Leerer Slot – im Inventar [I] belegen"><span class="n">${i + 1}</span></div>`;
       const cnt = slotCount(ps, e);
       return `<div class="slot ${act ? 'active' : ''} ${have ? '' : 'gone'}" title="${escapeHtml(vis.name)}"><span class="n">${i + 1}</span><img src="${vis.icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`;

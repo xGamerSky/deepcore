@@ -253,6 +253,11 @@ Inventar & gemeinsames Lager|Inventory & shared storage
 Karte & Wegpunkte|Map & waypoints
 Bau-Modus (Maschinen platzieren), Mausrad wechselt|Build mode (place machines), mouse wheel switches
 Anvisierte Maschine abbauen|Remove targeted machine
+Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauft|Toggle mining area (5×5 → 3×3 → single block), if upgrade bought
+Abbaufläche umschalten|Toggle mining area
+Stufe 1: 3×3, Stufe 2: 5×5 Blöcke – mit [C] jederzeit umschaltbar (auch auf einzelne Blöcke)|Level 1: 3×3, level 2: 5×5 blocks – toggle any time with [C] (also to single blocks)
+Abbaufläche: aus (einzelner Block)|Mining area: off (single block)
+Kein Flächenabbau verfügbar – Upgrade „Abbaufläche“ im Shop kaufen.|No area mining available – buy the “Mining area” upgrade in the shop.
 Zurück zum Startpunkt (auch im Menü [Esc])|Back to spawn (also in the menu [Esc])
 Leiter an eine Wand setzen (Linksklick: abnehmen) · an Leiter: [W]/[Leertaste] hoch bis zum Leiterende, [Shift] festhalten|Place a ladder on a wall (left click: remove) · on a ladder: [W]/[Space] up to its end, [Shift] hold on
 Enterhaken schießen (bis 24 m), [Leertaste] lässt los|Shoot the grappling hook (up to 24 m), [Space] lets go
@@ -1125,6 +1130,8 @@ export const EN_PATTERNS = [
   [/^Biom: (.+)$/, (b) => 'Biome: ' + t(b)],
   [/^Nicht genug: (.+)$/, 'Not enough: $1'],
   [/^Nicht genug für die Rakete: (.+)$/, 'Not enough for the rocket: $1'],
+  [/^· Kraft (.+) · 1 Block( \[.+\])?$/, '· Power $1 · 1 block$2'],
+  [/^Abbaufläche: (\d+×\d+)$/, 'Mining area: $1'],
   [/^· Kraft (.+)$/, '· Power $1'],
   [/^(.+) ist beigetreten\.$/, '$1 joined.'],
   [/^(.+) hat die Welt verlassen\.$/, '$1 left the world.'],

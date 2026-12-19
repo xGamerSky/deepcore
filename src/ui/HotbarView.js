@@ -32,7 +32,7 @@ export function hotSlotLabel(ps, e, stats) {
   if (!e) return '<span class="muted">Leerer Slot – im Inventar [I] belegen</span>';
   const { name } = hotSlotVisual(ps, e);
   if (!slotHas(ps, e)) return `<b>${escapeHtml(name)}</b> <span class="muted">· Nicht im Rucksack</span>`;
-  if (e.t === 'tool') return `<b>${escapeHtml(name)}</b> <span class="muted">· Kraft ${fmtDec(stats.power)}${stats.area ? ` · ${stats.area * 2 + 1}×${stats.area * 2 + 1}` : ''}</span>`;
+  if (e.t === 'tool') return `<b>${escapeHtml(name)}</b> <span class="muted">· Kraft ${fmtDec(stats.power)}${stats.maxArea ? ` · ${stats.area ? `${stats.area * 2 + 1}×${stats.area * 2 + 1}` : '1 Block'}${stats.areaKey ? ` [${escapeHtml(stats.areaKey)}]` : ''}` : ''}</span>`;
   if (e.t === 'item') {
     const it = ITEM[e.k];
     return `<b>${escapeHtml(it.name)}</b> <span class="muted">· ${escapeHtml(it.info(ps))}${it.count ? ' Stück' : ''}</span>`;

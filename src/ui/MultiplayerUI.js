@@ -28,6 +28,7 @@ export const CONTROLS = [
   ['M', 'Karte & Wegpunkte'],
   ['B', 'Bau-Modus (Maschinen platzieren), Mausrad wechselt'],
   ['X', 'Anvisierte Maschine abbauen'],
+  ['C', 'Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauft'],
   ['H', 'Zurück zum Startpunkt (auch im Menü [Esc])'],
   ['Rechtsklick', 'Gegenstand in der Hand benutzen: Block, Leiter oder Fackel setzen (Linksklick nimmt Leiter/Fackel ab), Eimer schöpfen bzw. ausgießen, Enterhaken schießen'],
   ['W / Leertaste', 'An einer Leiter: hoch bis zum Leiterende, [Shift] festhalten'],

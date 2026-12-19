@@ -11,7 +11,7 @@ export const UPGRADES = {
   yield: { name: 'Ertrag', desc: '+12 % Chance auf +1 Ressource pro Block', max: 20, base: 150, growth: 2.0 },
   crit: { name: 'Kritische Treffer', desc: '+4 % Chance, einen Block sofort abzubauen', max: 12, base: 250, growth: 2.1 },
   backpack: { name: 'Rucksack', desc: '+40 Plätze pro Stufe', max: 30, base: 50, growth: 1.65 },
-  area: { name: 'Abbaufläche', desc: 'Stufe 1: 3×3, Stufe 2: 5×5 Blöcke', max: 2, base: 40000, growth: 60 },
+  area: { name: 'Abbaufläche', desc: 'Stufe 1: 3×3, Stufe 2: 5×5 Blöcke – mit [C] jederzeit umschaltbar (auch auf einzelne Blöcke)', max: 2, base: 40000, growth: 60 },
   pneumatic: { name: 'Rohrpost', desc: 'Schnellere Ressourcensammlung: Rucksack per [V] von überall einlagern (Abklingzeit sinkt pro Stufe)', max: 5, base: 2500, growth: 3 },
 };
 
@@ -44,7 +44,9 @@ export function playerStats(loadout) {
     tool,
     power: tool.power * (1 + 0.2 * (up.speed || 0)) * (1 + bonus('mining')),
     reach: tool.reach,
-    area: Math.max(tool.area, up.area || 0),
+    /** Gewählte Abbaufläche (Taste [C]); maxArea = was Werkzeug + Upgrade erlauben */
+    area: Math.min(Math.max(tool.area, up.area || 0), Number.isInteger(loadout.areaSel) && loadout.areaSel >= 0 ? loadout.areaSel : 99),
+    maxArea: Math.max(tool.area, up.area || 0),
     yieldChance: 0.12 * (up.yield || 0) + bonus('yield'),
     critChance: 0.04 * (up.crit || 0),
     capacity: GameConfig.start.backpack + 40 * (up.backpack || 0) + bonus('backpack'),

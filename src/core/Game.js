@@ -215,7 +215,7 @@ export class Game extends Emitter {
   // ------------------------------------------------------------------ Hilfen
 
   loadout() {
-    return { tools: { ...this.playerState.tools }, active: this.playerState.activeTool, upgrades: { ...this.playerState.upgrades } };
+    return { tools: { ...this.playerState.tools }, active: this.playerState.activeTool, upgrades: { ...this.playerState.upgrades }, areaSel: this.playerState.areaSel ?? null };
   }
   posArray() {
     const p = this.player?.pos;
@@ -229,6 +229,18 @@ export class Game extends Emitter {
     ps.hotSel = i;
     if (applySlot(ps)) this.sendLoadout();
     this.sound.play('ui');
+  }
+
+  /** Abbaufläche umschalten [C]: größte Fläche → … → 3×3 → einzelner Block → wieder größte */
+  cycleArea() {
+    const ps = this.playerState;
+    const { area, maxArea } = playerStats(ps);
+    if (!maxArea) return this.ui.toast('Kein Flächenabbau verfügbar – Upgrade „Abbaufläche“ im Shop kaufen.', 'info');
+    const next = area > 0 ? area - 1 : maxArea;
+    ps.areaSel = next === maxArea ? null : next;
+    this.sendLoadout();
+    this.sound.play('ui');
+    this.ui.toast(next ? `Abbaufläche: ${next * 2 + 1}×${next * 2 + 1}` : 'Abbaufläche: aus (einzelner Block)', 'info');
   }
 
   /** Mausrad: durch alle 9 Slots der Schnellleiste */
@@ -585,6 +597,9 @@ export class Game extends Emitter {
       }
       case 'KeyH':
         if (this.recallT < 0) this.recallT = 0;
+        break;
+      case 'KeyC':
+        this.cycleArea();
         break;
       case 'KeyV': {
         const st = playerStats(this.playerState);

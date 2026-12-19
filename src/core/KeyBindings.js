@@ -19,6 +19,7 @@ export const ACTIONS = [
   { id: 'build', label: 'Bau-Modus', def: 'KeyB' },
   { id: 'remove', label: 'Maschine abbauen', def: 'KeyX' },
   { id: 'home', label: 'Zum Startpunkt', def: 'KeyH' },
+  { id: 'area', label: 'Abbaufläche umschalten', def: 'KeyC' },
   { id: 'hook', label: 'Enterhaken', def: 'KeyF' },
   { id: 'dynamite', label: 'Dynamit werfen', def: 'KeyG' },
   { id: 'scan', label: 'Erzscanner', def: 'KeyR' },

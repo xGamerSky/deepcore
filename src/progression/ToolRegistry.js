@@ -113,7 +113,8 @@ export function normalizeLoadout(src = {}) {
   for (const k of KIND_ORDER) tools[k] = Math.max(k === 'shovel' ? 1 : 0, Math.min(maxLevel(k), tools[k] | 0));
   let active = KIND_ORDER.includes(src.active) ? src.active : 'shovel';
   if (!tools[active]) active = 'shovel';
-  return { tools, active, upgrades: { ...(src.upgrades || {}) } };
+  const areaSel = Number.isInteger(src.areaSel) && src.areaSel >= 0 && src.areaSel <= 9 ? src.areaSel : null;
+  return { tools, active, upgrades: { ...(src.upgrades || {}) }, areaSel };
 }
 
 /** Aktives Werkzeug einer Ausrüstung */

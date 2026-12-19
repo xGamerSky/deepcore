@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.11 – Abbaufläche umschaltbar**
+- Mit der Taste **[C]** schaltest du die Abbaufläche um: 5×5 → 3×3 → einzelner Block → wieder 5×5 (je nach Upgrade-Stufe bzw. Bohrer). So kannst du auch mit gekauftem Upgrade gezielt einzelne Blöcke abbauen
+- Die aktuelle Fläche steht über der Schnellleiste beim Werkzeug, die Wahl wird pro Spieler gespeichert. Die Taste lässt sich unter Einstellungen → Tastenbelegung ändern
+
 **Neu in 0.6.10 – Leiser Start**
 - Beim allerersten Spielstart stehen Lautstärke (alle Geräusche) und Musik auf 20 %, damit es nicht zu laut ist. Sobald du die Regler unter Einstellungen änderst, wird dein Wert gespeichert und bleibt bei jedem weiteren Start erhalten
 
