@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.5.13 – Bagger statt Steinbohrer**
+- Der Steinbohrer ist aus dem Spiel genommen. Vorhandene Steinbohrer und Bausätze werden beim Laden automatisch abgebaut und voll erstattet (Kaufpreis + Upgrades, Kupfer und Slot-Inhalte ins Lager)
+- Der Automatische Bagger übernimmt: Er startet in Erde, Sand und Lehm, jede 2. Upgrade-Stufe bringt +1 Härtestufe – Stufe 2 bricht Kalkstein, Gestein, Kohle und Kupfer, Stufe 8 kommt bis in den Basalt. Arbeitstiefe jetzt bis 1.000 m
+- Fehlerbehebung: Abbaumaschinen haben zu harte Blöcke bisher übersprungen und im Schacht stehen lassen – diese Rohstoffe kamen nie in die Kiste. Jetzt wird jede Schicht komplett abgebaut; bei zu hartem Gestein wartet die Maschine und zeigt, welches Upgrade nötig ist
+- Maschinenfenster zeigt, ab welcher Stufe die nächste Härtestufe kommt
+- Neuer Auftrag „Felsbrecher“ (Bagger auf Stufe 2) ersetzt „Bohrturm“
+
 **Neu in 0.5.12**
 - Tiere laufen nicht mehr vor Spielern weg – man kann sich ihnen in Ruhe nähern
 

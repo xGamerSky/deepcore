@@ -195,7 +195,7 @@ function minerHtml(game, m) {
       <tr><td>Arbeitstiefe</td><td class="num">${m.baseY - m.headY} m (max. ${st.def.maxDepth} m)</td></tr>
       <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
       <tr><td>Abbaukraft</td><td class="num">${fmtDec(st.power)} HP/s${(m.level || 0) < 10 ? ` <span class="muted">→ ${fmtDec(st.power * MINER_UPGRADE)} nach Upgrade</span>` : ''}</td></tr>
-      <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ''}</td></tr>
+      <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ` <span class="muted">→ ${st.tier + 1} ab Stufe ${(st.tier + 1 - st.def.tier) * 2}</span>`}</td></tr>
       <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
       <tr><td>Ausgabe</td><td class="num">${chestTxt(game, m)}</td></tr>
       <tr><td>Aufgestellt von</td><td class="num">${escapeHtml(m.placedBy || '–')}</td></tr>

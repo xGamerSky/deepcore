@@ -7,7 +7,7 @@
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
 import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
-import { machineStats, machineDemand } from './MachineRegistry.js';
+import { MACHINES, machineStats, machineDemand } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw, slotCount } from './Power.js';
@@ -27,6 +27,8 @@ export class ProductionManager {
 
   /** Alte Spielstände: Band-Eingang -> Slots, Untertage-Flag nachtragen */
   migrate(m) {
+    // aus dem Spiel genommene Maschine (Steinbohrer): abbauen und erstatten
+    if (MACHINES[m.type]?.retired) return this.hooks.retireMachine?.(m);
     if (m.input) {
       m.slots = m.slots || {};
       addItems(m.slots, m.input);
@@ -246,7 +248,7 @@ export class ProductionManager {
         // die ganze Schicht besteht aus zu hartem Material
         const b = target.blocked;
         m.status = 'blocked';
-        m.reason = b.unbreakable ? 'Unzerstörbares Gestein' : `${b.name} zu hart (Stufe ${b.tier})`;
+        m.reason = b.unbreakable ? 'Unzerstörbares Gestein' : b.tier > def.maxTier ? `${b.name} zu hart (Stufe ${b.tier}) – für diese Maschine zu hart` : `${b.name} zu hart (Stufe ${b.tier}) – Upgrade auf Stufe ${(b.tier - def.tier) * 2} nötig`;
         m.progress = 0;
         break;
       }
@@ -326,8 +328,9 @@ export class ProductionManager {
 
   /**
    * Nächster abzubauender Block unter der Maschine (Schicht für Schicht).
-   * Zu harte Blöcke werden umgangen; blockiert ist die Maschine erst, wenn eine
-   * ganze Schicht nur aus zu hartem Material besteht.
+   * Eine Schicht wird komplett abgebaut, bevor es tiefer geht – nichts bleibt stehen,
+   * alles landet in der Kiste. Liegt ein zu harter Block in der Schicht, wartet die
+   * Maschine auf ein Upgrade (Erzbohrer ausgenommen: der holt nur Erze).
    * @returns {{x,y,z,id}|{blocked:object}|null}
    */
   _nextBlock(m, def, tier) {
@@ -338,8 +341,7 @@ export class ProductionManager {
         m.reason = `Maximale Tiefe (${def.maxDepth} m) erreicht`;
         return null;
       }
-      let hard = null,
-        open = 0;
+      let hard = null;
       // Erzbohrer: sucht im Umkreis nur Erze, alles andere bleibt stehen
       if (def.oresOnly) {
         const r = def.scan || 0;
@@ -361,10 +363,7 @@ export class ProductionManager {
           const x = m.x + dx,
             z = m.z + dz;
           const id = world.getBlock(x, m.headY, z);
-          if (!id || FLUID[id]) {
-            open++;
-            continue;
-          }
+          if (!id || FLUID[id]) continue;
           const b = BLOCKS[id];
           if (b.unbreakable || b.tier > tier) {
             hard = hard || b;
@@ -372,8 +371,8 @@ export class ProductionManager {
           }
           return { x, y: m.headY, z, id };
         }
-      if (hard && !open) return { blocked: hard };
-      m.headY--; // Schicht fertig (harte Reste bleiben stehen) -> eine tiefer
+      if (hard) return { blocked: hard };
+      m.headY--; // Schicht fertig -> eine tiefer
     }
     return null;
   }

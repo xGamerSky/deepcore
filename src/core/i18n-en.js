@@ -632,7 +632,8 @@ Stelle tiefer als 30 m eine Kiste auf (Shop → Ausrüstung, Taste [9]).|Place a
 Eisenhart|Iron hard
 Kaufe ein Eisenwerkzeug.|Buy an iron tool.
 Bohrturm|Derrick
-Stellt einen Steinbohrer auf – er bohrt einen Schacht bis 1.000 m.|Set up a stone drill – it bores a shaft down to 1,000 m.
+Felsbrecher|Rock breaker
+Verbessert einen Automatischen Bagger auf Stufe 2 – dann bricht er auch Kalkstein, Gestein, Kohle und Kupfer.|Upgrade an automatic excavator to level 2 – then it also breaks limestone, stone, coal and copper.
 Stammkunde|Regular customer
 Erfüllt als Team 5 Lieferaufträge.|Complete 5 delivery contracts as a team.
 Edelmetallsucher|Precious metal seeker
@@ -847,7 +848,8 @@ Leistung|Output
 Brennstoff|Fuel
 Verbrannt|Burned
 Unzerstörbares Gestein|Indestructible rock
-Gräbt eine 3×3-Fläche Schicht für Schicht ab (nur Erde, Sand, Lehm).|Digs a 3×3 area layer by layer (dirt, sand and clay only).
+Gräbt eine 3×3-Fläche Schicht für Schicht ab. Startet in Erde, Sand und Lehm – Upgrades durchbrechen härtere Gesteinsschichten (+1 Härtestufe je 2 Stufen, bis Basalt).|Digs a 3×3 area layer by layer. Starts in dirt, sand and clay – upgrades break through harder rock layers (+1 hardness tier per 2 levels, down to basalt).
+Aus dem Spiel genommen – der Automatische Bagger übernimmt (vorhandene werden erstattet).|Retired – the automatic excavator takes over (existing ones are refunded).
 Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.|Drills a 1×1 shaft through rock. Upgrades increase power and hardness tier.
 Bohrt sich nach unten und holt im Umkreis von 3 m nur Erze & Funde heraus – taubes Gestein bleibt stehen.|Drills down and extracts only ores & finds within 3 m – barren rock stays in place.
 Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed.
@@ -902,6 +904,7 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
   [/^→ (.+) nach Upgrade$/, '→ $1 after upgrade'],
+  [/^→ (\d+) ab Stufe (\d+)$/, '→ $1 from level $2'],
   [/^(– )?Zu wenig Credits für den nächsten Sektor \((.+) ¢\)$/, (d, c) => `${d || ''}Not enough credits for the next sector (${c} ¢)`],
   [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) von (\d+) Grundstücks-Sektoren\.$/, '🚩 New land surveyed! You now own $1 of $2 plot sectors.'],
   [/^Land: (\d+) \/ (\d+) Sektoren$/, 'Land: $1 / $2 sectors'],
@@ -926,6 +929,9 @@ export const EN_PATTERNS = [
   [/^⚡ Kabel zu: (.+)$/, (x) => '⚡ Cable to: ' + x.split(', ').map((p) => p.replace(/^(.+) (\d+ m)$/, (m, n, d) => `${t(n)} ${d}`)).join(', ')],
   [/^⚡ (Kein Stromanschluss|Kein Strom im Netz|Akku leer)$/, (x) => '⚡ ' + t(x)],
   [/^Kiste · (.+) \/ (.+) · (.+)$/, 'Chest · $1 / $2 · $3'],
+  [/^(.+) zu hart \(Stufe (\d+)\) – Upgrade auf Stufe (\d+) nötig$/, (b, n, l) => `${t(b)} too hard (tier ${n}) – upgrade to level ${l} needed`],
+  [/^(.+) zu hart \(Stufe (\d+)\) – für diese Maschine zu hart$/, (b, n) => `${t(b)} too hard (tier ${n}) – too hard for this machine`],
+  [/^🔧 Der (.+) wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet \((.+)\)\. Der Automatische Bagger übernimmt – seine Upgrades durchbrechen härteres Gestein\.$/, (n, c) => `🔧 The ${t(n)} has been retired: one was removed and refunded (${c}). The automatic excavator takes over – its upgrades break through harder rock.`],
   [/^(.+) zu hart \(Stufe (\d+)\)$/, (b, n) => `${t(b)} too hard (tier ${n})`],
   [/^Maximale Tiefe \((.+) m\) erreicht$/, 'Maximum depth ($1 m) reached'],
   [/^(\d+) m \(max\. (.+) m\)$/, '$1 m (max. $2 m)'],

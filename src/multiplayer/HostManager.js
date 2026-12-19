@@ -14,7 +14,7 @@ import { uid } from '../core/util.js';
 import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR } from '../progression/UpgradeManager.js';
-import { MACHINES, machineStats } from '../machines/MachineRegistry.js';
+import { MACHINES, machineStats, machineSpent } from '../machines/MachineRegistry.js';
 import { ProductionManager } from '../machines/ProductionManager.js';
 import { checkPlacement } from '../machines/Placement.js';
 import { slotSpec, slotCount, CHEST_CAP, undergroundAt, BAT_CAP } from '../machines/Power.js';
@@ -68,7 +68,9 @@ export class HostManager {
       outputBlocked: (m) => this.outputBlocked(m),
       econChanged: () => (this.econDirty = true),
       landClaimed: (m, k) => this.landClaimed(m, k),
+      retireMachine: (m) => this.retireMachine(m),
     });
+    this.retireKits();
 
     /** Wasser & Lava (nur der Host simuliert) */
     this.fluids = new FluidSim(this);
@@ -1590,6 +1592,41 @@ export class HostManager {
     this.events.push(['m-', m.id]);
     this.notice(`${pl.name} hat einen ${MACHINES[m.type].name} abgebaut (Bausatz zurück im Lager).`);
     this.game.snapshots?.requestSave('Maschine entfernt');
+  }
+
+  /**
+   * Aus dem Spiel genommene Maschine (Steinbohrer): entfernen und voll erstatten
+   * (Kaufpreis + Upgrades in Credits, Materialien und Slot-Inhalte ins Lager).
+   */
+  retireMachine(m) {
+    const def = MACHINES[m.type];
+    const eco = this.state.economy;
+    const { credits, items } = machineSpent(m);
+    this.state.machines.delete(m.id);
+    eco.credits += credits;
+    addItems(eco.storage, items);
+    addItems(eco.storage, m.slots);
+    addItems(eco.storage, m.out);
+    if (m.bat > BAT_CAP_HALF) eco.storage.akku = (eco.storage.akku || 0) + 1;
+    else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
+    this.econDirty = true;
+    this.events.push(['m-', m.id]);
+    this.notice(`🔧 Der ${def.name} wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet (${costLabel({ credits, ...items })}). Der Automatische Bagger übernimmt – seine Upgrades durchbrechen härteres Gestein.`);
+    this.game.snapshots?.requestSave('Maschine erstattet');
+  }
+
+  /** Bausätze aus dem Spiel genommener Maschinen im Lager erstatten */
+  retireKits() {
+    const eco = this.state.economy;
+    for (const [type, n] of Object.entries(eco.kits || {})) {
+      const def = MACHINES[type];
+      if (!def?.retired || !(n > 0)) continue;
+      delete eco.kits[type];
+      const { credits, items } = machineSpent({ type });
+      eco.credits += credits * n;
+      for (let i = 0; i < n; i++) addItems(eco.storage, items);
+      this.econDirty = true;
+    }
   }
 
   /** Ein Vermessungsturm hat einen Sektor erschlossen */

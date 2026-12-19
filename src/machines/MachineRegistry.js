@@ -6,17 +6,18 @@
  * maxDepth = maximale Arbeitstiefe in Metern
  * cost     = Kaufpreis (Credits + Materialien aus dem gemeinsamen Lager)
  * available= bereits implementiert? (andere sind für spätere Phasen vorgesehen)
+ * retired  = aus dem Spiel genommen (nicht im Shop; vorhandene werden beim Laden erstattet)
  */
 export const MACHINES = {
   excavator: {
     key: 'excavator',
     name: 'Automatischer Bagger',
-    desc: 'Gräbt eine 3×3-Fläche Schicht für Schicht ab (nur Erde, Sand, Lehm).',
+    desc: 'Gräbt eine 3×3-Fläche Schicht für Schicht ab. Startet in Erde, Sand und Lehm – Upgrades durchbrechen härtere Gesteinsschichten (+1 Härtestufe je 2 Stufen, bis Basalt).',
     size: 3,
     power: 0.1,
     tier: 1,
-    maxTier: 1,
-    maxDepth: 60,
+    maxTier: 5,
+    maxDepth: 1000,
     cost: { credits: 400 },
     upgradeBase: 300,
     color: '#f2b134',
@@ -26,7 +27,8 @@ export const MACHINES = {
   stonedrill: {
     key: 'stonedrill',
     name: 'Steinbohrer',
-    desc: 'Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.',
+    desc: 'Aus dem Spiel genommen – der Automatische Bagger übernimmt (vorhandene werden erstattet).',
+    retired: true,
     size: 1,
     power: 0.25,
     tier: 2,
@@ -36,7 +38,7 @@ export const MACHINES = {
     upgradeBase: 1500,
     color: '#e8622c',
     demand: 6,
-    available: true,
+    available: false,
   },
   oredrill: {
     key: 'oredrill',
@@ -169,6 +171,15 @@ export function machineStats(m) {
   };
 }
 
+
+/** Was eine Maschine samt Upgrades gekostet hat (für Erstattungen) */
+export function machineSpent(m) {
+  const def = MACHINES[m.type];
+  let credits = def.cost.credits || 0;
+  for (let l = 0; l < (m.level || 0); l++) credits += Math.round(def.upgradeBase * Math.pow(2.4, l));
+  const items = Object.fromEntries(Object.entries(def.cost).filter(([k]) => k !== 'credits'));
+  return { credits, items };
+}
 
 /** Strombedarf einer Maschine (kW), steigt mit der Stufe */
 export function machineDemand(m) {
