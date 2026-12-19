@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.8 – Shop-Design selbst wählen**
+- Neuer Punkt unter **Einstellungen → Shop-Design**: „Automatisch“ (immer die neueste freigeschaltete Stufe) oder fest Bergbau-Händler, Handelskontor bzw. Mining Corporation – mit kleiner Vorschau. Noch gesperrte Designs zeigen, was zum Freischalten fehlt
+- Freigeschaltete Designs gehören jetzt dir: Einmal erreicht (Handelskontor ab 150 m Tiefe oder 3 Forschungen, Mining Corporation ab 600 m oder 10 Forschungen), bleiben sie in allen Welten verfügbar
+- Hast du ein Design fest gewählt, bleibt es auch nach einem Ausbau – die Meldung weist dann auf das neue Design in den Einstellungen hin
+
 **Neu in 0.6.7 – Neuer Shop, der mit euch wächst**
 - Komplett neu gestalteter Shop (Entwürfe von ChatGPT): links die Kategorien (z. B. Schaufel, Spitzhacke, Axt), in der Mitte die Artikel mit großen Symbolen, rechts ein Detailbereich mit großem Bild, Werten, Verbesserung gegenüber dem aktuellen Werkzeug (z. B. „+0,9“) und Kaufknopf
 - Status auf einen Blick: grün = im Besitz, gold = kaufbar, fehlende Kosten rot, grau mit Schloss = gesperrt

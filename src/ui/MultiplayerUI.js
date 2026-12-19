@@ -10,6 +10,7 @@ import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '..
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
+import { SHOP_THEMES, unlockedLevel, themeIndex } from './ShopUI.js';
 
 /** Ergebnis des letzten Verbindungstests (bleibt beim Neuzeichnen erhalten) */
 let netTestResult = null;
@@ -338,6 +339,8 @@ export function openPauseMenu(game, tab = 'game') {
             <div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" title="${c}"></button>`).join('')}</div>
             <div class="muted small-note" style="margin-top:6px">Für deine Figur, den Chat, die Karte und die Rangliste. Ist die Farbe schon vergeben, bekommst du eine freie.</div></div>
           <div class="setting"><div class="row"><span class="grow">Sprache / Language</span>${LANGUAGES.map((l) => `<button class="small ${language() === l.key ? 'primary' : ''}" data-act="lang" data-arg="${l.key}">${l.name}</button>`).join(' ')}</div></div>
+          <div class="section-title">Shop-Design</div>
+          ${shopThemeHtml(game)}
           <div class="section-title">Einsteiger</div>
           <label class="setting toggle"><span class="grow">Tutorial-Tipps anzeigen</span><input type="checkbox" data-act="tutorial" ${game.tutorial?.active ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="setting"><div class="row"><span class="grow muted small-note">Kurze Einführung: Laufen, Graben, Verkaufen, Shop.</span><button class="small" data-act="tutorialRestart">Neu starten</button></div></div>
@@ -399,6 +402,7 @@ export function openPauseMenu(game, tab = 'game') {
       mus: (_, el) => game.updateSettings({ music: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),
+      shopTheme: (k) => game.updateSettings({ shopTheme: k }),
       pcolor: (c) => {
         game.updateSettings({ color: c });
         game.net.sendToHost({ t: 'pcolor', color: c });
@@ -438,6 +442,21 @@ export function openPauseMenu(game, tab = 'game') {
       );
     },
   });
+}
+
+/** Einstellungen → Shop-Design: Automatisch oder ein freigeschaltetes Design fest wählen */
+function shopThemeHtml(game) {
+  const pick = game.profile.settings.shopTheme || 'auto';
+  const lvl = unlockedLevel(game);
+  const active = themeIndex(game);
+  const card = (key, name, sub, locked, on) =>
+    `<button class="shop-pick-card ${on ? 'on' : ''}" ${locked ? 'disabled' : ''} data-act="shopTheme" data-arg="${key}">
+      <span class="sp-prev sp-${key}"></span><b>${locked ? '🔒 ' : ''}${escapeHtml(name)}</b><small>${escapeHtml(sub)}</small></button>`;
+  return `<div class="setting"><div class="shop-pick">
+      ${card('auto', 'Automatisch', `immer die neueste Stufe (jetzt: ${SHOP_THEMES[lvl].name})`, false, pick === 'auto')}
+      ${SHOP_THEMES.map((t, i) => card(t.key, t.name, i > lvl ? `ab ${t.depth} m Tiefe oder ${t.research} Forschungen` : i === active ? 'aktiv' : 'freigeschaltet', i > lvl, pick === t.key)).join('')}
+    </div>
+    <div class="muted small-note" style="margin-top:6px">Neue Designs schaltet ihr mit dem Spielfortschritt frei: Handelskontor ab 150 m Tiefe oder 3 Forschungen, Mining Corporation ab 600 m Tiefe oder 10 Forschungen. Einmal freigeschaltet, bleiben sie für dich in allen Welten verfügbar.</div></div>`;
 }
 
 export function openHelp(game) {

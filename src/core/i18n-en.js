@@ -65,6 +65,11 @@ Maschinen­werkzeug|Machine­tool
 Gräbt weiche Böden schnell ab (Gras, Erde, Sand, Lehm, Feuerstein). Kein Gestein, keine Erze.|Digs soft ground quickly (grass, dirt, sand, clay, flint). No rock, no ores.
 Für Gestein und Erze. Je besser das Material, desto härtere Erze. Weiche Böden gehen nur langsam.|For rock and ores. The better the material, the harder the ores. Soft ground only goes slowly.
 Für die tiefen, fremdartigen Schichten ab 600 m. Baut alles bis zur eigenen Härtestufe ab.|For the deep, alien layers from 600 m. Mines everything up to its own hardness tier.
+Shop-Design|Shop design
+Automatisch|Automatic
+freigeschaltet|unlocked
+aktiv|active
+Neue Designs schaltet ihr mit dem Spielfortschritt frei: Handelskontor ab 150 m Tiefe oder 3 Forschungen, Mining Corporation ab 600 m Tiefe oder 10 Forschungen. Einmal freigeschaltet, bleiben sie für dich in allen Welten verfügbar.|New designs unlock as you progress: Trading Post from 150 m depth or 3 research projects, Mining Corporation from 600 m depth or 10 research projects. Once unlocked, they stay available to you in every world.
 Kein neues Land in Reichweite – Turm näher an die Grundstücksgrenze stellen oder per Upgrade die Reichweite erhöhen|No new land in range – place the tower closer to the property border or upgrade it for more range
 Das ganze Grundstück gehört euch|The whole plot is yours
 +10 m Reichweite|+10 m range
@@ -1036,7 +1041,10 @@ export const EN_PATTERNS = [
   [/^bis ([\d.]+) m(?: · Umkreis (\d+) m)?$/, (d, r) => `down to ${d} m${r ? ` · radius ${r} m` : ''}`],
   [/^ab ([\d.]+) m Tiefe$/, 'from $1 m depth'],
   [/^oder (\d+) Forschungen$/, 'or $1 research projects'],
-  [/^🏗 Der Shop wurde ausgebaut: (.+)!$/, (n) => `🏗 The shop has been expanded: ${t(n)}!`],
+  [/^🏗 Der Shop wurde ausgebaut: (.+?)!( Neues Design unter Einstellungen → Shop-Design wählbar\.)?$/, (n, h) => `🏗 The shop has been expanded: ${t(n)}!${h ? ' Pick the new design under Settings → Shop design.' : ''}`],
+  [/^immer die neueste Stufe \(jetzt: (.+)\)$/, (n) => `always the newest stage (now: ${t(n)})`],
+  [/^ab (\d+) m Tiefe oder (\d+) Forschungen$/, 'from $1 m depth or $2 research projects'],
+  [/^🔒 (.+)$/, (n) => `🔒 ${t(n)}`],
   [/^(.+) – Stufenübersicht$/, (n) => `${t(n)} – level overview`],
   [/^→ (.+) nach Upgrade$/, '→ $1 after upgrade'],
   [/^→ (\d+) ab Stufe (\d+)$/, '→ $1 from level $2'],

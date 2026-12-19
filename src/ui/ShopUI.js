@@ -10,7 +10,9 @@
  *   A  Bergbau-Händler     – von Anfang an (Holz, Pergament, Laternen)
  *   B  Handelskontor       – ab 150 m Tiefe oder 3 Forschungen (Stein, große Pixel-Slots)
  *   C  Mining Corporation  – ab 600 m Tiefe oder 10 Forschungen (Metall, Warnstreifen, Leuchtakzente)
- * Freigeschaltete Stile lassen sich oben im Shop wieder wählen (pro Welt gespeichert).
+ * Einmal erreichte Stufen bleiben für den Spieler dauerhaft freigeschaltet (in allen Welten, profile.settings.shopUnlocked).
+ * Welcher Stil genutzt wird, wählt der Spieler unter Einstellungen → Shop-Design (oder oben im Shop):
+ * profile.settings.shopTheme = 'auto' (immer die neueste Stufe) | 'a' | 'b' | 'c'.
  */
 import { TOOL_KINDS, KIND_ORDER, toolsOfKind } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, GEAR } from '../progression/UpgradeManager.js';
@@ -41,26 +43,24 @@ export function shopLevel(state) {
   return lvl;
 }
 
-const storeKey = (game, what) => `deepcore.shop.${what}.${game.state.meta?.worldId || 'x'}`;
-const load = (k) => {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
-};
-const save = (k, v) => {
-  try {
-    localStorage.setItem(k, v);
-  } catch {
-    /* privat-Modus o. ä. */
-  }
-};
+/** Höchste Stufe, die dieser Spieler freigeschaltet hat: Fortschritt dieser Welt oder früher erreicht */
+export function unlockedLevel(game) {
+  const own = Math.min(SHOP_THEMES.length - 1, game.profile?.settings?.shopUnlocked || 0);
+  return game.state ? Math.max(shopLevel(game.state), own) : own;
+}
 
-/** Aktiver Stil: gewählter (falls freigeschaltet), sonst die höchste Stufe */
-function themeIndex(game) {
-  const lvl = shopLevel(game.state);
-  const pick = SHOP_THEMES.findIndex((t) => t.key === load(storeKey(game, 'theme')));
+/** Neue Stufe in dieser Welt erreicht? -> dauerhaft für den Spieler merken (liefert die neue Stufe oder 0) */
+export function syncShopUnlock(game) {
+  const lvl = game.state ? shopLevel(game.state) : 0;
+  if (lvl <= (game.profile?.settings?.shopUnlocked || 0)) return 0;
+  game.updateSettings({ shopUnlocked: lvl });
+  return lvl;
+}
+
+/** Aktiver Stil: der in den Einstellungen gewählte (falls freigeschaltet), sonst die neueste Stufe */
+export function themeIndex(game) {
+  const lvl = unlockedLevel(game);
+  const pick = SHOP_THEMES.findIndex((t) => t.key === game.profile?.settings?.shopTheme);
   return pick >= 0 && pick <= lvl ? pick : lvl;
 }
 
@@ -363,7 +363,7 @@ function ladderHtml(sec) {
 }
 
 function nextStageHtml(game) {
-  const lvl = shopLevel(game.state);
+  const lvl = unlockedLevel(game);
   const next = SHOP_THEMES[lvl + 1];
   if (!next) return '<div class="shop-next done">🏆 Höchste Ausbaustufe</div>';
   const deep = game.state.stats?.deepest || 0;
@@ -378,13 +378,11 @@ export function openShop(game, tab = 'tools') {
     game.net.sendToHost(msg);
     game.sound.play('ui');
   };
-  // Ausbau seit dem letzten Besuch? -> kurze Meldung
-  const lvl = shopLevel(game.state);
-  const seenKey = storeKey(game, 'seen');
-  const seen = +(load(seenKey) || 0);
-  if (lvl > seen) {
-    save(seenKey, String(lvl));
-    if (seen > 0 || lvl > 0) game.ui.toast(`🏗 Der Shop wurde ausgebaut: ${SHOP_THEMES[lvl].name}!`, 'good', 5000);
+  // Neues Design freigeschaltet? -> kurze Meldung
+  const fresh = syncShopUnlock(game);
+  if (fresh) {
+    const fixed = SHOP_THEMES.some((t) => t.key === game.profile.settings.shopTheme);
+    game.ui.toast(`🏗 Der Shop wurde ausgebaut: ${SHOP_THEMES[fresh].name}!${fixed ? ' Neues Design unter Einstellungen → Shop-Design wählbar.' : ''}`, 'good', 6000);
   }
   // Auswahl je Reiter: Kategorie + Artikel
   const sel = {};
@@ -416,8 +414,8 @@ export function openShop(game, tab = 'tools') {
     ],
     headerExtra: () => {
       const cur = themeIndex(game);
-      const max = shopLevel(game.state);
-      return `<div class="shop-style" title="Stil des Shops – weitere Stile schaltet ihr mit dem Spielfortschritt frei">${SHOP_THEMES.map(
+      const max = unlockedLevel(game);
+      return `<div class="shop-style" title="Shop-Design (auch unter Einstellungen → Shop-Design)">${SHOP_THEMES.map(
         (t, i) => `<button class="${i === cur ? 'on' : ''}" ${i > max ? 'disabled' : ''} data-act="theme" data-arg="${t.key}" title="${escapeHtml(t.name)}${i > max ? ` – ab ${t.depth} m Tiefe oder ${t.research} Forschungen` : ''}">${i > max ? '🔒' : t.key.toUpperCase()}</button>`,
       ).join('')}</div>
       <div class="credits shop-credits"><span class="coin"></span> ${fmt(game.state.economy.credits)} ¢</div>`;
@@ -460,9 +458,8 @@ export function openShop(game, tab = 'tools') {
         game.ui.refresh();
       },
       theme: (k) => {
-        save(storeKey(game, 'theme'), k);
+        game.updateSettings({ shopTheme: k });
         game.sound.play('ui');
-        game.ui.refresh();
       },
       tool: (arg) => {
         const [toolKind, level] = String(arg).split(':');
