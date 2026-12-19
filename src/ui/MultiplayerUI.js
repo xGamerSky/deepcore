@@ -5,7 +5,7 @@ import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
 import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
-import { GameConfig, QUALITY, PLAYER_COLORS } from '../core/GameConfig.js';
+import { GameConfig, QUALITY, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
@@ -333,8 +333,8 @@ export function openPauseMenu(game, tab = 'game') {
             <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops.</div></div>
           <label class="setting toggle"><span class="grow">Bildrate (FPS) anzeigen</span><input type="checkbox" data-act="fps" ${s.fps ? 'checked' : ''}/><i class="sw"></i></label>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
-          ${slider('Lautstärke', Math.round((s.volume ?? 0.35) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? 0.35)}
-          ${slider('Musik', Math.round((s.music ?? 0.4) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? 0.4)}
+          ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}
+          ${slider('Musik', Math.round((s.music ?? DEFAULT_MUSIC) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? DEFAULT_MUSIC)}
           <div class="setting"><div class="row"><span class="grow">Spielerfarbe</span></div>
             <div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" title="${c}"></button>`).join('')}</div>
             <div class="muted small-note" style="margin-top:6px">Für deine Figur, den Chat, die Karte und die Rangliste. Ist die Farbe schon vergeben, bekommst du eine freie.</div></div>

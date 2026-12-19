@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.10 – Leiser Start**
+- Beim allerersten Spielstart stehen Lautstärke (alle Geräusche) und Musik auf 20 %, damit es nicht zu laut ist. Sobald du die Regler unter Einstellungen änderst, wird dein Wert gespeichert und bleibt bei jedem weiteren Start erhalten
+
 **Neu in 0.6.9 – Ruhige Fenster**
 - Beim Wechseln der Reiter (z. B. im Shop von Werkzeuge auf Ausrüstung oder im Pausemenü) wackelt das Fenster nicht mehr – die Einblend-Animation läuft nur noch beim Öffnen
 

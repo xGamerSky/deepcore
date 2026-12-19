@@ -13,7 +13,7 @@ import { normalizeLoadout } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
 import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
-import { GameConfig, QUALITY } from './GameConfig.js';
+import { GameConfig, QUALITY, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
 import { Emitter, clamp, escapeHtml } from './util.js';
 import { Environment } from '../world/Environment.js';
 import { ItemDrops } from '../world/ItemDrops.js';
@@ -115,9 +115,9 @@ export class Game extends Emitter {
     this.gear = new Gear(this);
     this.applySettings();
     this.sound = new Sound();
-    this.sound.volume = this.profile.settings.volume ?? 0.35;
+    this.sound.volume = this.profile.settings.volume ?? DEFAULT_VOLUME;
     this.music = new Music(this.sound);
-    this.music.volume = this.profile.settings.music ?? 0.4;
+    this.music.volume = this.profile.settings.music ?? DEFAULT_MUSIC;
     this.effects = new Effects(this.scene, this.sound);
     this.footsteps = new Footsteps(this);
     this.remotePlayers = new RemotePlayers(this.scene);
@@ -268,8 +268,8 @@ export class Game extends Emitter {
     this.player.sensitivity = s.sensitivity;
     this.player.invertY = s.invertY;
     this.sceneManager.camera.fov = (s.fov * Math.PI) / 180;
-    if (this.sound) this.sound.volume = s.volume ?? 0.35;
-    this.music?.setVolume(s.music ?? 0.4);
+    if (this.sound) this.sound.volume = s.volume ?? DEFAULT_VOLUME;
+    this.music?.setVolume(s.music ?? DEFAULT_MUSIC);
     // Grafikqualität
     const q = QUALITY[s.quality] || QUALITY.high;
     GameConfig.render.surfaceRadius = q.surf;

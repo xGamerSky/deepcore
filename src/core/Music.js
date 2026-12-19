@@ -74,7 +74,7 @@ const MOODS = {
 export class Music {
   constructor(sound) {
     this.sound = sound;
-    this.volume = 0.4;
+    this.volume = 0.2; // wird von Game.applySettings überschrieben
     this.mood = null;
     this.want = 'day';
     this.playing = false;

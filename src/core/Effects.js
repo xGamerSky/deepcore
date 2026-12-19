@@ -99,7 +99,7 @@ export class Effects {
 export class Sound {
   constructor() {
     this.ctx = null;
-    this.volume = 0.35;
+    this.volume = 0.2; // wird von Game.applySettings überschrieben
   }
   _ensure() {
     if (!this.ctx) {

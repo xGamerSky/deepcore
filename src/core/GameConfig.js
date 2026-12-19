@@ -3,6 +3,13 @@
  * Tiefen, Materialwerte, Werkzeuge usw. liegen in eigenen Registries
  * (BlockRegistry, ToolRegistry, MachineRegistry), verweisen aber hierher.
  */
+/**
+ * Lautstärke beim allerersten Start (0–1), bis der Spieler sie in den Einstellungen selbst ändert –
+ * danach gilt der gespeicherte Wert (profile.settings.volume / .music).
+ */
+export const DEFAULT_VOLUME = 0.2;
+export const DEFAULT_MUSIC = 0.2;
+
 export const GameConfig = {
   // eslint-disable-next-line no-undef
   version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
