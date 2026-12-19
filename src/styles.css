@@ -2595,3 +2595,89 @@ div.islot.empty {
 .sp-a { background: radial-gradient(circle at 12% 30%, rgba(255, 200, 100, 0.7), transparent 30%), linear-gradient(#f3e3bd, #e2c891) 50% 60% / 70% 40% no-repeat, repeating-linear-gradient(0deg, #4b2f17 0 2px, #6a4322 2px 12px); border: 3px solid #3a220f; }
 .sp-b { background: linear-gradient(#3e7a26, #3e7a26) 12% 60% / 22% 50% no-repeat, linear-gradient(#9a7418, #9a7418) 45% 60% / 22% 50% no-repeat, linear-gradient(#3a3a3a, #3a3a3a) 78% 60% / 22% 50% no-repeat, repeating-conic-gradient(#7c7c7c 0 25%, #8d8d8d 0 50%) 0 0 / 8px 8px; border: 3px solid #1f1f1f; border-radius: 2px; }
 .sp-c { background: repeating-linear-gradient(-45deg, #f5b400 0 6px, #16181b 6px 12px) top / 100% 6px no-repeat, linear-gradient(90deg, transparent 10%, #ff9d1c 10% 12%, transparent 12%) 0 70% / 100% 40% no-repeat, linear-gradient(180deg, #2f363d, #15191d); border: 2px solid #59626d; }
+
+/* Abbaufläche-Schalter neben der Schnellleiste ([C]) */
+.hb-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.hb-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 12px;
+  background: rgba(10, 13, 20, 0.6);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+  transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.hb-area.is-on {
+  border-color: rgba(255, 179, 71, 0.7);
+  box-shadow: 0 0 14px rgba(255, 179, 71, 0.25);
+}
+.hb-area.idle {
+  opacity: 0.55;
+}
+.ha-grid {
+  display: grid;
+  gap: 2px;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.ha-grid i {
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ha-grid i.on {
+  background: rgba(255, 179, 71, 0.75);
+}
+.ha-grid i.mid {
+  background: #fff;
+}
+.hb-area.is-on .ha-grid i.mid {
+  background: var(--accent);
+  box-shadow: 0 0 4px var(--accent);
+}
+.ha-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.ha-name {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+}
+.ha-state {
+  font-size: 14px;
+}
+.hb-area.is-on .ha-state {
+  color: var(--accent);
+}
+.hb-area.is-off .ha-state {
+  color: #c9ced8;
+}
+.ha-key {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.ha-key kbd {
+  display: inline-block;
+  min-width: 16px;
+  padding: 0 4px;
+  margin-right: 3px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 15px;
+  font-family: inherit;
+  text-align: center;
+}

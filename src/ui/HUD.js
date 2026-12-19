@@ -172,14 +172,36 @@ export class HUD {
       const act = !build.active && ps.hotSel === i;
       const have = slotHas(ps, e);
       const vis = hotSlotVisual(ps, e);
-      if (act) label = hotSlotLabel(ps, e, { ...stats, areaKey: keyLabel(keyFor(g.profile.settings?.keys, 'area')) });
+      if (act) label = hotSlotLabel(ps, e, stats);
       if (!e) return `<div class="slot empty ${act ? 'active' : ''}" title="Leerer Slot – im Inventar [I] belegen"><span class="n">${i + 1}</span></div>`;
       const cnt = slotCount(ps, e);
       return `<div class="slot ${act ? 'active' : ''} ${have ? '' : 'gone'}" title="${escapeHtml(vis.name)}"><span class="n">${i + 1}</span><img src="${vis.icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`;
     });
     if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(MACHINES[build.type]?.name || '')} (Mausrad wechselt)</span>`;
     slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits.length ? `<span class="c">${kits.reduce((a, [, n]) => a + n, 0)}</span>` : ''}</div>`);
-    return `<div class="hb-label">${label}</div><div class="hb-slots">${slots.join('')}</div>`;
+    return `<div class="hb-label">${label}</div><div class="hb-row"><div class="hb-slots">${slots.join('')}</div>${this.areaHtml(stats)}</div>`;
+  }
+
+  /** Abbaufläche-Schalter neben der Schnellleiste: Mini-Raster + AN/AUS + Taste */
+  areaHtml(stats) {
+    if (!stats.maxArea) return '';
+    const g = this.game;
+    const ps = g.playerState;
+    const on = stats.area > 0;
+    const size = stats.area * 2 + 1;
+    const usable = !g.build.active && !ps.activeItem;
+    const key = keyLabel(keyFor(g.profile.settings?.keys, 'area'));
+    const n = stats.maxArea * 2 + 1;
+    let cells = '';
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const d = Math.max(Math.abs(i - stats.maxArea), Math.abs(j - stats.maxArea));
+        cells += `<i class="${d === 0 ? 'mid' : d <= stats.area ? 'on' : ''}"></i>`;
+      }
+    return `<div class="hb-area ${on ? 'is-on' : 'is-off'} ${usable ? '' : 'idle'}" title="Abbaufläche umschalten mit [${escapeHtml(key)}]">
+      <div class="ha-grid" style="grid-template-columns:repeat(${n},1fr)">${cells}</div>
+      <div class="ha-txt"><span class="ha-name">Abbaufläche</span><b class="ha-state">${on ? `AN · ${size}×${size}` : 'AUS · 1 Block'}</b><span class="ha-key"><kbd>${escapeHtml(key)}</kbd> umschalten</span></div>
+    </div>`;
   }
 
   /** Kompass (Ausrüstung): Himmelsrichtungen + Richtung & Entfernung zur Basis */

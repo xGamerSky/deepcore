@@ -257,6 +257,8 @@ Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauf
 Abbaufläche umschalten|Toggle mining area
 Stufe 1: 3×3, Stufe 2: 5×5 Blöcke – mit [C] jederzeit umschaltbar (auch auf einzelne Blöcke)|Level 1: 3×3, level 2: 5×5 blocks – toggle any time with [C] (also to single blocks)
 Abbaufläche: aus (einzelner Block)|Mining area: off (single block)
+AUS · 1 Block|OFF · 1 block
+umschalten|toggle
 Kein Flächenabbau verfügbar – Upgrade „Abbaufläche“ im Shop kaufen.|No area mining available – buy the “Mining area” upgrade in the shop.
 Zurück zum Startpunkt (auch im Menü [Esc])|Back to spawn (also in the menu [Esc])
 Leiter an eine Wand setzen (Linksklick: abnehmen) · an Leiter: [W]/[Leertaste] hoch bis zum Leiterende, [Shift] festhalten|Place a ladder on a wall (left click: remove) · on a ladder: [W]/[Space] up to its end, [Shift] hold on
@@ -1132,6 +1134,8 @@ export const EN_PATTERNS = [
   [/^Nicht genug für die Rakete: (.+)$/, 'Not enough for the rocket: $1'],
   [/^· Kraft (.+) · 1 Block( \[.+\])?$/, '· Power $1 · 1 block$2'],
   [/^Abbaufläche: (\d+×\d+)$/, 'Mining area: $1'],
+  [/^AN · (\d+×\d+)$/, 'ON · $1'],
+  [/^Abbaufläche umschalten mit \[(.+)\]$/, 'Toggle mining area with [$1]'],
   [/^· Kraft (.+)$/, '· Power $1'],
   [/^(.+) ist beigetreten\.$/, '$1 joined.'],
   [/^(.+) hat die Welt verlassen\.$/, '$1 left the world.'],

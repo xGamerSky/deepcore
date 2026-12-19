@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.12 – Abbaufläche-Anzeige**
+- Rechts neben der Schnellleiste zeigt ein fester Schalter jetzt immer, ob die Abbaufläche **AN (3×3 / 5×5)** oder **AUS (1 Block)** ist – mit Mini-Raster und dem Hinweis „[C] umschalten“. Er erscheint, sobald du das Upgrade oder einen Flächenbohrer hast, und wird ausgegraut, wenn du gerade kein Werkzeug in der Hand hältst
+
 **Neu in 0.6.11 – Abbaufläche umschaltbar**
 - Mit der Taste **[C]** schaltest du die Abbaufläche um: 5×5 → 3×3 → einzelner Block → wieder 5×5 (je nach Upgrade-Stufe bzw. Bohrer). So kannst du auch mit gekauftem Upgrade gezielt einzelne Blöcke abbauen
 - Die aktuelle Fläche steht über der Schnellleiste beim Werkzeug, die Wahl wird pro Spieler gespeichert. Die Taste lässt sich unter Einstellungen → Tastenbelegung ändern
