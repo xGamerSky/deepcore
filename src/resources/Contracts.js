@@ -4,7 +4,8 @@
  * Jeden Spieltag erzeugt der Host drei Aufträge (leicht / mittel / schwer) aus
  * Rohstoffen, die das Team in seiner bisherigen Tiefe tatsächlich finden kann.
  * Ein Auftrag zahlt deutlich mehr als der normale Verkauf und wird gemeinsam
- * erfüllt: Rucksack des Liefernden zuerst, der Rest aus dem gemeinsamen Lager.
+ * erfüllt: Rucksack des Liefernden zuerst, der Rest aus dem gemeinsamen Lager – aber nur,
+ * wenn der Spieler dem vorher zugestimmt hat (deliver.useStorage).
  *
  * Gespeichert in economy.contracts = { day, done, list:[{id,key,n,reward,bonus,tier,done,by}] }
  * – damit wird alles automatisch mit den Wirtschaftsdaten synchronisiert und gespeichert.

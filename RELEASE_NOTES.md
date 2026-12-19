@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.2 – Aufträge fragen vor dem Griff ins Lager**
+- Lieferaufträge nehmen Rohstoffe nicht mehr automatisch aus dem gemeinsamen Lager. Reicht der Rucksack nicht, zeigt der Knopf „Liefern (mit Lager) …“ und fragt nach, wie viel aus dem Lager genommen würde – erst nach „Ja, Lager verwenden“ wird geliefert
+- Reicht der Rucksack, wird wie bisher direkt geliefert. Die Team-Meldung nennt, wie viel aus dem Lager kam
+
 **Neu in 0.6.1 – Riesige Welt und die Axt**
 - Die Welt ist jetzt 24 × 24 km groß und entsteht wie in Minecraft erst beim Erkunden aus dem Welten-Seed – gespeichert werden nur eure Änderungen, Spielstände bleiben klein
 - In der Ferne stehen vereinfachte Bäume in den Farben ihrer Art, die Wolkendecke wandert mit

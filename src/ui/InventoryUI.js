@@ -382,10 +382,25 @@ export function openSell(game, tab = 'sell') {
         for (const k of Object.keys(items)) delete sel[k];
       },
       sellAll: () => game.net.sendToHost({ t: 'sell', items: { ...inv() } }),
-      deliver: (id) => {
+      deliver: async (id) => {
         const c = game.state.economy.contracts?.list.find((x) => x.id === id);
         if (!c) return;
-        game.net.sendToHost({ t: 'deliver', id, have: Math.min(c.n, game.playerState.inventory[c.key] || 0) });
+        const have = Math.min(c.n, game.playerState.inventory[c.key] || 0);
+        const fromStore = c.n - have;
+        if (fromStore > 0) {
+          // Lager gehört allen: nur mit ausdrücklicher Zustimmung dafür verwenden
+          const name = escapeHtml(resourceName(c.key));
+          const ok = await game.ui.confirm({
+            title: 'Rohstoffe aus dem Lager verwenden?',
+            html: `<p>Für diesen Auftrag fehlen dir <b>${fmt(fromStore)}× ${name}</b> im Rucksack.</p>
+              <p>${have ? `${fmt(have)}× kommen aus deinem Rucksack, ` : ''}<b>${fmt(fromStore)}×</b> würden aus dem <b>gemeinsamen Lager</b> genommen (dort liegen ${fmt(game.state.economy.storage[c.key] || 0)}).</p>
+              <p class="muted">Lohn: ${fmt(c.reward)} ¢ für die gemeinsame Kasse.</p>`,
+            ok: 'Ja, Lager verwenden',
+          });
+          openSell(game, 'contracts');
+          if (!ok) return;
+        }
+        game.net.sendToHost({ t: 'deliver', id, have, useStorage: fromStore > 0 });
         game.sound.play('ui');
       },
       deposit: () => {
@@ -411,7 +426,7 @@ function renderContracts(game) {
   const day = game.day;
   const left = day ? Math.max(0, Math.round(((1 - day.p) * DAY_LEN) / 60)) : null;
   return `<p class="muted" style="margin-top:0">Kunden bestellen jeden Tag neue Rohstoffe – und zahlen deutlich mehr als beim normalen Verkauf.
-      Geliefert wird aus deinem Rucksack, der Rest kommt automatisch aus dem gemeinsamen Lager.${left !== null ? ` Neue Aufträge in ca. <b>${left} min</b> (bei Sonnenaufgang).` : ''}</p>
+      Geliefert wird aus deinem Rucksack. Fehlt etwas, kannst du – nach Rückfrage – den Rest aus dem gemeinsamen Lager nehmen.${left !== null ? ` Neue Aufträge in ca. <b>${left} min</b> (bei Sonnenaufgang).` : ''}</p>
     <div class="cards contracts">${ct.list
       .map((c) => {
         const inv = game.playerState.inventory[c.key] || 0;
@@ -428,7 +443,7 @@ function renderContracts(game) {
           <div class="stats">Lohn <b class="credits">${fmt(c.reward)} ¢</b> <span class="muted">(Verkauf: ${fmt(plain)} ¢)</span>${bonus ? `<br>Bonus: ${bonus}` : ''}</div>
           ${c.done ? `<div class="good">✓ Erfüllt${c.by ? ` von ${escapeHtml(c.by)}` : ''}</div>` : `<div class="bar"><div style="width:${pct}%"></div></div>
           <div class="muted" style="font-size:12px">Rucksack ${fmt(inv)} · Lager ${fmt(store)} · ${fmt(have)}/${fmt(c.n)}</div>
-          <button class="${ok ? 'primary' : ''}" ${ok ? '' : 'disabled'} data-act="deliver" data-arg="${c.id}">${ok ? 'Liefern' : 'Noch nicht genug'}</button>`}
+          <button class="${ok ? 'primary' : ''}" ${ok ? '' : 'disabled'} data-act="deliver" data-arg="${c.id}">${!ok ? 'Noch nicht genug' : inv >= c.n ? 'Liefern' : 'Liefern (mit Lager) …'}</button>`}
         </div>`;
       })
       .join('')}</div>

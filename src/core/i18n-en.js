@@ -760,6 +760,14 @@ Landet auf dem Eisplaneten Glacius.|Land on the ice planet Glacius.
 Erstkontakt|First contact
 Landet auf der fremden Welt Nexaris.|Land on the alien world Nexaris.
 Erfülle einen Lieferauftrag.|Complete a delivery contract.
+Rohstoffe aus dem Lager verwenden?|Use resources from storage?
+Ja, Lager verwenden|Yes, use storage
+Liefern (mit Lager) …|Deliver (with storage) …
+Für diesen Auftrag fehlen dir|For this contract you are missing
+im Rucksack.|in your backpack.
+würden aus dem|would be taken from the
+gemeinsamen Lager|shared storage
+Lohn:|Reward:
 Zuverlässiger Partner|Reliable partner
 Erfüllt als Team 10 Lieferaufträge.|Complete 10 delivery contracts as a team.
 Erstes Geschäft|First deal

@@ -1183,6 +1183,8 @@ export class HostManager {
     if (c.done) return this.fail(pl.id, `Auftrag bereits erfüllt (${c.by}).`);
     const fromInv = Math.max(0, Math.min(c.n, Math.floor(+msg.have) || 0));
     const fromStore = c.n - fromInv;
+    // Das gemeinsame Lager wird nur angetastet, wenn der Spieler dem ausdrücklich zugestimmt hat
+    if (fromStore && msg.useStorage !== true) return this.fail(pl.id, `Nicht genug ${resourceName(c.key)} im Rucksack.`);
     if ((eco.storage[c.key] || 0) < fromStore) return this.fail(pl.id, `Nicht genug ${resourceName(c.key)} (Rucksack + Lager).`);
     if (fromStore) {
       eco.storage[c.key] -= fromStore;
@@ -1200,7 +1202,7 @@ export class HostManager {
     }
     this.econDirty = true;
     this.reply(pl.id, { t: 'delivered', id: c.id, items: fromInv ? { [c.key]: fromInv } : {}, reward: c.reward, bonus: c.bonus || null, total: eco.contracts.done });
-    this.notice(`📋 ${pl.name} hat einen Auftrag erfüllt: ${c.n}× ${resourceName(c.key)} für ${fmt(c.reward)} ¢.`, pl.id);
+    this.notice(`📋 ${pl.name} hat einen Auftrag erfüllt: ${c.n}× ${resourceName(c.key)} für ${fmt(c.reward)} ¢${fromStore ? ` (davon ${fromStore} aus dem Lager)` : ''}.`, pl.id);
   }
 
   onSell(pl, msg) {
