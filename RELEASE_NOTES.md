@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.13 – Die Welt geht hinter der Basis weiter**
+- Die unsichtbare Wand hinter den Shops ist weg: Hinter der Basis geht die Welt jetzt ganz normal weiter – mit Gelände, Bäumen, Tieren und allem, was man abbauen kann
+- Die Grundstücksgrenze zwischen Startgebiet und Basis ist entfernt: Die Basis gehört jedem Team von Anfang an (auch in bestehenden Welten). Dahinter erweitert ihr euer Land wie überall mit dem Vermessungsturm
+- **Schutzzone der Basis:** Rund um Verkauf, Shop und Lager darf 5 Blöcke nach vorn, hinten, links und rechts nichts gesetzt werden, 5 Blöcke unter dem Boden und über dem Dach wird weder gebaut noch abgebaut – im Gebäude selbst natürlich auch nicht. Gilt für Blöcke, Leitern, Fackeln, Eimer, Dynamit, Flächenabbau und Maschinen; beim Anvisieren steht „Schutzzone der Basis“
+- Der Platz vor den Stationen ist jetzt echter Kies aus der Blockwelt
+- Mehrspieler: Host und Mitspieler brauchen beide Version 0.6.13
+
 **Neu in 0.6.12 – Abbaufläche-Anzeige**
 - Rechts neben der Schnellleiste zeigt ein fester Schalter jetzt immer, ob die Abbaufläche **AN (3×3 / 5×5)** oder **AUS (1 Block)** ist – mit Mini-Raster und dem Hinweis „[C] umschalten“. Er erscheint, sobald du das Upgrade oder einen Flächenbohrer hast, und wird ausgegraut, wenn du gerade kein Werkzeug in der Hand hältst
 

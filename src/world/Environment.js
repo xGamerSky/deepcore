@@ -1,44 +1,21 @@
 /**
- * Umgebung rund um das Grundstück im Block-Stil (Minecraft-Optik):
- * Biome (Biomes.js) mit eigener Grasfarbe, 18 Baumarten pro Biom (Trees.js), Büsche, Felsen, flache Blockwolken
- * und die Stationen (Verkauf, Shop, Lager) aus Bauplänen (Blueprints.js).
+ * Basis im Block-Stil (Minecraft-Optik): die Stationen (Verkauf, Shop, Lager), Tor und Laternen
+ * aus Bauplänen (Blueprints.js) sowie flache Blockwolken. Seit 0.6.13 steht die Basis in der
+ * Voxel-Welt (Gelände, Bäume und Tiere kommen von dort); Schutzzone siehe BaseZone.js.
  *
  * Alle Deko-Blöcke liegen in einer VoxelBatch -> wenige zusammengefasste Meshes,
  * Kollision exakt pro Block über isSolid().
  */
 import { MeshBuilder, StandardMaterial, Color3, DynamicTexture, Texture, Mesh } from '../core/babylon.js';
 import { GameConfig } from '../core/GameConfig.js';
-import { createTileTexture } from './TextureAtlas.js';
 import { createDecorAtlas, DECOR_ID } from './DecorBlocks.js';
 import { VoxelBatch } from './VoxelModel.js';
-import { BLUEPRINTS, placeBlueprint, validateBlueprint, blueprintSize } from './Blueprints.js';
+import { placeBlueprint, validateBlueprint, blueprintSize } from './Blueprints.js';
 import { generateForest, treeRng } from './Trees.js';
 import { BiomeMap } from './Biomes.js';
 import { CUSTOM_BLUEPRINTS } from './CustomBlueprints.js';
+import { pickBlueprint, GATE_POS, LAMP_POSTS } from './BaseZone.js';
 import { hash3, seedFrom } from './Noise.js';
-
-/** Grauwert des Gras-Musters; die Biomfarbe wird darauf multipliziert */
-const GRASS_GRAY = '#dcdcdc';
-const GRASS_GRAY_LEVEL = 0xdc / 255;
-
-/**
- * Gras-Kachel in Graustufen umrechnen (Helligkeit gemittelt auf GRASS_GRAY_LEVEL).
- * Das Gras-Design (BlockArt) ist grün – ohne Umrechnung würde die Biomfarbe darauf
- * multipliziert und jedes Biom (auch Schnee und Wüste) bliebe grün.
- */
-function grayTile(tex) {
-  const ctx = tex.getContext();
-  const { width: w, height: h } = tex.getSize();
-  const img = ctx.getImageData(0, 0, w, h);
-  const d = img.data;
-  let sum = 0;
-  for (let i = 0; i < d.length; i += 4) sum += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
-  const k = (GRASS_GRAY_LEVEL * 255) / (sum / (d.length / 4) || 1);
-  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = Math.min(255, (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) * k);
-  ctx.putImageData(img, 0, 0);
-  tex.update(false);
-  return tex;
-}
 
 export class Environment {
   constructor(scene, seed = 'deepcore', planet = 'terra') {
@@ -59,7 +36,6 @@ export class Environment {
 
     this.buildGround();
     this.buildStations();
-    this.buildNature();
     this.buildDecorMeshes();
     this.buildSigns();
     this.buildClouds();
@@ -92,107 +68,29 @@ export class Environment {
 
   // ------------------------------------------------------------------ Boden
 
-  buildGround() {
-    const s = this.scene;
-    const w = GameConfig.world;
-    const G = this.groundBounds();
-    // Boden hinter der Welt (Basis-Seite); die Welt selbst ist Voxel-Terrain bzw. ferne Bodenkacheln
-    const z1 = w.maxZ + 1;
-    const rects = [[G.x0, G.x1, z1, G.z1]];
-    rects.forEach(([ax, bx, az, bz], i) => {
-      const g = MeshBuilder.CreateGround('ground' + i, { width: bx - ax, height: bz - az }, s);
-      g.position.set((ax + bx) / 2, 0, (az + bz) / 2);
-      const mm = new StandardMaterial('groundMat' + i, s);
-      mm.specularColor = Color3.Black();
-      // Graustufen-Gras (Muster) × Biomfarbe pro Block (wie die Gras-Einfärbung in Minecraft)
-      mm.diffuseTexture = grayTile(createTileTexture(s, 'groundTex' + i, 'grass', GRASS_GRAY, null, 1));
-      mm.diffuseTexture.uScale = bx - ax;
-      mm.diffuseTexture.vScale = bz - az;
-      mm.lightmapTexture = this.biomeTint('groundTint' + i, ax, bx, az, bz);
-      mm.useLightmapAsShadowmap = true;
-      g.material = mm;
-      g.freezeWorldMatrix();
-      this.add(g);
-    });
-    // Kiesweg und Platz vor den Stationen
-    const flat = (name, cx, cz, wd, dp, y) => {
-      const tex = createTileTexture(s, name + 'Tex', 'speckle', '#9a948a', '#c9c2b5', 5);
-      tex.uScale = wd;
-      tex.vScale = dp;
-      const m = new StandardMaterial(name + 'Mat', s);
-      m.diffuseTexture = tex;
-      m.specularColor = Color3.Black();
-      const g = MeshBuilder.CreateGround(name, { width: wd, height: dp }, s);
-      g.position.set(cx, y, cz);
-      g.material = m;
-      this.add(g);
-    };
-    flat('path', 0.5, z1 + 3, 4, 6, 0.02);
-    flat('plaza', 0, 45, 30, 18, 0.021);
-  }
+  /**
+   * Boden: seit 0.6.13 ist auch die Basis Teil der Voxel-Welt (flaches Gras, Kiesplatz aus dem Generator).
+   * Hier entsteht nichts mehr – die frühere Bodenplatte hinter der Weltkante gibt es nicht mehr.
+   */
+  buildGround() {}
 
-  /** Bodenfläche hinter der Welt (Basis-Seite) bis zum Horizont */
-  groundBounds() {
-    const w = GameConfig.world;
-    return { x0: -w.baseHalfWidth - 220, x1: w.baseHalfWidth + 220, z0: w.maxZ + 1, z1: w.roam.maxZ + 220 };
-  }
-
-  /** Bereich, in dem Deko-Bäume, Büsche und Felsen stehen (Basis-Seite hinter der Welt) */
+  /** Früher: Deko-Bereich hinter der Welt. Seit 0.6.13 leer (die Voxel-Welt hat eigene Bäume und Tiere) */
   natureBounds() {
-    const w = GameConfig.world;
-    return { x0: -w.baseHalfWidth - 45, x1: w.baseHalfWidth + 45, z0: w.maxZ + 1, z1: w.roam.maxZ + 45 };
-  }
-
-  /** Farbkarte (1 Pixel = 1 Block) mit der Bodenfarbe des jeweiligen Bioms */
-  biomeTint(name, ax, bx, az, bz) {
-    const w = bx - ax,
-      h = bz - az;
-    const tex = new DynamicTexture(name, { width: w, height: h }, this.scene, false, Texture.NEAREST_SAMPLINGMODE);
-    tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
-    const ctx = tex.getContext();
-    const img = ctx.createImageData(w, h);
-    const cache = new Map();
-    const tint = (hexColor) => {
-      if (!cache.has(hexColor)) {
-        const n = parseInt(hexColor.slice(1), 16);
-        // durch die Grauwert-Helligkeit teilen, damit das Ergebnis der Biomfarbe entspricht
-        cache.set(hexColor, [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => c / GRASS_GRAY_LEVEL));
-      }
-      return cache.get(hexColor);
-    };
-    for (let j = 0; j < h; j++)
-      for (let i = 0; i < w; i++) {
-        // mit update(true) landet Bildzeile 0 beim größten z des Bodens (empirisch geprüft)
-        const x = ax + i,
-          z = bz - 1 - j;
-        // Biom in 2×2-Blöcken bestimmen (schneller bei großen Flächen, kaum sichtbar)
-        const c = tint(this.biomes.at(x & ~1, z & ~1).ground);
-        const v = 0.96 + hash3(x, 7, z, 99) * 0.08; // leichte Variation pro Block
-        const o = (i + j * w) * 4;
-        img.data[o] = Math.min(255, c[0] * v);
-        img.data[o + 1] = Math.min(255, c[1] * v);
-        img.data[o + 2] = Math.min(255, c[2] * v);
-        img.data[o + 3] = 255;
-      }
-    ctx.putImageData(img, 0, 0);
-    tex.update(true);
-    return tex;
+    return { x0: 0, x1: -1, z0: 0, z1: -1 };
   }
 
   // ------------------------------------------------------------------ Gebäude
 
   buildStations() {
     const st = GameConfig.stations;
-    const w = GameConfig.world;
     /** Eigener Plan (CustomBlueprints.js), falls gültig – sonst Standard */
     const pick = (name) => {
       const custom = CUSTOM_BLUEPRINTS?.[name];
       if (custom) {
         const errors = validateBlueprint(custom);
-        if (!errors.length) return custom;
-        console.warn(`[blueprint] Eigener Plan "${name}" ungültig, nutze Standard:`, errors);
+        if (errors.length) console.warn(`[blueprint] Eigener Plan "${name}" ungültig, nutze Standard:`, errors);
       }
-      return BLUEPRINTS[name];
+      return pickBlueprint(name);
     };
     const put = (name, ox, oz) => this.signs.push(...placeBlueprint(this.batch, pick(name), ox, oz));
     /** Gebäude um einen Mittelpunkt zentrieren */
@@ -207,28 +105,18 @@ export class Environment {
     putCentered('sellStall', st.sell.x, st.sell.z, 'sell');
     putCentered('shop', st.shop.x, st.shop.z, 'shop');
     putCentered('storage', st.storage.x, st.storage.z, 'storage');
-    put('gate', -4, w.maxZ + 3);
-    for (const [x, z] of [
-      [-4, 37],
-      [5, 37],
-      [-15, 38],
-      [16, 38],
-      [-15, 52],
-      [16, 52],
-    ])
-      put('lampPost', x, z);
+    put('gate', ...GATE_POS);
+    for (const [x, z] of LAMP_POSTS) put('lampPost', x, z);
   }
 
   // ------------------------------------------------------------------ Natur
 
-  /** Bereiche ohne Natur: Grundstück (+Rand) und Stationsbereich */
-  natureBlocked(x, z, pad = 0) {
-    const w = GameConfig.world;
-    if (x > w.minX - 5 - pad && x < w.maxX + 6 + pad && z > w.minZ - 5 - pad && z < w.maxZ + 6 + pad) return true;
-    if (Math.abs(x) < 20 + pad && z > w.maxZ && z < 60 + pad) return true; // Stationsbereich
-    return false;
+  /** Bereiche ohne Deko-Natur: seit 0.6.13 überall (alles ist Voxel-Welt) */
+  natureBlocked() {
+    return true;
   }
 
+  /** Deko-Natur hinter der Welt – seit 0.6.13 nicht mehr gebaut (bleibt für eigene Erweiterungen) */
   buildNature() {
     const R = treeRng(seedFrom('nature:' + this.seed));
     const blocked = (x, z, pad = 0) => this.natureBlocked(x, z, pad);

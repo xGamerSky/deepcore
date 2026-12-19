@@ -12,6 +12,7 @@ import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw, slotCount } from './Power.js';
 import { addItems } from '../resources/Economy.js';
+import { baseProtected } from '../world/BaseZone.js';
 import { ownsLand, surveyTargets, landCost, claimSide, POLES, POLE_TIME, SECTOR } from '../world/Land.js';
 
 export class ProductionManager {
@@ -389,7 +390,7 @@ export class ProductionManager {
           for (let dx = -r; dx < def.size + r; dx++) {
             const x = m.x + dx,
               z = m.z + dz;
-            if (!world.gen.inBounds(x, z) || !ownsLand(this.state, x, z)) continue;
+            if (!world.gen.inBounds(x, z) || !ownsLand(this.state, x, z) || baseProtected(x, m.headY, z)) continue;
             const id = world.getBlock(x, m.headY, z);
             const b = id && BLOCKS[id];
             if (!b || b.type !== 'ore' || b.tier > tier) continue;

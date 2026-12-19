@@ -257,6 +257,8 @@ Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauf
 Abbaufläche umschalten|Toggle mining area
 Stufe 1: 3×3, Stufe 2: 5×5 Blöcke – mit [C] jederzeit umschaltbar (auch auf einzelne Blöcke)|Level 1: 3×3, level 2: 5×5 blocks – toggle any time with [C] (also to single blocks)
 Abbaufläche: aus (einzelner Block)|Mining area: off (single block)
+Schutzzone der Basis – rund um die Gebäude wird nicht gebaut und nicht abgebaut.|Base protection zone – no building or mining around the buildings.
+Schutzzone der Basis – hier wird nicht abgebaut|Base protection zone – no mining here
 AUS · 1 Block|OFF · 1 block
 umschalten|toggle
 Kein Flächenabbau verfügbar – Upgrade „Abbaufläche“ im Shop kaufen.|No area mining available – buy the “Mining area” upgrade in the shop.

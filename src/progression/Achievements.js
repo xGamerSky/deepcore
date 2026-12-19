@@ -6,6 +6,7 @@
  */
 import { RESEARCH } from './Research.js';
 import { GameConfig } from '../core/GameConfig.js';
+import { BLOCKS } from '../world/BlockRegistry.js';
 import { itemsCount } from '../resources/Economy.js';
 
 /**
@@ -297,7 +298,9 @@ export class AchievementTracker {
     u(pl.pos.x <= R.minX + 1 || pl.pos.x >= R.maxX - 1 || pl.pos.z <= R.minZ + 1 || pl.pos.z >= R.maxZ - 1, 'world_end');
     const shop = g.env.stationRects.shop;
     u(shop && pl.onGround && pl.pos.y >= 5 && pl.pos.x >= shop.x0 && pl.pos.x <= shop.x1 && pl.pos.z >= shop.z0 && pl.pos.z <= shop.z1, 'roof');
-    u(pl.onGround && pl.pos.y >= 8 && !gen.inBounds(x, z) && g.env.isSolid(x, Math.floor(pl.pos.y - 0.1), z) && !(shop && x >= shop.x0 - 1 && x <= shop.x1 + 1 && z >= shop.z0 - 1 && z <= shop.z1 + 1), 'treetop');
+    // Baumkrone: auf Laub eines Baums der Voxel-Welt stehen (Deko-Bäume hinter der Basis gibt es seit 0.6.13 nicht mehr)
+    const under = pl.onGround && pl.pos.y >= 5 ? BLOCKS[g.state.world.getBlock(x, Math.floor(pl.pos.y - 0.1), z)] : null;
+    u(!!under && under.type === 'leaves' && !g.state.placed.has(`${x},${Math.floor(pl.pos.y - 0.1)},${z}`), 'treetop');
 
     // Schwimmen & Lava
     if (pl.inFluid === 1) st.swum += Math.hypot(pl.vel.x, pl.vel.z) * 0.5;

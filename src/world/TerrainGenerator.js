@@ -65,6 +65,8 @@ export class TerrainGenerator {
     this.maxX = w.maxX;
     this.minZ = w.minZ;
     this.maxZ = w.maxZ;
+    /** alte Weltkante (bis 0.6.12): davor bleibt das Gelände wie bisher, dahinter liegt die Basis */
+    this.baseZ = w.baseZ;
     this.coreDepth = w.coreDepth;
     this.plot = w.plot;
     // Ein Quietscheentchen pro Welt – versteckt in einer kleinen Grotte (Position aus dem Seed, im alten Grundstück)
@@ -94,8 +96,34 @@ export class TerrainGenerator {
     return Math.max(P.minX - x, x - P.maxX, P.minZ - z, z - P.maxZ) - 1;
   }
 
+  /**
+   * Abstand zum flachen Streifen an der alten Weltkante (z = baseZ / baseZ+1). Vor der Kante
+   * bleibt das Gelände dadurch exakt wie bis 0.6.12, dahinter steigt es sanft an.
+   */
+  bandEdge(z) {
+    return z <= this.baseZ ? this.baseZ - z : z - this.baseZ - 1;
+  }
+
+  /** Basis-Gelände (Stationen, Platz, Umfeld): flach, ohne Teiche, Höhleneingänge und Bäume */
+  baseArea(x, z) {
+    return x > -44 && x < 43 && z > this.baseZ && z < 76;
+  }
+
+  /** Abstand (Blöcke) einer Spalte außerhalb des Basis-Geländes (0 = drinnen) */
+  baseEdge(x, z) {
+    const dx = Math.max(-43 - x, 0, x - 42),
+      dz = Math.max(this.baseZ + 1 - z, 0, z - 75);
+    return Math.max(dx, dz);
+  }
+
+  /** Kiesplatz vor den Stationen und Weg zum Tor */
+  plazaAt(x, z) {
+    return (x >= -15 && x < 15 && z >= 36 && z < 54) || (x >= -2 && x <= 2 && z > this.baseZ && z < 36);
+  }
+
   /** Oberflächenblöcke einer Spalte: [oben, darunter, Fleck] nach Biom */
   surfaceAt(x, z) {
+    if (this.plazaAt(x, z)) return [B.GRAVEL, B.DIRT, B.GRAVEL];
     if (!this.terra || this.legacyAt(x, z)) return null;
     const biome = this.biomes.at(x, z);
     let ids = this.surfIds.get(biome.id);
@@ -117,6 +145,7 @@ export class TerrainGenerator {
    */
   caveAt(x, y, z, depth = -1 - y) {
     if (depth < 1 || depth > this.coreDepth - 12) return false;
+    if (depth < 12 && this.baseArea(x, z)) return false; // Basis nicht unterhöhlen
     if (depth < 4) {
       if (noise2(x / 47, z / 47, this.seed + 506) < 0.8) return false; // Eingänge nur stellenweise
       // nicht direkt neben Teichen (das Wasser würde sonst ungestützt in den Gang laufen)
@@ -148,9 +177,9 @@ export class TerrainGenerator {
    */
   pondDepth(x, z) {
     if (!this.inBounds(x, z)) return 0;
-    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.plotEdge(x, z));
+    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 4);
     if (edge < 8) return 0;
-    if (Math.abs(x) < 16 && z > 6) return 0;
+    if (Math.abs(x) < 16 && z > 6 && z < 90) return 0;
     const n = noise2(x / 26, z / 26, this.seed + 33);
     if (n < 0.76) return 0;
     return 1 + Math.min(2, Math.floor((n - 0.76) * 16));
@@ -224,7 +253,7 @@ export class TerrainGenerator {
 
   /** Höhe des obersten festen Blocks einer Spalte */
   surfaceTop(x, z) {
-    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.plotEdge(x, z));
+    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 3);
     if (edge < 4) return -1; // zum Rand hin flach (Anschluss an die Umgebung)
     const n = fbm2(x / 15, z / 15, this.seed + 1);
     let h = Math.floor((n - 0.36) * 10); // 0..2
@@ -235,6 +264,7 @@ export class TerrainGenerator {
   }
 
   isSandPatch(x, z) {
+    if (this.baseArea(x, z)) return false;
     return noise2(x / 9, z / 9, this.seed + 7) > 0.7;
   }
 
@@ -318,8 +348,8 @@ export class TerrainGenerator {
   /** Keine Bäume: altes Grundstück alter Welten, Start-Grundstück, Weltrand */
   noTreeAt(x, z) {
     if (this.legacyAt(x, z)) return true;
-    if (x > -44 && x < 43 && z > -44) return true; // Start-Grundstück (−32…31) mit Rand und die Basis dahinter
-    return Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z) < 4;
+    if (x > -44 && x < 43 && z > -44 && z < 80) return true; // Start-Grundstück (−32…31) mit Rand und die Basis dahinter
+    return Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z)) < 4;
   }
 
   /** Baum-Kandidat einer Rasterzelle (ohne Rücksicht auf Nachbarn) oder null */

@@ -101,7 +101,7 @@ export class HUD {
       pz = g.player.pos.z;
     const atBase = Math.abs(px) < 20 && pz > 31 && pz < 60;
     const foreign = onPlot && !ownsLand(g.state, Math.floor(px), Math.floor(pz));
-    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : foreign ? 'Fremdes Land' : onPlot ? 'Oberfläche' : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : atBase ? 'Basis' : foreign ? 'Fremdes Land' : onPlot ? 'Oberfläche' : 'Biom: ' + g.env.biomeAt(px, pz).name;
     this.set(
       'hud-tr',
       `<div class="label">Tiefe</div><div class="depth">${depth} m</div>

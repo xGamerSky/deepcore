@@ -52,9 +52,19 @@ export function plotSectors() {
   return out;
 }
 
-/** Startgebiet: das ursprüngliche 64 × 64-Grundstück (x/z -32..31) direkt vor der Basis */
-export function startLand() {
+/**
+ * Basis-Sektoren (x -32..31, z 32..63): Seit 0.6.13 geht die Welt hinter der Weltkante weiter.
+ * Die Basis gehört jedem Team von Anfang an, damit dort keine Grundstücksgrenze verläuft.
+ */
+export function baseSectors() {
   const out = new Set();
+  for (let x = -32; x < 32; x += SECTOR) out.add(sectorKey(...sectorOf(x, GameConfig.world.baseZ + 1)));
+  return out;
+}
+
+/** Startgebiet: das ursprüngliche 64 × 64-Grundstück (x/z -32..31) direkt vor der Basis plus die Basis selbst */
+export function startLand() {
+  const out = baseSectors();
   for (let x = -32; x < 32; x += SECTOR) for (let z = -32; z < 32; z += SECTOR) out.add(sectorKey(...sectorOf(x, z)));
   return out;
 }
@@ -187,8 +197,14 @@ export function surveyTargets(state, m) {
  * aber ohne Landliste), behalten genau dieses Grundstück – die neue, größere Welt muss vermessen werden.
  */
 export function loadLand(data) {
-  if (data.land === 'all') return plotSectors();
-  if (Array.isArray(data.land)) return new Set(data.land);
-  const used = (data.machines && data.machines.length) || (data.terrain && Object.keys(data.terrain).length);
-  return used ? plotSectors() : startLand();
+  let land;
+  if (data.land === 'all') land = plotSectors();
+  else if (Array.isArray(data.land)) land = new Set(data.land);
+  else {
+    const used = (data.machines && data.machines.length) || (data.terrain && Object.keys(data.terrain).length);
+    land = used ? plotSectors() : startLand();
+  }
+  // Basis gehört immer dazu (auch in Spielständen von vor 0.6.13)
+  for (const k of baseSectors()) land.add(k);
+  return land;
 }

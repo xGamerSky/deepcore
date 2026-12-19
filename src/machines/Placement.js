@@ -5,6 +5,7 @@
 import { MACHINES } from './MachineRegistry.js';
 import { surfaceOnly, undergroundAt } from './Power.js';
 import { ownsLand, LAND_MSG } from '../world/Land.js';
+import { baseProtected, BASE_MSG } from '../world/BaseZone.js';
 
 export function checkPlacement(state, type, x, y, z, playerPos = null) {
   const def = MACHINES[type];
@@ -21,6 +22,7 @@ export function checkPlacement(state, type, x, y, z, playerPos = null) {
         cz = z + dz;
       if (!world.gen.inBounds(cx, cz) || world.gen.isBorder(cx, cz)) return 'Maschinen müssen auf dem Grundstück stehen.';
       if (!ownsLand(state, cx, cz)) return LAND_MSG;
+      for (let h = 0; h <= 4; h++) if (baseProtected(cx, y + h, cz)) return BASE_MSG;
       if (!world.isSolid(cx, y, cz)) return 'Kein fester Boden unter der Maschine.';
       for (let h = 1; h <= 3; h++) if (world.isSolid(cx, y + h, cz)) return 'Nicht genug Platz über dem Boden.';
     }
