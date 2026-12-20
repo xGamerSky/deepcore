@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.20 – Kein 2-Block-Sprung mehr**
+- Fehler behoben: Stand hinter einem Block direkt eine 2 Blöcke hohe Stufe, kam man mit gehaltener Leertaste in einem Zug 2 Blöcke hoch. Beim Hochziehen auf die Kante zählte man sofort als gelandet und sprang direkt weiter. Jetzt steht man nach dem Hochziehen kurz (0,3 s), bevor der nächste Sprung startet – ein Sprung bringt immer höchstens 1 Block nach oben
+
 **Neu in 0.6.19 – Automatisches Hochsteigen abschaltbar**
 - In den Einstellungen (Steuerung) gibt es den neuen Schalter **„Automatisch auf Blöcke steigen“**. An (Standard): Wer gegen eine 1 Block hohe Stufe läuft, steigt wie bisher automatisch hinauf. Aus: Auf Blöcke kommt man nur noch per Sprung – praktisch beim Bauen und an Kanten. Die Einstellung gilt pro Spieler
 

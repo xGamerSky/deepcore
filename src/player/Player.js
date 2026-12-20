@@ -31,6 +31,7 @@ export class Player {
     this.sensitivity = 1;
     this.invertY = false;
     this.autoStep = true; // Einstellung: am Boden automatisch 1 Block hochsteigen
+    this.climbLock = 0; // kurz nach dem Hochziehen im Sprung: kein neuer Sprung, kein Hochsteigen
     this.flyHack = false;
     /** (x,y,z) -> Leiter-Objekt {nx,nz} oder null (wird von Gear gesetzt) */
     this.ladderAt = null;
@@ -222,6 +223,7 @@ export class Player {
     if (input.wasPressed?.('Space')) this.jumpBuffer = 0.15;
     else this.jumpBuffer -= dt;
     this.coyote = this.onGround ? 0.1 : this.coyote - dt;
+    if (this.climbLock > 0) this.climbLock -= dt;
 
     let ladder = this.grapple ? null : this.findLadder();
     // oben auf festem Boden neben der Leiter stehen = nicht mehr an der Leiter
@@ -293,7 +295,8 @@ export class Player {
       this.jumpBuffer = 0;
     } else {
       // Springen: gepufferter Tipp oder gehaltene Leertaste, kurz nach einer Kante noch erlaubt
-      if ((this.jumpBuffer > 0 || input.isDown('Space')) && this.coyote > 0) {
+      // Nach dem Hochziehen auf eine Kante erst kurz stehen – sonst ginge es in einem Zug 2 Blöcke hoch
+      if ((this.jumpBuffer > 0 || input.isDown('Space')) && this.coyote > 0 && !(this.climbLock > 0)) {
         this.vel.y = cfg.jumpSpeed;
         this.onJump?.();
         this.onGround = false;
@@ -361,13 +364,14 @@ export class Player {
         const stepTop = Math.floor(p.y + (grounded ? 1.01 : 0.45));
         const dy = stepTop - p.y;
         // Ohne „Automatisch hochsteigen“ (Einstellungen) geht es nur per Sprung hinauf
-        if ((!grounded || this.autoStep) && dy > 0 && dy <= 1.01 && !this.collides(p.x, stepTop, p.z) && !this.collides(tx, stepTop, tz)) {
+        if ((!grounded || (this.autoStep && !(this.climbLock > 0))) && dy > 0 && dy <= 1.01 && !this.collides(p.x, stepTop, p.z) && !this.collides(tx, stepTop, tz)) {
           p.y = stepTop;
           p.x = tx;
           p.z = tz;
           if (!grounded) {
             this.vel.y = Math.min(this.vel.y, 0);
             this.onGround = true;
+            this.climbLock = 0.3;
           }
           this.eyeOffset += dy;
         } else if (grounded) this.vel[axis] = 0;
