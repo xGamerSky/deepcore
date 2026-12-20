@@ -327,6 +327,7 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title">Steuerung</div>
           ${slider('Mausempfindlichkeit', s.sensitivity.toFixed(2), 'sens', 0.2, 3, 0.05, s.sensitivity)}
           <label class="setting toggle"><span class="grow">Maus-Y invertieren</span><input type="checkbox" data-act="invert" ${s.invertY ? 'checked' : ''}/><i class="sw"></i></label>
+          <label class="setting toggle"><span class="grow">Automatisch auf Blöcke steigen<span class="muted small-note" style="display:block">Beim Laufen gegen eine 1 Block hohe Stufe automatisch hinauf. Aus: nur per Sprung.</span></span><input type="checkbox" data-act="autoStep" ${s.autoStep !== false ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="setting"><div class="row"><span class="grow">Tastenbelegung</span><button class="small" data-act="keysOpen">⌨ ${keysOpen ? 'Schließen' : 'Ändern'}</button></div>${keysOpen ? keysHtml(s) : ''}</div>
           <div class="section-title">Grafik & Ton</div>
           <div class="setting"><div class="row"><span class="grow">Grafikqualität</span></div>
@@ -402,6 +403,7 @@ export function openPauseMenu(game, tab = 'game') {
       vol: (_, el) => game.updateSettings({ volume: +el.value }),
       mus: (_, el) => game.updateSettings({ music: +el.value }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
+      autoStep: (_, el) => game.updateSettings({ autoStep: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),
       shopTheme: (k) => game.updateSettings({ shopTheme: k }),
       pcolor: (c) => {

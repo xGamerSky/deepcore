@@ -279,6 +279,7 @@ export class Game extends Emitter {
     const s = this.profile.settings;
     this.player.sensitivity = s.sensitivity;
     this.player.invertY = s.invertY;
+    this.player.autoStep = s.autoStep !== false;
     this.sceneManager.camera.fov = (s.fov * Math.PI) / 180;
     if (this.sound) this.sound.volume = s.volume ?? DEFAULT_VOLUME;
     this.music?.setVolume(s.music ?? DEFAULT_MUSIC);

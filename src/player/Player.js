@@ -30,6 +30,7 @@ export class Player {
     this.cfg = GameConfig.player;
     this.sensitivity = 1;
     this.invertY = false;
+    this.autoStep = true; // Einstellung: am Boden automatisch 1 Block hochsteigen
     this.flyHack = false;
     /** (x,y,z) -> Leiter-Objekt {nx,nz} oder null (wird von Gear gesetzt) */
     this.ladderAt = null;
@@ -359,7 +360,8 @@ export class Player {
         const grounded = wasGround || this.onGround;
         const stepTop = Math.floor(p.y + (grounded ? 1.01 : 0.45));
         const dy = stepTop - p.y;
-        if (dy > 0 && dy <= 1.01 && !this.collides(p.x, stepTop, p.z) && !this.collides(tx, stepTop, tz)) {
+        // Ohne „Automatisch hochsteigen“ (Einstellungen) geht es nur per Sprung hinauf
+        if ((!grounded || this.autoStep) && dy > 0 && dy <= 1.01 && !this.collides(p.x, stepTop, p.z) && !this.collides(tx, stepTop, tz)) {
           p.y = stepTop;
           p.x = tx;
           p.z = tz;

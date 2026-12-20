@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.19 – Automatisches Hochsteigen abschaltbar**
+- In den Einstellungen (Steuerung) gibt es den neuen Schalter **„Automatisch auf Blöcke steigen“**. An (Standard): Wer gegen eine 1 Block hohe Stufe läuft, steigt wie bisher automatisch hinauf. Aus: Auf Blöcke kommt man nur noch per Sprung – praktisch beim Bauen und an Kanten. Die Einstellung gilt pro Spieler
+
 **Neu in 0.6.18 – Aufnahme-Filter für Abbaumaschinen**
 - Bagger, Erzbohrer und Großbohranlage haben im Maschinenfenster jetzt ebenfalls einen **„🧲 Aufnahme-Filter“**: Schnellwahl („Alles behalten“, „Ohne Erde & Gestein“, „Nur Erze & Funde“), ganze Gruppen per Klick oder einzelne Blöcke über ihre Symbole
 - Was die Maschine nicht behalten soll, wird beim Abbauen verworfen – es kommt weder aufs Förderband noch in den Speicher. Der Speicher läuft also nicht mehr mit Erde und Gestein voll und die Maschine arbeitet viel länger ohne Leeren

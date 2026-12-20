@@ -104,7 +104,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | F5 | Speichern |
 | Esc | Menü (Spiel, Erfolge, Team, Multiplayer, Planeten, Einstellungen, Steuerung) |
 
-Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern.
+Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unter Einstellungen → Steuerung lässt sich außerdem das automatische Hochsteigen auf 1 Block hohe Stufen abschalten (dann nur per Sprung).
 | F1 | Steuerungshilfe |
 
 ---
