@@ -1053,6 +1053,12 @@ Schnellwahl:|Presets:
 Lege fest, welche abgebauten Blöcke in deinen Rucksack kommen – praktisch beim Flächenabbau (3×3 / 5×5) und mit Dynamit. Ausgeschlossene Blöcke werden|Choose which mined blocks go into your backpack – handy for area mining (3×3 / 5×5) and dynamite. Excluded blocks are
 nicht aufgenommen und bleiben auch nicht liegen|not picked up and are not left lying around either
 . Ausrüstung, Kisten und selbst gesetzte Blöcke bekommst du immer zurück.|. Gear, chests and blocks you placed yourself always come back to you.
+Alles behalten|Keep everything
+behält alles|keeps everything
+Ganze Gruppe behalten|Keep whole group
+Ganze Gruppe verwerfen|Discard whole group
+🧲 Aufnahme-Filter|🧲 Pickup filter
+Was die Maschine nicht behalten soll, wird beim Abbauen verworfen – es kommt weder aufs Förderband noch in den Speicher. So füllt sich der Speicher nicht mit Erde und Gestein. Klick auf ein Symbol schaltet einzelne Blöcke um.|Whatever the machine shouldn't keep is discarded while mining – it goes neither onto the conveyor nor into storage. That way storage doesn't fill up with dirt and rock. Click an icon to toggle individual blocks.
 `;
 
 export const EN = {};
@@ -1171,6 +1177,10 @@ export const EN_PATTERNS = [
   [/^Nicht genug für die Rakete: (.+)$/, 'Not enough for the rocket: $1'],
   [/^· Kraft (.+) · 1 Block( \[.+\])?$/, '· Power $1 · 1 block$2'],
   [/^· (\d+) \/ (\d+) aktiv$/, '· $1 / $2 active'],
+  [/^(\d+) ausgeschlossen$/, '$1 excluded'],
+  [/^(\d+) \/ (\d+) behalten$/, '$1 / $2 kept'],
+  [/^(.+): wird verworfen$/, (n) => `${t(n)}: discarded`],
+  [/^(.+): wird behalten$/, (n) => `${t(n)}: kept`],
   [/^🧲 Filter: (\d+) ausgeschlossen$/, '🧲 Filter: $1 excluded'],
   [/^(.+): wird aufgenommen$/, (n) => `${t(n)}: picked up`],
   [/^(.+): wird nicht aufgenommen$/, (n) => `${t(n)}: not picked up`],

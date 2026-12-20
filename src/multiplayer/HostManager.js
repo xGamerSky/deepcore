@@ -26,7 +26,7 @@ import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
 import { ownsLand, LAND_MSG, serializeClaims } from '../world/Land.js';
 import { baseProtected, BASE_MSG } from '../world/BaseZone.js';
-import { pickupAllowed } from '../player/PickupFilter.js';
+import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 
 /** Nach so langer Untätigkeit aller Spieler pausieren die Maschinen (ms) */
 const AFK_LIMIT = 3 * 60 * 1000;
@@ -517,6 +517,11 @@ export class HostManager {
 
   addMachineOutput(items, block, m) {
     const eco = this.state.economy;
+    // Aufnahme-Filter der Maschine: ausgeschlossene Rohstoffe werden verworfen (weder Band noch Speicher)
+    if (m?.keepSkip?.length) {
+      items = { ...items };
+      for (const k of Object.keys(items)) if (!pickupAllowed(m.keepSkip, k)) delete items[k];
+    }
     const rest = m ? this.beltPortion(m, items) : items;
     if (itemsCount(rest)) {
       if (m) this.storeAdd(m, rest);
@@ -533,7 +538,7 @@ export class HostManager {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, store: m.store || 0, beltFilter: m.beltFilter || 'all', bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -1606,6 +1611,11 @@ export class HostManager {
     } else if (msg.op === 'filter') {
       if (!BELT_FILTERS[msg.filter]) return;
       m.beltFilter = msg.filter;
+    } else if (msg.op === 'keep') {
+      if (MACHINES[m.type].kind) return; // nur Abbaumaschinen
+      const skip = sanitizeSkip(msg.skip);
+      if (skip.length) m.keepSkip = skip;
+      else delete m.keepSkip;
     } else if (msg.op === 'ship') {
       if (!(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
       const items = tradeable(m.out || {});

@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.18 – Aufnahme-Filter für Abbaumaschinen**
+- Bagger, Erzbohrer und Großbohranlage haben im Maschinenfenster jetzt ebenfalls einen **„🧲 Aufnahme-Filter“**: Schnellwahl („Alles behalten“, „Ohne Erde & Gestein“, „Nur Erze & Funde“), ganze Gruppen per Klick oder einzelne Blöcke über ihre Symbole
+- Was die Maschine nicht behalten soll, wird beim Abbauen verworfen – es kommt weder aufs Förderband noch in den Speicher. Der Speicher läuft also nicht mehr mit Erde und Gestein voll und die Maschine arbeitet viel länger ohne Leeren
+- Der Filter gilt pro Maschine; in der Übersicht steht „Aufnahme-Filter: N ausgeschlossen“. Der Band-Filter bleibt wie bisher und entscheidet danach, was vom Behaltenen aufs Band geht
+
 **Neu in 0.6.17 – Aufnahme-Filter für den Rucksack**
 - Im Inventar gibt es den neuen Tab **„🧲 Aufnahme-Filter“**: Dort legt jeder Spieler selbst fest, welche abgebauten Blöcke in seinen Rucksack kommen – einzeln per Klick, pro Gruppe (Böden, Gestein, Holz & Pflanzen, Erze & Funde) oder per Schnellwahl „Alles aufnehmen“, „Ohne Erde & Gestein“ und „Nur Erze & Funde“
 - Ausgeschlossene Blöcke werden beim Abbauen (auch 3×3 / 5×5 und Dynamit) nicht aufgenommen und bleiben auch nicht liegen. So füllt sich der Rucksack beim Flächenabbau nur noch mit dem, was ihr wirklich wollt. Liegende Items dieser Art hebt ihr ebenfalls nicht mehr auf

@@ -3,6 +3,7 @@
  * Slots funktionieren wie in Satisfactory: Kohle, Erze und Akkus füllt ihr von Hand
  * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
+import { PICKUP_GROUPS, PICKUP_PRESETS, pickupKeys, presetSkip } from '../player/PickupFilter.js';
 import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS } from '../machines/MachineRegistry.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
 import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
@@ -73,6 +74,16 @@ export function openMachine(game, machineId) {
       beltFilter: (f) => {
         game.net.sendToHost({ t: 'mstore', id: machineId, op: 'filter', filter: f });
         game.sound.play('ui');
+      },
+      keepPreset: (k) => sendKeep(game, machineId, presetSkip(k)),
+      keepKey: (k) => {
+        const skip = game.state.machines.get(machineId)?.keepSkip || [];
+        sendKeep(game, machineId, skip.includes(k) ? skip.filter((x) => x !== k) : [...skip, k]);
+      },
+      keepGroup: (g) => {
+        const skip = game.state.machines.get(machineId)?.keepSkip || [];
+        const keys = pickupKeys(g);
+        sendKeep(game, machineId, keys.every((k) => skip.includes(k)) ? skip.filter((k) => !keys.includes(k)) : [...skip, ...keys]);
       },
       ship: () => {
         game.net.sendToHost({ t: 'mstore', id: machineId, op: 'ship' });
@@ -222,12 +233,41 @@ function minerHtml(game, m) {
       <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ` <span class="muted">→ ${st.tier + 1} ab Stufe ${(st.tier + 1 - st.def.tier) * 2}</span>`}</td></tr>
       <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
       <tr><td>Speicher</td><td class="num">${storeTxt(m)}</td></tr>
+      <tr><td>Aufnahme-Filter</td><td class="num">${m.keepSkip?.length ? `<span class="warn">${m.keepSkip.length} ausgeschlossen</span>` : 'behält alles'}</td></tr>
       <tr><td>Aufgestellt von</td><td class="num">${escapeHtml(m.placedBy || '–')}</td></tr>
     </table>
     ${batteryHtml(game, m)}
     ${slotSpec(m).battery ? slotsHtml(game, m, ['akku']) : ''}
     ${storeHtml(game, m)}
+    ${keepHtml(m)}
     <p class="muted small-note">Die Ausbeute geht auf ein wegführendes Förderband (so weit der Band-Filter es erlaubt) und sonst in den eigenen Speicher der Maschine – Kisten braucht es nicht mehr. Ist der Speicher voll, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.</p>`;
+}
+
+/** Aufnahme-Filter einer Abbaumaschine an den Host schicken */
+function sendKeep(game, id, skip) {
+  game.net.sendToHost({ t: 'mstore', id, op: 'keep', skip: [...new Set(skip)] });
+  game.sound.playFx('click', 0.6);
+}
+
+/** Aufnahme-Filter der Abbaumaschine: was sie behält (ausgeschlossenes wird verworfen) */
+function keepHtml(m) {
+  const skip = new Set(m.keepSkip || []);
+  const same = (a) => a.length === skip.size && a.every((k) => skip.has(k));
+  const presets = Object.entries(PICKUP_PRESETS)
+    .map(([k, p]) => `<button class="small ${same(presetSkip(k)) ? 'primary' : ''}" data-act="keepPreset" data-arg="${k}">${escapeHtml(k === 'all' ? 'Alles behalten' : p.name)}</button>`)
+    .join('');
+  const groups = PICKUP_GROUPS.map((g) => {
+    const keys = pickupKeys(g.key);
+    const off = keys.filter((k) => skip.has(k)).length;
+    const chips = keys
+      .map((k) => `<button class="pf-ico ${skip.has(k) ? 'off' : 'on'}" data-act="keepKey" data-arg="${k}" title="${escapeHtml(resourceName(k))}: ${skip.has(k) ? 'wird verworfen' : 'wird behalten'}">${icon(k)}</button>`)
+      .join('');
+    return `<div class="pf-mrow"><button class="pf-gbtn ${off === keys.length ? 'off' : 'on'}" data-act="keepGroup" data-arg="${g.key}" title="${off === keys.length ? 'Ganze Gruppe behalten' : 'Ganze Gruppe verwerfen'}"><b>${escapeHtml(g.name)}</b><small>${keys.length - off} / ${keys.length} behalten</small></button><div class="pf-icons">${chips}</div></div>`;
+  }).join('');
+  return `<div class="section-title" style="margin-top:12px">🧲 Aufnahme-Filter</div>
+    <div class="belt-filter">${presets}</div>
+    ${groups}
+    <p class="muted small-note">Was die Maschine nicht behalten soll, wird beim Abbauen verworfen – es kommt weder aufs Förderband noch in den Speicher. So füllt sich der Speicher nicht mit Erde und Gestein. Klick auf ein Symbol schaltet einzelne Blöcke um.</p>`;
 }
 
 /** Füllstand des eigenen Speichers */
