@@ -276,7 +276,7 @@ function machineSections(game) {
       key: g.key,
       label: g.label,
       icon: items[0]?.icon || '',
-      intro: 'Bausätze liegen im gemeinsamen Lager, aufstellen mit [B]. Strom an der Oberfläche per Kabel (Windrad, Generator, Strommasten), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen füllen eine Kiste direkt daneben.',
+      intro: 'Bausätze liegen im gemeinsamen Lager, aufstellen mit [B]. Strom an der Oberfläche per Kabel (Windrad, Generator, Strommasten), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen sammeln ihre Ausbeute im eigenen Speicher oder schicken sie per Förderband weiter.',
       items,
     };
   }).filter((s) => s.items.length);

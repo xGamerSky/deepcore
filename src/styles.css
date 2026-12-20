@@ -2681,3 +2681,10 @@ div.islot.empty {
   font-family: inherit;
   text-align: center;
 }
+
+/* Band-Filter im Maschinenfenster */
+.belt-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

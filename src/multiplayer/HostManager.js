@@ -14,7 +14,7 @@ import { uid } from '../core/util.js';
 import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR } from '../progression/UpgradeManager.js';
-import { MACHINES, machineStats, machineSpent } from '../machines/MachineRegistry.js';
+import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS } from '../machines/MachineRegistry.js';
 import { ProductionManager } from '../machines/ProductionManager.js';
 import { checkPlacement } from '../machines/Placement.js';
 import { slotSpec, slotCount, CHEST_CAP, undergroundAt, BAT_CAP } from '../machines/Power.js';
@@ -490,52 +490,34 @@ export class HostManager {
   }
 
   /**
-   * Erzeugnisse (Barren aus dem Schmelzofen): aufs Förderband oder in eine Kiste daneben.
-   * @returns {boolean} false = bleibt im Ausgabe-Slot der Maschine
+   * Erzeugnisse (Barren aus dem Schmelzofen): aufs Förderband, sonst in den eigenen Speicher.
+   * @returns {boolean} false = bleibt im Speicher (Ausgang) der Maschine
    */
   addProduct(items, m) {
     this.state.stats.bars = (this.state.stats.bars || 0) + itemsCount(items);
     this.statsDirty = true;
-    if (m && this.outputToBelt(m, items)) return true;
-    const c = m && this.machineChests(m).find((e) => itemsCount(e.c.items) < CHEST_CAP);
-    if (!c) return false;
-    addItems(c.c.items, items);
-    this.events.push(['ch', c.k, c.c.items, c.c.by]);
-    return true;
+    return !!m && !itemsCount(this.beltPortion(m, items));
   }
 
-  /** Kisten direkt neben einer Maschine (auf Bodenhöhe oder darauf gestapelt) */
-  machineChests(m) {
-    const s = MACHINES[m.type].size;
-    const out = [];
-    for (let y = m.baseY + 1; y <= m.baseY + 2; y++)
-      for (let x = m.x - 1; x <= m.x + s; x++)
-        for (let z = m.z - 1; z <= m.z + s; z++) {
-          if (x >= m.x && x < m.x + s && z >= m.z && z < m.z + s) continue;
-          const k = `${x},${y},${z}`;
-          const c = this.state.chests.get(k);
-          if (c) out.push({ k, c });
-        }
-    return out;
+  /** In den eigenen Speicher der Maschine legen (kleiner Überlauf beim letzten Block ist erlaubt) */
+  storeAdd(m, items) {
+    addItems((m.out = m.out || {}), items);
   }
 
   /** Warum eine Abbaumaschine ihre Ausbeute nicht loswird (null = alles gut) */
   outputBlocked(m) {
-    if (this.beltNext(m)) return null;
-    const chests = this.machineChests(m);
-    if (!chests.length) return 'Keine Kiste neben der Maschine – Kiste direkt daneben aufstellen';
-    if (chests.every((e) => itemsCount(e.c.items) >= CHEST_CAP)) return `Kisten voll (${fmt(CHEST_CAP)} Items je Kiste) – leeren!`;
-    return null;
+    if (storeUsed(m) < storeCap(m)) return null;
+    const found = this.beltNext(m);
+    if (found && (m.beltFilter || 'all') === 'all' && this.beltQueue(found) <= 200) return null;
+    return `Speicher voll (${fmt(storeCap(m))}) – Ausbeute entnehmen, per Band ableiten oder Speicher ausbauen`;
   }
 
   addMachineOutput(items, block, m) {
     const eco = this.state.economy;
-    if (!(m && this.outputToBelt(m, items))) {
-      const e = m && this.machineChests(m).find((e) => itemsCount(e.c.items) < CHEST_CAP);
-      if (e) {
-        addItems(e.c.items, items);
-        this.events.push(['ch', e.k, e.c.items, e.c.by]);
-      } else this.toStorage(items); // sollte nicht vorkommen (outputBlocked prüft vorher)
+    const rest = m ? this.beltPortion(m, items) : items;
+    if (itemsCount(rest)) {
+      if (m) this.storeAdd(m, rest);
+      else this.toStorage(rest);
     }
     if (block.coreChance && Math.random() < block.coreChance) eco.energyCores++;
     this.state.stats.machineBlocks = (this.state.stats.machineBlocks || 0) + 1;
@@ -548,7 +530,7 @@ export class HostManager {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, store: m.store || 0, beltFilter: m.beltFilter || 'all', bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -577,41 +559,48 @@ export class HostManager {
   // ------------------------------------------------------------------ Förderbänder
 
   /**
-   * Förderband neben einer Maschine (auf Bodenhöhe, Laufrichtung weg von der Maschine)?
-   * Dann landen deren Erzeugnisse als Items auf dem Band statt direkt im Lager.
+   * Förderband neben einer Maschine (Laufrichtung weg von der Maschine)?
+   * Was der Band-Filter der Maschine erlaubt, landet als Items auf dem Band.
+   * @returns die Items, die nicht aufs Band durften oder konnten (Stau) – sie gehen in den Speicher
    */
-  outputToBelt(m, items) {
+  beltPortion(m, items) {
     const found = this.beltNext(m);
-    if (!found) return false;
-    const y = m.baseY;
-    // Stau am Bandanfang -> lieber in die Kiste / den Slot, statt Items zu verlieren
-    let queued = 0;
-    for (const d of this.state.drops.values()) if (Math.floor(d.x) === found[0] && Math.floor(d.z) === found[1] && d.y === y + 1) queued += d.n;
-    if (queued > 200) return false;
-    for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, found[0], y + 1, found[1]);
-    return true;
+    const f = m.beltFilter || 'all';
+    if (!found || f === 'none' || this.beltQueue(found) > 200) return items;
+    const rest = {};
+    for (const [k, n] of Object.entries(items)) {
+      if (f === 'all' || sortMatches(f, k)) this.spawnDrop(k, n, found[0], found[2] + 1, found[1]);
+      else rest[k] = n;
+    }
+    return rest;
   }
 
-  /** wegführendes Förderband neben der Maschine -> [x, z] oder null */
+  /** Items, die sich am Bandanfang stauen */
+  beltQueue(found) {
+    let queued = 0;
+    for (const d of this.state.drops.values()) if (Math.floor(d.x) === found[0] && Math.floor(d.z) === found[1] && d.y === found[2] + 1) queued += d.n;
+    return queued;
+  }
+
+  /**
+   * Wegführendes Förderband neben der Maschine -> [x, z, y] oder null.
+   * Das Band darf auf dem Boden liegen (Höhe der Maschine) oder im Boden eingelassen sein.
+   */
   beltNext(m) {
     const s = MACHINES[m.type].size;
     const w = this.state.world;
-    const y = m.baseY;
-    let found = null;
-    for (let i = -1; i <= s && !found; i++)
-      for (const [x, z, ax, az] of [
-        [m.x + i, m.z - 1, 0, -1],
-        [m.x + i, m.z + s, 0, 1],
-        [m.x - 1, m.z + i, -1, 0],
-        [m.x + s, m.z + i, 1, 0],
-      ]) {
-        const dir = BELT_DIR[w.getBlock(x, y, z)];
-        if (dir && dir[0] === ax && dir[1] === az && !SOLID[w.getBlock(x, y + 1, z)]) {
-          found = [x, z];
-          break;
+    for (const y of [m.baseY + 1, m.baseY])
+      for (let i = -1; i <= s; i++)
+        for (const [x, z, ax, az] of [
+          [m.x + i, m.z - 1, 0, -1],
+          [m.x + i, m.z + s, 0, 1],
+          [m.x - 1, m.z + i, -1, 0],
+          [m.x + s, m.z + i, 1, 0],
+        ]) {
+          const dir = BELT_DIR[w.getBlock(x, y, z)];
+          if (dir && dir[0] === ax && dir[1] === az && !SOLID[w.getBlock(x, y + 1, z)]) return [x, z, y];
         }
-      }
-    return found;
+    return null;
   }
 
   /** Items auf Förderbändern bewegen und am Bandende abliefern */
@@ -957,6 +946,8 @@ export class HostManager {
           return this.onUpgradeMachine(pl, msg);
         case 'mslot':
           return this.onMachineSlot(pl, msg);
+        case 'mstore':
+          return this.onMachineStore(pl, msg);
         case 'machineRecipe':
           return this.onMachineRecipe(pl, msg);
         case 'placeBlock':
@@ -1587,6 +1578,34 @@ export class HostManager {
       this.reply(pl.id, { t: 'slotTook', items: { [key]: n } });
     } else return;
     if (m.status !== 'active' && MACHINES[m.type].kind !== 'pole') m.status = 'active'; // sofort neu prüfen
+    this.changedMachines.add(m.id);
+  }
+
+  /** Eigener Speicher einer Maschine: ausbauen, Band-Filter wählen, per Rohrpost ins Lager schicken */
+  onMachineStore(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    if (!m || !hasStore(m)) return;
+    const def = MACHINES[m.type];
+    if (msg.op === 'upgrade') {
+      if ((m.store || 0) >= STORE_MAX) return this.fail(pl.id, 'Der Speicher ist schon voll ausgebaut.');
+      const cost = { credits: storeUpgradeCost(m) };
+      if (!canAfford(this.state.economy, cost)) return this.fail(pl.id, `Nicht genug Credits (${fmt(cost.credits)} ¢).`);
+      pay(this.state.economy, cost);
+      m.store = (m.store || 0) + 1;
+      this.econDirty = true;
+      this.notice(`${pl.name} hat einen Maschinenspeicher ausgebaut (${def.name}, jetzt ${fmt(storeCap(m))}).`);
+    } else if (msg.op === 'filter') {
+      if (!BELT_FILTERS[msg.filter]) return;
+      m.beltFilter = msg.filter;
+    } else if (msg.op === 'ship') {
+      if (!(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
+      const items = tradeable(m.out || {});
+      if (!itemsCount(items)) return this.fail(pl.id, 'Der Speicher ist leer.');
+      for (const k of Object.keys(items)) delete m.out[k];
+      this.toStorage(items);
+      this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: 0 });
+    } else return;
+    if (m.status === 'blocked') m.status = 'active'; // sofort neu prüfen
     this.changedMachines.add(m.id);
   }
 

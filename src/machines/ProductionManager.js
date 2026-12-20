@@ -7,10 +7,10 @@
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
 import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
-import { MACHINES, machineStats, machineDemand } from './MachineRegistry.js';
+import { MACHINES, machineStats, machineDemand, storeCap, storeUsed } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
-import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw, slotCount } from './Power.js';
+import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw } from './Power.js';
 import { addItems } from '../resources/Economy.js';
 import { baseProtected } from '../world/BaseZone.js';
 import { ownsLand, surveyTargets, landCost, claimSide, POLES, POLE_TIME, SECTOR } from '../world/Land.js';
@@ -294,7 +294,7 @@ export class ProductionManager {
         break;
       }
       const block = BLOCKS[target.id];
-      // Ausbeute muss irgendwohin: Kiste neben der Maschine oder wegführendes Band
+      // Ausbeute muss irgendwohin: wegführendes Band oder eigener Speicher
       const why = this.hooks.outputBlocked?.(m);
       if (why) {
         m.status = 'blocked';
@@ -321,7 +321,7 @@ export class ProductionManager {
 
   /**
    * Schmelzofen: nimmt die Zutaten aus seinen Slots, sobald ein Durchgang beginnt,
-   * und gibt nach st.cycle Sekunden die Barren aus (Band, Kiste daneben oder Ausgabe-Slot).
+   * und gibt nach st.cycle Sekunden die Barren aus (Band oder eigener Speicher).
    */
   smelt(m, st, dt, maxBars) {
     const sl = (m.slots = m.slots || {});
@@ -331,9 +331,9 @@ export class ProductionManager {
     m.progress = (m.progress || 0) + dt;
     while (made < maxBars) {
       if (!m.cur) {
-        if (slotCount(out) >= 100) {
+        if (storeUsed(m) >= storeCap(m)) {
           m.status = 'blocked';
-          m.reason = 'Ausgabe voll – Barren entnehmen';
+          m.reason = `Speicher voll (${storeCap(m)} Barren) – entnehmen, per Band ableiten oder Speicher ausbauen`;
           m.progress = 0;
           break;
         }

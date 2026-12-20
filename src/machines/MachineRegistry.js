@@ -172,11 +172,43 @@ export function machineStats(m) {
 }
 
 
+/**
+ * Eigener Speicher (seit 0.6.15): Abbaumaschinen und Schmelzofen brauchen keine Kisten mehr.
+ * Die Ausbeute geht aufs wegführende Förderband (nach Band-Filter) oder in den eigenen Speicher.
+ * Der Speicher wird separat ausgebaut: jede Stufe verdoppelt ihn.
+ */
+export const STORE_MAX = 5;
+/** Hat die Maschine einen eigenen Speicher? (Abbaumaschinen und Schmelzofen) */
+export const hasStore = (m) => {
+  const k = MACHINES[m.type]?.kind;
+  return !k || k === 'smelter';
+};
+/** Fassungsvermögen des Speichers (Items bzw. Barren) */
+export const storeCap = (m) => (MACHINES[m.type]?.kind === 'smelter' ? 100 : 500) * Math.pow(2, m.store || 0);
+/** Kosten der nächsten Speicher-Stufe */
+export const storeUpgradeCost = (m) => Math.round((MACHINES[m.type]?.kind === 'smelter' ? 2000 : 1000) * Math.pow(3, m.store || 0));
+/** Belegung des Speichers (Akkus im Ausgang zählen nicht mit) */
+export function storeUsed(m) {
+  let n = 0;
+  for (const [k, v] of Object.entries(m.out || {})) if (k !== 'akku' && k !== 'akku_leer') n += v;
+  return n;
+}
+/** Band-Filter einer Maschine: was aufs Förderband darf (Rest bleibt im Speicher) */
+export const BELT_FILTERS = {
+  all: 'Alles',
+  ores: 'Nur Erze & Funde',
+  metal: 'Nur Metallerze',
+  fuel: 'Nur Kohle',
+  valuable: 'Nur Wertvolles (ab 20 ¢)',
+  none: 'Nichts (alles in den Speicher)',
+};
+
 /** Was eine Maschine samt Upgrades gekostet hat (für Erstattungen) */
 export function machineSpent(m) {
   const def = MACHINES[m.type];
   let credits = def.cost.credits || 0;
   for (let l = 0; l < (m.level || 0); l++) credits += machineStats({ type: m.type, level: l }).upgradeCost;
+  for (let l = 0; l < (m.store || 0); l++) credits += storeUpgradeCost({ type: m.type, store: l });
   const items = Object.fromEntries(Object.entries(def.cost).filter(([k]) => k !== 'credits'));
   return { credits, items };
 }

@@ -259,6 +259,29 @@ Stufe 1: 3×3, Stufe 2: 5×5 Blöcke – mit [C] jederzeit umschaltbar (auch auf
 Abbaufläche: aus (einzelner Block)|Mining area: off (single block)
 Schutzzone der Basis – rund um die Gebäude wird nicht gebaut und nicht abgebaut.|Base protection zone – no building or mining around the buildings.
 Schutzzone der Basis – hier wird nicht abgebaut|Base protection zone – no mining here
+Kaufe einen Automatischen Bagger und stelle ihn mit [B] auf – seine Ausbeute sammelt er im eigenen Speicher ([E] öffnet ihn).|Buy an automatic excavator and place it with [B] – it collects its yield in its own storage ([E] opens it).
+Maschinen brauchen Strom: Stellt ein Windrad höchstens 10 m neben den Bagger (Shop → Maschinen, 700 ¢ + 10 Kalkstein) – 4 kW reichen. Weiter weg verbinden Strommasten.|Machines need power: put a wind turbine at most 10 m from the excavator (Shop → Machines, 700 ¢ + 10 limestone) – 4 kW is enough. Power poles connect things further away.
+Füllt eine Kiste mit 1.000 Gegenständen – z. B. per Förderband von einer Abbaumaschine.|Fill a chest with 1,000 items – e.g. via conveyor from a mining machine.
+Bausätze liegen im gemeinsamen Lager, aufstellen mit [B]. Strom an der Oberfläche per Kabel (Windrad, Generator, Strommasten), unter Tage mit Akkus aus der Wallbox. Abbaumaschinen sammeln ihre Ausbeute im eigenen Speicher oder schicken sie per Förderband weiter.|Kits go to the shared storage, place them with [B]. Power on the surface by cable (wind turbine, generator, power poles), underground with batteries from the wallbox. Mining machines collect their yield in their own storage or pass it on by conveyor.
+In der Schnellleiste wählen + Rechtsklick: laufen in Blickrichtung. Verbinden Maschinen: Sie bringen Items zu Kisten und in Maschinen (z. B. vom Bagger in den Schmelzofen). Maschinen legen ihre Ausbeute auf ein Band, das von ihnen wegführt – was darauf darf, stellt ihr im Maschinenfenster ein.|Select in the hotbar + right click: they run in your view direction. They connect machines: items go to chests and into machines (e.g. from the excavator into the smelter). Machines put their yield on a belt leading away from them – what may go on it is set in the machine window.
+Die Ausbeute geht auf ein wegführendes Förderband (so weit der Band-Filter es erlaubt) und sonst in den eigenen Speicher der Maschine – Kisten braucht es nicht mehr. Ist der Speicher voll, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.|The yield goes onto an outgoing conveyor (as far as the belt filter allows), otherwise into the machine's own storage – no chests needed any more. When the storage is full, the machine stops. Upgrades: double power, +1 hardness tier every 2 levels.
+Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren gehen auf ein wegführendes Förderband oder in den eigenen Speicher des Ofens. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.|Fill ore and coal into the slots (from your backpack, the storage or by conveyor). Finished bars go onto an outgoing conveyor or into the furnace's own storage. Bars are worth about 40 % more than ore and coal on their own.
+Liegt ein Förderband direkt neben der Maschine, das von ihr wegführt, kommt alles Passende darauf – z. B. „Nur Erze & Funde“, damit der Bagger Erz und Kohle zum Schmelzofen schickt und Erde und Gestein im Speicher bleiben. Was nicht passt (oder bei Stau), landet im Speicher.|If a conveyor leading away from the machine lies right next to it, everything matching goes onto it – e.g. “Ores & finds only” so the excavator sends ore and coal to the smelter while dirt and rock stay in storage. Whatever doesn't match (or during a jam) goes into storage.
+Speicher|Storage
+Aufs Förderband|Onto the conveyor
+🎒 Alles in den Rucksack|🎒 All into the backpack
+📮 Per Rohrpost ins Lager|📮 Pneumatic tube to storage
+Speicher voll ausgebaut|Storage fully upgraded
+Alle Rohstoffe direkt ins gemeinsame Lager|All resources straight into the shared storage
+Braucht das Rohrpost-Upgrade (Shop → Upgrades)|Needs the pneumatic tube upgrade (Shop → Upgrades)
+Alles|Everything
+Nur Erze & Funde|Ores & finds only
+Nur Metallerze|Metal ores only
+Nur Kohle|Coal only
+Nur Wertvolles (ab 20 ¢)|Valuables only (20 ¢+)
+Nichts (alles in den Speicher)|Nothing (all into storage)
+Der Speicher ist schon voll ausgebaut.|The storage is already fully upgraded.
+Der Speicher ist leer.|The storage is empty.
 AUS · 1 Block|OFF · 1 block
 umschalten|toggle
 Kein Flächenabbau verfügbar – Upgrade „Abbaufläche“ im Shop kaufen.|No area mining available – buy the “Mining area” upgrade in the shop.
@@ -1136,6 +1159,14 @@ export const EN_PATTERNS = [
   [/^Nicht genug für die Rakete: (.+)$/, 'Not enough for the rocket: $1'],
   [/^· Kraft (.+) · 1 Block( \[.+\])?$/, '· Power $1 · 1 block$2'],
   [/^Abbaufläche: (\d+×\d+)$/, 'Mining area: $1'],
+  [/^Speicher voll \(([\d.]+)\) – Ausbeute entnehmen, per Band ableiten oder Speicher ausbauen$/, 'Storage full ($1) – take out the yield, send it away by conveyor or upgrade the storage'],
+  [/^Speicher voll \(([\d.]+) Barren\) – entnehmen, per Band ableiten oder Speicher ausbauen$/, 'Storage full ($1 bars) – take them out, send them away by conveyor or upgrade the storage'],
+  [/^Speicher ([\d.]+)\/([\d.]+)$/, 'Storage $1/$2'],
+  [/^📦 Speicher · ([\d.]+) \/ ([\d.]+)$/, '📦 Storage · $1 / $2'],
+  [/^⬆ Speicher ×2 \(([\d.]+)\) · ([\d.]+) ¢$/, '⬆ Storage ×2 ($1) · $2 ¢'],
+  [/^([\d.]+)\/([\d.]+) Barren im Speicher$/, '$1/$2 bars in storage'],
+  [/^· Stufe (\d+)\/(\d+)$/, '· level $1/$2'],
+  [/^(.+) hat einen Maschinenspeicher ausgebaut \((.+), jetzt ([\d.]+)\)\.$/, (n, m, c) => `${n} upgraded a machine storage (${t(m)}, now ${c}).`],
   [/^AN · (\d+×\d+)$/, 'ON · $1'],
   [/^Abbaufläche umschalten mit \[(.+)\]$/, 'Toggle mining area with [$1]'],
   [/^· Kraft (.+)$/, '· Power $1'],

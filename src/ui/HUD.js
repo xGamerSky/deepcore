@@ -25,7 +25,7 @@ function powerHint(type, pw) {
   if (!pw.links.length) return def.kind === 'generator' || def.kind === 'pole' || def.demand ? `<br><span class="warn">⚡ Kein Kabel in Reichweite (Maschine 10 m, Mast 12 m)</span>` : '';
   const names = pw.links.slice(0, 3).map((l) => `${MACHINES[l.m.type].name} ${Math.round(l.dist)} m`);
   const tail = pw.powered || def.kind === 'generator' ? '' : ' · <span class="warn">noch kein Generator im Netz</span>';
-  return `<br><span class="good">⚡ Kabel zu: ${escapeHtml(names.join(', '))}${pw.links.length > 3 ? ' …' : ''}</span>${tail}${!def.kind && def.demand ? kabel('📦 Kiste direkt neben die Maschine stellen') : ''}`;
+  return `<br><span class="good">⚡ Kabel zu: ${escapeHtml(names.join(', '))}${pw.links.length > 3 ? ' …' : ''}</span>${tail}`;
 }
 
 function gridLine(gr) {

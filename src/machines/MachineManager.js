@@ -12,7 +12,6 @@ import { MeshBuilder, StandardMaterial, Color3, Vector3, DynamicTexture, Mesh } 
 const ISSUE_ICONS = {
   power: ['⚡', '#e5533d'],
   battery: ['🔋', '#e5533d'],
-  chest: ['📦', '#f2a33a'],
   full: ['📦', '#e5533d'],
   fuel: ['🪨', '#f2a33a'],
   input: ['📥', '#f2a33a'],
@@ -23,8 +22,7 @@ function issueOf(m, p) {
   if (m.status === 'active' && p.speed <= 0 && p.reason) return p.mode === 'battery' ? 'battery' : 'power';
   if (m.status !== 'blocked') return null;
   const r = m.reason || '';
-  if (r.startsWith('Keine Kiste')) return 'chest';
-  if (r.startsWith('Kisten voll') || r.startsWith('Ausgabe voll')) return 'full';
+  if (r.startsWith('Speicher voll') || r.startsWith('Kisten voll') || r.startsWith('Ausgabe voll')) return 'full';
   if (r.startsWith('Kohle-Slot leer')) return 'fuel';
   if (r.startsWith('Keine Kohle') || r.startsWith('Keine passenden') || r.startsWith('In den Slots') || r.startsWith('Keine leeren')) return 'input';
   return null;

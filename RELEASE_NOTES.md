@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.15 – Maschinen mit eigenem Speicher, Bänder verbinden Gebäude**
+- Abbaumaschinen und Schmelzofen brauchen **keine Kisten mehr**: Sie haben einen eigenen Speicher (Bagger & Bohrer 500 Items, Schmelzofen 100 Barren). Im Maschinenfenster lässt er sich separat ausbauen – jede Stufe verdoppelt ihn (bis Stufe 5)
+- **Förderbänder verbinden Gebäude:** Ein Band, das von einer Maschine wegführt, nimmt ihre Ausbeute mit – z. B. vom Bagger direkt in den Schmelzofen. Der neue **Band-Filter** legt fest, was aufs Band darf (Alles, Nur Erze & Funde, Nur Metallerze, Nur Kohle, Nur Wertvolles, Nichts); der Rest bleibt im Speicher, damit Erde und Gestein den Ofen nicht verstopfen
+- Speicher leeren: einzeln, „Alles in den Rucksack“, [Shift+E] oder mit dem Rohrpost-Upgrade per Knopf direkt ins Lager
+- Ausgangsbänder werden jetzt auch erkannt, wenn sie ganz normal auf dem Boden liegen (vorher nur im Boden eingelassen)
+- Bestehende Kisten neben Maschinen bleiben mit ihrem Inhalt stehen, werden von den Maschinen aber nicht mehr befüllt
+
 **Neu in 0.6.14 – Förderbänder liefern wieder in Kisten**
 - Fehler behoben: Items auf Förderbändern blieben oben auf einer Kiste liegen, wenn die Kiste – wie üblich – auf gleicher Höhe wie das Band stand. Jetzt landen sie in der Kiste. Dasselbe galt für den Erzsortierer: Er sortiert jetzt auch, wenn er direkt in der Bandreihe steht
 
