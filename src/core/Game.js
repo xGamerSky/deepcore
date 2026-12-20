@@ -215,7 +215,7 @@ export class Game extends Emitter {
   // ------------------------------------------------------------------ Hilfen
 
   loadout() {
-    return { tools: { ...this.playerState.tools }, active: this.playerState.activeTool, upgrades: { ...this.playerState.upgrades }, areaSel: this.playerState.areaSel ?? null };
+    return { tools: { ...this.playerState.tools }, active: this.playerState.activeTool, upgrades: { ...this.playerState.upgrades }, areaSel: this.playerState.areaSel ?? null, skip: this.playerState.pickupSkip || [] };
   }
   posArray() {
     const p = this.player?.pos;

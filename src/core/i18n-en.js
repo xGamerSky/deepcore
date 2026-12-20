@@ -1041,6 +1041,18 @@ Akkubetrieb|Battery powered
 Stellt eine Maschine unter Tage auf und legt einen geladenen Akku in ihren Slot ([E] an der Maschine).|Set up a machine underground and put a charged battery into its slot ([E] at the machine).
 Bis zum Rand|Filled to the brim
 Füllt eine Kiste mit 1.000 Gegenständen – z. B. mit einer Abbaumaschine daneben.|Fill a chest with 1,000 items – e.g. with a mining machine next to it.
+Aufnahme-Filter|Pickup filter
+Böden|Soils
+Holz & Pflanzen|Wood & plants
+Erze & Funde|Ores & finds
+Alles aufnehmen|Pick up everything
+Ohne Erde & Gestein|No dirt & rock
+Alle aufnehmen|Pick up all
+Keine aufnehmen|Pick up none
+Schnellwahl:|Presets:
+Lege fest, welche abgebauten Blöcke in deinen Rucksack kommen – praktisch beim Flächenabbau (3×3 / 5×5) und mit Dynamit. Ausgeschlossene Blöcke werden|Choose which mined blocks go into your backpack – handy for area mining (3×3 / 5×5) and dynamite. Excluded blocks are
+nicht aufgenommen und bleiben auch nicht liegen|not picked up and are not left lying around either
+. Ausrüstung, Kisten und selbst gesetzte Blöcke bekommst du immer zurück.|. Gear, chests and blocks you placed yourself always come back to you.
 `;
 
 export const EN = {};
@@ -1158,6 +1170,10 @@ export const EN_PATTERNS = [
   [/^Nicht genug: (.+)$/, 'Not enough: $1'],
   [/^Nicht genug für die Rakete: (.+)$/, 'Not enough for the rocket: $1'],
   [/^· Kraft (.+) · 1 Block( \[.+\])?$/, '· Power $1 · 1 block$2'],
+  [/^· (\d+) \/ (\d+) aktiv$/, '· $1 / $2 active'],
+  [/^🧲 Filter: (\d+) ausgeschlossen$/, '🧲 Filter: $1 excluded'],
+  [/^(.+): wird aufgenommen$/, (n) => `${t(n)}: picked up`],
+  [/^(.+): wird nicht aufgenommen$/, (n) => `${t(n)}: not picked up`],
   [/^Abbaufläche: (\d+×\d+)$/, 'Mining area: $1'],
   [/^Speicher voll \(([\d.]+)\) – Ausbeute entnehmen, per Band ableiten oder Speicher ausbauen$/, 'Storage full ($1) – take out the yield, send it away by conveyor or upgrade the storage'],
   [/^Speicher voll \(([\d.]+) Barren\) – entnehmen, per Band ableiten oder Speicher ausbauen$/, 'Storage full ($1 bars) – take them out, send them away by conveyor or upgrade the storage'],

@@ -26,6 +26,7 @@ import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
 import { ownsLand, LAND_MSG, serializeClaims } from '../world/Land.js';
 import { baseProtected, BASE_MSG } from '../world/BaseZone.js';
+import { pickupAllowed } from '../player/PickupFilter.js';
 
 /** Nach so langer Untätigkeit aller Spieler pausieren die Maschinen (ms) */
 const AFK_LIMIT = 3 * 60 * 1000;
@@ -278,6 +279,7 @@ export class HostManager {
     const d = this.state.drops.get(msg.id);
     if (!d) return this.reply(pl.id, { t: 'pickupFail', id: msg.id });
     if (Math.hypot(pl.p[0] - d.x, pl.p[2] - d.z) > 3.5 || Math.abs(pl.p[1] - d.y) > 4) return this.reply(pl.id, { t: 'pickupFail', id: msg.id });
+    if (!pickupAllowed(pl.loadout.skip, d.k)) return this.reply(pl.id, { t: 'pickupFail', id: msg.id });
     const take = isGearItem(d.k) ? d.n : Math.min(d.n, Math.max(0, msg.room | 0));
     if (!take) return this.reply(pl.id, { t: 'pickupFail', id: msg.id });
     d.n -= take;
@@ -447,6 +449,7 @@ export class HostManager {
         }
     // Ausbeute: was in den Rucksack des Werfers passt, sonst als Items an der Explosionsstelle
     const pl = this.players.get(b.pl);
+    if (pl) for (const k of Object.keys(items)) if (!pickupAllowed(pl.loadout.skip, k)) delete items[k];
     let room = pl ? b.room : 0;
     const given = {};
     for (const [k, amount] of Object.entries(items)) {
@@ -906,7 +909,7 @@ export class HostManager {
           break;
         case 'loadout':
           // Werkzeug-Stufen bestimmt der Host (Käufe); vom Client übernommen werden nur Auswahl & Upgrades
-          pl.loadout = normalizeLoadout({ tools: pl.loadout.tools, active: msg.active, upgrades: msg.upgrades, areaSel: msg.areaSel });
+          pl.loadout = normalizeLoadout({ tools: pl.loadout.tools, active: msg.active, upgrades: msg.upgrades, areaSel: msg.areaSel, skip: msg.skip });
           break;
         case 'mine':
           return this.onMine(pl, msg);
@@ -1071,6 +1074,8 @@ export class HostManager {
     }
 
     const items = {};
+    /** selbst gesetzte Blöcke (kommen immer zurück) */
+    const back = {};
     const found = [];
     let n = 0,
       cores = 0;
@@ -1082,8 +1087,8 @@ export class HostManager {
       const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
       this.setBlock(cx, cy, cz, 0);
       if (wasPlaced) {
-        // selbst gesetzter Block: genau 1 Stück zurück, keine Funde / Energiekerne
-        items[b.drop] = (items[b.drop] || 0) + 1;
+        // selbst gesetzter Block: genau 1 Stück zurück, keine Funde / Energiekerne (auch trotz Aufnahme-Filter)
+        back[b.drop] = (back[b.drop] || 0) + 1;
         n++;
         continue;
       }
@@ -1102,6 +1107,10 @@ export class HostManager {
     }
     delete items.none; // Laub ergibt nichts
     if (!n) return rejected('');
+    // Aufnahme-Filter des Spielers: ausgeschlossene Rohstoffe werden nicht aufgenommen (und bleiben nicht liegen)
+    for (const k of Object.keys(items)) if (!pickupAllowed(pl.loadout.skip, k)) delete items[k];
+    addItems(items, back);
+    delete items.none;
     // Was nicht in den Rucksack passt, bleibt als Item liegen (wie in Minecraft)
     let room = msg.room === undefined ? Infinity : Math.max(0, msg.room | 0);
     const given = {};

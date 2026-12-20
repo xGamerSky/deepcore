@@ -15,6 +15,7 @@ import { playerStats, UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 import { parseSlot, setSlot, slotKey, slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
 import { hotSlotVisual } from './HotbarView.js';
+import { PICKUP_GROUPS, PICKUP_PRESETS, pickupKeys, presetSkip, sanitizeSkip } from '../player/PickupFilter.js';
 
 /** Was lässt sich aus dem Rucksack in die Schnellleiste ziehen? ('item:torch', 'block:dirt' …) */
 function dragOf(k) {
@@ -151,6 +152,7 @@ export function openInventory(game, tab = 'inv') {
     tab,
     tabs: [
       { key: 'inv', label: 'Rucksack & Ausrüstung', icon: '🎒' },
+      { key: 'filter', label: 'Aufnahme-Filter', icon: '🧲' },
       { key: 'storage', label: 'Gemeinsames Lager', icon: '📦' },
       { key: 'machines', label: 'Maschinen', icon: '⚙' },
       { key: 'stats', label: 'Statistik', icon: '📊' },
@@ -230,6 +232,7 @@ export function openInventory(game, tab = 'inv') {
           ${kits.length ? `<div class="chips">${kits.map(([k, n]) => `<span class="chip">${n}× ${escapeHtml(MACHINES[k].name)}</span>`).join('')}</div>` : '<p class="muted">Keine.</p>'}
           <p class="muted" style="font-size:13px">Einlagern & entnehmen am <b>Lager</b> in der Basis [E] – verkauft wird an der Verkaufsstation.</p>`;
       }
+      if (t === 'filter') return pickupFilterHtml(ps);
       if (t === 'machines') return machinesOverview(game);
       const s = game.state.stats;
       const tile = (l, v, sub = '') => `<div class="tile"><div class="label">${l}</div><div class="tv">${v}</div>${sub ? `<div class="ts">${sub}</div>` : ''}</div>`;
@@ -277,8 +280,54 @@ export function openInventory(game, tab = 'inv') {
       mopen: (id) => openMachine(game, id),
       drop1: () => dropItems(game, selected, 1),
       dropAll: () => dropItems(game, selected, game.playerState.inventory[selected] || 0),
+      pfPreset: (k) => setPickupSkip(game, presetSkip(k)),
+      pfKey: (k) => {
+        const skip = game.playerState.pickupSkip || [];
+        setPickupSkip(game, skip.includes(k) ? skip.filter((x) => x !== k) : [...skip, k]);
+      },
+      pfGroup: (g) => {
+        const skip = game.playerState.pickupSkip || [];
+        const keys = pickupKeys(g);
+        const allOff = keys.every((k) => skip.includes(k));
+        setPickupSkip(game, allOff ? skip.filter((k) => !keys.includes(k)) : [...skip, ...keys]);
+      },
     },
   });
+}
+
+/** Aufnahme-Filter speichern und dem Host melden */
+function setPickupSkip(game, list) {
+  game.playerState.pickupSkip = sanitizeSkip(list);
+  game.sendLoadout();
+  game.sound.playFx('click', 0.6);
+  game.ui.refresh();
+}
+
+/** Inhalt des Tabs „Aufnahme-Filter“ */
+function pickupFilterHtml(ps) {
+  const skip = new Set(ps.pickupSkip || []);
+  const same = (a) => a.length === skip.size && a.every((k) => skip.has(k));
+  const presets = Object.entries(PICKUP_PRESETS)
+    .map(([k, p]) => `<button class="small ${same(presetSkip(k)) ? 'primary' : ''}" data-act="pfPreset" data-arg="${k}">${escapeHtml(p.name)}</button>`)
+    .join('');
+  const groups = PICKUP_GROUPS.map((g) => {
+    const keys = pickupKeys(g.key);
+    const off = keys.filter((k) => skip.has(k)).length;
+    const chips = keys
+      .map((k) => {
+        const on = !skip.has(k);
+        return `<button class="pf-item ${on ? 'on' : 'off'}" data-act="pfKey" data-arg="${k}" title="${escapeHtml(resourceName(k))}: ${on ? 'wird aufgenommen' : 'wird nicht aufgenommen'}"><img src="${resIcon(k) || ''}" alt=""><span>${escapeHtml(resourceName(k))}</span></button>`;
+      })
+      .join('');
+    return `<div class="pf-group">
+      <div class="row"><div class="section-title grow" style="margin:0">${escapeHtml(g.name)} <span class="muted">· ${keys.length - off} / ${keys.length} aktiv</span></div>
+        <button class="small" data-act="pfGroup" data-arg="${g.key}">${off === keys.length ? 'Alle aufnehmen' : 'Keine aufnehmen'}</button></div>
+      <div class="pf-grid">${chips}</div>
+    </div>`;
+  }).join('');
+  return `<p class="muted" style="font-size:13px;margin-top:0">Lege fest, welche abgebauten Blöcke in deinen Rucksack kommen – praktisch beim Flächenabbau (3×3 / 5×5) und mit Dynamit. Ausgeschlossene Blöcke werden <b>nicht aufgenommen und bleiben auch nicht liegen</b>. Ausrüstung, Kisten und selbst gesetzte Blöcke bekommst du immer zurück.</p>
+    <div class="row" style="gap:6px;margin-bottom:12px"><span class="muted">Schnellwahl:</span>${presets}</div>
+    ${groups}`;
 }
 
 /** Items vor dem Spieler ablegen (bleiben als aufsammelbare Items liegen) */

@@ -16,6 +16,7 @@
  * power    = Abbaukraft (HP pro Sekunde), reach = Reichweite (m), area = 0: 1 Block, 1: 3×3, 2: 5×5
  * cost     = Credits + Materialien aus dem gemeinsamen Lager
  */
+import { sanitizeSkip } from '../player/PickupFilter.js';
 
 export const TOOL_KINDS = {
   shovel: { key: 'shovel', name: 'Schaufel', slot: 1, desc: 'Gräbt weiche Böden schnell ab (Gras, Erde, Sand, Lehm, Feuerstein). Kein Gestein, keine Erze.' },
@@ -114,7 +115,7 @@ export function normalizeLoadout(src = {}) {
   let active = KIND_ORDER.includes(src.active) ? src.active : 'shovel';
   if (!tools[active]) active = 'shovel';
   const areaSel = Number.isInteger(src.areaSel) && src.areaSel >= 0 && src.areaSel <= 9 ? src.areaSel : null;
-  return { tools, active, upgrades: { ...(src.upgrades || {}) }, areaSel };
+  return { tools, active, upgrades: { ...(src.upgrades || {}) }, areaSel, skip: sanitizeSkip(src.skip) };
 }
 
 /** Aktives Werkzeug einer Ausrüstung */

@@ -200,7 +200,7 @@ export class HUD {
       }
     return `<div class="hb-area ${on ? 'is-on' : 'is-off'} ${usable ? '' : 'idle'}" title="Abbaufläche umschalten mit [${escapeHtml(key)}]">
       <div class="ha-grid" style="grid-template-columns:repeat(${n},1fr)">${cells}</div>
-      <div class="ha-txt"><span class="ha-name">Abbaufläche</span><b class="ha-state">${on ? `AN · ${size}×${size}` : 'AUS · 1 Block'}</b><span class="ha-key"><kbd>${escapeHtml(key)}</kbd> umschalten</span></div>
+      <div class="ha-txt"><span class="ha-name">Abbaufläche</span><b class="ha-state">${on ? `AN · ${size}×${size}` : 'AUS · 1 Block'}</b><span class="ha-key"><kbd>${escapeHtml(key)}</kbd> umschalten</span>${ps.pickupSkip?.length ? `<span class="ha-filter">🧲 Filter: ${ps.pickupSkip.length} ausgeschlossen</span>` : ''}</div>
     </div>`;
   }
 

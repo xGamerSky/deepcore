@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.17 – Aufnahme-Filter für den Rucksack**
+- Im Inventar gibt es den neuen Tab **„🧲 Aufnahme-Filter“**: Dort legt jeder Spieler selbst fest, welche abgebauten Blöcke in seinen Rucksack kommen – einzeln per Klick, pro Gruppe (Böden, Gestein, Holz & Pflanzen, Erze & Funde) oder per Schnellwahl „Alles aufnehmen“, „Ohne Erde & Gestein“ und „Nur Erze & Funde“
+- Ausgeschlossene Blöcke werden beim Abbauen (auch 3×3 / 5×5 und Dynamit) nicht aufgenommen und bleiben auch nicht liegen. So füllt sich der Rucksack beim Flächenabbau nur noch mit dem, was ihr wirklich wollt. Liegende Items dieser Art hebt ihr ebenfalls nicht mehr auf
+- Ausrüstung, Kisten, Sortierer und **selbst gesetzte Blöcke** bekommt ihr immer zurück
+- Ist ein Filter aktiv, steht neben der Schnellleiste „🧲 Filter: N ausgeschlossen“. Der Filter wird pro Spieler gespeichert
+
 **Neu in 0.6.16 – Fehlerbehebungen aus dem Spielertest**
 - **Erzbohrer:** Ab dem Basalt (600 m) sind die Erze (Platin, Titan) härter als ein wenig ausgebauter Erzbohrer. Er hat sie bisher stillschweigend übersprungen, ist leer bis 1.500 m gefahren und hat „fertig“ gemeldet. Jetzt hält er an und zeigt „Platinerz zu hart – Upgrade auf Stufe … nötig“. Erzbohrer, die deshalb schon „fertig“ waren, suchen ihren Schacht einmal neu ab
 - **Großbohranlage & Bagger:** Unterirdische Wasser- und Lavaseen liefen in den Schacht – wo beides zusammentraf, entstand endlos Bruchstein, bis die Maschine voll war und stand. Die Maschinen verrohren ihren Schacht jetzt beim Bohren (Wasser/Lava an der Schachtwand wird zu Bruchstein) und pumpen eingelaufene Flüssigkeit sofort ab. Bereits geflutete Schächte werden beim Weiterbohren automatisch ausgepumpt

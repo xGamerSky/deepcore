@@ -5,6 +5,7 @@
  * - Dieser Renderer gleicht jeden Frame die Meshes mit state.drops ab.
  * - Aufheben: Wer nah genug dran ist und Platz im Rucksack hat, fragt beim Host an ("pickup").
  */
+import { pickupAllowed } from '../player/PickupFilter.js';
 import { MeshBuilder, Vector4, StandardMaterial, Color3 } from '../core/babylon.js';
 import { BLOCK_BY_KEY } from './BlockRegistry.js';
 import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
@@ -117,6 +118,7 @@ export class ItemDrops {
     for (const d of drops.values()) {
       if (free <= 0 && !isGearItem(d.k)) continue; // Rucksack voll – Werkzeug-Items passen trotzdem
       if (d.mv) continue; // Items auf laufenden Förderbändern nicht einsammeln
+      if (!pickupAllowed(g.playerState.pickupSkip, d.k)) continue; // Aufnahme-Filter
       if (this.suppress && this.suppress.k === d.k && now < this.suppress.until) continue;
       const pend = this.pending.get(d.id);
       if (pend && now - pend < 1500) continue;
