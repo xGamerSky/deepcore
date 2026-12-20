@@ -668,24 +668,31 @@ export class HostManager {
   beltDeliver(d, x, y, z, dir = [0, 0]) {
     const w = this.state.world;
     const id = w.getBlock(x, y, z);
-    const k = `${x},${y},${z}`;
+    // Items fahren eine Ebene über dem Band. Kisten und Sortierer stehen meist auf Bandhöhe (y - 1),
+    // manchmal auf Item-Höhe – beides annehmen.
+    const at = (map) => {
+      for (const yy of [y - 1, y]) if (map.has(`${x},${yy},${z}`)) return [`${x},${yy},${z}`, yy];
+      return [null, y];
+    };
+    const [chestK] = at(this.state.chests);
+    const [sorterK] = at(this.state.sorters);
     const remove = () => {
       this.state.drops.delete(d.id);
       this.events.push(['d-', d.id]);
       return 'gone';
     };
     // Kiste
-    const chest = this.state.chests.get(k);
+    const chest = chestK && this.state.chests.get(chestK);
     if (chest) {
       if (itemsCount(chest.items) >= CHEST_CAP) return 'blocked';
       chest.items[d.k] = (chest.items[d.k] || 0) + d.n;
-      this.events.push(['ch', k, chest.items, chest.by]);
+      this.events.push(['ch', chestK, chest.items, chest.by]);
       return remove();
     }
     // Erzsortierer: passende Items zur Seite, Rest geradeaus – jeweils auf ein wegführendes Band
-    if (this.state.sorters.has(k)) {
+    if (sorterK) {
       const din = dir;
-      const match = sortMatches(this.state.sorters.get(k), d.k);
+      const match = sortMatches(this.state.sorters.get(sorterK), d.k);
       const outs = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => {
         if (dx === -din[0] && dz === -din[1]) return false; // nicht zurück
         const bd = BELT_DIR[w.getBlock(x + dx, y - 1, z + dz)];

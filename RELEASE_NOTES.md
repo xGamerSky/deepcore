@@ -1,5 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.14 – Förderbänder liefern wieder in Kisten**
+- Fehler behoben: Items auf Förderbändern blieben oben auf einer Kiste liegen, wenn die Kiste – wie üblich – auf gleicher Höhe wie das Band stand. Jetzt landen sie in der Kiste. Dasselbe galt für den Erzsortierer: Er sortiert jetzt auch, wenn er direkt in der Bandreihe steht
+
 **Neu in 0.6.13 – Die Welt geht hinter der Basis weiter**
 - Die unsichtbare Wand hinter den Shops ist weg: Hinter der Basis geht die Welt jetzt ganz normal weiter – mit Gelände, Bäumen, Tieren und allem, was man abbauen kann
 - Die Grundstücksgrenze zwischen Startgebiet und Basis ist entfernt: Die Basis gehört jedem Team von Anfang an (auch in bestehenden Welten). Dahinter erweitert ihr euer Land wie überall mit dem Vermessungsturm
