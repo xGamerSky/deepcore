@@ -6,7 +6,7 @@
  * vorhanden ist, wird er entfernt. Dadurch lässt sich beliebig viel Zeit in einem
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
-import { BLOCKS, FLUID, blockYield } from '../world/BlockRegistry.js';
+import { BLOCKS, FLUID, B, blockYield } from '../world/BlockRegistry.js';
 import { MACHINES, machineStats, machineDemand, storeCap, storeUsed } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
@@ -30,6 +30,14 @@ export class ProductionManager {
   migrate(m) {
     // aus dem Spiel genommene Maschine (Steinbohrer): abbauen und erstatten
     if (MACHINES[m.type]?.retired) return this.hooks.retireMachine?.(m);
+    // Erzbohrer bis 0.6.15: übersprang zu harte Erze und meldete „fertig“ – Schacht noch einmal absuchen
+    if (MACHINES[m.type]?.oresOnly && m.status === 'done' && !m.rescanned) {
+      m.rescanned = 1;
+      m.headY = m.baseY;
+      m.status = 'active';
+      m.reason = '';
+      this.hooks.machineChanged(m);
+    }
     if (m.input) {
       m.slots = m.slots || {};
       addItems(m.slots, m.input);
@@ -393,12 +401,28 @@ export class ProductionManager {
             if (!world.gen.inBounds(x, z) || !ownsLand(this.state, x, z) || baseProtected(x, m.headY, z)) continue;
             const id = world.getBlock(x, m.headY, z);
             const b = id && BLOCKS[id];
-            if (!b || b.type !== 'ore' || b.tier > tier) continue;
+            if (!b || b.type !== 'ore') continue;
+            if (b.tier > tier) {
+              // zu hart: warten, wenn ein Upgrade hilft – sonst (über der Höchststufe) stehen lassen
+              if (b.tier <= def.maxTier) hard = hard || b;
+              continue;
+            }
             return { x, y: m.headY, z, id };
           }
+        if (hard) return { blocked: hard };
         m.headY--;
         continue;
       }
+      // Schacht verrohren: Wasser/Lava an der Schachtwand dieser Schicht wird zu Bruchstein
+      if (m.sealedY !== m.headY) {
+        this._sealRing(m, def, m.headY);
+        m.sealedY = m.headY;
+      }
+      // Flüssigkeit im Schacht (z. B. aus einem See zugelaufen): ganzen Schacht verrohren und abpumpen,
+      // bevor weitergebohrt wird – sonst entsteht aus Wasser + Lava endlos Bruchstein
+      let wet = false;
+      for (let dz = 0; dz < def.size && !wet; dz++) for (let dx = 0; dx < def.size && !wet; dx++) wet = !!FLUID[world.getBlock(m.x + dx, m.headY, m.z + dz)];
+      if (wet) this._pumpShaft(m, def);
       for (let dz = 0; dz < def.size; dz++)
         for (let dx = 0; dx < def.size; dx++) {
           const x = m.x + dx,
@@ -416,6 +440,31 @@ export class ProductionManager {
       m.headY--; // Schicht fertig -> eine tiefer
     }
     return null;
+  }
+
+  /** Wasser/Lava rund um den Schacht (eine Schicht) zu Bruchstein machen – die „Verrohrung“ */
+  _sealRing(m, def, y) {
+    const world = this.state.world;
+    const s = def.size;
+    for (let i = -1; i <= s; i++)
+      for (const [x, z] of [
+        [m.x + i, m.z - 1],
+        [m.x + i, m.z + s],
+        [m.x - 1, m.z + i],
+        [m.x + s, m.z + i],
+      ])
+        if (FLUID[world.getBlock(x, y, z)]) this.hooks.setBlock(x, y, z, B.COBBLE);
+  }
+
+  /** Ganzen Schacht (Kopf bis Maschine) verrohren und Flüssigkeit darin entfernen */
+  _pumpShaft(m, def) {
+    const world = this.state.world;
+    for (let y = m.headY; y <= m.baseY; y++) {
+      this._sealRing(m, def, y);
+      for (let dz = 0; dz < def.size; dz++)
+        for (let dx = 0; dx < def.size; dx++) if (FLUID[world.getBlock(m.x + dx, y, m.z + dz)]) this.hooks.setBlock(m.x + dx, y, m.z + dz, 0);
+    }
+    m.sealedY = m.headY;
   }
 
   /** Offline-Produktion nachholen (ms seit dem letzten Speichern): in Etappen simulieren */

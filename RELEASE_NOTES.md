@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.16 – Fehlerbehebungen aus dem Spielertest**
+- **Erzbohrer:** Ab dem Basalt (600 m) sind die Erze (Platin, Titan) härter als ein wenig ausgebauter Erzbohrer. Er hat sie bisher stillschweigend übersprungen, ist leer bis 1.500 m gefahren und hat „fertig“ gemeldet. Jetzt hält er an und zeigt „Platinerz zu hart – Upgrade auf Stufe … nötig“. Erzbohrer, die deshalb schon „fertig“ waren, suchen ihren Schacht einmal neu ab
+- **Großbohranlage & Bagger:** Unterirdische Wasser- und Lavaseen liefen in den Schacht – wo beides zusammentraf, entstand endlos Bruchstein, bis die Maschine voll war und stand. Die Maschinen verrohren ihren Schacht jetzt beim Bohren (Wasser/Lava an der Schachtwand wird zu Bruchstein) und pumpen eingelaufene Flüssigkeit sofort ab. Bereits geflutete Schächte werden beim Weiterbohren automatisch ausgepumpt
+
 **Neu in 0.6.15 – Maschinen mit eigenem Speicher, Bänder verbinden Gebäude**
 - Abbaumaschinen und Schmelzofen brauchen **keine Kisten mehr**: Sie haben einen eigenen Speicher (Bagger & Bohrer 500 Items, Schmelzofen 100 Barren). Im Maschinenfenster lässt er sich separat ausbauen – jede Stufe verdoppelt ihn (bis Stufe 5)
 - **Förderbänder verbinden Gebäude:** Ein Band, das von einer Maschine wegführt, nimmt ihre Ausbeute mit – z. B. vom Bagger direkt in den Schmelzofen. Der neue **Band-Filter** legt fest, was aufs Band darf (Alles, Nur Erze & Funde, Nur Metallerze, Nur Kohle, Nur Wertvolles, Nichts); der Rest bleibt im Speicher, damit Erde und Gestein den Ofen nicht verstopfen
