@@ -23,6 +23,7 @@ import { MultiplayerManager } from './multiplayer/MultiplayerManager.js';
 import { PROTOCOL_VERSION } from './multiplayer/Protocol.js';
 import { escapeHtml } from './core/util.js';
 import { RecoveryManager } from './save/RecoveryManager.js';
+import { sanitizeLook } from './player/AvatarModel.js';
 
 class App {
   constructor() {
@@ -153,6 +154,7 @@ class App {
           profileId: this.profile.profileId,
           name: this.profile.name,
           color: this.profile.settings?.color,
+          look: this.profile.look,
           worldId: res.worldId,
           localRev: localMeta ? localMeta.rev : -1,
           loadout: normalizeLoadout(localPlayer ? { tools: localPlayer.tools, toolTier: localPlayer.toolTier, active: localPlayer.activeTool, upgrades: localPlayer.upgrades } : {}),
@@ -246,6 +248,7 @@ class App {
     if (takeName) {
       this.profile.name = String(data.profile.name).slice(0, 24);
       if (data.profile.settings) this.profile.settings = { ...this.profile.settings, ...data.profile.settings };
+      if (data.profile.look) this.profile.look = sanitizeLook(data.profile.look);
       await this.saveManager.saveProfile(this.profile);
     }
     this.ui.toast(`${data.entries.length} Welt${data.entries.length === 1 ? '' : 'en'} übernommen.`, 'good');

@@ -10,6 +10,7 @@
 import { LocalSaveManager } from './LocalSaveManager.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { uid, clone } from '../core/util.js';
+import { randomLook, sanitizeLook } from '../player/AvatarModel.js';
 
 const EXPORT_FORMAT = 'deepcore-world';
 /** Alle Welten + persönliche Spielstände + Profil in einer Datei (Umzug Browser -> App, Backup) */
@@ -30,6 +31,11 @@ export class SaveManager {
       await this.db.put('kv', p);
     }
     p.settings = { sensitivity: 1, fov: 75, invertY: false, ...(p.settings || {}) };
+    // Aussehen der Spielfigur: ältere Profile bekommen einen zufälligen Look (im Editor änderbar)
+    if (!p.look) {
+      p.look = randomLook();
+      await this.db.put('kv', p);
+    } else p.look = sanitizeLook(p.look);
     return p;
   }
   saveProfile(p) {
@@ -156,7 +162,7 @@ export class SaveManager {
     if (!worlds.length) throw new Error('Keine Welten vorhanden.');
     const entries = [];
     for (const world of worlds) entries.push({ world, player: (await this.getPlayer(world.meta.worldId, profile.profileId)) || null });
-    const payload = { format: BUNDLE_FORMAT, version: GameConfig.saveFormat, exportedAt: Date.now(), profile: { name: profile.name, settings: profile.settings }, entries };
+    const payload = { format: BUNDLE_FORMAT, version: GameConfig.saveFormat, exportedAt: Date.now(), profile: { name: profile.name, settings: profile.settings, look: profile.look }, entries };
     const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

@@ -148,6 +148,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 - **Atmosphäre:** Wetter (Wolken, Regen, Schnee, Gewitter mit Blitz und Donner, Nebel, Sturm – als Sand- oder Schneesturm je nach Biom –, Hitzewelle; Aschesturm auf Ignis, Polarlicht auf Glacius, Xeno-Sturm auf Nexaris), schwankender Wind mit Anzeige im HUD, Höhlen-Ambiente (Tropfen, Lavafunken, Fledermäuse, Echo, Grollen) und generative Hintergrundmusik für Tag, Nacht, Höhle und Tiefe.
 - **Team-Statistik (Menü → Team):** Gesamtwerte der Welt und eine Rangliste pro Spieler (abgebaut, verdient, tiefster Punkt, Aufträge, Maschinen, gesetzte Blöcke, Spielzeit). Der Host zählt mit und speichert alles in der Welt.
 - **Spielerfarben:** In den Einstellungen wählbar (8 Farben) – für Figur, Chat, Karte und Rangliste.
+- **Charakter-Editor:** Im Hauptmenü („Charakter“) und im Spiel (Einstellungen) gestaltet jeder seine Figur: Statur, Haut, Augen, Frisur, Haarfarbe, Bart, Kopfbedeckung, Brille, Kleidung, Zweitfarbe und Rücken-Ausrüstung. Der Look wird im Profil gespeichert, beim Beitreten an den Host geschickt und an alle verteilt (`hello.look`, `plook`).
 - **Einstellungen:** Grafikqualität Niedrig bis Ultra, FPS-Anzeige, Sichtfeld, Lautstärke, Musik, frei belegbare Tasten und Sprache **Deutsch / Englisch**.
 - **Aus Löchern herauskommen:** Leitern (16 Stück für 15 ¢), Enterhaken (150 ¢) oder [H] / Menü „Zurück zum Startpunkt“.
 - **Ausrüstung (Shop → Ausrüstung):**
@@ -240,7 +241,7 @@ src/
                       TerrainGenerator, Noise (deterministisch), BlockRegistry (Blöcke & Schichten),
                       TextureAtlas (fertiger Texturatlas), AtlasLayout, VoxelRaycast, MiningSystem, Environment, WorldState,
                       meshWorker (Gelände & Meshing im Worker), Weather/WeatherState (Wetter & Wind), Ambience (Höhlen-Atmosphäre), Fish (Fische in Flüssen und Seen)
-  player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare), PaintedTools (gemalte Werkzeuge in der Hand)
+  player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare), AvatarModel (Spielfigur aus dem Look), PaintedTools (gemalte Werkzeuge in der Hand)
   resources/          Economy (Preise, Kosten, Bezahlen)
   machines/           MachineRegistry, Machine (3D-Ansicht), MachineManager, ProductionManager (zeitbasierte Simulation),
                       BuildSystem (Bau-Modus), Placement (gemeinsame Regeln für Host & Client)
@@ -248,7 +249,7 @@ src/
                       HostManager (autoritativ), SyncManager, SnapshotManager, WorldVersionManager, Protocol
   progression/        ToolRegistry, UpgradeManager, PlanetManager, Achievements (Erfolge & Aufträge)
   save/               SaveManager, LocalSaveManager (IndexedDB), RecoveryManager
-  ui/                 UI (Panels/Toasts/Dialoge), HUD, MainMenu, ShopUI, InventoryUI, MachineUI, MapUI, MultiplayerUI (Pausemenü, Team), ChatUI
+  ui/                 UI (Panels/Toasts/Dialoge), HUD, MainMenu, ShopUI, InventoryUI, MachineUI, MapUI, MultiplayerUI (Pausemenü, Team), CharacterEditor, ChatUI
 public/assets/        Texturatlas der Blöcke (textures/blocks.webp, blocks-low.webp), Icons (icons.webp) und Werkzeuge in der Hand (tools.webp); Platz für Modelle und Sounds
 art/textures/         Ausgangsbilder der Block-Texturen
 art/icons/            Ausgangsbilder der Icons und Werkzeuge (gemalte Blätter auf Magenta)

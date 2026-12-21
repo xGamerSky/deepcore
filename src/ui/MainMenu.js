@@ -6,6 +6,7 @@ import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { controlsHtml } from './MultiplayerUI.js';
+import { openCharacterEditor, portraitUrl } from './CharacterEditor.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
 
 const TIPS = [
@@ -20,13 +21,6 @@ const TIPS = [
 ];
 
 const PICK_SVG = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#6b4a2b" d="M7 7h2v2H7zM6 9h2v2H6zM5 10h2v2H5zM4 11h2v2H4zM3 12h2v2H3z"/><path fill="#8b5e34" d="M8 8h1v1H8zM7 9h1v1H7zM6 10h1v1H6zM5 11h1v1H5zM4 12h1v1H4z"/><path fill="#cfd8e3" d="M3 2h6v1h2v1h1v1h1v2h1v4h-2V8h-1V6h-1V5h-1V4H7V3H3z"/><path fill="#7b8794" d="M9 3h2v1h1v1h1v2h-1V6h-1V5h-1V4H9zM12 8h1v3h-1z"/></svg>`;
-
-const AVATAR = ['#e57373', '#64b5f6', '#81c784', '#ffb74d', '#ba68c8', '#4db6ac', '#f06292', '#a1887f'];
-function avatarColor(name = '') {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return AVATAR[h % AVATAR.length];
-}
 
 /** Hintergrund: Querschnitt durch die Erde – Himmel, Gras, Erde, Gestein, Kern, mit glimmenden Erzen */
 function menuBackdrop() {
@@ -73,8 +67,9 @@ export class MainMenu {
           </div>
         </div>
         <div class="profile-chip">
-          <div class="avatar" style="background:${avatarColor(p.name)}">${escapeHtml((p.name || 'S').slice(0, 1).toUpperCase())}</div>
+          <button class="avatar portrait" data-act="character" title="Charakter gestalten" style="background-image:url(${portraitUrl(p.look, p.settings?.color)})"><i class="edit">✎</i></button>
           <div class="field"><label>Spielername</label><input id="nameInput" maxlength="20" value="${escapeHtml(p.name)}" spellcheck="false"/></div>
+          <button class="small" data-act="character">🧑‍🚀 Charakter</button>
           <div class="lang-switch">${LANGUAGES.map((l) => `<button class="small ${language() === l.key ? 'primary' : ''}" data-act="lang" data-arg="${l.key}">${l.key.toUpperCase()}</button>`).join('')}</div>
         </div>
       </header>
@@ -126,9 +121,6 @@ export class MainMenu {
       app.profile.name = name;
       app.saveManager.saveProfile(app.profile);
       app.ui.toast('Name gespeichert.', 'good');
-      const av = this.el.querySelector('.avatar');
-      av.textContent = name.slice(0, 1).toUpperCase();
-      av.style.background = avatarColor(name);
     });
     $('joinCode').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.el.querySelector('[data-act="join"]').click();
@@ -140,6 +132,18 @@ export class MainMenu {
     });
 
     const actions = {
+      character: () =>
+        openCharacterEditor({
+          ui: app.ui,
+          profile: app.profile,
+          onSave: async (look, color) => {
+            app.profile.look = look;
+            app.profile.settings.color = color;
+            await app.saveManager.saveProfile(app.profile);
+            app.ui.toast('Charakter gespeichert.', 'good');
+            this.render();
+          },
+        }),
       lang: (k) => {
         app.profile.settings.lang = k;
         app.saveManager.saveProfile(app.profile);

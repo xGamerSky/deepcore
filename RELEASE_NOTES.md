@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.1 – Neue Spielfiguren und Charakter-Editor**
+- **Neue Spielfiguren:** Mitspieler sehen jetzt detaillierte Bergarbeiter mit Gesicht, Augen, Haaren, Kleidung, Stiefeln und einer richtigen Spitzhacke in der Hand. Arme schwingen beim Laufen mit
+- **Charakter-Editor:** im Hauptmenü über den Knopf „Charakter“ oder das Bild neben dem Spielernamen, im Spiel unter Einstellungen → „Charakter gestalten“. Wählbar sind Statur, Hautfarbe, Augenfarbe, Frisur, Haarfarbe, Bart, Kopfbedeckung (Grubenhelm mit Lampe, Schutzhelm, Mütze, Kappe), Brille, Kleidung (Latzhose, Arbeitsjacke, Warnweste, Raumanzug), Spielerfarbe, Zweitfarbe und Rucksack oder Sauerstoffflaschen. Die Vorschau lässt sich mit der Maus drehen, 🎲 würfelt einen zufälligen Look
+- Änderungen im Spiel sehen Mitspieler sofort. Jedes Profil startet mit einem zufälligen Look
+- Mehrspieler: Ältere Versionen können weiter mitspielen, zeigen aber noch die alten Figuren
+
 **Neu in 0.9.0 – Berge, Flüsse, neue Biome, Wetter und Sonnenstrom**
 - **Neues Gelände (nur in neuen Welten):** Hügel, Gebirge bis rund 100 m mit Felswänden und Schneegipfeln, Canyons mit Stufenwänden, in denen die Gesteinsschichten zu sehen sind. Rund um die Basis bleibt es eben. Bestehende Welten behalten ihr Gelände
 - **Flüsse und Seen** mit Sandufern und Kiesgrund, darin schwimmen Fische (Forelle, Karpfen, Barsch, Hecht, Eisfisch, Leuchtfisch). Auf Ignis fließt Lava mit leuchtenden Glutfischen

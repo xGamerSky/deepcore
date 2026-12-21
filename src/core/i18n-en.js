@@ -344,6 +344,59 @@ Für deine Figur, den Chat, die Karte und die Rangliste. Ist die Farbe schon ver
 Noch keine Daten – einfach losgraben!|No data yet – just start digging!
 Gezählt wird pro Spieler, seit es die Statistik gibt (ab Version 0.4.4). Die Werte speichert der Host in der Welt.|Counted per player since statistics exist (version 0.4.4+). The host stores the values in the world.
 Diese Farbe trägt schon ein Mitspieler.|Another player already uses this color.
+🧑‍🚀 Charakter gestalten|🧑‍🚀 Customize character
+🧑‍🚀 Charakter|🧑‍🚀 Character
+Charakter gestalten|Customize character
+Charakter gespeichert.|Character saved.
+Spielfigur|Character
+Aussehen deiner Figur, wie Mitspieler sie sehen.|How other players see your character.
+Ziehen zum Drehen · Doppelklick: Schwung|Drag to rotate · double-click: swing
+🎲 Zufällig|🎲 Random
+⛏ Schwingen|⛏ Swing
+✔ Speichern|✔ Save
+Mitspieler sehen deine Figur so. Ist die Spielerfarbe in einer Welt schon vergeben, bekommst du dort eine freie.|Other players see your character like this. If the player color is taken in a world, you get a free one there.
+Körper|Body
+Statur|Build
+Hautfarbe|Skin tone
+Augenfarbe|Eye color
+Haare|Hair
+Frisur|Hairstyle
+Haarfarbe|Hair color
+Bart|Beard
+Kopf|Head
+Kopfbedeckung|Headwear
+Farbe der Kopfbedeckung|Headwear color
+Brille|Glasses
+Kleidung|Clothing
+Spielerfarbe (Hauptfarbe)|Player color (main)
+Zweitfarbe|Second color
+Rücken|Back
+Normal|Normal
+Schlank|Slim
+Kräftig|Sturdy
+Glatze|Bald
+Kurz|Short
+Lang|Long
+Zopf|Ponytail
+Irokese|Mohawk
+Locken|Curls
+Dutt|Bun
+Ohne|None
+Schnurrbart|Moustache
+Vollbart|Full beard
+Kinnbart|Goatee
+Stoppeln|Stubble
+Grubenhelm|Miner's helmet
+Schutzhelm|Hard hat
+Mütze|Beanie
+Kappe|Cap
+Schutzbrille|Goggles
+Latzhose|Overalls
+Arbeitsjacke|Work jacket
+Warnweste|Safety vest
+Raumanzug|Space suit
+Rucksack|Backpack
+Sauerstoff|Oxygen tanks
 Strom|power
 Strom fürs Team|Power for the team
 Maschinen brauchen Strom: Stellt ein Windrad auf (Shop → Maschinen, 700 ¢ + 10 Kalkstein) – 4 kW reichen für einen Bagger.|Machines need power: put up a wind turbine (Shop → Machines, 700 ¢ + 10 limestone) – 4 kW is enough for an excavator.

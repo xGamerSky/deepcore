@@ -10,6 +10,7 @@ import { PLANET_BY_KEY, planetByKey, travelBlocker } from '../progression/Planet
 import { WP_COLORS } from '../ui/MapUI.js';
 import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
 import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
+import { sanitizeLook } from '../player/AvatarModel.js';
 import { uid } from '../core/util.js';
 import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
@@ -104,6 +105,7 @@ export class HostManager {
       name: String(info.name || 'Spieler').slice(0, 20),
       slot,
       color,
+      look: sanitizeLook(info.look),
       p: info.p || [this.state.base.home.x, this.state.base.home.y, this.state.base.home.z],
       lastActive: performance.now(),
       yaw: 0,
@@ -147,6 +149,12 @@ export class HostManager {
     this.broadcastTeam();
   }
 
+  /** Charakter-Editor: neues Aussehen an alle */
+  onLook(pl, msg) {
+    pl.look = sanitizeLook(msg.look);
+    this.net.broadcast({ t: 'plook', id: pl.id, look: pl.look }, { includeLocal: true });
+  }
+
   /** Nachfolge-Reihenfolge (nach Beitrittszeit) – übernimmt die Welt, falls der Host geht oder ausfällt */
   successionOrder() {
     return [...this.players.values()].filter((p) => p.id !== this.net.localId && p.profileId).map((p) => ({ profileId: p.profileId, name: p.name }));
@@ -162,7 +170,7 @@ export class HostManager {
   }
 
   publicPlayer(pl) {
-    return { id: pl.id, name: pl.name, color: pl.color, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl) };
+    return { id: pl.id, name: pl.name, color: pl.color, look: pl.look, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl) };
   }
 
   /** Host entfernt einen Mitspieler aus der Sitzung */
@@ -942,6 +950,8 @@ export class HostManager {
           return this.onBuy(pl, msg);
         case 'pcolor':
           return this.onColor(pl, msg);
+        case 'plook':
+          return this.onLook(pl, msg);
         case 'placeMachine':
           return this.onPlaceMachine(pl, msg);
         case 'removeMachine':

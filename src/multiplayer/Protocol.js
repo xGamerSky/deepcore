@@ -2,7 +2,8 @@
  * Nachrichtenübersicht (JSON über DataChannel bzw. Relay). Feld "t" = Typ.
  *
  * Client -> Host (Anfragen; der Host prüft und entscheidet):
- *   hello        { profileId, name, worldId, localRev, loadout, force, protocol }
+ *   hello        { profileId, name, color, look, worldId, localRev, loadout, force, protocol }
+ *   pcolor       { color }     plook { look }   (Spielerfarbe / Aussehen aus dem Charakter-Editor)
  *   pos          { p:[x,y,z], yaw, pitch, m }            (unzuverlässiger Kanal)
  *   loadout      { toolTier, upgrades }
  *   mine         { x, y, z, nx, ny, nz }
@@ -22,7 +23,7 @@
  *   versionConflict { hostRev, yourRev, hostName, worldName }
  *   ev              { rev, e:[ ['b',x,y,z,id] | ['eco',economy] | ['m+',machine] | ['m-',id] | ['ms',id,patch] | ['st',stats] ] }
  *   players         { l:[[id,x,y,z,yaw,pitch,mining], ...] }   (unzuverlässig)
- *   playerJoin      { player }   playerLeave { id, name }
+ *   playerJoin      { player }   playerLeave { id, name }   pcolor { id, color }   plook { id, look }
  *   reward          { items, n }   mineFail { x,y,z }
  *   sold / deposited{ items, value }
  *   bought          { kind, tier?, key?, level?, type? }

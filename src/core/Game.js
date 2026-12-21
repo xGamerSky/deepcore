@@ -162,7 +162,7 @@ export class Game extends Emitter {
     this.sync = new SyncManager(this);
     if (net.isHost) {
       this.host = new HostManager(this);
-      const me = this.host.addPlayer(net.localId, { profileId: this.profile.profileId, name: this.profile.name, color: this.profile.settings.color, loadout: this.loadout(), p: this.posArray() });
+      const me = this.host.addPlayer(net.localId, { profileId: this.profile.profileId, name: this.profile.name, color: this.profile.settings.color, look: this.profile.look, loadout: this.loadout(), p: this.posArray() });
       this.remotePlayers.add(this.host.publicPlayer(me));
       // Keine Offline-Produktion: Maschinen arbeiten nur, solange jemand aktiv spielt
     } else if (welcome) {

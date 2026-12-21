@@ -1,8 +1,9 @@
 /**
- * Darstellung der Mitspieler: stilisierter Bergarbeiter mit Helm, Stirnlampe,
- * Werkzeug und Namensschild. Positionen werden weich interpoliert.
+ * Darstellung der Mitspieler: Figur nach ihrem Look (siehe AvatarModel.js) mit Werkzeug
+ * und Namensschild. Positionen werden weich interpoliert.
  */
 import { MeshBuilder, StandardMaterial, Color3, TransformNode, DynamicTexture, Mesh } from '../core/babylon.js';
+import { buildAvatar, animateAvatar } from './AvatarModel.js';
 import { toolByCode } from '../progression/ToolRegistry.js';
 
 class Avatar {
@@ -10,46 +11,11 @@ class Avatar {
     this.scene = scene;
     this.id = info.id;
     this.name = info.name;
-    const color = Color3.FromHexString(info.color || '#ffb347');
     const root = (this.root = new TransformNode('avatar_' + info.id, scene));
-    const mk = (name, hex, em = 0) => {
-      const m = new StandardMaterial(name, scene);
-      m.diffuseColor = typeof hex === 'string' ? Color3.FromHexString(hex) : hex;
-      m.specularColor = new Color3(0.1, 0.1, 0.1);
-      if (em) m.emissiveColor = m.diffuseColor.scale(em);
-      return m;
-    };
-    this.mats = [mk('avBody', color), mk('avSkin', '#f0c8a0'), mk('avDark', '#2d3139'), mk('avHelmet', '#ffd23f'), mk('avLamp', '#fff6c8', 1), mk('avTool', '#888')];
-    const [body, skin, dark, helmet, lamp, tool] = this.mats;
     const parts = [];
-    const box = (n, w, h, d, m, x, y, z, parent = root) => {
-      const b = MeshBuilder.CreateBox(n, { width: w, height: h, depth: d }, scene);
-      b.material = m;
-      b.position.set(x, y, z);
-      b.parent = parent;
-      b.isPickable = false;
-      parts.push(b);
-      return b;
-    };
-    this.legL = box('legL', 0.22, 0.75, 0.24, dark, -0.13, 0.375, 0);
-    this.legR = box('legR', 0.22, 0.75, 0.24, dark, 0.13, 0.375, 0);
-    box('torso', 0.56, 0.7, 0.3, body, 0, 1.1, 0);
-    box('belt', 0.58, 0.08, 0.32, dark, 0, 0.8, 0);
-    this.head = new TransformNode('headPivot', scene);
-    this.head.parent = root;
-    this.head.position.y = 1.5;
-    box('head', 0.4, 0.4, 0.4, skin, 0, 0.18, 0, this.head);
-    box('helmet', 0.46, 0.16, 0.46, helmet, 0, 0.42, 0, this.head);
-    box('brim', 0.5, 0.04, 0.12, helmet, 0, 0.36, 0.26, this.head);
-    box('lamp', 0.12, 0.1, 0.05, lamp, 0, 0.44, 0.245, this.head);
-    box('eyes', 0.26, 0.05, 0.02, dark, 0, 0.22, 0.205, this.head);
-    this.armR = new TransformNode('armR', scene);
-    this.armR.parent = root;
-    this.armR.position.set(0.36, 1.4, 0);
-    box('armRm', 0.17, 0.62, 0.2, body, 0, -0.28, 0, this.armR);
-    this.toolMesh = box('tool', 0.08, 0.08, 0.7, tool, 0, -0.55, 0.3, this.armR);
-    box('armL', 0.17, 0.62, 0.2, body, -0.36, 1.12, 0);
-
+    this.look = info.look;
+    this.color = info.color;
+    this.build();
     // Namensschild
     const tag = MeshBuilder.CreatePlane('nametag', { width: 1.6, height: 0.4, sideOrientation: Mesh.DOUBLESIDE }, scene);
     const tex = new DynamicTexture('nameTex', { width: 256, height: 64 }, scene, true);
@@ -87,10 +53,26 @@ class Avatar {
     this.setTool(info.tool || 1);
   }
 
+  /** Figur (neu) aufbauen – beim Start und wenn sich Look oder Farbe ändern */
+  build() {
+    this.av?.dispose();
+    this.av = buildAvatar(this.scene, this.look, this.color, 'avatar_' + this.id + '_m');
+    this.av.root.parent = this.root;
+    this.head = this.av.head;
+    this.armR = this.av.armR;
+    if (this.toolTier) this.av.setToolColor(toolByCode(this.toolTier).color);
+  }
+
+  setLook(look, color) {
+    if (look) this.look = look;
+    if (color) this.color = color;
+    this.build();
+  }
+
   setTool(tier) {
     if (this.toolTier === tier) return;
     this.toolTier = tier;
-    this.mats[5].diffuseColor = Color3.FromHexString(toolByCode(tier).color);
+    this.av.setToolColor(toolByCode(tier).color);
   }
 
   setTarget(x, y, z, yaw, pitch, mining) {
@@ -114,25 +96,19 @@ class Avatar {
     let dy = t.yaw - this.root.rotation.y;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     this.root.rotation.y += dy * k;
-    this.head.rotation.x = t.pitch * 0.8;
-    // Laufanimation
+    // Lauf- und Abbau-Animation
     const speed = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
     this.walk += dt * Math.min(speed, 8) * 1.6;
     const sw = Math.min(speed / 5, 1) * 0.6;
-    this.legL.rotation.x = Math.sin(this.walk) * sw;
-    this.legR.rotation.x = -Math.sin(this.walk) * sw;
-    // Abbau-Animation
     if (this.mining) this.swing += dt * 14;
     else this.swing *= 0.85;
-    this.armR.rotation.x = -0.6 + (this.mining ? Math.sin(this.swing) * 0.7 : 0) + t.pitch * 0.5;
+    animateAvatar(this.av, this.walk, sw, -0.6 + (this.mining ? Math.sin(this.swing) * 0.7 : 0) + t.pitch * 0.5, t.pitch * 0.8);
   }
 
   dispose() {
     for (const p of this.parts) p.dispose();
-    for (const m of this.mats) m.dispose();
+    this.av.dispose();
     this.tagTex.dispose();
-    this.head.dispose();
-    this.armR.dispose();
     this.root.dispose();
   }
 }
@@ -188,8 +164,14 @@ export class RemotePlayers {
   setColor(id, color) {
     const inf = this.info.get(id);
     if (inf) inf.color = color;
-    const a = this.avatars.get(id);
-    if (a) a.mats[0].diffuseColor = Color3.FromHexString(color);
+    this.avatars.get(id)?.setLook(null, color);
+  }
+
+  /** Aussehen geändert (Charakter-Editor) */
+  setLook(id, look) {
+    const inf = this.info.get(id);
+    if (inf) inf.look = look;
+    this.avatars.get(id)?.setLook(look);
   }
 
   update(dt) {

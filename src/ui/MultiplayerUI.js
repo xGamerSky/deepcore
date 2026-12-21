@@ -11,6 +11,7 @@ import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
 import { SHOP_THEMES, unlockedLevel, themeIndex } from './ShopUI.js';
+import { openCharacterEditor } from './CharacterEditor.js';
 
 /** Ergebnis des letzten Verbindungstests (bleibt beim Neuzeichnen erhalten) */
 let netTestResult = null;
@@ -337,6 +338,7 @@ export function openPauseMenu(game, tab = 'game') {
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}
           ${slider('Musik', Math.round((s.music ?? DEFAULT_MUSIC) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? DEFAULT_MUSIC)}
+          <div class="setting"><div class="row"><span class="grow">Spielfigur<span class="muted small-note" style="display:block">Aussehen deiner Figur, wie Mitspieler sie sehen.</span></span><button class="small" data-act="character">🧑‍🚀 Charakter gestalten</button></div></div>
           <div class="setting"><div class="row"><span class="grow">Spielerfarbe</span></div>
             <div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" title="${c}"></button>`).join('')}</div>
             <div class="muted small-note" style="margin-top:6px">Für deine Figur, den Chat, die Karte und die Rangliste. Ist die Farbe schon vergeben, bekommst du eine freie.</div></div>
@@ -406,6 +408,21 @@ export function openPauseMenu(game, tab = 'game') {
       autoStep: (_, el) => game.updateSettings({ autoStep: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),
       shopTheme: (k) => game.updateSettings({ shopTheme: k }),
+      character: () =>
+        openCharacterEditor({
+          ui: game.ui,
+          profile: game.profile,
+          onSave: (look, color) => {
+            game.profile.look = look;
+            if (color !== game.profile.settings.color) {
+              game.updateSettings({ color });
+              game.net.sendToHost({ t: 'pcolor', color });
+            } else game.saveManager.saveProfile(game.profile);
+            game.net.sendToHost({ t: 'plook', look });
+            game.ui.toast('Charakter gespeichert.', 'good');
+          },
+          onClose: () => setTimeout(() => game.running && !game.ui.panelOpen && openPauseMenu(game, 'settings'), 0),
+        }),
       pcolor: (c) => {
         game.updateSettings({ color: c });
         game.net.sendToHost({ t: 'pcolor', color: c });

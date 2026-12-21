@@ -50,6 +50,9 @@ export class SyncManager {
       case 'pcolor':
         g.remotePlayers.setColor(msg.id, msg.color);
         break;
+      case 'plook':
+        g.remotePlayers.setLook(msg.id, msg.look);
+        break;
       case 'playerJoin':
         g.remotePlayers.add(msg.player);
         g.ui.toast(`${msg.player.name} ist beigetreten.`, 'info');
