@@ -21,7 +21,7 @@ import { RESEARCH, researchBlocker } from '../progression/Research.js';
 import { canAfford, missingFor } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
-import { itemIcon, toolIcon } from '../world/BlockArt.js';
+import { iconImg, itemIcon, toolIcon } from './Icons.js';
 import { resIcon } from './InventoryUI.js';
 
 // ------------------------------------------------------------------ Ausbaustufen
@@ -77,8 +77,6 @@ const HARDNESS_LABEL = {
   8: '+ Kernkristall (alles)',
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const MACHINE_ICON = { excavator: '🚜', oredrill: '⛏️', bigdrill: '🛠️', smelter: '🔥', generator: '⚡', windmill: '🌬️', pole: '🗼', wallbox: '🔌' };
-const UPGRADE_ICON = { speed: '⛏️', yield: '✨', backpack: '🎒', area: '🔲', pneumatic: '📮' };
 const GEAR_GROUPS = [
   { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner'] },
   { key: 'climb', label: 'Klettern & Sprengen', keys: ['ladders', 'hook', 'bucket', 'dynamite'] },
@@ -91,7 +89,6 @@ const MACHINE_GROUPS = [
 ];
 
 const img = (src, cls = '') => (src ? `<img class="${cls}" src="${src}" alt="">` : '');
-const emo = (e) => `<span class="emo">${e}</span>`;
 
 /**
  * Materialien aus dem Rucksack, die die Lücke im gemeinsamen Lager schließen.
@@ -120,7 +117,7 @@ function costLines(game, cost) {
       const m = miss.get(k);
       // fehlt im Lager, liegt aber im Rucksack -> nicht rot
       const bad = m && (k === 'credits' || k === 'energyCores' || (inv[k] || 0) < m.need - m.have);
-      const ic = k === 'credits' ? '<span class="coin"></span>' : k === 'energyCores' ? emo('💠') : img(resIcon(k) || itemIcon(k), 'ci');
+      const ic = k === 'credits' ? '<span class="coin"></span>' : k === 'energyCores' ? iconImg('energyCores', 'ci') : img(resIcon(k) || itemIcon(k), 'ci');
       const label = k === 'credits' ? `${fmt(n)} ¢` : k === 'energyCores' ? `${n} Energiekerne` : `${n}× ${escapeHtml(resourceName(k))}`;
       return `<div class="cl ${bad ? 'bad' : ''}">${ic}<span>${label}</span></div>`;
     });
@@ -149,7 +146,7 @@ function toolSections(game) {
       return {
         id: tool.key,
         name: tool.name,
-        icon: img(toolIcon(kind, tool.color, tool.key)),
+        icon: img(toolIcon(tool)),
         badge: `Stufe ${ROMAN[tool.level] || tool.level}`,
         stats: [
           ['⛏', `Kraft: ${fmtDec(tool.power)}${d(tool.power, cur?.power)}`],
@@ -171,7 +168,7 @@ function toolSections(game) {
     return {
       key: kind,
       label: kind === 'power' ? 'Maschinen\u00ADwerkzeug' : TOOL_KINDS[kind].name,
-      icon: img(toolIcon(kind, tools[Math.max(0, have - 1)]?.color || tools[0].color, tools[Math.max(0, have - 1)]?.key || tools[0].key)),
+      icon: img(toolIcon(tools[Math.max(0, have - 1)] || tools[0])),
       intro: TOOL_KINDS[kind].desc,
       items,
       ladder: true,
@@ -192,7 +189,7 @@ function gearSections(game) {
       return {
         id: key,
         name: d.name,
-        icon: img(d.icon ? itemIcon(d.icon) : null) || emo('🎒'),
+        icon: img(itemIcon(d.icon)),
         badge: d.once ? 'Einmalig' : `${d.amount || 1} Stück`,
         stats: d.item ? [['🎒', `Im Rucksack: ${fmt(ps.inventory[d.item] || 0)}`]] : [],
         desc: d.desc,
@@ -218,7 +215,7 @@ function upgradeSections(game) {
     return {
       id: key,
       name: u.name,
-      icon: emo(UPGRADE_ICON[key] || '⬆️'),
+      icon: iconImg('up_' + key),
       badge: `Stufe ${lvl}/${u.max}`,
       stats: [['▮', `<span class="bar"><b style="width:${Math.round((lvl / u.max) * 100)}%"></b></span>`]],
       desc: u.desc,
@@ -231,7 +228,7 @@ function upgradeSections(game) {
       btn: `Stufe ${lvl + 1} kaufen`,
     };
   });
-  return [{ key: 'personal', label: 'Persönlich', icon: emo('⬆️'), intro: 'Upgrades sind persönliche Ausrüstung, bezahlt aus der gemeinsamen Kasse.', items }];
+  return [{ key: 'personal', label: 'Persönlich', icon: iconImg('cat_upgrades'), intro: 'Upgrades sind persönliche Ausrüstung, bezahlt aus der gemeinsamen Kasse.', items }];
 }
 
 function machineStatsLine(d) {
@@ -257,7 +254,7 @@ function machineSections(game) {
       return {
         id: d.key,
         name: d.name,
-        icon: emo(MACHINE_ICON[d.key] || '⚙️'),
+        icon: iconImg('m_' + d.key),
         badge: kits ? `${kits}× im Lager` : `${d.size}×${d.size}`,
         stats: d.available ? machineStatsLine(d) : [],
         desc: d.desc,
@@ -290,7 +287,7 @@ function researchSections(game) {
       return {
         id: r.id,
         name: r.name,
-        icon: emo(r.icon),
+        icon: iconImg('r_' + r.id),
         badge: `Stufe ${ROMAN[tier]}`,
         stats: [],
         desc: r.desc,
@@ -307,7 +304,7 @@ function researchSections(game) {
     return {
       key: 't' + tier,
       label: `Stufe ${ROMAN[tier]}`,
-      icon: emo(['', '🧪', '⚗️', '🚀'][tier]),
+      icon: iconImg(['', 'cat_research', 'r_smelt1', 'r_rocketry'][tier]),
       count: `${n}/${items.length}`,
       intro: 'Forschung gilt für die ganze Welt und alle Mitspieler – für immer. Bezahlt mit Credits und Barren aus dem gemeinsamen Lager.',
       items,
@@ -404,11 +401,11 @@ export function openShop(game, tab = 'tools') {
     live: true,
     tab,
     tabs: [
-      { key: 'tools', label: 'Werkzeuge', icon: '⚒' },
-      { key: 'gear', label: 'Ausrüstung', icon: '🎒' },
-      { key: 'upgrades', label: 'Upgrades', icon: '⬆' },
-      { key: 'machines', label: 'Maschinen', icon: '⚙' },
-      { key: 'research', label: 'Forschung', icon: '⚗' },
+      { key: 'tools', label: 'Werkzeuge', icon: iconImg('cat_tools') },
+      { key: 'gear', label: 'Ausrüstung', icon: iconImg('cat_gear') },
+      { key: 'upgrades', label: 'Upgrades', icon: iconImg('cat_upgrades') },
+      { key: 'machines', label: 'Maschinen', icon: iconImg('cat_machines') },
+      { key: 'research', label: 'Forschung', icon: iconImg('cat_research') },
     ],
     headerExtra: () => {
       const cur = themeIndex(game);

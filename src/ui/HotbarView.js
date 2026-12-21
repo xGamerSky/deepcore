@@ -4,7 +4,7 @@
 import { HOT_ITEMS, itemIconKey } from '../player/Items.js';
 import { slotHas } from '../player/Hotbar.js';
 import { TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
-import { itemIcon, toolIcon } from '../world/BlockArt.js';
+import { itemIcon, toolIcon } from './Icons.js';
 import { blockIconUrl } from '../world/TextureAtlas.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
@@ -17,7 +17,7 @@ export function hotSlotVisual(ps, e) {
   if (e.t === 'tool') {
     const lvl = ps.tools?.[e.k] || 0;
     const tool = toolFor(e.k, Math.max(1, lvl));
-    return { name: lvl ? tool.name : TOOL_KINDS[e.k].name, icon: toolIcon(e.k, tool.color, tool.key) };
+    return { name: lvl ? tool.name : TOOL_KINDS[e.k].name, icon: toolIcon(tool) };
   }
   if (e.t === 'item') {
     const it = ITEM[e.k];

@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.8.2 – Neue Icons und Werkzeuge**
+- **Neue gemalte Icons** für Werkzeuge, Barren, Ausrüstung, Upgrades, Maschinen und die komplette Forschung, dazu neue Symbole für Credits, Energiekerne, Filter und die Reiter im Shop und Inventar
+- **Neue Werkzeuge in der Hand:** Schaufeln, Spitzhacken, Äxte, alle Maschinenwerkzeuge und der Enterhaken sehen jetzt genauso aus wie im Shop, mit Holzmaserung, Lederwicklung, Nieten und abgenutzten Kanten. Laser- und Plasmabohrer leuchten beim Bohren
+- Auch Fackel, Leiter, Eimer und Dynamit in der Hand haben das neue Design
+
 **Neu in 0.8.1 – Kisten mit Vorderseite**
 - **Kisten haben jetzt vorne, hinten und Seiten:** Das Schloss sitzt nur noch vorne und zeigt beim Aufstellen zu dir. Hinten sind Scharniere, oben ein Deckel. Bereits aufgestellte Kisten zeigen alle in dieselbe Richtung – abbauen und neu setzen dreht sie
 - Auch **Schatztruhen** haben nur noch ein Schloss, es zeigt zu einer freien Seite

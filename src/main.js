@@ -11,6 +11,8 @@ import './styles.css';
 import { Engine } from './core/babylon.js';
 import { GameConfig } from './core/GameConfig.js';
 import { loadBlockImage } from './world/TextureAtlas.js';
+import { loadIcons } from './ui/Icons.js';
+import { loadPaintedTools } from './player/PaintedTools.js';
 import { Game } from './core/Game.js';
 import { UI, setLoading } from './ui/UI.js';
 import { MainMenu } from './ui/MainMenu.js';
@@ -44,9 +46,13 @@ class App {
     this.profile = await this.saveManager.loadProfile();
     setLanguage(this.profile.settings?.lang || 'de');
     this.menu = new MainMenu(this);
-    // Block-Bild schon im Menü laden, damit es beim Weltstart bereitliegt
-    loadBlockImage(this.profile.settings?.quality).catch(() => {});
+    // Bilder schon im Menü laden, damit sie beim Weltstart bereitliegen
+    this.loadImages().catch(() => {});
     await this.menu.show();
+  }
+
+  loadImages() {
+    return Promise.all([loadBlockImage(this.profile.settings?.quality), loadIcons(), loadPaintedTools()]);
   }
 
   showMenu() {
@@ -87,7 +93,7 @@ class App {
       playerState = playerState || createPlayerState(worldId, this.profile);
       const net = new MultiplayerManager();
       net.startHost();
-      await loadBlockImage(this.profile.settings?.quality);
+      await this.loadImages();
       this.menu.hide();
       this.game = new Game(this);
       await this.game.start({ state, playerState, net });
@@ -180,7 +186,7 @@ class App {
       offDisc();
       const state = new WorldState(msg.world);
       const playerState = localPlayer || createPlayerState(state.meta.worldId, this.profile);
-      await loadBlockImage(this.profile.settings?.quality);
+      await this.loadImages();
       this.menu.hide();
       this.game = new Game(this);
       const pending = queue.splice(0);

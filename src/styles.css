@@ -1075,6 +1075,8 @@ input[type='range'] {
   font-style: normal;
   margin-right: 6px;
 }
+.ti img { width: 22px; height: 22px; vertical-align: -6px; }
+.tic { width: 26px; height: 26px; vertical-align: -6px; margin-right: 6px; }
 .card {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
   border-radius: 12px;
@@ -1595,7 +1597,6 @@ input[type='range'] {
 .hb-slots .slot img {
   width: 34px;
   height: 34px;
-  image-rendering: pixelated;
   filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.5));
 }
 .hb-slots .slot.active {
@@ -1730,7 +1731,6 @@ input[type='range'] {
 .gslot img {
   width: 30px;
   height: 30px;
-  image-rendering: pixelated;
 }
 .ggrid {
   display: grid;
@@ -1785,7 +1785,6 @@ div.islot.empty {
 .islot img {
   width: 76%;
   height: 76%;
-  image-rendering: pixelated;
   filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
   transition: transform 0.1s;
 }
@@ -1845,7 +1844,6 @@ div.islot.empty {
 .idetail img {
   width: 48px;
   height: 48px;
-  image-rendering: pixelated;
 }
 #toasts {
   top: 72px;
@@ -1858,7 +1856,7 @@ div.islot.empty {
 
 /* Ausrüstungs-Karten im Shop */
 .gear-h { display: flex; align-items: center; gap: 8px; }
-.gear-ic { width: 28px; height: 28px; image-rendering: pixelated; flex: none; }
+.gear-ic { width: 28px; height: 28px; flex: none; }
 
 /* Live-Aktualisierung eines offenen Panels: keine erneute Einblend-Animation */
 .panel.still { animation: none; }
@@ -1922,7 +1920,6 @@ div.islot.empty {
 .recipe .r-name img {
   width: 20px;
   height: 20px;
-  image-rendering: pixelated;
 }
 .recipe .r-in {
   font-size: 12px;
@@ -1935,7 +1932,6 @@ div.islot.empty {
 .chest-table .ci {
   width: 18px;
   height: 18px;
-  image-rendering: pixelated;
   vertical-align: -4px;
   margin-right: 6px;
 }
@@ -1947,7 +1943,6 @@ div.islot.empty {
 .slot-table .ci {
   width: 18px;
   height: 18px;
-  image-rendering: pixelated;
   vertical-align: -4px;
   margin-right: 6px;
 }
@@ -2052,7 +2047,6 @@ div.islot.empty {
 .sorter-res img {
   width: 16px;
   height: 16px;
-  image-rendering: pixelated;
 }
 
 /* ---------------------------------------------------------------- Karte & Wegpunkte */
@@ -2176,7 +2170,6 @@ div.islot.empty {
 .card h3 .tool-ico {
   width: 28px;
   height: 28px;
-  image-rendering: pixelated;
   vertical-align: middle;
   margin-right: 8px;
 }
@@ -2228,7 +2221,6 @@ div.islot.empty {
   width: 44px;
   height: 44px;
   margin: -22px 0 0 -22px;
-  image-rendering: pixelated;
   pointer-events: none;
   z-index: 10000;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
@@ -2265,7 +2257,6 @@ div.islot.empty {
 .shop-next { margin-top: auto; padding: 10px 12px; font-size: 12px; line-height: 1.45; border-radius: 8px; }
 .shop-next .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.75; }
 .shop-next b { font-size: 14px; }
-.panel.shop img { image-rendering: pixelated; }
 .shop-main { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
 .shop-sechead { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 8px; }
 .shop-sechead .ico { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
@@ -2285,9 +2276,9 @@ div.islot.empty {
 .panel.shop .badge.center { align-self: center; }
 .shop-item .st { font-size: 13px; display: grid; gap: 3px; }
 .shop-item .st > div { white-space: nowrap; }
-.panel.shop .coin { display: inline-block; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8, #f5c330 45%, #b07a10); box-shadow: inset 0 0 0 1.5px #8a5a00; vertical-align: -2px; flex: none; }
-.shop-credits .coin { width: 18px; height: 18px; vertical-align: -3px; }
-.shop-detail .dcost .coin { width: 20px; height: 20px; }
+.panel.shop .coin { display: inline-block; width: 18px; height: 18px; background: var(--ic-coin) center / contain no-repeat; vertical-align: -3px; flex: none; }
+.shop-credits .coin { width: 22px; height: 22px; vertical-align: -3px; }
+.shop-detail .dcost .coin { width: 24px; height: 24px; }
 .panel.shop .st i, .panel.shop .dstats i { font-style: normal; display: inline-block; width: 18px; text-align: center; opacity: 0.85; }
 .panel.shop i.up { width: auto; color: var(--sh-own); font-weight: 800; }
 .shop-item .act { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; min-width: 150px; }
@@ -2715,7 +2706,6 @@ div.islot.empty {
 .pf-item img {
   width: 22px;
   height: 22px;
-  image-rendering: pixelated;
 }
 .pf-item span {
   overflow: hidden;
@@ -2791,7 +2781,6 @@ div.islot.empty {
   width: 22px;
   height: 22px;
   margin: 0;
-  image-rendering: pixelated;
 }
 .pf-ico.off {
   border-color: rgba(255, 90, 90, 0.35);

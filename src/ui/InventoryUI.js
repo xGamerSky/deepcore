@@ -6,7 +6,7 @@ import { PLANETS } from '../progression/PlanetManager.js';
 import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
 import { resourceName, resourceColor, resourceValue, RESOURCES, BLOCK_BY_KEY, isPlaceable } from '../world/BlockRegistry.js';
 import { blockIconUrl } from '../world/TextureAtlas.js';
-import { itemIcon, toolIcon } from '../world/BlockArt.js';
+import { iconImg, itemIcon, toolIcon } from './Icons.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { openMachine, machineBrief } from './MachineUI.js';
@@ -147,15 +147,15 @@ export function openInventory(game, tab = 'inv') {
       game.ui.refresh();
     },
     key: 'inventory',
-    title: '🎒 Inventar',
+    title: () => `${iconImg('up_backpack', 'tic')} Inventar`,
     cls: 'inv-panel',
     live: true,
     tab,
     tabs: [
-      { key: 'inv', label: 'Rucksack & Ausrüstung', icon: '🎒' },
-      { key: 'filter', label: 'Aufnahme-Filter', icon: '🧲' },
+      { key: 'inv', label: 'Rucksack & Ausrüstung', icon: iconImg('cat_gear') },
+      { key: 'filter', label: 'Aufnahme-Filter', icon: iconImg('filter') },
       { key: 'storage', label: 'Gemeinsames Lager', icon: '📦' },
-      { key: 'machines', label: 'Maschinen', icon: '⚙' },
+      { key: 'machines', label: 'Maschinen', icon: iconImg('cat_machines') },
       { key: 'stats', label: 'Statistik', icon: '📊' },
     ],
     render: (t) => {
@@ -171,7 +171,7 @@ export function openInventory(game, tab = 'inv') {
           const lvl = ps.tools[k] || 0;
           const tool = lvl ? toolFor(k, lvl) : null;
           return `<div class="eq ${tool ? '' : 'off'} ${tool && ps.activeTool === k && !ps.activeItem ? 'on' : ''}" ${tool ? `data-drag="tool:${k}" title="In die Schnellleiste ziehen"` : ''}>
-            <div class="eqi">${tool ? `<img src="${toolIcon(k, tool.color, tool.key)}" alt="">` : ''}</div>
+            <div class="eqi">${tool ? `<img src="${toolIcon(tool)}" alt="">` : ''}</div>
             <div><b>${tool ? escapeHtml(tool.name) : escapeHtml(TOOL_KINDS[k].name)}</b><div class="muted">${tool ? `Kraft ${fmtDec(tool.power)}` : k === 'power' ? 'ab 600 m im Shop' : 'im Shop erhältlich'}</div></div>
           </div>`;
         }).join('');

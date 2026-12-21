@@ -240,7 +240,7 @@ src/
                       TerrainGenerator, Noise (deterministisch), BlockRegistry (Blöcke & Schichten),
                       TextureAtlas (fertiger Texturatlas), AtlasLayout, VoxelRaycast, MiningSystem, Environment, WorldState,
                       meshWorker (Gelände & Meshing im Worker), Weather, Ambience (Höhlen-Atmosphäre)
-  player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare), ToolModels (Werkzeuge in der Hand)
+  player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare), PaintedTools (gemalte Werkzeuge in der Hand)
   resources/          Economy (Preise, Kosten, Bezahlen)
   machines/           MachineRegistry, Machine (3D-Ansicht), MachineManager, ProductionManager (zeitbasierte Simulation),
                       BuildSystem (Bau-Modus), Placement (gemeinsame Regeln für Host & Client)
@@ -249,9 +249,10 @@ src/
   progression/        ToolRegistry, UpgradeManager, PlanetManager, Achievements (Erfolge & Aufträge)
   save/               SaveManager, LocalSaveManager (IndexedDB), RecoveryManager
   ui/                 UI (Panels/Toasts/Dialoge), HUD, MainMenu, ShopUI, InventoryUI, MachineUI, MapUI, MultiplayerUI (Pausemenü, Team), ChatUI
-public/assets/        Texturatlas der Blöcke (textures/blocks.webp, blocks-low.webp); Platz für Modelle, Icons und Sounds
+public/assets/        Texturatlas der Blöcke (textures/blocks.webp, blocks-low.webp), Icons (icons.webp) und Werkzeuge in der Hand (tools.webp); Platz für Modelle und Sounds
 art/textures/         Ausgangsbilder der Block-Texturen
-scripts/              build-textures.cjs: baut den Texturatlas aus art/textures (`npm run textures`)
+art/icons/            Ausgangsbilder der Icons und Werkzeuge (gemalte Blätter auf Magenta)
+scripts/              build-textures.cjs: baut den Texturatlas aus art/textures (`npm run textures`); build-icons.cjs: baut Icons und Werkzeuge aus art/icons (`npm run icons`)
 ```
 
 ### Performance-Grundsätze

@@ -1,11 +1,12 @@
 {
   "name": "deepcore",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "DEEPCORE – kooperatives First-Person-Mining-, Idle- und Automatisierungsspiel (Babylon.js)",
   "type": "module",
   "private": true,
   "scripts": {
     "textures": "electron scripts/build-textures.cjs",
+    "icons": "electron scripts/build-icons.cjs",
     "dev": "vite --host",
     "build": "vite build",
     "start": "node server/server.js",

@@ -11,6 +11,18 @@ import { blockBoxFaces } from './TextureAtlas.js';
 import { raycastVoxel } from './VoxelRaycast.js';
 import { buildToolModel, buildPowerModel } from '../player/ToolModels.js';
 import { POWER_PARTS } from '../player/ToolDesigns.js';
+import { paintedMesh, hasPainted } from '../player/PaintedTools.js';
+
+/** Gemalte Gegenstände in der Hand: Höhe (m), Dicke, Rundung (Pixel), Neigung */
+const HELD_ITEMS = {
+  hook: 1,
+  torch: [0.36, 0.022, 10, -0.25],
+  ladder: [0.4, 0.02, 6, -0.1],
+  bucket: [0.22, 0.05, 30, 0],
+  bucket_water: [0.22, 0.05, 30, 0],
+  bucket_lava: [0.22, 0.05, 30, 0],
+  dynamite: [0.2, 0.04, 20, -0.2],
+};
 import { baseProtected } from './BaseZone.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
@@ -108,6 +120,7 @@ export class MiningSystem {
     this.vmBit = null;
     this.vmSpin = [];
     this.vmGlow = [];
+    this.vmGlowTex = [];
     const scene = this.game.scene;
     this.vmMats.head.diffuseColor = Color3.FromHexString(tool.color);
     const add = (m) => {
@@ -117,7 +130,12 @@ export class MiningSystem {
       this.vmParts.push(m);
       return m;
     };
-    if (item === 'ladder') {
+    const held = item && (item.startsWith('bucket') ? 'bucket' + (item.split(':')[1] ? '_' + item.split(':')[1] : '') : item);
+    if (!item && hasPainted(tool.key)) {
+      this.paintedTool(tool.key, tool, add);
+    } else if (HELD_ITEMS[held] && hasPainted(held)) {
+      this.paintedItem(held, add);
+    } else if (item === 'ladder') {
       // Leiter in der Hand
       for (const x of [-0.06, 0.06]) {
         const r = add(MeshBuilder.CreateBox('vmRail', { width: 0.025, height: 0.34, depth: 0.025 }, scene));
@@ -243,6 +261,41 @@ export class MiningSystem {
     }
   }
 
+  /** Gemalter Gegenstand (Fackel, Leiter, Eimer, Dynamit, Enterhaken) in der Hand */
+  paintedItem(name, add) {
+    if (name === 'hook') return this.paintedTool('hook', { kind: 'pickaxe' }, add);
+    const [height, thick, round, tilt] = HELD_ITEMS[name];
+    const m = add(paintedMesh(this.game.scene, name, { height, thick, round }));
+    m.position.set(0.02, -0.12, 0.3);
+    m.rotation.set(tilt, -0.35, 0);
+  }
+
+  /** Gemaltes Werkzeug (PaintedTools.js) in die Hand legen */
+  paintedTool(name, tool, add) {
+    const scene = this.game.scene;
+    const power = tool.kind === 'power';
+    const glow = name === 'laserdrill' || name === 'plasmadrill' ? (r, g, b, sat, hi) => sat > 0.45 && hi > 200 : null;
+    const m = paintedMesh(scene, name, power ? { height: 0.36, thick: 0.035, round: 30, glow } : { height: 0.52, thick: 0.02, round: 9 });
+    const holder = add(new TransformNode('vmPaintHold', scene));
+    m.parent = holder;
+    m.isPickable = false;
+    m.renderingGroupId = 1;
+    this.vmParts.push(m);
+    if (glow) this.vmGlowTex.push(m.material);
+    if (power) {
+      // Bildseite zur Kamera, Spitze schräg nach vorne oben zur Bildmitte
+      m.position.y = -0.14;
+      holder.position.set(0.0, 0.05, 0.02);
+      holder.rotation.set(0.55, -0.45, 0.5);
+    } else {
+      // Griff in der Hand, Kopf schräg nach vorne oben (gleiche Lage wie bisher)
+      m.position.y = -0.14;
+      m.rotation.y = tool.kind === 'shovel' ? 0 : -Math.PI / 2;
+      holder.position.set(0.1, -0.08, -0.04);
+      holder.rotation.set(Math.PI / 2.5, -0.5, 0.2);
+    }
+  }
+
   get key() {
     return this.target ? `${this.target.x},${this.target.y},${this.target.z}` : '';
   }
@@ -343,6 +396,7 @@ export class MiningSystem {
         const k = mining ? 0.75 + Math.sin(this.swing * 0.5) * 0.25 : 0.55;
         for (const m of this.vmGlow) m.material.emissiveColor.copyFrom(m.material.diffuseColor.scale(k));
       }
+      for (const mat of this.vmGlowTex || []) mat.emissiveTexture.level = mining ? 0.7 + Math.sin(this.swing * 0.5) * 0.3 : 0.5;
     } else {
       this.vm.rotation.x = mining ? Math.abs(Math.sin(this.swing)) * 0.9 : 0;
     }
