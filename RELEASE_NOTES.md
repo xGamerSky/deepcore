@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.3 – Neues Wasser**
+- **Wellen:** Die Wasseroberfläche hebt und senkt sich sanft, darüber laufen kleine bewegte Wellen
+- **Spiegelungen:** Wasser spiegelt den Himmel – flach betrachtet stärker als von oben, wie in echt. Auf Grafik „Hoch“ und „Ultra“ spiegeln sich in Flüssen und Seen auch Ufer, Bäume, Wolken, Sonne und Mond
+- **Sonnenglanz:** Die Sonne glitzert auf den Wellen, abends golden
+- Die Stirnlampe beleuchtet Wasser in Höhlen
+- Grafik „Niedrig“ und „Mittel“ verzichten auf die Umgebungsspiegelung und laufen dadurch schneller
+
 **Neu in 0.9.2 – Neuer Himmel**
 - **Himmel mit echtem Farbverlauf:** tiefes Blau oben, heller Dunst am Horizont, der nahtlos in die ferne Landschaft übergeht
 - **Morgen- und Abendrot** leuchten jetzt in Richtung der Sonne am stärksten, mit einem zarten Violett darüber

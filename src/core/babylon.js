@@ -14,12 +14,14 @@ export { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js';
 export { Effect } from '@babylonjs/core/Materials/effect.js';
 export { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 export { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
+export { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture.js';
+export { Plane } from '@babylonjs/core/Maths/math.plane.js';
 export { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 export { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
 export { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 export { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 export { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
-export { Vector3, Vector4, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector.js';
+export { Vector2, Vector3, Vector4, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector.js';
 export { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 
 // Seiteneffekte: Instanzen, Thin Instances, dynamische Texturen

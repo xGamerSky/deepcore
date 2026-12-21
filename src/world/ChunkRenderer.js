@@ -7,7 +7,8 @@
  *  - verteilt den Neuaufbau über mehrere Frames (Zeitbudget),
  *  - rechnet die Geometrie neu geladener Chunks in Web Workern (Blockänderungen sofort im Hauptthread).
  */
-import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Matrix } from '../core/babylon.js';
+import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Matrix, Vector2, Vector3 } from '../core/babylon.js';
+import { createWaterMaterial, WaterReflection } from './WaterMaterial.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { CS, chunkKey, keyToChunk, toChunk, toLocal } from './Chunk.js';
 import { buildChunkGeometry, fillPad } from './ChunkMesher.js';
@@ -63,17 +64,13 @@ export class ChunkRenderer {
     this.material.maxSimultaneousLights = 8; // Sonne, Himmel, Stirnlampe + Fackel-/Lavalichter
     this.material.freeze();
 
-    // Wasser: halbtransparent, beidseitig, Textur wandert langsam (Strömung)
-    const wm = new StandardMaterial('waterMat', scene);
-    wm.diffuseTexture = repeatTexture(scene, 'waterTex', 'water');
-    wm.diffuseTexture.uScale = wm.diffuseTexture.vScale = 1 / wm.diffuseTexture.blocks;
-    wm.alpha = 0.72;
-    wm.backFaceCulling = false;
-    wm.twoSidedLighting = true;
-    wm.specularColor = new Color3(0.25, 0.3, 0.35);
-    wm.emissiveColor = new Color3(0.05, 0.1, 0.18);
-    wm.maxSimultaneousLights = 8;
-    this.waterMat = wm;
+    // Wasser: eigener Shader mit Wellen, Spiegelung und Sonnenglanz (siehe WaterMaterial.js)
+    this.waterTex = repeatTexture(scene, 'waterTex', 'water');
+    this.waterMat = createWaterMaterial(scene, this.waterTex);
+    this.waterMat.setVector2('texScale', new Vector2(1 / this.waterTex.blocks, 1 / this.waterTex.blocks));
+    this.waterQuality = 2;
+    this.reflection = null;
+    this._reflTick = 0;
     // Lava: selbstleuchtend
     const lm = new StandardMaterial('lavaMat', scene);
     lm.emissiveTexture = repeatTexture(scene, 'lavaTex', 'lava');
@@ -432,9 +429,8 @@ export class ChunkRenderer {
   update(playerPos, force = false, dt = 0) {
     // Flüssigkeiten animieren
     this.fluidT += dt;
-    const wt = this.waterMat.diffuseTexture;
-    wt.uOffset = Math.sin(this.fluidT * 0.35) * 0.03;
-    wt.vOffset = this.fluidT * 0.045;
+    this.waterMat.setFloat('time', this.fluidT);
+    this.waterMat.setVector2('texOff', new Vector2(Math.sin(this.fluidT * 0.35) * 0.03, this.fluidT * 0.045));
     const lt = this.lavaMat.emissiveTexture;
     lt.uOffset = this.fluidT * 0.0075;
     lt.vOffset = Math.sin(this.fluidT * 0.2) * 0.05;
@@ -504,6 +500,70 @@ export class ChunkRenderer {
     else this.lavaLights.delete(k);
   }
 
+  /** Wasserqualität: 0 einfach · 1 Wellen · 2 Spiegelung (halbe Bildrate) · 3 Spiegelung voll */
+  setWaterQuality(q) {
+    this.waterQuality = q;
+    this.waterMat.setFloat('detail', q >= 1 ? 1 : 0);
+    this.waterMat.setFloat('waveAmp', q >= 1 ? 0.035 : 0.015);
+    const ratio = q >= 3 ? 0.5 : 0.3;
+    if (this.reflection && (q < 2 || this.reflection.ratio !== ratio)) {
+      this.reflection.dispose();
+      this.reflection = null;
+      // Shader wieder auf den Platzhalter (eine entsorgte Textur macht das Wasser unsichtbar)
+      this.waterMat.setTexture('mirrorTex', this.waterTex);
+    }
+    if (q < 2) return;
+    if (!this.reflection) {
+      this.reflection = new WaterReflection(this.scene, this.waterMat, this.material.diffuseTexture, ratio);
+      this.reflection.ratio = ratio;
+    }
+    this.reflection.tex.refreshRate = q >= 3 ? 1 : 2;
+  }
+
+  /**
+   * Licht, Nebel und Himmel für den Wasser-Shader (jedes Bild) und die Spiegelung.
+   * @param {import('../core/SceneManager.js').SceneManager} sm
+   */
+  setWaterEnv(sm, camPos, fixedMirror) {
+    const m = this.waterMat;
+    const sun = sm.sun,
+      hemi = sm.hemi,
+      lamp = sm.headlamp;
+    const amb = hemi.diffuse.scale(hemi.intensity).add(new Color3(0.05, 0.1, 0.18));
+    m.setVector3('camPos', camPos);
+    m.setVector3('sunDir', sm.sunDirV || new Vector3(0, 1, 0));
+    m.setColor3('sunCol', sun.diffuse.scale(sun.intensity));
+    m.setColor3('ambient', amb);
+    m.setColor3('skyZen', sm.skyZen || this.scene.fogColor);
+    m.setColor3('skyHor', sm.skyHor || this.scene.fogColor);
+    m.setColor3('fogColor', this.scene.fogColor);
+    m.setFloat('fogDensity', this.scene.fogDensity);
+    m.setColor3('lampCol', lamp.diffuse);
+    m.setFloat('lampI', lamp.intensity);
+    m.setFloat('lampRange', lamp.range);
+    m.setFloat('sunVis', sm.sunVis ?? 1);
+    const R = this.reflection;
+    if (!R) return;
+    // Spiegelung nur an der Oberfläche und wenn Wasser auf Meereshöhe in der Nähe ist
+    if (--this._reflTick <= 0) {
+      this._reflTick = 20;
+      let near = false;
+      const solids = [];
+      const nearSurface = camPos.y > -6 && camPos.y < 90 && sm.sky.isVisible;
+      if (nearSurface)
+        for (const [k, e] of this.meshes) {
+          if (e.solid) solids.push(e.solid);
+          if (!near && e.water) {
+            const c = e.water.getBoundingInfo().boundingBox.centerWorld;
+            near = c.y < 4 && c.y > -20 && Math.abs(c.x - camPos.x) < 72 && Math.abs(c.z - camPos.z) < 72;
+          }
+        }
+      R.setActive(near);
+      if (near) R.refresh(fixedMirror, solids, camPos);
+    }
+    if (R.active) R.setEnv(amb.add(sun.diffuse.scale(sun.intensity * 0.6)), this.scene.fogColor, this.scene.fogDensity, camPos);
+  }
+
   applyGeo(mesh, geo, name, material) {
     if (!geo) {
       mesh?.dispose();
@@ -548,7 +608,9 @@ export class ChunkRenderer {
     this.ready = [];
     for (const k of [...this.meshes.keys()]) this.disposeEntry(k);
     this.material.dispose();
+    this.reflection?.dispose();
     this.waterMat.dispose();
+    this.waterTex.dispose();
     this.lavaMat.dispose();
     this.farTile?.dispose();
     this.farMat?.dispose();

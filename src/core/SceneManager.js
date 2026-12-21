@@ -323,6 +323,10 @@ export class SceneManager {
     }
     zen = zen.multiply(this.planetTint);
     this.skyTime += dt;
+    // für den Wasser-Shader
+    this.sunDirV = up ? sunDir : sunDir.scale(-1);
+    this.skyZen = skyVis ? zen : fc;
+    this.skyHor = skyVis ? Color3.Lerp(hor, fc, Math.min(1, wf * 0.9)) : fc;
     if (skyVis) {
       const m = this.sky.material;
       m.setVector3('sunDir', sunDir);
@@ -352,6 +356,7 @@ export class SceneManager {
     this.placeBody(this.moonMesh, moonDir);
     this.drawMoon(this.moonCycle ?? 0.5);
     const bodyVis = (1 - Math.min(1, wc * 1.3)) * (1 - Math.min(1, wf * 1.6));
+    this.sunVis = bodyVis * (1 - t) * (up ? 1 : 0.25);
     this.sunMesh.isVisible = skyVis && sunDir.y > -0.15 && bodyVis > 0.02;
     const tint = Color3.Lerp(WHITE, SUN_LOW, Math.min(1, day.dusk * 1.2)).scale(bodyVis);
     if (!tint.equalsWithEpsilon(this.sunTint, 0.004)) {
