@@ -386,6 +386,21 @@ export const BIRDS = {
   },
 };
 
+/** Neue Biome (seit 0.9) bekommen die Tiere ähnlicher Biome */
+const BIOME_ALIKE = {
+  tundra: ['snowy_plains', 'taiga'],
+  alpine: ['taiga'],
+  flower_meadow: ['plains', 'cherry_grove'],
+  badlands: ['desert'],
+  sulfur_flats: ['ashlands'],
+  obsidian_fields: ['cinder_fields'],
+  glacier: ['ice_sheet'],
+  frozen_tundra: ['ice_sheet', 'snowy_taiga'],
+  mushroom_forest: ['alien_grove'],
+};
+for (const tab of [SPECIES, BIRDS])
+  for (const sp of Object.values(tab)) for (const [id, like] of Object.entries(BIOME_ALIKE)) if (like.some((b) => sp.biomes?.includes(b)) && !sp.biomes.includes(id)) sp.biomes.push(id);
+
 // ---------------------------------------------------------------------------
 // Texturen & Materialien
 // ---------------------------------------------------------------------------

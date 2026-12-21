@@ -297,6 +297,20 @@ const GROW = {
   cactus(b, x, z, R) {
     column(b, x, z, 0, ri(R, 2, 3), D.cactus);
   },
+  /** Riesenpilz (Nexaris): heller Stiel, flacher violetter oder rosa Hut mit überhängendem Rand */
+  mushroom(b, x, z, R) {
+    const h = ri(R, 5, 8);
+    column(b, x, z, 0, h, D.birch_log);
+    const r = 2.6 + R() * 0.9;
+    const cap = R() < 0.5 ? D.leaves_jacaranda : D.leaves_cherry;
+    disc(b, x, h + 1, z, r - 1.2, cap, R, 0.1);
+    disc(b, x, h, z, r, cap, R, 0.1);
+    for (let dx = -4; dx <= 4; dx++)
+      for (let dz = -4; dz <= 4; dz++) {
+        const d = Math.hypot(dx, dz);
+        if (d > r - 0.9 && d <= r + 0.3 && R() > 0.25) b.setIfEmpty(x + dx, h - 1, z + dz, cap);
+      }
+  },
   aspen(b, x, z, R) {
     const h = ri(R, 8, 10);
     column(b, x, z, 0, h, D.aspen_log);
@@ -325,6 +339,7 @@ export const TREE_SPECIES = [
   { id: 'palm', name: 'Palme', r: 3 },
   { id: 'mangrove', name: 'Mangrove', r: 4 },
   { id: 'cactus', name: 'Kaktus', r: 2, plant: true },
+  { id: 'mushroom', name: 'Riesenpilz', r: 4 },
 ];
 const SPECIES = Object.fromEntries(TREE_SPECIES.map((s) => [s.id, s]));
 

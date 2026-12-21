@@ -53,7 +53,7 @@ export class WorldState {
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
     // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume
-    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2) });
+    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1 });
     this.world.loadMods(data.terrain || {});
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */
     this.base = loadBase(data.base);
@@ -86,8 +86,8 @@ export class WorldState {
         name: name || 'Neue Welt',
         seed: seed || Math.floor(Math.random() * 1e9).toString(36),
         planet: 'terra',
-        /** Gelände-Generation: 2 = offene Welt mit Biomen und Bäumen (seit 0.6) */
-        gen: 2,
+        /** Gelände-Generation: 2 = offene Welt mit Biomen und Bäumen (seit 0.6), 3 = mit Bergen und Canyons (seit 0.9) */
+        gen: 3,
         createdAt: now,
         rev: 0,
         snapshotId: '',

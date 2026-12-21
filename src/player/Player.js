@@ -102,6 +102,20 @@ export class Player {
     return Math.max(0, -Math.floor(this.pos.y + 0.01));
   }
 
+  /**
+   * Meter unter der Oberfläche an dieser Stelle (für Licht, Musik, Wetter, Geräusche).
+   * Im Canyon oder auf einem Berg ist man an der Oberfläche, auch wenn "depth" etwas anderes sagt.
+   */
+  get cover() {
+    const top = this.world.gen.surfaceTop(Math.floor(this.pos.x), Math.floor(this.pos.z));
+    return Math.max(0, top + 1 - Math.floor(this.pos.y + 0.01));
+  }
+
+  /** Höhe über der Grundoberfläche (Berge) */
+  get altitude() {
+    return Math.max(0, Math.floor(this.pos.y + 0.01));
+  }
+
   look(dx, dy) {
     const s = this.cfg.mouseSensitivity * this.sensitivity;
     this.yaw += dx * s;

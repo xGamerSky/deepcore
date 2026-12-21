@@ -84,7 +84,7 @@ const GEAR_GROUPS = [
 ];
 const MACHINE_GROUPS = [
   { key: 'mining', label: 'Abbau', test: (d) => !d.kind },
-  { key: 'power', label: 'Stromversorgung', test: (d) => ['generator', 'pole', 'wallbox'].includes(d.kind) },
+  { key: 'power', label: 'Stromversorgung', test: (d) => ['generator', 'pole', 'wallbox', 'battery'].includes(d.kind) },
   { key: 'process', label: 'Verarbeitung', test: (d) => d.kind === 'smelter' },
 ];
 
@@ -234,7 +234,8 @@ function upgradeSections(game) {
 function machineStatsLine(d) {
   if (d.kind === 'pole') return [['🔗', 'Mast ↔ Mast 20 m'], ['🔗', 'Mast ↔ Maschine 12 m'], ['☀', 'nur oberirdisch']];
   if (d.kind === 'wallbox') return [['⚡', `Lädt Akkus mit ${d.demand} kW`], ['☀', 'nur oberirdisch']];
-  if (d.kind === 'generator') return [['▦', `Fläche ${d.size}×${d.size}`], ['⚡', `${d.power} kW`], ['🔥', d.fuelless ? 'ohne Brennstoff' : `1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`]];
+  if (d.kind === 'generator') return [['▦', `Fläche ${d.size}×${d.size}`], ['⚡', `${d.power} kW`], d.sun ? ['☀', 'nur tagsüber'] : d.fuelless ? ['💨', 'braucht Wind'] : ['🔥', `1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`]];
+  if (d.kind === 'battery') return [['🔋', `${d.capacity / 1000} MJ`], ['⚡', `${d.rate} kW`], ['☀', 'nur oberirdisch']];
   if (d.kind === 'smelter') return [['▦', `Fläche ${d.size}×${d.size}`], ['⏱', `${d.cycle} s pro Barren`], ['⚡', `${d.demand} kW`]];
   return [
     ['▦', `Fläche ${d.size}×${d.size}`],

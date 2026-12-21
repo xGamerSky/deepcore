@@ -13,10 +13,10 @@
  *   m.out   – Ausgang (Barren, geladene/leere Akkus), entnehmen Spieler oder ein wegführendes Band
  * Abbaumaschinen legen ihre Ausbeute in Kisten direkt neben der Maschine (oder auf ein Band).
  */
-import { MACHINES, machineDemand, GRID_BOOST } from './MachineRegistry.js';
+import { MACHINES, machineDemand, GRID_BOOST, batteryCap, batteryKw } from './MachineRegistry.js';
 import { RECIPES } from './Smelting.js';
 import { bonus } from '../progression/Research.js';
-import { windFactor } from '../world/WeatherState.js';
+import { windFactor, solarFactor } from '../world/WeatherState.js';
 
 /** Akku-Kapazität in kJ (= kW × s) – Forschung erhöht sie (batCap) */
 export const BAT_CAP = 6000;
@@ -34,7 +34,7 @@ export const kindOf = (m) => MACHINES[m.type]?.kind || 'miner';
 /** verbraucht Strom (Abbaumaschinen, Schmelzofen, Wallbox) */
 export const isConsumer = (m) => !!MACHINES[m.type]?.demand;
 /** nur an der Oberfläche erlaubt */
-export const surfaceOnly = (type) => ['generator', 'pole', 'wallbox'].includes(MACHINES[type]?.kind);
+export const surfaceOnly = (type) => ['generator', 'pole', 'wallbox', 'battery'].includes(MACHINES[type]?.kind);
 
 /**
  * Liegt eine Maschine unter Tage? Ja, wenn über ihr Gestein liegt (Stollen) oder sie
@@ -137,7 +137,7 @@ function topology(machines) {
 /** Leistung eines Generators (kW) gerade jetzt */
 export function generatorKw(m) {
   const def = MACHINES[m.type];
-  return def.power * Math.pow(1.4, m.level || 0) * (def.fuelless ? windFactor() : 1);
+  return def.power * Math.pow(1.4, m.level || 0) * (def.sun ? solarFactor() : def.fuelless ? windFactor() : 1);
 }
 /** Ladeleistung einer Wallbox (kW) bei voller Versorgung */
 export const wallboxKw = (m) => WALLBOX_KW * Math.pow(1.4, m.level || 0) * (1 + bonus('charge'));
@@ -153,7 +153,12 @@ export function powerNetworks(machines) {
     let supply = 0,
       demand = 0,
       gens = 0,
-      cons = 0;
+      cons = 0,
+      bats = 0,
+      batIn = 0,
+      batOut = 0,
+      stored = 0,
+      capacity = 0;
     for (const id of net.ids) {
       const m = machines.get(id);
       if (!m) continue;
@@ -161,12 +166,35 @@ export function powerNetworks(machines) {
       if (k === 'generator') {
         gens++;
         if (m.status === 'active') supply += generatorKw(m);
+      } else if (k === 'battery') {
+        bats++;
+        if (m.status !== 'active') continue;
+        const cap = batteryCap(m),
+          kw = batteryKw(m),
+          c = m.charge || 0;
+        stored += c;
+        capacity += cap;
+        if (c < cap - 1e-6) batIn += kw;
+        if (c > 1e-6) batOut += kw;
       } else if (isConsumer(m)) {
         cons++;
         if (m.status === 'active') demand += machineDemand(m);
       }
     }
     supply *= gb;
+    // Batteriespeicher: Überschuss laden, Fehlbetrag abgeben (batFlow > 0 = laden, < 0 = entladen)
+    let flow = 0;
+    if (supply >= demand) flow = Math.min(supply - demand, batIn);
+    else {
+      flow = -Math.min(demand - supply, batOut);
+      supply -= flow;
+    }
+    net.batteries = bats;
+    net.batIn = batIn;
+    net.batOut = batOut;
+    net.batFlow = flow;
+    net.stored = stored;
+    net.capacity = capacity;
     net.supply = supply;
     net.demand = demand;
     net.generators = gens;
@@ -188,8 +216,8 @@ export function machinePower(machines, m, nets = powerNetworks(machines)) {
     return { mode: 'battery', speed: ok ? 1 + GRID_BOOST : 0, ratio: ok ? 1 : 0, reason: ok ? '' : 'Akku leer – geladenen Akku einlegen' };
   }
   const net = nets.netOf.get(m.id);
-  if (!net || !net.generators) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Stromanschluss – Generator oder Strommast in Reichweite bauen' };
-  if (!net.supply) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Strom im Netz – Generator ohne Brennstoff?' };
+  if (!net || (!net.generators && !net.batteries)) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Stromanschluss – Generator oder Strommast in Reichweite bauen' };
+  if (!net.supply) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Strom im Netz – Generator ohne Brennstoff, Windstille oder Nacht?' };
   return { mode: 'grid', speed: net.speed, ratio: net.ratio, net, reason: '' };
 }
 
@@ -203,11 +231,17 @@ export function gridSummary(machines) {
     generators = 0,
     off = 0,
     batteryLow = 0,
-    battery = 0;
+    battery = 0,
+    stored = 0,
+    capacity = 0,
+    flow = 0;
   for (const net of t.nets) {
     supply += net.supply;
     demand += net.demand;
     generators += net.generators;
+    stored += net.stored;
+    capacity += net.capacity;
+    flow += net.batFlow;
   }
   for (const m of machines.values()) {
     if (!isConsumer(m)) continue;
@@ -215,8 +249,8 @@ export function gridSummary(machines) {
     if (p.mode === 'battery') battery++;
     if (p.speed <= 0 && m.status === 'active') p.mode === 'battery' ? batteryLow++ : off++;
   }
-  const nets = t.nets.filter((n) => n.generators || n.consumers).length;
-  return { supply, demand, ratio: demand ? Math.min(1, supply / demand) : supply ? 1 : 0, generators, off, batteryLow, battery, nets };
+  const nets = t.nets.filter((n) => n.generators || n.consumers || n.batteries).length;
+  return { supply, demand, ratio: demand ? Math.min(1, supply / demand) : supply ? 1 : 0, generators, off, batteryLow, battery, nets, stored, capacity, flow };
 }
 
 /** Kabelverbindungen (für die Darstellung) */

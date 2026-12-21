@@ -17,7 +17,8 @@ export class World extends Emitter {
     this.seed = seed;
     this.planet = planet;
     this.legacy = !!opt.legacy;
-    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy });
+    this.genVersion = opt.gen || (this.legacy ? 1 : 2);
+    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy, gen: this.genVersion });
     /** @type {Map<number, Uint8Array>} */
     this.chunks = new Map();
     /** @type {Map<number, Map<number, number>>} chunkKey -> (lokaler Index -> Block-ID) */

@@ -307,6 +307,7 @@ Tipp: Grabe dich nach unten, verkaufe an der Verkaufsstation, kaufe bessere Werk
 
 Credits (gemeinsam)|Credits (shared)
 Tiefe|Depth
+Höhe|Altitude
 Oberfläche|Surface
 Basis|Base
 Rucksack|Backpack
@@ -561,6 +562,16 @@ Klar|Clear
 Bewölkt|Cloudy
 Regen|Rain
 Gewitter|Thunderstorm
+Nebel|Fog
+Sturm|Gale
+Hitzewelle|Heatwave
+Aschesturm|Ash storm
+Polarlicht|Aurora
+Xeno-Sturm|Xeno storm
+Sandsturm|Sandstorm
+Schneesturm|Blizzard
+Schneefall|Snowfall
+Ascheregen|Ash fall
 
 Luft|Air
 Grasboden|Grass
@@ -616,6 +627,9 @@ Kobalterz|Cobalt ore
 Kobalt|Cobalt
 Schnee|Snow
 Packeis|Pack ice
+Geröllboden|Scree
+Sandstein|Sandstone
+Myzelboden|Mycelium soil
 Permafrost|Permafrost
 Frostkristall|Frost crystal
 Lithiumerz|Lithium ore
@@ -974,6 +988,28 @@ Zurück in den Rucksack|Back into the backpack
 Schmilzt Erze mit Kohle zu Barren – die bringen rund 40 % mehr als Erz und Kohle einzeln. Zutaten in die Slots füllen (oder per Förderband), Barren entnehmen.|Smelts ores with coal into bars – they sell for about 40 % more than ore and coal separately. Fill the ingredients into the slots (or via conveyor), take out the bars.
 Verbrennt Kohle aus seinem Kohle-Slot (bis 50 Stück, von Hand oder per Förderband) und speist 15 kW ins Netz. Nur an der Oberfläche.|Burns coal from its coal slot (up to 50, by hand or via conveyor) and feeds 15 kW into the grid. Surface only.
 Liefert ohne Brennstoff 4 kW – genug für einen Bagger in Kabel-Reichweite. Nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).|Provides 4 kW without fuel – enough for an excavator within cable reach. Surface only. Wind, rain and storms make it spin faster (up to +70 %).
+Liefert ohne Brennstoff 4 kW bei 6 m/s Wind – genug für einen Bagger in Kabel-Reichweite. Nur an der Oberfläche. Bei Sturm bis doppelt so viel, bei Windstille steht es still.|Provides 4 kW without fuel at 6 m/s wind – enough for an excavator within cable reach. Surface only. Up to twice as much in a gale, standing still when the air is calm.
+Solaranlage|Solar array
+Liefert ohne Brennstoff 6 kW bei voller Sonne. Nur tagsüber und an der Oberfläche; Wolken, Regen und Nebel mindern die Leistung. Ein Batteriespeicher hebt den Strom für die Nacht auf.|Provides 6 kW without fuel in full sun. Daytime and surface only; clouds, rain and fog reduce the output. A battery storage keeps power for the night.
+Batteriespeicher|Battery storage
+🔋 Batteriespeicher|🔋 Battery storage
+Speichert Überschuss aus dem Stromnetz und gibt ihn ab, wenn Wind und Sonne nicht reichen – nachts, bei Flaute oder Bewölkung. Lädt und entlädt mit bis zu 8 kW, fasst 30 MJ. Nur an der Oberfläche.|Stores surplus power from the grid and releases it when wind and sun are not enough – at night, in calm air or under clouds. Charges and discharges at up to 8 kW, holds 30 MJ. Surface only.
+Kein Strom im Netz – Generator ohne Brennstoff, Windstille oder Nacht?|No power in the grid – generator out of fuel, calm air or night?
+Windstille – das Windrad steht|Calm air – the wind turbine is standing still
+Nacht – keine Sonne|Night – no sun
+Windstille|Calm air
+Sonne|Sun
+Wind|Wind
++50 % Speicher|+50 % capacity
+Füllstand|Charge
+● gibt Strom ab|● supplying power
+● voll|● full
+● wartet|● waiting
+lädt|charging
+gibt ab|discharging
+nur tagsüber|daytime only
+braucht Wind|needs wind
+Mehrere Speicher im selben Netz teilen sich Laden und Entladen. Kabel: Maschine ↔ Maschine bis 10 m, über Strommasten weiter.|Several storages in the same grid share charging and discharging. Cables: machine ↔ machine up to 10 m, further via power poles.
 Verbindet Generatoren und Maschinen an der Oberfläche per Kabel: Mast ↔ Mast bis 20 m, Mast ↔ Maschine bis 12 m. Unter Tage gibt es keine Kabel – dort laufen Maschinen mit Akkus.|Connects generators and machines on the surface by cable: pole ↔ pole up to 20 m, pole ↔ machine up to 12 m. There are no cables underground – machines there run on batteries.
 Lädt leere Akkus aus dem Stromnetz (12 kW). Geladene Akkus treiben Maschinen unter Tage an. Nur an der Oberfläche, braucht Netzanschluss.|Charges empty batteries from the grid (12 kW). Charged batteries power underground machines. Surface only, needs a grid connection.
 Stromspeicher für Maschinen unter Tage (dort gibt es keine Kabel): in den Akku-Slot der Maschine legen. Leere Akkus lädt die Wallbox wieder auf.|Energy storage for underground machines (there are no cables there): put it into the machine's battery slot. The wallbox recharges empty batteries.
@@ -1079,6 +1115,12 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
   [/^Stufe ([IVX]+)$/, 'Level $1'],
+  [/^(\d+) % Sonne$/, '$1 % sun'],
+  [/^Speicher (\d+) %$/, 'Storage $1 %'],
+  [/^([\d.,]+) \/ ([\d.,]+) MJ$/, '$1 / $2 MJ'],
+  [/^(\d+) MJ$/, '$1 MJ'],
+  [/^(.+) · Wind (\d+) m\/s$/, (w, v) => `${t(w)} · wind ${v} m/s`],
+  [/^(.+) · Windstille$/, (w) => `${t(w)} · calm`],
   [/^Stufe (\d+)\/(\d+)$/, 'Level $1/$2'],
   [/^🛒 Stufe (\d+) kaufen$/, '🛒 Buy level $1'],
   [/^Vorherige Stufe nötig(?: \((.+)\))?$/, (n) => `Previous level required${n ? ` (${t(n)})` : ''}`],

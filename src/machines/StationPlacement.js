@@ -53,7 +53,8 @@ export function checkStation(state, key, p, players = [], placer = null) {
   const r = stationRect(key, p);
   const lv = levelRect(key, p);
   const zone = stationZone(key, p);
-  if (p.y < -4 || p.y > 45) return 'Nur an der Oberfläche möglich.';
+  const ground = gen.surfaceTop(Math.floor(p.x), Math.floor(p.z));
+  if (p.y < Math.min(-4, ground - 4) || p.y > Math.max(45, ground + 6)) return 'Nur an der Oberfläche möglich.';
   if (!gen.inBounds(zone.x0, zone.z0) || !gen.inBounds(zone.x1, zone.z1)) return 'Zu nah am Rand der Welt.';
   if (placer) {
     const d = Math.hypot(Math.max(r.x0 - placer[0], 0, placer[0] - r.x1), Math.max(r.z0 - placer[2], 0, placer[2] - r.z1));

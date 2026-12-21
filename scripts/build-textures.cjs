@@ -62,6 +62,8 @@ const RECIPE = Object.fromEntries([
   ...list('glass metal metal_dark container_orange container_teal container_blue', 3, 1, 'one'),
   ...list('goldblock crate wool_red wool_white lamp screen', 3, 2, 'one'),
   ...list('hay_side hay_top barrel_side barrel_top belt belt_side', 3, 3, 'one'),
+  // Blatt 3, Reihe 6: Reserve für neue Biome (Marmor und Schiefer bleiben für tiefe Schichten)
+  T('scree', 3, 5, 0, 'fine', { flat: 1, spin: 1 }), T('sandstone', 3, 5, 1, 'slab', { flat: 1 }), T('mycel', 3, 5, 5, 'fine', { flat: 1, spin: 1 }),
   ...list('sorter treasure chest duck', 3, 4, 'one'), T('water', 3, 4, 4, 'slab', { flat: 1 }), T('lava', 3, 4, 5, 'slab', { flat: 1 }),
 ]);
 

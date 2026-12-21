@@ -39,6 +39,16 @@ export const BIOMES = [
   { id: 'ice_sheet', name: 'Eisschild', ground: '#e9f1f8', trees: [['pine', 1]], density: 0.015, bush: null, rocks: 0.5, snow: true },
   { id: 'alien_grove', name: 'Xeno-Hain', ground: '#6a4b8f', trees: [['jacaranda', 3], ['cherry', 1]], density: 0.35, bush: 'leaves_cherry', rocks: 0.3 },
   { id: 'crystal_plains', name: 'Kristallebene', ground: '#4b3a6e', trees: [['jacaranda', 1]], density: 0.04, bush: null, rocks: 0.6 },
+  // Seit 0.9 (nur Welten mit meta.gen >= 3). surface: [oben, darunter, Fleck] als Block-Schlüssel
+  { id: 'tundra', name: 'Tundra', ground: '#8a9560', trees: [['dead', 2], ['larch', 1], ['pine', 1]], density: 0.03, bush: 'leaves_larch', rocks: 0.9, surface: ['grass_tundra', 'dirt', 'scree'] },
+  { id: 'alpine', name: 'Hochgebirge', ground: '#5e9460', trees: [['larch', 3], ['pine', 3]], density: 0.14, bush: 'leaves_pine', rocks: 1, surface: ['grass_alpine', 'dirt', 'scree'] },
+  { id: 'flower_meadow', name: 'Blumenwiese', ground: '#79c84c', trees: [['birch', 2], ['apple', 2], ['cherry', 1]], density: 0.035, bush: 'leaves', rocks: 0.2, flowers: 0.07 },
+  { id: 'badlands', name: 'Tafelland', ground: '#c98a52', trees: [['cactus', 3], ['dead', 1]], density: 0.04, bush: null, rocks: 0.3, surface: ['sand', 'sandstone', 'sandstone'], strata: true },
+  { id: 'sulfur_flats', name: 'Schwefelfelder', ground: '#7a6a2e', trees: [['dead', 1]], density: 0.006, bush: null, rocks: 0.8, surface: ['scoria', 'scoria', 'sulfur'] },
+  { id: 'obsidian_fields', name: 'Obsidianfelder', ground: '#2a2232', trees: [['dead', 1]], density: 0.01, bush: null, rocks: 1, surface: ['ash', 'scoria', 'obsidian'] },
+  { id: 'glacier', name: 'Gletscher', ground: '#bfe0f5', trees: [], density: 0, bush: null, rocks: 0.3, snow: true, surface: ['ice', 'ice', 'snow'] },
+  { id: 'frozen_tundra', name: 'Frosttundra', ground: '#7f8f8a', trees: [['dead', 2], ['pine', 1]], density: 0.02, bush: null, rocks: 0.9, snow: true, surface: ['scree', 'permafrost', 'snow'] },
+  { id: 'mushroom_forest', name: 'Pilzwald', ground: '#6a3f8f', trees: [['mushroom', 4], ['jacaranda', 1]], density: 0.4, bush: null, rocks: 0.2, surface: ['mycel', 'xenosoil', 'mycel'] },
 ];
 export const BIOME_BY_ID = Object.fromEntries(BIOMES.map((b, i) => [b.id, { ...b, index: i }]));
 BIOMES.forEach((b, i) => (b.index = i));
@@ -52,20 +62,42 @@ const TABLE = [
   ['desert', 'savanna', 'palm_coast', 'tropical', 'mangrove_swamp'],
 ].map((row) => row.map((id) => BIOME_BY_ID[id].index));
 
+/** Seit 0.9 (gen 3): Tundra, Blumenwiese; Hochgebirge und Tafelland kommen aus dem Relief */
+const TABLE3 = [
+  ['snowy_plains', 'tundra', 'snowy_taiga', 'snowy_taiga', 'snowy_taiga'],
+  ['tundra', 'taiga', 'birch_forest', 'taiga', 'redwood_forest'],
+  ['plains', 'autumn_forest', 'forest', 'flower_meadow', 'dark_forest'],
+  ['savanna', 'mediterranean', 'plains', 'cherry_grove', 'swamp'],
+  ['desert', 'savanna', 'palm_coast', 'tropical', 'mangrove_swamp'],
+].map((row) => row.map((id) => BIOME_BY_ID[id].index));
+
 /** Planeten außer Terra: [Biom rund um die Basis, zweites Biom] */
 const PLANET_BIOMES = {
   ignis: ['ashlands', 'cinder_fields'],
   glacius: ['ice_sheet', 'snowy_taiga'],
   nexaris: ['crystal_plains', 'alien_grove'],
 };
+/** gen 3: je Planet 2 × 2 Biome nach [warm/kalt][trocken/feucht]; das erste liegt rund um die Basis */
+const PLANET_BIOMES3 = {
+  ignis: [['ashlands', 'cinder_fields'], ['sulfur_flats', 'obsidian_fields']],
+  glacius: [['ice_sheet', 'snowy_taiga'], ['frozen_tundra', 'glacier']],
+  nexaris: [['crystal_plains', 'alien_grove'], ['mushroom_forest', 'alien_grove']],
+};
 
 const stretch = (n, k) => Math.max(0, Math.min(0.9999, (n - 0.5) * k + 0.5));
 
 /** Biom-Karte eines Seeds; wird kachelweise (16 × 16) bei Bedarf berechnet und zwischengespeichert */
 export class BiomeMap {
-  constructor(seedValue, _extent = 0, planet = 'terra') {
+  /**
+   * @param {number} gen  Gelände-Generation der Welt (ab 3 mit neuen Biomen)
+   * @param {((x:number, z:number) => {mountain:number, canyon:number})|null} relief  Gebirgs-/Canyon-Anteil (gen 3)
+   */
+  constructor(seedValue, _extent = 0, planet = 'terra', gen = 1, relief = null) {
     this.seed = seedFrom('biome:' + seedValue + (planet === 'terra' ? '' : ':' + planet));
     this.planet = PLANET_BIOMES[planet] || null;
+    this.gen3 = gen >= 3;
+    this.planet3 = this.gen3 ? PLANET_BIOMES3[planet] || null : null;
+    this.relief = relief;
     /** "tx,tz" -> Uint8Array(256) */
     this.tiles = new Map();
   }
@@ -83,9 +115,30 @@ export class BiomeMap {
     if (d < 55 || ds < 66) return BIOME_BY_ID[pl ? pl[0] : 'plains'].index;
     const t = stretch(fbm2(wx / 130, wz / 130, s + 101), 2.1);
     const h = stretch(fbm2(wx / 110, wz / 110, s + 202), 2.1);
+    if (this.gen3) return this._compute3(x, z, t, h);
     // Andere Planeten: nur zwei Biome, nach Feuchtigkeit verteilt
     if (pl) return BIOME_BY_ID[pl[h < 0.55 ? 0 : 1]].index;
     return TABLE[Math.floor(t * 5)][Math.floor(h * 5)];
+  }
+
+  /** Neue Welten (gen 3): mehr Biome, Hochgebirge auf Bergen, Tafelland in heißen Canyons */
+  _compute3(x, z, t, h) {
+    const p3 = this.planet3;
+    if (p3) {
+      // zweite Achse unabhängig von der Feuchtigkeit, damit alle vier Biome vorkommen
+      const row = p3[t < 0.5 ? 0 : 1];
+      return BIOME_BY_ID[row[h < 0.55 ? 0 : 1]].index;
+    }
+    const ti = Math.floor(t * 5),
+      hi = Math.floor(h * 5);
+    const r = this.relief?.(x, z);
+    if (r) {
+      // Hochgebirge, außer in den eisigen Zonen (dort bleibt Schnee)
+      if (r.mountain > 0.62 && ti > 0) return BIOME_BY_ID.alpine.index;
+      // Tafelland: Canyons in heißen, trockenen Gegenden
+      if (r.canyon > 0.35 && ti >= 3 && hi <= 2) return BIOME_BY_ID.badlands.index;
+    }
+    return TABLE3[ti][hi];
   }
 
   /** Biom-Index an einer Blockposition */

@@ -83,6 +83,10 @@ const DEFS = [
   [118, 'chest_n',     'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6', drop: 'chest' }],
   [119, 'chest_e',     'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6', drop: 'chest' }],
   [120, 'chest_w',     'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6', drop: 'chest' }],
+  // Böden und Gestein der neuen Biome (seit 0.9)
+  [121, 'scree',       'Geröllboden',       'soil',    1.0,  1,    2,     '#7a6a55', 'gravel'],
+  [122, 'sandstone',   'Sandstein',         'rock',    1.8,  2,    3,     '#d9a066', 'strata'],
+  [123, 'mycel',       'Myzelboden',        'soil',    1.6,  2,    5,     '#6a3f8f', 'noise'],
   [74, 'plasmaore',    'Plasmakristall',       'ore',     150,  6,    5200,  '#2b2238', 'crystal', { spot: '#ff4df0', glow: true, core: 0.03 }],
 ];
 
@@ -135,6 +139,7 @@ export const BIOME_GRASS = [
   [109, 'dark_forest', '#4c8a2e'], [110, 'cherry_grove', '#86c95a'], [111, 'taiga', '#5d8f52'],
   [112, 'redwood_forest', '#6b8a45'], [113, 'savanna', '#b1ad55'], [114, 'mediterranean', '#93b356'],
   [115, 'tropical', '#4fbf38'], [116, 'swamp', '#5a7a3c'], [117, 'mangrove_swamp', '#557f3a'],
+  [124, 'tundra', '#8a9560'], [125, 'alpine', '#5e9460'], [126, 'flower_meadow', '#79c84c'],
 ];
 for (const [id, biome, color] of BIOME_GRASS) DEFS.push([id, 'grass_' + biome, 'Grasboden', 'soil', 0.6, 1, 1, color, 'grass', { drop: 'dirt' }]);
 

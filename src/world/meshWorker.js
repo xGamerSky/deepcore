@@ -15,7 +15,7 @@ self.onmessage = (e) => {
   const m = e.data;
   if (m.tiles) {
     tiles = m.tiles;
-    gen = new TerrainGenerator(m.init.seed, m.init.planet, { legacy: m.init.legacy });
+    gen = new TerrainGenerator(m.init.seed, m.init.planet, { legacy: m.init.legacy, gen: m.init.gen });
     return;
   }
   if (m.gen) {

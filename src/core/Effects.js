@@ -194,6 +194,49 @@ export class Sound {
     this.rainFilter.frequency.setTargetAtTime(muffled ? 900 : 5000, t, 0.4);
   }
 
+  /** Windheulen: level 0..1 (Sturm), muffled = unter Dach. Rauschen durch einen wandernden Bandpass */
+  setWind(level, muffled = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    if (!this.windGain) {
+      if (level <= 0.01) return;
+      const len = ctx.sampleRate * 4;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let b0 = 0,
+        b1 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99 * b0 + w * 0.06;
+        b1 = 0.96 * b1 + w * 0.15;
+        d[i] = (b0 + b1) * 1.6;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      this.windFilter = ctx.createBiquadFilter();
+      this.windFilter.type = 'bandpass';
+      this.windFilter.frequency.value = 420;
+      this.windFilter.Q.value = 1.4;
+      // langsames Auf und Ab der Tonhöhe (Heulen)
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.13;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 160;
+      lfo.connect(lfoGain);
+      lfoGain.connect(this.windFilter.frequency);
+      lfo.start();
+      this.windGain = ctx.createGain();
+      this.windGain.gain.value = 0;
+      src.connect(this.windFilter);
+      this.windFilter.connect(this.windGain);
+      this.windGain.connect(ctx.destination);
+      src.start();
+    }
+    const t = ctx.currentTime;
+    this.windGain.gain.setTargetAtTime(Math.max(0, level) * (muffled ? 0.06 : 0.14) * this.volume, t, 1.2);
+  }
+
   /** echo 0..1 (Hall in Höhlen), rumble 0..1 (Grollen in großer Tiefe) */
   setAmbience(echo, rumble) {
     if (!this.ctx || !this.echoWet) return;

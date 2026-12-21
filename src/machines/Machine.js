@@ -13,6 +13,8 @@
 import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '../core/babylon.js';
 import { MACHINES } from './MachineRegistry.js';
 import { batCap } from './Power.js';
+import { batteryCap } from './MachineRegistry.js';
+import { windFactor } from '../world/WeatherState.js';
 import { plateMat, beamMat, grilleMat, hazardMat, panelMat, concreteMat, glassMat, texMat, batteryMat, woodMat, brickMat } from './MachineTextures.js';
 
 /** Farbpalette des Style-Guides */
@@ -299,6 +301,10 @@ class View {
   /** Höhe, an der Stromkabel ansetzen */
   get attach() {
     return this.attachY * this.scaleY;
+  }
+  /** Seitlicher Versatz des Kabelanschlusses zur Mitte [x, z] (Standard: mittig über der Maschine) */
+  get attachOffset() {
+    return this.attachOff || null;
   }
   update(dt) {
     this.t += dt;
@@ -717,8 +723,131 @@ export class WindmillView extends View {
   }
   update(dt) {
     this.t += dt;
-    const speed = this.data.status === 'active' ? 1.6 + Math.sin(this.t * 0.3) * 0.4 : 0;
-    this.hub.rotation.z += dt * speed;
+    // dreht mit dem Wind (bei Windstille steht der Rotor)
+    const target = this.data.status === 'active' ? 0.4 + windFactor() * 1.5 : 0;
+    this.spin = (this.spin || 0) + (target - (this.spin || 0)) * Math.min(1, dt * 0.6);
+    this.hub.rotation.z += dt * this.spin;
+  }
+}
+
+/** Solaranlage (2×2): zwei große Module mit hellem Rahmen, steil auf einem Stahlbock mit Betonfüßen (wie das Icon) */
+export class SolarView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 2.4;
+    this.solid = { h: 0.9, y0: 0, y1: 2.1 };
+    // Kabel setzt am Anschlussmast vorne rechts an, nicht mitten im Modulfeld
+    this.attachY = 1.42;
+    this.attachOff = [0.86, -0.88];
+    const cell = texMat(scene, 'solarCells2', (ctx) => {
+      ctx.fillStyle = '#dfe6ee';
+      ctx.fillRect(0, 0, 32, 32);
+      for (let y = 0; y < 6; y++)
+        for (let x = 0; x < 4; x++) {
+          const g = ctx.createLinearGradient(0, y * 5, 0, y * 5 + 5);
+          g.addColorStop(0, '#2f63c8');
+          g.addColorStop(1, '#173e94');
+          ctx.fillStyle = g;
+          ctx.fillRect(x * 8 + 1, y * 5 + 1, 7, 4);
+        }
+      // Glanzstreifen
+      ctx.fillStyle = 'rgba(170,210,255,0.35)';
+      for (let k = 0; k < 32; k++) ctx.fillRect(k, 31 - k, 1, 1), ctx.fillRect(k, 22 - k, 1, 1);
+    });
+    cell.specularColor = new Color3(0.8, 0.88, 1);
+    cell.specularPower = 48;
+    const frameMat = flatMat(scene, 'solarFrame', '#cfd6de');
+    // Betonfüße und Stahlbock (vorne niedrig, hinten hoch)
+    for (const x of [-0.7, 0.7])
+      for (const z of [-0.65, 0.7]) this.box('foot', 0.36, 0.22, 0.36, M.concrete, x, 0.11, z);
+    for (const x of [-0.7, 0.7]) {
+      this.box('postF', 0.1, 0.5, 0.1, M.steel, x, 0.45, -0.65);
+      this.box('postB', 0.1, 1.45, 0.1, M.steel, x, 0.92, 0.7);
+      const brace = this.box('brace', 0.07, 0.95, 0.07, M.dark, x, 0.6, 0.25);
+      brace.rotation.x = -0.9;
+      this.box('base', 0.08, 0.08, 1.45, M.steel, x, 0.26, 0.02);
+    }
+    this.box('crossBar', 1.5, 0.08, 0.08, M.dark, 0, 1.55, 0.7);
+    // Modulfeld: zwei hochkant stehende Module nebeneinander, steil geneigt
+    const panel = this.node('panel', 0, 1.18, 0.05);
+    panel.rotation.x = -0.62;
+    for (const x of [-0.49, 0.49]) {
+      this.box('frame', 0.96, 0.07, 1.78, frameMat, x, 0, 0, panel);
+      this.box('module', 0.86, 0.03, 1.68, cell, x, 0.045, 0, panel);
+      for (const z of [-0.86, 0.86]) this.box('clamp', 0.12, 0.05, 0.06, M.steel, x, 0.06, z, panel);
+    }
+    // Anschlussmast mit Wechselrichter und Isolator (vorne rechts, vor der unteren Modulkante)
+    this.box('jFoot', 0.24, 0.16, 0.24, M.concrete, 0.86, 0.08, -0.88);
+    this.box('jPost', 0.08, 1.3, 0.08, M.steel, 0.86, 0.8, -0.88);
+    this.box('inverter', 0.3, 0.36, 0.14, M.anth, 0.86, 0.62, -0.96);
+    this.lamp(0.86, 0.84, -0.96, 0.04, 0.07);
+    this.box('jArm', 0.22, 0.05, 0.05, M.dark, 0.86, 1.36, -0.88);
+    this.cyl('insulator', 0.05, 0.1, M.cyan, 0.86, 1.43, -0.88, null, { tess: 8 });
+    this.fitHeight();
+    this.setData(data);
+  }
+  update(dt) {
+    this.t += dt;
+  }
+}
+
+/** Batteriespeicher (1×1): drei Zellmodule mit grünen Ladebalken in einem dunklen Rahmen mit gelben Eckschützern, Rohrbügel oben (wie das Icon) */
+export class GridBatteryView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 2.1;
+    this.solid = { h: 0.45, y0: 0, y1: 1.7 };
+    this.attachY = 1.6;
+    const cellMat = flatMat(scene, 'gridCell', '#c9ccc4');
+    const frame = flatMat(scene, 'gridFrame', '#4a4f57');
+    this.box('base', 0.98, 0.14, 0.9, M.dark, 0, 0.07, 0);
+    // Rahmen: Boden, Deckel, Seitenwand mit Lüftungsgitter
+    this.box('floor', 0.94, 0.1, 0.86, frame, 0, 0.19, 0);
+    this.box('lid', 0.94, 0.1, 0.86, frame, 0, 1.47, 0);
+    this.box('side', 0.12, 1.2, 0.86, frame, 0.41, 0.83, 0);
+    this.box('vent', 0.02, 0.45, 0.6, M.grille || M.dark, 0.475, 0.65, 0);
+    this.box('bolt', 0.02, 0.22, 0.14, M.yellow, 0.475, 1.15, 0);
+    // drei Zellen mit Fenster und Ladebalken
+    this.barMat = this.ownGlow('#7dff3a');
+    this.bars = [];
+    for (let i = 0; i < 3; i++) {
+      const x = -0.32 + i * 0.25;
+      this.box('cell', 0.22, 1.18, 0.8, cellMat, x, 0.83, 0);
+      this.box('cellTop', 0.16, 0.06, 0.3, M.dark, x, 1.55, 0);
+      this.box('window', 0.15, 0.86, 0.02, flatMat(scene, 'barBack', '#0d1214'), x, 0.83, -0.41);
+      const bar = this.box('bar', 0.11, 0.8, 0.02, this.barMat, x, 0.83, -0.425);
+      this.bars.push(bar);
+    }
+    // gelbe Eckschützer
+    for (const x of [-0.46, 0.46])
+      for (const z of [-0.42, 0.42])
+        for (const y of [0.22, 1.44]) this.box('corner', 0.12, 0.16, 0.12, M.yellow, x, y, z);
+    // Rohrbügel mit gelben Muffen
+    for (const x of [-0.32, 0.32]) {
+      this.box('pipeUp', 0.08, 0.26, 0.08, M.steel, x, 1.65, 0);
+      this.box('sleeve', 0.12, 0.1, 0.12, M.yellow, x, 1.6, 0);
+    }
+    this.box('pipe', 0.72, 0.08, 0.08, M.steel, 0, 1.78, 0);
+    this.lamp(0.3, 1.56, -0.3, 0.04, 0.07);
+    this.fitHeight();
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    const f = Math.max(0.04, Math.min(1, (data.charge || 0) / (batteryCap(data) || 1)));
+    if (f !== this._f) {
+      this._f = f;
+      for (const bar of this.bars) {
+        bar.scaling.y = f;
+        bar.position.y = 0.43 + (0.8 * f) / 2;
+      }
+    }
+  }
+  update(dt) {
+    this.t += dt;
+    this.pulse(this.barMat, 0.7 + Math.sin(this.t * 2) * 0.2);
   }
 }
 
@@ -808,7 +937,8 @@ export class WallboxView extends View {
 export function createMachineView(scene, data, world) {
   const def = MACHINES[data.type];
   if (def?.kind === 'smelter') return new SmelterView(scene, data, world);
-  if (def?.kind === 'generator') return def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
+  if (def?.kind === 'generator') return def.sun ? new SolarView(scene, data, world) : def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
+  if (def?.kind === 'battery') return new GridBatteryView(scene, data, world);
   if (def?.kind === 'pole') return new PoleView(scene, data, world);
   if (def?.kind === 'wallbox') return new WallboxView(scene, data, world);
   if (data.type === 'excavator') return new ExcavatorView(scene, data, world);

@@ -17,6 +17,11 @@ import { blockTexture, blockTiles, repeatTexture } from './TextureAtlas.js';
 /** Ferne Bodenkacheln bis hierhin (Chunks), ferne Klotz-Bäume bis hierhin – danach Nebel */
 const FAR_RADIUS = 26;
 const FAR_TREE_RADIUS = 20;
+/** Mittelpunkte der vier fernen Säulen eines Chunks (Relief) */
+const FAR_WATER = [0.27, 0.47, 0.78, 1];
+const FAR_SNOW = [0.93, 0.95, 0.98, 1];
+const FAR_ROCK = [0.58, 0.57, 0.56, 1];
+const FAR_SUB = [[4, 4], [12, 4], [4, 12], [12, 12]];
 /** Ferner Boden der anderen Planeten: mittlere Farbe der jeweiligen Bodentextur */
 const FAR_GROUND = { [B.ASH]: '#535056', [B.SNOW]: '#cadaf3', [B.XENOSOIL]: '#56306e' };
 const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
@@ -131,7 +136,7 @@ export class ChunkRenderer {
           console.warn('Mesh-Worker-Fehler, nutze Hauptthread', e.message);
           this.stopWorkers();
         };
-        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy } });
+        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy, gen: this.world.genVersion } });
         this.workers.push(w);
       }
     } catch (err) {
@@ -182,7 +187,8 @@ export class ChunkRenderer {
 
   /** Bodenkacheln (16×16 m) für Grundstücksbereiche außerhalb der Sichtweite */
   buildFarTiles() {
-    const tile = MeshBuilder.CreateGround('farTile', { width: CS, height: CS }, this.scene);
+    // Säule (16×16 m) statt flacher Kachel: Oberseite in Geländehöhe, damit ferne Berge stehen bleiben
+    const tile = MeshBuilder.CreateBox('farTile', { size: 1 }, this.scene);
     const m = new StandardMaterial('farTileMat', this.scene);
     // Graues Gras, eingefärbt pro Kachel in der Bodenfarbe des Bioms (Instanzfarbe)
     m.diffuseTexture = repeatTexture(this.scene, 'farTileTex', 'grass');
@@ -190,7 +196,6 @@ export class ChunkRenderer {
     m.specularColor = Color3.Black();
     tile.material = m;
     tile.isPickable = false;
-    tile.position.y = -0.03;
     tile.alwaysSelectAsActiveMesh = true;
     this.farTile = tile;
     this.farMat = m;
@@ -261,8 +266,25 @@ export class ChunkRenderer {
       for (let cz = Math.max(this.czMin, pcz - FR); cz <= Math.min(this.czMax, pcz + FR); cz++) {
         const d2 = (cx - pcx) ** 2 + (cz - pcz) ** 2;
         if (d2 <= R * R || d2 > FR * FR) continue;
-        mats.push(Matrix.Translation(cx * CS + CS / 2, 0, cz * CS + CS / 2));
-        cols.push(...this.farColor(cx * CS + CS / 2, cz * CS + CS / 2));
+        if (this.world.gen.relief) {
+          // Relief: vier Säulen (8×8 m) je Chunk in Geländehöhe, Farbe nach Höhe (Wiese, Fels, Schnee)
+          for (const [dx, dz] of FAR_SUB) {
+            const x = cx * CS + dx,
+              z = cz * CS + dz;
+            const t = this.world.gen.surfaceTop(x, z),
+              water = t < -1 && this.world.gen.wetAt(x, z);
+            const top = (water ? 0 : t + 1) - 0.03,
+              bottom = Math.min(-8, top - 40);
+            mats.push(Matrix.Scaling(CS / 2, top - bottom, CS / 2).multiply(Matrix.Translation(x, (top + bottom) / 2, z)));
+            const c = water ? FAR_WATER : this.farColor(cx * CS + CS / 2, cz * CS + CS / 2, top);
+            const f = 0.9 + Math.max(-0.12, Math.min(0.12, top / 400)); // höher = etwas heller (Luftperspektive)
+            cols.push(c[0] * f, c[1] * f, c[2] * f, 1);
+          }
+        } else {
+          // flache Welten: dünne Platte knapp unter 0 wie früher
+          mats.push(Matrix.Scaling(CS, 0.06, CS).multiply(Matrix.Translation(cx * CS + CS / 2, -0.06, cz * CS + CS / 2)));
+          cols.push(...this.farColor(cx * CS + CS / 2, cz * CS + CS / 2));
+        }
         if (d2 > TR * TR) continue;
         for (const [x, y0, z, tw, th, cw, cy0, ch, trunk, crown, bare, cone] of this.farTreesOf(cx, cz)) {
           tm.push(Matrix.Scaling(tw, th, tw).multiply(Matrix.Translation(x, y0 + th / 2, z)));
@@ -293,19 +315,23 @@ export class ChunkRenderer {
     put(this.farCone, km, kc);
   }
 
-  /** Bodenfarbe einer fernen Kachel (Terra: Biom, sonst Bodenblock des Planeten; altes Grundstück alter Welten bleibt grün) */
-  farColor(x, z) {
+  /** Bodenfarbe einer fernen Kachel (Terra: Biom, sonst Bodenblock des Planeten; altes Grundstück alter Welten bleibt grün; Berge: Fels und Schnee) */
+  farColor(x, z, top = 0) {
     const g = this.world.gen;
     const k = (x >> 4) + ',' + (z >> 4);
     this.farCols ??= new Map();
     let c = this.farCols.get(k);
     if (!c) {
-      const hex = !g.terra ? FAR_GROUND[g.surf.top] || g.biomes.at(x, z).ground : g.legacyAt(x, z) ? '#6db644' : g.biomes.at(x, z).ground;
+      const bio = g.biomes.at(x, z);
+      let hex = !g.terra ? (g.relief && bio.surface ? bio.ground : FAR_GROUND[g.surf.top] || bio.ground) : g.legacyAt(x, z) ? '#6db644' : bio.ground;
+
       const n = parseInt(hex.slice(1), 16);
       const f = 1 / 0.82;
       c = [Math.min(1, (((n >> 16) & 255) / 255) * f), Math.min(1, (((n >> 8) & 255) / 255) * f), Math.min(1, ((n & 255) / 255) * f), 1];
       this.farCols.set(k, c);
     }
+    if (g.relief && top > 66 && g.snowCaps) return FAR_SNOW;
+    if (g.relief && top > 33) return FAR_ROCK;
     return c;
   }
 
@@ -344,21 +370,21 @@ export class ChunkRenderer {
     if (center === this.center) return;
     this.center = center;
     const R = GameConfig.render;
-    const cyLo = Math.min(-1, pcy - R.chunksBelow);
-    const cyHi = Math.max(0, pcy + R.chunksAbove);
+    const g = this.world.gen;
     // an der Oberfläche weiter sehen; unter Tage reicht ein kleiner Radius (Nebel, Dunkelheit)
-    const surfR = pcy >= -2 ? R.surfaceRadius : R.deepRadius + 1;
+    const under = g.surfaceTop(Math.floor(playerPos.x), Math.floor(playerPos.z)) - playerPos.y;
+    const surfR = under < 24 ? R.surfaceRadius : R.deepRadius + 1;
     const next = new Set();
-    for (let cy = cyLo; cy <= cyHi; cy++) {
-      // Oberflächen-Chunks (cy 0/-1) immer; tiefe Chunks nur nahe dem Spieler
-      if (cy < -1 && (cy < pcy - R.chunksBelow || cy > pcy + R.chunksAbove)) continue;
-      const rad = cy >= -1 ? surfR : R.deepRadius;
-      for (let cx = Math.max(this.cxMin, pcx - rad); cx <= Math.min(this.cxMax, pcx + rad); cx++)
-        for (let cz = Math.max(this.czMin, pcz - rad); cz <= Math.min(this.czMax, pcz + rad); cz++) {
-          if ((cx - pcx) ** 2 + (cz - pcz) ** 2 > rad * rad) continue;
-          next.add(chunkKey(cx, cy, cz));
-        }
-    }
+    for (let cx = Math.max(this.cxMin, pcx - surfR); cx <= Math.min(this.cxMax, pcx + surfR); cx++)
+      for (let cz = Math.max(this.czMin, pcz - surfR); cz <= Math.min(this.czMax, pcz + surfR); cz++) {
+        const d2 = (cx - pcx) ** 2 + (cz - pcz) ** 2;
+        if (d2 > surfR * surfR) continue;
+        // Oberfläche der Spalte (bei Bergen mehrere Chunk-Ebenen, inkl. Baumkronen) immer …
+        const [lo, hi] = g.columnRange(cx, cz);
+        for (let cy = Math.min(-1, toChunk(lo - 2)); cy <= Math.max(0, toChunk(hi + 24)); cy++) next.add(chunkKey(cx, cy, cz));
+        // … und rund um den Spieler auch darunter/darüber (Höhlen, Schächte)
+        if (d2 <= R.deepRadius * R.deepRadius) for (let cy = pcy - R.chunksBelow; cy <= pcy + R.chunksAbove; cy++) next.add(chunkKey(cx, cy, cz));
+      }
     this.updateFarTiles(pcx, pcz, surfR);
     // Speicher: weit entfernte, ungeänderte Chunk-Rohdaten verwerfen (werden bei Bedarf neu erzeugt)
     this.world.evictFar?.(pcx, pcy, pcz, Math.max(R.surfaceRadius, R.deepRadius) + 4);

@@ -239,7 +239,7 @@ export class Ambience {
     const player = g.player;
     if (!player) return;
     const cam = g.sceneManager.camera.position;
-    const depth = player.depth;
+    const depth = player.cover;
     const p = player.pos;
     const under = depth >= 4 && !player.eyeFluid;
     this._updateParticles(dt);

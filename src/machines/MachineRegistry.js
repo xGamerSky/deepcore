@@ -88,13 +88,40 @@ export const MACHINES = {
     key: 'windmill',
     kind: 'generator',
     name: 'Windrad',
-    desc: 'Liefert ohne Brennstoff 4 kW – genug für einen Bagger in Kabel-Reichweite. Nur an der Oberfläche. Bei Wind, Regen und Gewitter dreht es schneller (bis +70 %).',
+    desc: 'Liefert ohne Brennstoff 4 kW bei 6 m/s Wind – genug für einen Bagger in Kabel-Reichweite. Nur an der Oberfläche. Bei Sturm bis doppelt so viel, bei Windstille steht es still.',
     size: 1,
     power: 4,
     fuelless: true,
     cost: { credits: 700, limestone: 10 },
     upgradeBase: 600,
     color: '#d9dde3',
+    available: true,
+  },
+  solar: {
+    key: 'solar',
+    kind: 'generator',
+    name: 'Solaranlage',
+    desc: 'Liefert ohne Brennstoff 6 kW bei voller Sonne. Nur tagsüber und an der Oberfläche; Wolken, Regen und Nebel mindern die Leistung. Ein Batteriespeicher hebt den Strom für die Nacht auf.',
+    size: 2,
+    power: 6,
+    fuelless: true,
+    sun: true,
+    cost: { credits: 1800, quartz: 15, copper: 10 },
+    upgradeBase: 900,
+    color: '#2b4f8a',
+    available: true,
+  },
+  gridbattery: {
+    key: 'gridbattery',
+    kind: 'battery',
+    name: 'Batteriespeicher',
+    desc: 'Speichert Überschuss aus dem Stromnetz und gibt ihn ab, wenn Wind und Sonne nicht reichen – nachts, bei Flaute oder Bewölkung. Lädt und entlädt mit bis zu 8 kW, fasst 30 MJ. Nur an der Oberfläche.',
+    size: 1,
+    capacity: 30000, // kJ (= kW × s)
+    rate: 8, // kW
+    cost: { credits: 4000, copper: 25, tin: 10 },
+    upgradeBase: 1500,
+    color: '#3dbb6a',
     available: true,
   },
   pole: {
@@ -165,6 +192,7 @@ export function machineStats(m) {
   if (def.kind === 'generator') return { def, kw: def.power * Math.pow(1.4, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'wallbox') return { def, kw: def.demand * Math.pow(1.4, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'pole') return { def, upgradeCost: 0 };
+  if (def.kind === 'battery') return { def, kw: batteryKw(m), cap: batteryCap(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'survey') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   return {
     def,
@@ -215,6 +243,10 @@ export function machineSpent(m) {
   const items = Object.fromEntries(Object.entries(def.cost).filter(([k]) => k !== 'credits'));
   return { credits, items };
 }
+
+/** Batteriespeicher: Kapazität (kJ) und Lade-/Entladeleistung (kW), je Stufe ×1,5 bzw. ×1,4 */
+export const batteryCap = (m) => (MACHINES[m.type]?.capacity || 0) * Math.pow(1.5, m.level || 0);
+export const batteryKw = (m) => (MACHINES[m.type]?.rate || 0) * Math.pow(1.4, m.level || 0);
 
 /** Strombedarf einer Maschine (kW), steigt mit der Stufe */
 export function machineDemand(m) {

@@ -32,5 +32,5 @@
  *   sessionEnd      { reason }
  *   error           { msg }
  */
-/** 2 seit 0.6.22: keine Landgrenzen mehr; 3 seit 0.7.0: Basis-Gebäude versetzbar; 4 seit 0.8.1: Kisten mit Blickrichtung */
-export const PROTOCOL_VERSION = 4;
+/** 2 seit 0.6.22: keine Landgrenzen mehr; 3 seit 0.7.0: Basis-Gebäude versetzbar; 4 seit 0.8.1: Kisten mit Blickrichtung; 5 seit 0.9.0: Gelände mit Bergen und Canyons (meta.gen 3) */
+export const PROTOCOL_VERSION = 5;

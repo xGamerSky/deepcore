@@ -32,6 +32,8 @@ function issueOf(m, p) {
 function attachY(m) {
   const d = MACHINES[m.type];
   if (d.kind === 'pole') return 5.95;
+  if (d.sun) return 1.2;
+  if (d.kind === 'battery') return 1.9;
   if (d.fuelless) return 4.6;
   if (d.kind === 'wallbox') return 1.9;
   if (d.kind === 'generator') return 2.2;
@@ -137,7 +139,9 @@ export class MachineManager {
     }
     const top = (m) => {
       const s = MACHINES[m.type].size;
-      return new Vector3(m.x + s / 2, m.baseY + 1 + (this.views.get(m.id)?.attach ?? attachY(m)), m.z + s / 2);
+      const v = this.views.get(m.id);
+      const off = v?.attachOffset || [0, 0];
+      return new Vector3(m.x + s / 2 + off[0], m.baseY + 1 + (v?.attach ?? attachY(m)), m.z + s / 2 + off[1]);
     };
     for (const [a, b] of edges) {
       const ma = machines.get(a),

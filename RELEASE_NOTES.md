@@ -1,5 +1,15 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.0 – Berge, Flüsse, neue Biome, Wetter und Sonnenstrom**
+- **Neues Gelände (nur in neuen Welten):** Hügel, Gebirge bis rund 100 m mit Felswänden und Schneegipfeln, Canyons mit Stufenwänden, in denen die Gesteinsschichten zu sehen sind. Rund um die Basis bleibt es eben. Bestehende Welten behalten ihr Gelände
+- **Flüsse und Seen** mit Sandufern und Kiesgrund, darin schwimmen Fische (Forelle, Karpfen, Barsch, Hecht, Eisfisch, Leuchtfisch). Auf Ignis fließt Lava mit leuchtenden Glutfischen
+- **Neue Biome:** Tundra, Blumenwiese voller Blüten, Hochgebirge und Tafelland mit farbigen Sandstein- und Lehmbändern; Schwefel- und Obsidianfelder auf Ignis, Gletscher und Frosttundra auf Glacius, Pilzwald mit Riesenpilzen auf Nexaris. Neue Blöcke: Geröllboden, Sandstein, Myzelboden. Überall wachsen kleine Büsche
+- **Mehr Wetter:** Nebel, Sturm (in der Wüste als Sandsturm, im Schnee als Schneesturm), Hitzewelle; Aschesturm auf Ignis, Polarlicht am Nachthimmel von Glacius, Xeno-Sturm auf Nexaris
+- **Wind:** weht jetzt mal stark, mal schwach und wird oben rechts angezeigt. Windräder liefern ihre Leistung bei 6 m/s, bei Sturm bis doppelt so viel und bei Windstille nichts
+- **Solaranlage** (neu im Shop unter Maschinen → Stromversorgung): 6 kW bei voller Sonne, nur tagsüber; Wolken, Regen und Nebel mindern die Leistung
+- **Batteriespeicher** (neu): lädt mit Überschuss aus dem Netz und gibt ihn nachts, bei Flaute oder Bewölkung wieder ab. Der Füllstand steht im HUD
+- Mehrspieler: Alle Mitspieler brauchen diese Version
+
 **Neu in 0.8.2 – Neue Icons und Werkzeuge**
 - **Neue gemalte Icons** für Werkzeuge, Barren, Ausrüstung, Upgrades, Maschinen und die komplette Forschung, dazu neue Symbole für Credits, Energiekerne, Filter und die Reiter im Shop und Inventar
 - **Neue Werkzeuge in der Hand:** Schaufeln, Spitzhacken, Äxte, alle Maschinenwerkzeuge und der Enterhaken sehen jetzt genauso aus wie im Shop, mit Holzmaserung, Lederwicklung, Nieten und abgenutzten Kanten. Laser- und Plasmabohrer leuchten beim Bohren

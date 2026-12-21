@@ -42,6 +42,7 @@ import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine, quickTransfer } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Animals } from '../world/Animals.js';
+import { Fish } from '../world/Fish.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
@@ -101,6 +102,8 @@ export class Game extends Emitter {
     this.input = new InputManager(this.canvas);
     setBaseLayout(state.base);
     this.env = new Environment(this.scene, state.meta.seed, state.meta.planet, state.base);
+    // Biome wie im Gelände (neue Welten haben mehr Biome als die alte Karte)
+    if (state.world?.gen?.biomes) this.env.biomes = state.world.gen.biomes;
     this.planet = planetByKey(state.meta.planet);
     this.sceneManager.planetTint = new Color3(...this.planet.sky);
     this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
@@ -146,6 +149,7 @@ export class Game extends Emitter {
     this.worldFx = new WorldFx(this);
     this.ambience = new Ambience(this);
     this.animals = new Animals(this);
+    this.fish = new Fish(this);
     this.weather = new Weather(this);
     this.weather.density = (QUALITY[this.profile.settings.quality] || QUALITY.high).precip;
     this.heat = 0;
@@ -393,7 +397,7 @@ export class Game extends Emitter {
     this.mining.update(dt, this.input, locked && !this.build.active && (!this.playerState.activeItem || this.playerState.activeItem === 'block'));
     this.gear.update(dt, this.input, locked && !this.build.active);
     // Einmaliger Tipp, wenn man sich tiefer eingegraben hat
-    if (!this.stuckHintShown && this.player.depth >= 4) {
+    if (!this.stuckHintShown && this.player.cover >= 4) {
       this.stuckHintShown = true;
       this.ui.toast('Tipp: Festgesteckt? [H] bringt dich zum Startpunkt. Leitern & Enterhaken gibt es im Shop.', 'info', 8000);
     }
@@ -440,12 +444,20 @@ export class Game extends Emitter {
     this.worldFx.update(dt);
     this.ambience.update(dt);
     this.weather.update(dt);
-    this.music.update(dt, this.player.depth, this.day.night);
+    this.music.update(dt, this.player.cover, this.day.night);
     this.env.update(dt, this.player?.pos);
     this.animals?.update(dt, this.sceneManager.camera.position, this.day.night);
+    try {
+      this.fish?.update(dt, this.sceneManager.camera.position);
+    } catch (e) {
+      // reine Deko: ein Fehler hier darf das Spiel nicht anhalten
+      console.warn('Fische abgeschaltet:', e);
+      this.fish?.dispose();
+      this.fish = null;
+    }
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
-    this.sceneManager.updateAtmosphere(this.player.depth, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
+    this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
     this.snapshots.update(dt);
     this.hud.update(dt);
     this.tutorial.update(dt);
@@ -950,6 +962,7 @@ export class Game extends Emitter {
     this.effects.dispose();
     this.chunks.dispose();
     this.animals?.dispose();
+    this.fish?.dispose();
     this.env.dispose();
     this.scene.dispose();
     // AudioContext freigeben (Browser erlauben nur wenige gleichzeitig)

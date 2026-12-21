@@ -4,7 +4,8 @@
  * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
 import { PICKUP_GROUPS, PICKUP_PRESETS, pickupAllowed, pickupKeys, presetSkip } from '../player/PickupFilter.js';
-import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS } from '../machines/MachineRegistry.js';
+import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, batteryCap, batteryKw } from '../machines/MachineRegistry.js';
+import { windSpeed, solarFactor, WIND_CUT_IN } from '../world/WeatherState.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
 import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
@@ -19,7 +20,7 @@ const icon = (k) => `<img class="ci" src="${resIcon(k) || ''}" alt="">`;
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   const kind = m0 && MACHINES[m0.type]?.kind;
-  const title = { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox' }[kind] || '⚙️ Maschine';
+  const title = { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
     title,
@@ -32,6 +33,7 @@ export function openMachine(game, machineId) {
       if (kind === 'generator') return generatorHtml(game, m);
       if (kind === 'pole') return poleHtml(game, m);
       if (kind === 'wallbox') return wallboxHtml(game, m);
+      if (kind === 'battery') return gridBatteryHtml(game, m);
       return minerHtml(game, m);
     },
     footer: () => {
@@ -40,7 +42,7 @@ export function openMachine(game, machineId) {
       const st = machineStats(m);
       if (kind === 'pole') return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung' }[kind] || 'Doppelte Kraft';
+      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', battery: '+50 % Speicher' }[kind] || 'Doppelte Kraft';
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
         <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
@@ -167,7 +169,7 @@ function powerTxt(game, m) {
     const left = machineDemand(m) ? (m.bat || 0) / machineDemand(m) : 0;
     return `${need} · <span class="${pct > 20 ? 'good' : pct > 0 ? 'warn' : 'bad'}">🔋 Akku ${pct} %</span>${pct > 0 ? ` <span class="muted">(noch ${fmtClock(left)} Laufzeit)</span>` : ''}`;
   }
-  if (!p.net || !p.net.generators) return `${need} · <span class="bad">kein Stromanschluss</span>`;
+  if (!p.net || (!p.net.generators && !p.net.batteries)) return `${need} · <span class="bad">kein Stromanschluss</span>`;
   const pct = Math.round(p.net.ratio * 100);
   return `${need} · ${p.net.supply ? `<span class="${pct >= 100 ? 'good' : 'warn'}">Netz ${pct} %</span> <span class="muted">(${fmtDec(p.net.supply)} / ${fmtDec(p.net.demand)} kW)</span>` : '<span class="bad">Netz ohne Strom</span>'}`;
 }
@@ -333,7 +335,14 @@ export function machineBrief(game, m) {
     const coal = m.slots?.coal || 0;
     parts.push(`<span class="${coal ? 'good' : 'bad'}">Kohle ${coal}/50</span>`);
     if (coal || m.fuel) parts.push(`noch ${fmtClock(coal * def.burn + (m.fuel || 0))}`);
-  } else if (k === 'generator') parts.push(`<span class="good">${fmtDec(generatorKw(m))} kW</span>`);
+  } else if (k === 'generator') parts.push(m.status === 'active' ? `<span class="good">${fmtDec(generatorKw(m))} kW</span>` : '<span class="warn">0 kW</span>', envTxt(def));
+  else if (k === 'battery') {
+    const net = powerNetworks(game.state.machines).netOf.get(m.id);
+    const pct = Math.round(((m.charge || 0) / batteryCap(m)) * 100);
+    parts.push(`<span class="${pct > 15 ? 'good' : 'warn'}">🔋 ${pct} %</span>`);
+    if (net?.batFlow > 0.05) parts.push('lädt');
+    else if (net?.batFlow < -0.05) parts.push('gibt ab');
+  }
   else if (k === 'wallbox') {
     parts.push(`Laden ${Math.round(((m.charge || 0) / batCap()) * 100)} %`);
     parts.push(`${m.slots?.akku_leer || 0} leer · <span class="good">${m.out?.akku || 0} geladen</span>`);
@@ -414,7 +423,8 @@ function generatorHtml(game, m) {
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
     <table class="list">
       <tr><td>Status</td><td class="num">${status}</td></tr>
-      <tr><td>Leistung</td><td class="num">${fmtDec(m.status === 'active' ? generatorKw(m) : st.kw)} kW</td></tr>
+      <tr><td>Leistung</td><td class="num">${fmtDec(m.status === 'active' ? generatorKw(m) : st.def.fuelless ? 0 : st.kw)} kW${st.def.fuelless ? ` <span class="muted">(Nennleistung ${fmtDec(st.kw)} kW)</span>` : ''}</td></tr>
+      ${st.def.fuelless ? `<tr><td>${st.def.sun ? 'Sonne' : 'Wind'}</td><td class="num">${envTxt(st.def)}</td></tr>` : ''}
       ${st.def.fuelless ? '' : `<tr><td>Brennstoff</td><td class="num">1 Kohle je ${fmtSec(st.def.burn)} · noch ${m.status === 'active' ? fmtClock(m.fuel || 0) : '–'}</td></tr>
       <tr><td>Reicht noch</td><td class="num">${coal || m.fuel ? fmtClock(coal * st.def.burn + (m.fuel || 0)) : '<span class="bad">Kohle-Slot leer</span>'}</td></tr>
       <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} Kohle</td></tr>`}
@@ -436,6 +446,40 @@ function poleHtml(game, m) {
       <tr><td>Netz</td><td class="num">${netTxt(game, m)}</td></tr>
       <tr><td>Angeschlossen</td><td class="num">${Object.entries(names).map(([k, n]) => `${n}× ${escapeHtml(k)}`).join('<br>') || '<span class="warn">nichts in Reichweite</span>'}</td></tr>
     </table>`;
+}
+
+/** Wind bzw. Sonne für Windrad und Solaranlage */
+function envTxt(def) {
+  if (!def.fuelless) return '';
+  if (def.sun) {
+    const f = solarFactor();
+    return f < 0.02 ? '<span class="warn">Nacht – keine Sonne</span>' : `${Math.round(f * 100)} % Sonne`;
+  }
+  const v = windSpeed();
+  return v < WIND_CUT_IN ? '<span class="warn">Windstille</span>' : `Wind ${Math.round(v)} m/s`;
+}
+
+// ------------------------------------------------------------------ Batteriespeicher
+
+function gridBatteryHtml(game, m) {
+  const st = machineStats(m);
+  const net = powerNetworks(game.state.machines).netOf.get(m.id);
+  const cap = batteryCap(m),
+    c = m.charge || 0;
+  const share = (n) => (n ? batteryKw(m) / n : 0);
+  const kw = !net || m.status !== 'active' ? 0 : net.batFlow > 0 && c < cap ? net.batFlow * share(net.batIn) : net.batFlow < 0 && c > 0 ? net.batFlow * share(net.batOut) : 0;
+  const state = m.status !== 'active' ? `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}` : kw > 0.05 ? '<span class="good">● lädt</span>' : kw < -0.05 ? '<span class="good">● gibt Strom ab</span>' : c >= cap - 1 ? '<span class="good">● voll</span>' : '<span class="muted">● wartet</span>';
+  const left = kw > 0.05 ? (cap - c) / kw : kw < -0.05 ? c / -kw : 0;
+  return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
+    <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
+    <table class="list">
+      <tr><td>Status</td><td class="num">${state}</td></tr>
+      <tr><td>Füllstand</td><td class="num">${fmt(Math.round(c / 1000))} / ${fmt(Math.round(cap / 1000))} MJ</td></tr>
+      <tr><td>Leistung</td><td class="num">${fmtDec(Math.abs(kw))} kW <span class="muted">(max. ${fmtDec(batteryKw(m))} kW)</span>${left ? ` · ${kw > 0 ? 'voll' : 'leer'} in ${fmtClock(left)}` : ''}</td></tr>
+      <tr><td>Dieses Netz</td><td class="num">${netTxt(game, m)}</td></tr>
+    </table>
+    ${batteryBar(c / cap)}
+    <p class="muted small-note">Mehrere Speicher im selben Netz teilen sich Laden und Entladen. Kabel: Maschine ↔ Maschine bis ${REACH.direct} m, über Strommasten weiter.</p>`;
 }
 
 function wallboxHtml(game, m) {

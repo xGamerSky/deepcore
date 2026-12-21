@@ -238,6 +238,12 @@ export class SceneManager {
     this.headlamp.position.copyFrom(camPos);
     let fc = Color3.Lerp(surf, DEEP, t);
     let density = lerp(lerp(0.012, 0.006, L) + wc * 0.004 + wx.rain * 0.009, 0.045, t);
+    // Wetter-Nebel (Nebel, Sand-/Schneesturm, Asche, Hitze): nur an der Oberfläche
+    const wf = (wx.fog || 0) * (1 - t);
+    if (wf > 0.001) {
+      fc = Color3.Lerp(fc, wx.fogCol.scale(0.2 + 0.8 * L).multiply(this.planetTint), Math.min(1, wf * 0.85));
+      density += wf * 0.05;
+    }
     if (eyeFluid === 1) {
       fc = Color3.Lerp(new Color3(0.1, 0.3, 0.62).scale(0.35 + 0.65 * L), new Color3(0.02, 0.06, 0.16), t);
       density = 0.11;
@@ -253,8 +259,10 @@ export class SceneManager {
     let skyCol = Color3.Lerp(SKY_NIGHT, WHITE, L);
     skyCol = Color3.Lerp(skyCol, DUSK, dusk * 0.45 * (1 - wc));
     skyCol = Color3.Lerp(skyCol, OVERCAST.scale(0.3 + 0.7 * L), wc * 0.75);
-    if (wx.flash > 0) skyCol = Color3.Lerp(skyCol, WHITE, Math.min(1, wx.flash));
+    if (wx.flash > 0) skyCol = Color3.Lerp(skyCol, wx.flashCol || WHITE, Math.min(1, wx.flash));
     skyCol = skyCol.multiply(this.planetTint);
+    // dichter Nebel verschluckt auch den Himmel
+    if (wf > 0.001) skyCol = Color3.Lerp(skyCol, fc, Math.min(1, wf * 0.9));
     const ocA = wx.cloud * 0.85;
     this.overcast.isVisible = skyVis && ocA > 0.02;
     this.overcast.material.alpha = ocA;
@@ -267,13 +275,14 @@ export class SceneManager {
     this.stars.rotation.y = day.angle * 0.25;
     this.placeBody(this.sunMesh, sunDir);
     this.placeBody(this.moonMesh, sunDir.scale(-1));
-    this.sunMesh.isVisible = skyVis && sunDir.y > -0.15 && wc < 0.7;
-    this.moonMesh.isVisible = skyVis && sunDir.y < 0.15 && wc < 0.7;
+    this.sunMesh.isVisible = skyVis && sunDir.y > -0.15 && wc < 0.7 && wf < 0.6;
+    this.moonMesh.isVisible = skyVis && sunDir.y < 0.15 && wc < 0.7 && wf < 0.6;
     if (this.cloudMat) {
       const cc = Color3.Lerp(new Color3(0.12, 0.14, 0.22), new Color3(0.85, 0.87, 0.9), L).add(DUSK.scale(dusk * 0.25));
       this.cloudMat.emissiveColor = Color3.Lerp(cc, cc.scale(0.45), wx.cloud);
       this.cloudMat.diffuseColor = WHITE.scale(1 - 0.65 * wx.cloud);
-      this.cloudMat.alpha = 0.88 + wx.cloud * 0.1;
+      // im dichten Nebel verschwinden die Wolken
+      this.cloudMat.alpha = (0.88 + wx.cloud * 0.1) * (1 - Math.min(0.92, wf * 1.1));
     }
   }
 }

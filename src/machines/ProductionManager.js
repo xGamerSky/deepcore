@@ -11,6 +11,8 @@ import { MACHINES, machineStats, machineDemand, storeCap, storeUsed } from './Ma
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw } from './Power.js';
+import { batteryCap, batteryKw } from './MachineRegistry.js';
+import { windFactor, solarFactor } from '../world/WeatherState.js';
 import { addItems } from '../resources/Economy.js';
 import { baseProtected } from '../world/BaseZone.js';
 
@@ -65,14 +67,22 @@ export class ProductionManager {
           m.reason = '';
           this.hooks.machineChanged(m);
         }
-      } else if (k === 'generator' && (m.status === 'active' || recheck)) this.generate(m, dt);
+      } else if (k === 'generator' && (m.status === 'active' || recheck || MACHINES[m.type]?.fuelless)) this.generate(m, dt);
+      else if (k === 'battery') {
+        const prev = m.status + m.reason;
+        m.status = m.ug ? 'blocked' : 'active';
+        m.reason = m.ug ? 'Nur an der Oberfläche' : '';
+        if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
+      }
     }
     const nets = powerNetworks(machines);
+    // Batteriespeicher laden bzw. entladen (Anteil nach Leistung)
+    for (const m of machines.values()) if (kindOf(m) === 'battery' && m.status === 'active') this.store(m, dt, nets.netOf.get(m.id));
     const mb = 1 + bonus('machines');
     const sb = 1 + bonus('smelt');
     for (const m of machines.values()) {
       const k = kindOf(m);
-      if (k === 'pole' || k === 'generator') continue;
+      if (k === 'pole' || k === 'generator' || k === 'battery') continue;
       // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
       if (m.status !== 'active' && !recheck) continue;
       const p = machinePower(machines, m, nets);
@@ -147,14 +157,28 @@ export class ProductionManager {
     if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
   }
 
+  /** Batteriespeicher: nimmt seinen Anteil am Überschuss auf bzw. gibt seinen Anteil am Fehlbetrag ab */
+  store(m, dt, net) {
+    if (!net || !net.batFlow) return;
+    const cap = batteryCap(m),
+      kw = batteryKw(m),
+      c = m.charge || 0;
+    const before = Math.floor((c / cap) * 50);
+    if (net.batFlow > 0 && c < cap && net.batIn) m.charge = Math.min(cap, c + net.batFlow * (kw / net.batIn) * dt);
+    else if (net.batFlow < 0 && c > 0 && net.batOut) m.charge = Math.max(0, c + net.batFlow * (kw / net.batOut) * dt);
+    if (Math.floor(((m.charge || 0) / cap) * 50) !== before) this.hooks.machineChanged(m);
+  }
+
   /** Generator: verbrennt Kohle aus seinem Slot; Windrad braucht nichts */
   generate(m, dt) {
     const def = machineStats(m).def;
     const prev = m.status + m.reason;
     if (def.fuelless) {
       const surface = !m.ug;
-      m.status = surface ? 'active' : 'blocked';
-      m.reason = surface ? '' : 'Nur an der Oberfläche';
+      // Windrad braucht Wind, Solaranlage Tageslicht
+      const f = def.sun ? solarFactor() : windFactor();
+      m.status = surface && f > 0.01 ? 'active' : 'blocked';
+      m.reason = !surface ? 'Nur an der Oberfläche' : f > 0.01 ? '' : def.sun ? 'Nacht – keine Sonne' : 'Windstille – das Windrad steht';
     } else {
       const sl = (m.slots = m.slots || {});
       m.fuel = (m.fuel || 0) - dt;

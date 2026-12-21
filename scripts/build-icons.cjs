@@ -44,6 +44,11 @@ const SHEETS = {
       'cat_tools cat_gear cat_upgrades cat_machines cat_research',
     ],
   },
+  // Seit 0.9: Solaranlage (Variante A) und Batteriespeicher (Variante B) aus dem Entwurfsblatt mit drei Varianten
+  'icons-4': {
+    cols: 2,
+    names: ['m_solar -', '- m_gridbattery', '- -'],
+  },
   'tools-hand': {
     cols: 6,
     hand: true,

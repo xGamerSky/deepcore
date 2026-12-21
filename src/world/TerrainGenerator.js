@@ -11,6 +11,10 @@
  * Seit 0.6 reicht die Welt weit über das alte Grundstück hinaus: Die Oberfläche folgt den
  * Biomen (Gras in Biomfarbe, Schnee, Sand) und dort wachsen echte Bäume aus Holz- und Laubblöcken.
  * Welten von vor 0.6 (meta.gen < 2) behalten auf dem alten Grundstück ihr bisheriges Gelände.
+ *
+ * Seit 0.9 (meta.gen >= 3, nur neue Welten) hat die Landschaft Relief: Hügel, Gebirge bis ~90 m
+ * mit Fels und Schneegipfeln sowie Canyons mit Stufenwänden, in denen die Gesteinsschichten zu sehen sind.
+ * "depth" bleibt die Tiefe unter der Grundoberfläche (y = -1); Berge liegen darüber (depth < 0).
  */
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
 import { B, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
@@ -30,11 +34,24 @@ for (const [id, , , decor] of TREE_BLOCKS) DECOR_TO_BLOCK[DECOR_ID[decor]] = id;
 /** Block-ID -> ist Laub (alles andere aus TREE_BLOCKS ist tragend: Holz, Kaktus) */
 const IS_LEAF = new Uint8Array(256);
 for (const [id, , , , type] of TREE_BLOCKS) if (type === 'leaves') IS_LEAF[id] = 1;
+/** Block-ID -> ist Erz */
+const IS_ORE = new Uint8Array(256);
+for (const b of Object.values(BLOCK_BY_KEY)) if (b.type === 'ore') IS_ORE[b.id] = 1;
 /** Nachbarn über Fläche oder Kante (Laub, das nur mit einer Ecke hängt, wirkt lose) */
 const N18 = [];
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) if ((dx || dy || dz) && Math.abs(dx) + Math.abs(dy) + Math.abs(dz) <= 2) N18.push([dx, dy, dz]);
 /** Biom -> Oberflächenblock (nur Terra) */
 const SURFACE = { snowy_plains: 'snow', snowy_taiga: 'snow', desert: 'sand', palm_coast: 'sand' };
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const band = (v, a, b) => smooth((v - a) / (b - a));
+/** Relief (gen 3): ab dieser Höhe Fels statt Wiese, Schnee, keine Bäume */
+const ROCK_LINE = 30;
+const SNOW_LINE = 58;
+const TREE_LINE = 44;
+/** Tafelland (gen 3): Gesteinsbänder in Hängen und Canyonwänden (von oben nach unten, wiederholt) */
+const STRATA = ['sandstone', 'sandstone', 'clay', 'sandstone', 'limestone', 'clay', 'clay', 'sandstone', 'sandstone', 'sandstone', 'gravel', 'clay', 'sandstone', 'limestone'].map((k) => BLOCK_BY_KEY[k].id);
+/** Blumenwiese: bunte Blütenbüsche */
+const FLOWERS = ['leaves_cherry', 'leaves_jacaranda', 'leaves_aspen', 'leaves_maple'].map((k) => BLOCK_BY_KEY[k].id);
 
 export class TerrainGenerator {
   /**
@@ -44,7 +61,12 @@ export class TerrainGenerator {
     const planet = (this.planet = planetByKey(planetKey));
     this.terra = planet.key === 'terra';
     this.legacy = !!opt.legacy;
-    this.biomes = new BiomeMap(seed, 0, planet.key);
+    /** Gelände-Generation (meta.gen): 1 = vor 0.6, 2 = offene Welt, 3 = mit Relief */
+    this.genVersion = opt.gen || (this.legacy ? 1 : 2);
+    this.relief = this.genVersion >= 3;
+    /** Spalten-Höhenbereich je Chunk-Spalte: "cx,cz" -> [min, max] */
+    this.colRanges = new Map();
+    this.biomes = new BiomeMap(seed, 0, planet.key, this.genVersion, this.relief ? (x, z) => this.reliefFactors(x, z) : null);
     this.treeSeed = seedFrom('trees:' + seed + ':' + planet.key);
     /** zwischengespeicherte Bäume: Zellschlüssel -> [x,y,z,id, …] */
     this.treeCache = new Map();
@@ -54,12 +76,18 @@ export class TerrainGenerator {
     const S = planet.surface;
     const id = (k) => BLOCK_BY_KEY[k].id;
     this.surf = { top: id(S.top), sub: id(S.sub), patch: id(S.patch), pond: id(S.pond), lake: S.lake === 2 ? B.LAVA : B.WATER, fossils: planet.key === 'terra' };
-    this.layers = (planet.layers || TERRA_LAYERS).map((l) => ({
+    const prep = (l) => ({
       ...l,
       baseId: BLOCK_BY_KEY[l.base].id,
       altIds: (l.alt || []).map(([k, f]) => ({ id: BLOCK_BY_KEY[k].id, f })),
       oreIds: (l.ores || []).map(([k, thr]) => ({ id: BLOCK_BY_KEY[k].id, thr, seed: seedFrom(k) ^ this.seed })),
-    }));
+    });
+    const layers = planet.layers || TERRA_LAYERS;
+    this.layers = layers.map(prep);
+    // Gestein der Berge: erste Felsschicht des Planeten mit etwas Kohle bzw. ihrem ersten Erz (selten)
+    const rock = layers.find((l) => l.from >= 50) || layers[Math.min(2, layers.length - 1)];
+    this.mountainLayer = prep({ ...rock, name: 'Gebirge', alt: this.terra ? [['granite', 0.35], ['limestone', 0.25]] : [], ores: (rock.ores || []).slice(0, 1).map(([k, t]) => [k, Math.min(0.97, t + 0.11)]) });
+    this.snowCaps = planet.key === 'terra' || planet.key === 'glacius';
     const w = GameConfig.world;
     this.minX = w.minX;
     this.maxX = w.maxX;
@@ -90,7 +118,7 @@ export class TerrainGenerator {
    * damit das flache alte Grundstück sanft ins neue Gelände übergeht.
    */
   plotEdge(x, z) {
-    if (!this.legacy) return 99;
+    if (!this.legacy) return 1e9;
     const P = this.plot;
     if (this.legacyAt(x, z)) return Math.min(x - P.minX, P.maxX - x, z - P.minZ, P.maxZ - z);
     return Math.max(P.minX - x, x - P.maxX, P.minZ - z, z - P.maxZ) - 1;
@@ -124,11 +152,18 @@ export class TerrainGenerator {
   /** Oberflächenblöcke einer Spalte: [oben, darunter, Fleck] nach Biom */
   surfaceAt(x, z) {
     if (this.plazaAt(x, z)) return [B.GRAVEL, B.DIRT, B.GRAVEL];
-    if (!this.terra || this.legacyAt(x, z)) return null;
+    if (this.legacyAt(x, z)) return null;
+    if (!this.terra && !this.relief) return null;
     const biome = this.biomes.at(x, z);
+    if (!this.terra && !biome.surface) return null;
     let ids = this.surfIds.get(biome.id);
     if (!ids) {
       const s = SURFACE[biome.id];
+      if (this.relief && biome.surface) {
+        ids = biome.surface.map((k) => BLOCK_BY_KEY[k].id);
+        this.surfIds.set(biome.id, ids);
+        return ids;
+      }
       const grass = BLOCK_BY_KEY['grass_' + biome.id] || BLOCK_BY_KEY.grass;
       ids = s === 'sand' ? [B.SAND, B.SAND, B.SAND] : s === 'snow' ? [B.SNOW, B.DIRT, B.SNOW] : [grass.id, B.DIRT, B.SAND];
       this.surfIds.set(biome.id, ids);
@@ -182,6 +217,8 @@ export class TerrainGenerator {
     if (Math.abs(x) < 16 && z > 6 && z < 90) return 0;
     const n = noise2(x / 26, z / 26, this.seed + 33);
     if (n < 0.76) return 0;
+    // Relief: nur in Senken auf Grundhöhe (Ufer ringsum mindestens so hoch wie das Wasser)
+    if (this.relief) for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.reliefAt(x + dx, z + dz)) return 0;
     return 1 + Math.min(2, Math.floor((n - 0.76) * 16));
   }
 
@@ -198,6 +235,8 @@ export class TerrainGenerator {
       const k = Math.floor((depth - 12) / 62);
       if (hash3(rx, k, rz, s ^ 0xa11) < 0.42) {
         const top = 12 + 62 * k + Math.floor(hash3(rx, k + 50, rz, s ^ 0xa12) * 36);
+        // Relief: kein See, der an eine Canyonwand oder einen Canyonboden grenzen könnte
+        if (this.relief && -1 - top > this.regionLow(rx, rz) - 10) return 0;
         const bottom = top + 3 + Math.floor(hash3(rx, k + 90, rz, s ^ 0xa13) * 8);
         if (depth >= top && depth <= bottom) return 1;
         if (depth === bottom + 1) return 3;
@@ -214,6 +253,19 @@ export class TerrainGenerator {
       }
     }
     return 0;
+  }
+
+  /** Niedrigste Oberfläche einer See-Region (40×40) samt Rand – zwischengespeichert */
+  regionLow(rx, rz) {
+    const key = rx * 100003 + rz;
+    this.lowCache ??= new Map();
+    let v = this.lowCache.get(key);
+    if (v !== undefined) return v;
+    v = 1e9;
+    for (let x = rx * 40 - 4; x <= rx * 40 + 44; x += 4) for (let z = rz * 40 - 4; z <= rz * 40 + 44; z += 4) v = Math.min(v, this.surfaceTop(x, z));
+    if (this.lowCache.size > 20000) this.lowCache.clear();
+    this.lowCache.set(key, v);
+    return v;
   }
 
   /** Flüssigkeit einer Höhlenzelle inkl. Barrieren an Regionsgrenzen (-1 = fest) */
@@ -253,14 +305,145 @@ export class TerrainGenerator {
 
   /** Höhe des obersten festen Blocks einer Spalte */
   surfaceTop(x, z) {
-    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 3);
+    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.relief ? 1e9 : this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 3);
     if (edge < 4) return -1; // zum Rand hin flach (Anschluss an die Umgebung)
     const n = fbm2(x / 15, z / 15, this.seed + 1);
     let h = Math.floor((n - 0.36) * 10); // 0..2
     if (h < 0) h = 0;
     if (h > 2) h = 2;
     if (edge < 6) h = Math.min(h, edge - 4);
-    return -1 + h;
+    return -1 + h + (this.relief ? this.reliefAt(x, z, edge, h) : 0);
+  }
+
+  /**
+   * Flüsse und Seen (gen 3): liefert ein wiederverwendetes Objekt
+   * { wet: Wasserspalte, bed: Höhe des Grunds, shore: 1 = normales Gelände … 0 = flach auf Wasserhöhe,
+   *   canyon: Faktor für Canyons (0 in der Nähe von Wasser), bank: Ufer (Sand) }.
+   * Der Wasserspiegel liegt bei y = -1; Ufer liegen mindestens auf dieser Höhe, damit nichts ausläuft.
+   */
+  waterAt(x, z, edge = this.baseEdge(x, z) + 3) {
+    const o = (this._w ??= {});
+    o.wet = false;
+    o.bed = 0;
+    o.shore = 1;
+    o.canyon = 1;
+    o.bank = false;
+    const k = smooth((edge - 76) / 220);
+    if (k <= 0) return o;
+    const s = this.seed;
+    // Flüsse: gewundene Linien (Höhenlinie eines Rauschfelds) in etwa der Hälfte der Welt
+    const R = band(fbm2(x / 900, z / 900, s + 31), 0.4, 0.52) * k;
+    if (R > 0) {
+      const wx = x + (noise2(x / 60, z / 60, s + 33) - 0.5) * 50,
+        wz = z + (noise2(x / 60, z / 60, s + 34) - 0.5) * 50;
+      const v = Math.abs(2 * noise2(wx / 380, wz / 380, s + 30) - 1);
+      const half = 0.021 * Math.min(1, R * 2); // läuft zu den Enden hin schmal aus
+      if (R > 0.2 && v < half) {
+        o.wet = true;
+        o.bed = -2 - Math.floor(2.99 * (1 - v / half) * Math.min(1, R * 2)); // 1–3 Blöcke tief
+        return o;
+      }
+      o.shore = 1 - R + R * band(v, half + 0.012, 0.14); // Tal: zum Fluss hin flach
+      // wo ein Flussbett liegt, endet jeder Canyon vor dem Ufer (sonst liefe der Fluss hinein)
+      o.canyon = R > 0.15 ? band(v, 0.15, 0.26) : 1 - R + R * band(v, 0.15, 0.26);
+      o.bank = R > 0.2 && v < half + 0.012;
+    }
+    // Seen: rundliche Becken, bis 5 Blöcke tief
+    const nl = fbm2(x / 260, z / 260, s + 32) - (1 - k) * 0.4;
+    if (nl > 0.6) {
+      if (nl > 0.75) {
+        o.wet = true;
+        o.bed = -2 - Math.floor(4.99 * band(nl, 0.75, 0.81));
+        return o;
+      }
+      o.shore = Math.min(o.shore, 1 - band(nl, 0.66, 0.745));
+      o.canyon = Math.min(o.canyon, 1 - band(nl, 0.6, 0.68));
+      if (nl > 0.735) o.bank = true;
+    }
+    return o;
+  }
+
+  /** Steht in dieser Spalte Wasser (Fluss/See, nur gen 3)? */
+  wetAt(x, z) {
+    return this.relief && this.waterAt(x, z).wet;
+  }
+
+  /**
+   * Relief (gen 3) über der Grundhöhe: Hügel und Gebirge (+), Canyons (−), Flüsse und Seen.
+   * Rund um die Basis steigt es erst nach und nach an, damit Spawn und Gebäude auf ebenem Land liegen.
+   * h = kleine Grundhügel (0–2), die am Ufer ebenfalls verschwinden.
+   */
+  reliefAt(x, z, edge = this.baseEdge(x, z) + 3, h = 0) {
+    const k = smooth((edge - 76) / 220); // Start-Grundstück und Basis bleiben eben
+    if (k <= 0) return 0;
+    const w = this.waterAt(x, z, edge);
+    if (w.wet) return w.bed + 1 - h;
+    const { shore, canyon } = w;
+    const s = this.seed;
+    // sanfte Hügel überall
+    let up = band(fbm2(x / 70, z / 70, s + 20), 0.45, 0.85) * 12;
+    // Gebirge: großräumige Regionen mit Graten (ridged noise)
+    const M = band(fbm2(x / 520, z / 520, s + 21), 0.56, 0.7);
+    if (M > 0) {
+      const r1 = 1 - Math.abs(2 * noise2(x / 150, z / 150, s + 22) - 1);
+      const r2 = 1 - Math.abs(2 * noise2(x / 55, z / 55, s + 23) - 1);
+      const ridge = Math.pow(r1, 1.6) * 0.62 + r2 * r2 * 0.26 + noise2(x / 17, z / 17, s + 24) * 0.12;
+      up += M * (14 + 82 * ridge * (0.5 + 0.5 * M));
+    }
+    // Canyons: gewundene Schluchten mit Stufenwänden (nicht im Gebirge, nicht am Wasser)
+    let down = 0;
+    const C = band(fbm2(x / 480, z / 480, s + 25), 0.54, 0.64) * (1 - M) * canyon;
+    if (C > 0) {
+      const wx = x + (noise2(x / 45, z / 45, s + 27) - 0.5) * 40,
+        wz = z + (noise2(x / 45, z / 45, s + 28) - 0.5) * 40;
+      const v = Math.abs(2 * noise2(wx / 170, wz / 170, s + 26) - 1);
+      const prof = band(0.1 - v, 0, 0.06); // 0 am Rand, 1 in der Mitte
+      down = Math.floor(C * prof * 7.99) * 4; // Stufen zu je 4 Blöcken, bis 28 tief
+    }
+    return Math.round(k * up * shore) - Math.round(k * down) - Math.round(h * (1 - shore));
+  }
+
+  /** Anteil Gebirge und Canyon-Region an einer Stelle (gen 3, für die Biome Hochgebirge und Tafelland) */
+  reliefFactors(x, z) {
+    const o = (this._rf ??= { mountain: 0, canyon: 0 });
+    const k = smooth((this.baseEdge(x, z) + 3 - 76) / 220);
+    if (k <= 0) {
+      o.mountain = o.canyon = 0;
+      return o;
+    }
+    const s = this.seed;
+    const M = band(fbm2(x / 520, z / 520, s + 21), 0.56, 0.7);
+    o.mountain = k * M;
+    o.canyon = k * band(fbm2(x / 480, z / 480, s + 25), 0.5, 0.6) * (1 - M);
+    return o;
+  }
+
+  /** Höchster/niedrigster Oberflächenblock einer Chunk-Spalte (zwischengespeichert) */
+  columnRange(cx, cz) {
+    const key = cx * 65536 + cz;
+    let r = this.colRanges.get(key);
+    if (r) return r;
+    let lo = 1e9,
+      hi = -1e9;
+    if (!this.relief) (lo = -1), (hi = 1);
+    else
+      for (let lz = 0; lz < CS; lz++)
+        for (let lx = 0; lx < CS; lx++) {
+          const t = this.surfaceTop(cx * CS + lx, cz * CS + lz);
+          if (t < lo) lo = t;
+          if (t > hi) hi = t;
+        }
+    r = [lo, hi];
+    if (this.colRanges.size > 20000) this.colRanges.clear();
+    this.colRanges.set(key, r);
+    return r;
+  }
+
+  /** Größter Höhenunterschied zu einem Nachbarn (ab 3 = Steilhang) */
+  slopeAt(x, z, top = this.surfaceTop(x, z)) {
+    let m = 0;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) m = Math.max(m, Math.abs(this.surfaceTop(x + dx, z + dz) - top));
+    return m;
   }
 
   isSandPatch(x, z) {
@@ -277,9 +460,31 @@ export class TerrainGenerator {
     return L[L.length - 1];
   }
 
-  blockAt(x, y, z, top = this.surfaceTop(x, z), sand = this.isSandPatch(x, z)) {
+  /**
+   * Oberste drei Blöcke im Relief: Schnee auf Gipfeln, Fels an Steilhängen und im Hochgebirge,
+   * sonst Boden des Bioms. -1 = Gestein darunter (normale Schichten).
+   */
+  reliefSurface(x, y, z, top, sand, slope) {
+    if (slope === null) slope = this.slopeAt(x, z, top);
+    if (slope >= 3) return -1; // Felswand
+    // Schnee auf ebenen Absätzen, ganz oben überall; Stufen dazwischen bleiben Fels
+    const line = SNOW_LINE + Math.floor((noise2(x / 23, z / 23, this.seed + 40) - 0.5) * 12);
+    if (this.snowCaps && top >= line && (slope === 0 || top >= line + 16)) return y === top ? B.SNOW : -1;
+    if (this.snowCaps && top >= line) return -1;
+    if (top >= ROCK_LINE + Math.floor(noise2(x / 13, z / 13, this.seed + 41) * 8)) {
+      if (y < top) return -1;
+      return noise2(x / 5, z / 5, this.seed + 42) > 0.62 ? B.GRAVEL : -1;
+    }
+    if (top <= 0 && this.waterAt(x, z).bank) return y >= top - 1 ? B.SAND : this.surf.sub;
+    const bs = this.surfaceAt(x, z);
+    if (y === top) return bs ? (sand ? bs[2] : bs[0]) : sand ? this.surf.patch : this.surf.top;
+    // Erz als Fleck (Schwefelfelder) liegt nur obenauf
+    return bs ? (sand && !IS_ORE[bs[2]] ? bs[2] : bs[1]) : sand ? this.surf.patch : this.surf.sub;
+  }
+
+  blockAt(x, y, z, top = this.surfaceTop(x, z), sand = this.isSandPatch(x, z), slope = null, wet = this.relief && top < -1 && this.wetAt(x, z), nearWet = wet) {
     if (this.isBorder(x, z)) return y <= -1 ? B.BORDER : 0;
-    if (y > top) return 0;
+    if (y > top) return wet && y <= -1 ? this.surf.lake : 0;
     const depth = -1 - y;
     if (depth >= this.coreDepth) return B.BEDROCK;
     const duck = this.duckCell(x, y, z);
@@ -295,24 +500,33 @@ export class TerrainGenerator {
     }
     // Höhlen (oben nur an Eingängen); auf dem Höhlenboden liegen selten Schatztruhen
     let fluid = 0;
-    if (depth >= 1 && this.caveAt(x, y, z, depth) && (fluid = depth >= 12 ? this.caveFluid(x, y, z, depth) : 0) !== -1) {
+    const deepWet = depth >= 12;
+    if (depth >= 1 && !(nearWet && depth < 12) && this.caveAt(x, y, z, depth) && (fluid = deepWet ? this.caveFluid(x, y, z, depth) : 0) !== -1) {
       if (fluid === 1) return this.surf.lake;
       if (fluid === 2) return B.LAVA;
       if (depth > 8 && hash3(x, y, z, this.seed ^ 0x7c5) < 0.0025 && !this.caveAt(x, y - 1, z, depth + 1) && this.caveAt(x, y + 1, z, depth - 1) && this.caveAt(x, y + 2, z, depth - 2)) return B.TREASURE;
       return 0;
     }
-    if (y > top - 3 && depth < 4) {
+    if (this.relief && y > top - 3 && (top !== -1 || depth < 4)) {
+      const id = wet ? (y === top && noise2(x / 6, z / 6, this.seed + 43) > 0.55 ? B.GRAVEL : B.SAND) : this.reliefSurface(x, y, z, top, sand, slope);
+      if (id >= 0) return id;
+    } else if (y > top - 3 && depth < 4) {
       const bs = this.surfaceAt(x, z);
       if (y === top) return bs ? (sand ? bs[2] : bs[0]) : sand ? this.surf.patch : this.surf.top;
       return bs ? (sand ? bs[2] : bs[1]) : sand ? this.surf.patch : this.surf.sub;
     }
 
-    const layer = this.layerFor(x, y, z, depth);
+    const layer = this.relief && depth < 0 ? this.mountainLayer : this.layerFor(x, y, z, depth);
     for (const ore of layer.oreIds) {
       if (noise3(x / 3.3, y / 3.3, z / 3.3, ore.seed) > ore.thr) return ore.id;
     }
     // Fossilien in Lehm & Kalkstein (selten)
     if (this.surf.fossils && depth > 9 && depth < 60 && hash3(x, y, z, this.seed ^ 0xf055) < 0.00035) return B.FOSSIL;
+    // Tafelland: farbige Gesteinsbänder statt der oberen Schichten (Erze bleiben)
+    if (this.relief && depth < 34 && this.terra && this.biomes.at(x, z).strata) {
+      const j = y + 400 + Math.floor((noise2(x / 60, z / 60, this.seed + 44) - 0.5) * 6);
+      return STRATA[j % STRATA.length];
+    }
     for (const alt of layer.altIds) {
       if (noise3(x / 7, y / 7, z / 7, this.seed + 99) > 1 - alt.f * 0.75) return alt.id;
     }
@@ -325,22 +539,83 @@ export class TerrainGenerator {
     const ox = cx * CS,
       oy = cy * CS,
       oz = cz * CS;
+    // Höhen der Spalten (mit Rand für die Hangneigung)
+    const W = CS + 2,
+      tops = new Int32Array(W * W),
+      wets = new Uint8Array(W * W);
+    let lo = 1e9,
+      hi = -1e9;
+    for (let lz = -1; lz <= CS; lz++)
+      for (let lx = -1; lx <= CS; lx++) {
+        const t = this.surfaceTop(ox + lx, oz + lz);
+        tops[lx + 1 + (lz + 1) * W] = t;
+        if (this.relief && t < -1 && this.wetAt(ox + lx, oz + lz)) wets[lx + 1 + (lz + 1) * W] = 1;
+        if (t < lo) lo = t;
+        if (t > hi) hi = t;
+      }
     for (let lz = 0; lz < CS; lz++) {
       for (let lx = 0; lx < CS; lx++) {
         const x = ox + lx,
           z = oz + lz;
         if (!this.inBounds(x, z)) continue;
-        const top = this.surfaceTop(x, z);
-        if (oy > top && !this.isBorder(x, z)) continue; // komplett Luft
+        const i = lx + 1 + (lz + 1) * W;
+        const top = tops[i];
+        const wet = wets[i] === 1;
+        // neben Fluss/See keine Höhlen unter dem Wasserspiegel (das Wasser liefe hinein)
+        const nearWet = wet || wets[i + 1] === 1 || wets[i - 1] === 1 || wets[i + W] === 1 || wets[i - W] === 1;
+        if (oy > top && !(wet && oy <= -1) && !this.isBorder(x, z)) continue; // komplett Luft
         const sand = this.isSandPatch(x, z);
+        const slope = Math.max(Math.abs(tops[i + 1] - top), Math.abs(tops[i - 1] - top), Math.abs(tops[i + W] - top), Math.abs(tops[i - W] - top));
         for (let ly = 0; ly < CS; ly++) {
-          const id = this.blockAt(x, oy + ly, z, top, sand);
+          const id = this.blockAt(x, oy + ly, z, top, sand, slope, wet, nearWet);
           if (id) data[lx + lz * CS + ly * CS * CS] = id;
         }
       }
     }
-    if (oy + CS > 0 && oy < 32) this.addTrees(data, ox, oy, oz);
+    // Bäume (Kronen aus Nachbarspalten können höher reichen)
+    if (oy + CS > Math.min(0, lo - 4) && oy < Math.max(32, hi + 48)) this.addTrees(data, ox, oy, oz);
+    if (this.relief && oy + CS > lo && oy <= hi + 2) this.addPlants(data, ox, oy, oz, tops, wets);
     return data;
+  }
+
+  /**
+   * Büsche und Blumen (gen 3): einzelne Laubblöcke auf dem Boden, nach Biom.
+   * Jede Spalte entscheidet nur aus dem Seed – so setzen benachbarte Chunks dieselben Pflanzen.
+   */
+  plantAt(x, z, top, slope) {
+    if (top < -1 || top >= ROCK_LINE || slope > 1 || this.noTreeAt(x, z)) return null;
+    const biome = this.biomes.at(x, z);
+    const s = this.treeSeed;
+    const roll = hash3(x, 11, z, s);
+    let id = 0;
+    if (biome.flowers) {
+      const rate = biome.flowers * (0.2 + 1.6 * fbm2(x / 18, z / 18, s + 404));
+      if (roll < rate) id = FLOWERS[Math.floor(hash3(x, 12, z, s) * FLOWERS.length)];
+    }
+    if (!id && biome.bush && roll > 0.994) id = BLOCK_BY_KEY[biome.bush].id;
+    if (!id || this.pondDepth(x, z) || this.waterAt(x, z).bank) return null;
+    return { id, h: !biome.flowers && hash3(x, 13, z, s) < 0.35 ? 2 : 1 };
+  }
+
+  addPlants(data, ox, oy, oz, tops, wets) {
+    const W = CS + 2;
+    for (let lz = 0; lz < CS; lz++)
+      for (let lx = 0; lx < CS; lx++) {
+        const i = lx + 1 + (lz + 1) * W;
+        if (wets[i]) continue;
+        const top = tops[i];
+        if (top + 1 >= oy + CS || top + 2 < oy) continue;
+        const slope = Math.max(Math.abs(tops[i + 1] - top), Math.abs(tops[i - 1] - top), Math.abs(tops[i + W] - top), Math.abs(tops[i - W] - top));
+        const p = this.plantAt(ox + lx, oz + lz, top, slope);
+        if (!p) continue;
+        // nur auf festem, natürlichem Boden (nicht auf Baumkronen oder über Höhleneingängen)
+        for (let k = 1; k <= p.h; k++) {
+          const ly = top + k - oy;
+          if (ly < 0 || ly >= CS) continue;
+          const idx = lx + lz * CS + ly * CS * CS;
+          if (!data[idx]) data[idx] = p.id;
+        }
+      }
   }
 
   // ------------------------------------------------------------------ Bäume
@@ -369,7 +644,9 @@ export class TerrainGenerator {
     const top = this.surfaceTop(x, z);
     // nicht über einem Höhleneingang
     if (this.caveAt(x, top, z, -1 - top)) return null;
-    return { x, z, sp, top, snow: !!biome.snow, prio: hash3(cx, 6, cz, s), rs: (hash3(cx, 5, cz, s) * 4294967296) >>> 0 };
+    // Relief: keine Bäume über der Baumgrenze und an Steilhängen; weiter oben verschneit
+    if (this.relief && (top >= TREE_LINE || top < -1 && this.wetAt(x, z) || this.waterAt(x, z).bank || this.slopeAt(x, z, top) >= 3)) return null;
+    return { x, z, sp, top, snow: !!biome.snow || (this.relief && this.snowCaps && top >= SNOW_LINE - 12), prio: hash3(cx, 6, cz, s), rs: (hash3(cx, 5, cz, s) * 4294967296) >>> 0 };
   }
 
   /** Baum einer Zelle, falls er nicht mit einem Nachbarn höherer Priorität kollidiert */

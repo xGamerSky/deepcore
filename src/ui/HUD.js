@@ -6,7 +6,7 @@
  * Aktualisiert DOM-Inhalte nur ~8× pro Sekunde (Performance).
  */
 import { activeWaypoint } from './MapUI.js';
-import { weatherDef } from '../world/WeatherState.js';
+import { weatherDef, windSpeed, WIND_CUT_IN } from '../world/WeatherState.js';
 import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
@@ -37,6 +37,12 @@ function gridLine(gr) {
     const pct = Math.round(gr.ratio * 100);
     line = `⚡ <span class="${gr.ratio >= 1 ? 'good' : 'warn'}">${fmtDec(gr.supply)} / ${fmtDec(gr.demand)} kW</span> <span class="muted">· Versorgung ${pct} %${gr.nets > 1 ? ` · ${gr.nets} Netze` : ''}</span>`;
   } else if (gr.generators) line = `⚡ <span class="good">${fmtDec(gr.supply)} kW</span> <span class="muted">· kein Verbraucher</span>`;
+  // Batteriespeicher: Füllstand und ob gerade geladen oder entladen wird
+  if (gr.capacity > 0) {
+    const pct = Math.round((gr.stored / gr.capacity) * 100);
+    const dir = gr.flow > 0.05 ? ' ▲ lädt' : gr.flow < -0.05 ? ' ▼ gibt ab' : '';
+    line += `${line ? '<br>' : ''}🔋 <span class="${pct > 15 ? 'good' : 'warn'}">Speicher ${pct} %</span><span class="muted">${dir}</span>`;
+  }
   return [line, ...warn].filter(Boolean).join('<br>');
 }
 import { planetByKey } from '../progression/PlanetManager.js';
@@ -97,12 +103,15 @@ export class HUD {
     const px = g.player.pos.x,
       pz = g.player.pos.z;
     const atBase = g.env.nearBase(px, pz);
-    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    // im Canyon oder am Berg zählt das Biom, unter der Erde die Gesteinsschicht
+    const layer = depth > 0 && g.player.cover > 0 ? layerAtDepth(depth, g.planet?.layers).name : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const alt = g.player.altitude;
     this.set(
       'hud-tr',
-      `<div class="label">Tiefe</div><div class="depth">${depth} m</div>
+      `${alt > 2 ? `<div class="label">Höhe</div><div class="depth">+${alt} m</div>` : `<div class="label">Tiefe</div><div class="depth">${depth} m</div>`}
        <div>${escapeHtml(layer)}</div>
-       <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon}${wxIcon(g)} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>${g.showFps ? `<div class="muted" style="font-size:12px">${Math.round(g.engine.getFps())} FPS</div>` : ''}`,
+       <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon}${wxIcon(g)} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>
+       <div class="muted" style="font-size:12px">${escapeHtml(wxLine(g))}</div>${g.showFps ? `<div class="muted" style="font-size:12px">${Math.round(g.engine.getFps())} FPS</div>` : ''}`,
     );
 
     // Unten links: Rucksack
@@ -282,6 +291,19 @@ export class HUD {
       $('target-info').innerHTML = html;
     }
   }
+}
+
+/** Wetter und Wind in Worten, z. B. "Schneesturm · Wind 18 m/s" (Windstille unter der Anlaufgeschwindigkeit der Windräder) */
+function wxLine(g) {
+  const d = weatherDef();
+  const pr = g.weather?.precip;
+  let name = d.name;
+  if (d.gale && pr === 'sand') name = 'Sandsturm';
+  else if ((d.gale || d.key === 'storm') && pr === 'snow') name = 'Schneesturm';
+  else if (d.key === 'rain' && pr === 'snow') name = 'Schneefall';
+  else if (d.key === 'rain' && pr === 'ash') name = 'Ascheregen';
+  const v = windSpeed();
+  return `${name} · ${v < WIND_CUT_IN ? 'Windstille' : `Wind ${Math.round(v)} m/s`}`;
 }
 
 /** Wetter-Symbol neben der Uhrzeit (Schnee statt Regen in kalten Biomen) */

@@ -830,11 +830,15 @@ export class HostManager {
     this.ensureContracts();
     // Wetter: der Host würfelt, alle anderen bekommen nur die Art
     let wx = meta.weather;
-    if (!wx || !WEATHERS[wx.k]) wx = meta.weather = { k: 'clear', t: weatherDuration('clear') };
+    // unbekannte Art oder Wetter eines anderen Planeten (nach einer Reise) -> klar
+    if (!wx || !WEATHERS[wx.k] || (WEATHERS[wx.k].planet && WEATHERS[wx.k].planet !== (meta.planet || 'terra'))) {
+      wx = meta.weather = { k: 'clear', t: weatherDuration('clear') };
+      setWeatherKind('clear');
+    }
     wx.t -= dt;
     let wxChanged = false;
     if (wx.t <= 0) {
-      const k = nextWeather(wx.k);
+      const k = nextWeather(wx.k, Math.random, meta.planet || 'terra');
       meta.weather = { k, t: weatherDuration(k) };
       setWeatherKind(k);
       wxChanged = true;
