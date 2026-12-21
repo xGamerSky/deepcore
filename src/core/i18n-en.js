@@ -194,6 +194,12 @@ Bildrate (FPS) anzeigen|Show frame rate (FPS)
 Sichtfeld (FOV)|Field of view (FOV)
 Lautstärke|Volume
 Musik|Music
+Soundtrack|Soundtrack
+Automatisch|Automatic
+⏭ Nächster Titel|⏭ Next track
+Gerade Pause zwischen zwei Stücken|Short break between two tracks
+Titel beim Start eines Musikstücks anzeigen|Show the title when a track starts
+Automatisch: Höhlen → Echoes Beneath · viele Maschinen → Iron &amp; Industry · Oberwelt → Beyond the Mountains · Basis und Nacht → Tales of the Frontier · große Tiefe und fremde Planeten → Deepcore Protocol.|Automatic: caves → Echoes Beneath · many machines → Iron &amp; Industry · overworld → Beyond the Mountains · base and night → Tales of the Frontier · great depths and other planets → Deepcore Protocol.
 Sprache|Language
 Einsteiger|Beginners
 Tutorial-Tipps anzeigen|Show tutorial tips

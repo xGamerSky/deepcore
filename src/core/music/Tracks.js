@@ -1,0 +1,95 @@
+/**
+ * DEEPCORE – Original Soundtrack Collection (nach dem Soundtrack-Plan):
+ * 5 EPs × 6 eigenständige Stücke, je etwa 2:30–4:00 Minuten.
+ *
+ * Jedes Stück hat eigene Tonart, Tonleiter, Tempo, Akkordfolgen, Form und Hauptinstrument.
+ * Die Melodien werden beim Start aus dem Titel abgeleitet (immer gleich für denselben Titel).
+ *
+ * Felder:
+ *  key   Grundton (MIDI), mode Tonleiter, bpm Tempo, m Takt (4 = 4/4, 6 = 6/8, bpm dann in punktierten Vierteln)
+ *  form  Abschnitte mit Taktzahl: I = Intro, A = Thema, B = Gegenthema, C = Höhepunkt, O = Ausklang
+ *        optional ":Stufe" (0 nur Fläche … 3 volle Besetzung)
+ *  harm  Takte pro Akkord, prog Akkordstufen je Abschnitt (M = Dur, m = Moll, ^ = mit Septime)
+ *  lead  Melodie-Instrument, lead2 Verdopplung auf dem Höhepunkt, feat Besonderheiten
+ */
+
+export const EPS = [
+  { key: 'ambient', name: 'Echoes Beneath', genre: 'Dark Ambient', use: 'Höhlen, tiefe Minen, Kristallkammern' },
+  { key: 'industrial', name: 'Iron & Industry', genre: 'Industrial', use: 'Maschinen, Förderanlagen, Fabriken' },
+  { key: 'orchestral', name: 'Beyond the Mountains', genre: 'Epic Orchestral', use: 'Oberwelt, Gebirge, Entdeckungen' },
+  { key: 'folk', name: 'Tales of the Frontier', genre: 'Medieval Folk', use: 'Basis, Händler, friedliche Momente' },
+  { key: 'synthwave', name: 'Deepcore Protocol', genre: 'Sci-Fi Synthwave', use: 'große Tiefen, Hightech, fremde Planeten' },
+];
+
+export const TRACKS = [
+  // ------------------------------------------------ EP 01 – Echoes Beneath (Dark Ambient)
+  { ep: 0, t: 'Whispers in the Deep', key: 50, mode: 'minor', bpm: 54, m: 4, harm: 2, form: 'I2 A8 B8 A8 C8 A8 O4', prog: { A: '1 6 4 5m', B: '4 6 3 7', C: '6 7 1^ 1' }, lead: 'choir', feat: ['whisper'] },
+  { ep: 0, t: 'Forgotten Tunnels', key: 45, mode: 'phrygian', bpm: 60, m: 4, harm: 2, form: 'I4 A8 B8 A8 C8 A8 O4', prog: { A: '1 2 1 7', B: '6 2 4 1', C: '4 2 7 1' }, lead: 'piano', feat: ['drip'] },
+  { ep: 0, t: 'Crystal Resonance', key: 52, mode: 'lydian', bpm: 64, m: 4, harm: 2, form: 'I4 A8 B8 A8 C8 A8 O4', prog: { A: '1^ 2 1^ 5', B: '6 2 3 7m', C: '4 2 6 5' }, lead: 'glass', feat: ['shimmer'] },
+  { ep: 0, t: 'Beneath the Earth', key: 48, mode: 'minor', bpm: 50, m: 4, harm: 2, form: 'I2 A8 B8 C8 A8 O4', prog: { A: '1 4 6 5M', B: '6 3 4 1', C: '4 7 3 5M' }, lead: 'cello', feat: ['heartbeat'] },
+  { ep: 0, t: 'Echoes of the Lost', key: 54, mode: 'dorian', bpm: 58, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8 O4', prog: { A: '1 4 1 7', B: '3 4 5 1', C: '6 4 2 5' }, lead: 'piano', feat: ['echo'] },
+  { ep: 0, t: 'The Endless Darkness', key: 47, mode: 'phrygian', bpm: 46, m: 4, harm: 2, form: 'I4 A8 B8 C8 A8 O4', prog: { A: '1 2 6 1', B: '4 2 3 1', C: '6 7 2 1' }, lead: 'strings', feat: ['rumble'] },
+
+  // ------------------------------------------------ EP 02 – Iron & Industry (Industrial)
+  { ep: 1, t: 'Steel Foundations', key: 52, mode: 'minor', bpm: 104, m: 4, harm: 2, form: 'I4 A16 B8 A16 C16 A8 O4', prog: { A: '1 6 7 1', B: '4 5 6 7', C: '6 4 1 5' }, lead: 'synth', feat: ['straight'] },
+  { ep: 1, t: 'Mechanical Heartbeat', key: 45, mode: 'minor', bpm: 96, m: 4, harm: 2, form: 'I4 A16 B16 A8 C16 A16 O4', prog: { A: '1 1 6 7', B: '4 6 4 5', C: '1 3 6 5M' }, lead: 'bellsynth', feat: ['heartbeat'] },
+  { ep: 1, t: 'The Great Excavation', key: 50, mode: 'phrygian', bpm: 88, m: 4, harm: 2, form: 'I4 A16 B8 A8 C16 A8 O4', prog: { A: '1 2 1 7', B: '6 7 1 2', C: '4 2 6 1' }, lead: 'brass', feat: ['halftime', 'taiko'] },
+  { ep: 1, t: 'Pressure & Steam', key: 55, mode: 'minor', bpm: 112, m: 4, harm: 2, form: 'I4 A16 B16 A16 C16 A8 O4', prog: { A: '1 4 1 6', B: '6 7 1 5', C: '4 6 7 1' }, lead: 'synth', feat: ['steam'] },
+  { ep: 1, t: 'Forged in Iron', key: 48, mode: 'harm', bpm: 120, m: 4, harm: 2, form: 'I8 A16 B16 A16 C16 A16 O4', prog: { A: '1 6 4 5', B: '4 1 6 5', C: '6 7 1 5' }, lead: 'brass', feat: ['anvil'] },
+  { ep: 1, t: 'Factory Never Sleeps', key: 53, mode: 'dorian', bpm: 126, m: 4, harm: 2, form: 'I8 A16 B16 A16 C16 A16 O8', prog: { A: '1 7 4 1', B: '3 4 7 1', C: '6 7 1 1' }, lead: 'synth', feat: ['seq16'] },
+
+  // ------------------------------------------------ EP 03 – Beyond the Mountains (Epic Orchestral)
+  { ep: 2, t: 'A World to Discover', key: 50, mode: 'major', bpm: 84, m: 4, harm: 1, form: 'I4 A16 B8 A8 C16 A8 O4', prog: { A: '1 5 6 4', B: '4 1 2 5', C: '6 4 1 5' }, lead: 'flute', lead2: 'horn', feat: ['harp'] },
+  { ep: 2, t: 'Across the Highlands', key: 55, mode: 'mixo', bpm: 60, m: 6, harm: 1, form: 'I4 A16 B16 A16 C16 A16 O4', prog: { A: '1 7 1 4', B: '4 5 7 1', C: '6 7 1 1' }, lead: 'violin', lead2: 'flute', feat: ['harp'] },
+  { ep: 2, t: 'The Forgotten Kingdom', key: 52, mode: 'minor', bpm: 72, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8 O4', prog: { A: '1 6 3 7', B: '4 1 5M 1', C: '6 7 3 5M' }, lead: 'horn', lead2: 'violin', feat: ['choir'] },
+  { ep: 2, t: 'Guardians of the Mountain', key: 45, mode: 'dorian', bpm: 96, m: 4, harm: 1, form: 'I4 A16 B16 A8 C16 A8 O4', prog: { A: '1 7 4 1', B: '3 4 5 1', C: '6 7 1 4' }, lead: 'horn', lead2: 'violin', feat: ['taiko', 'ostinato'] },
+  { ep: 2, t: 'Journey into the Unknown', key: 53, mode: 'lydian', bpm: 76, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 B8 A8 O4', prog: { A: '1 2 1 7m', B: '6 2 5 1', C: '4 2 6 5' }, lead: 'violin', lead2: 'flute', feat: ['harp', 'choir'] },
+  { ep: 2, t: 'Legends Never Die', key: 46, mode: 'major', bpm: 100, m: 4, harm: 1, form: 'I4 A16 B16 A16 C16 A16 O4', prog: { A: '1 4 6 5', B: '6 4 1 5', C: '4 5 3 6' }, lead: 'horn', lead2: 'violin', feat: ['ostinato', 'choir'] },
+
+  // ------------------------------------------------ EP 04 – Tales of the Frontier (Medieval Folk)
+  { ep: 3, t: "The Miner's Tavern", key: 50, mode: 'mixo', bpm: 108, m: 6, harm: 1, form: 'I8 A16 B16 A16 B16 C16 A16 B16 A16 O8', prog: { A: '1 7 1 5', B: '4 1 7 1', C: '6 7 1 1' }, lead: 'fiddle', lead2: 'whistle', feat: ['jig', 'tamb'] },
+  { ep: 3, t: 'Hearth and Home', key: 53, mode: 'major', bpm: 72, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8 O4', prog: { A: '1 4 1 5', B: '6 4 1 5', C: '2 5 1 6' }, lead: 'flute', lead2: 'fiddle', feat: ['harp'] },
+  { ep: 3, t: 'Roads of the Frontier', key: 57, mode: 'mixo', bpm: 104, m: 4, harm: 1, form: 'I4 A16 B16 A16 C16 A16 O4', prog: { A: '1 7 4 1', B: '4 5 7 1', C: '6 7 4 1' }, lead: 'whistle', lead2: 'fiddle', feat: ['bagpipe'] },
+  { ep: 3, t: 'The Old Craftsman', key: 52, mode: 'dorian', bpm: 88, m: 4, harm: 1, form: 'I4 A16 B8 A16 C8 A8 O4', prog: { A: '1 4 1 7', B: '3 7 4 1', C: '6 4 5 1' }, lead: 'lute', lead2: 'flute', feat: ['cello'] },
+  { ep: 3, t: 'Dancing by Lanternlight', key: 55, mode: 'major', bpm: 104, m: 6, harm: 1, form: 'I8 A16 B16 A16 B16 C16 A16 B16 A16 O8', prog: { A: '1 4 5 1', B: '6 4 5 1', C: '4 5 3 6' }, lead: 'fiddle', lead2: 'flute', feat: ['jig', 'tamb'] },
+  { ep: 3, t: 'Home Beneath the Stars', key: 48, mode: 'major', bpm: 50, m: 6, harm: 1, form: 'I4 A16 B8 A16 C8 A8 O4', prog: { A: '1 6 4 5', B: '4 1 2 5', C: '6 3 4 5' }, lead: 'flute', lead2: 'harp', feat: ['harp', 'calm'] },
+
+  // ------------------------------------------------ EP 05 – Deepcore Protocol (Sci-Fi Synthwave)
+  { ep: 4, t: 'System Online', key: 45, mode: 'minor', bpm: 100, m: 4, harm: 1, form: 'I8 A16 B16 A16 C16 A8 O4', prog: { A: '1 6 3 7', B: '4 6 7 1', C: '6 7 1 5m' }, lead: 'lead', feat: ['beep'] },
+  { ep: 4, t: 'Neon Depths', key: 50, mode: 'dorian', bpm: 88, m: 4, harm: 2, form: 'I8 A16 B8 A16 C8 A8 O4', prog: { A: '1 4 7 1', B: '3 4 5 1', C: '6 4 2 5m' }, lead: 'lead', feat: ['halfdrums'] },
+  { ep: 4, t: 'Quantum Extraction', key: 52, mode: 'phrygian', bpm: 116, m: 4, harm: 1, form: 'I8 A16 B16 A16 C16 A16 O8', prog: { A: '1 2 1 7', B: '6 7 1 2', C: '4 2 6 7' }, lead: 'lead', feat: ['drive'] },
+  { ep: 4, t: 'Digital Frontier', key: 48, mode: 'lydian', bpm: 108, m: 4, harm: 1, form: 'I8 A16 B16 A16 C16 A8 O4', prog: { A: '1 2 6 5', B: '4 2 1 5', C: '6 2 3 5' }, lead: 'lead', feat: ['bright'] },
+  { ep: 4, t: 'Core Overload', key: 47, mode: 'harm', bpm: 124, m: 4, harm: 1, form: 'I8 A16 B16 A16 C16 A16 O8', prog: { A: '1 6 4 5', B: '4 5 1 6', C: '6 4 5 5' }, lead: 'lead', feat: ['drive', 'dist'] },
+  { ep: 4, t: 'Beyond the Singularity', key: 53, mode: 'minor', bpm: 84, m: 4, harm: 2, form: 'I8 A16 B16 A8 C16 A8 O8', prog: { A: '1 6 3 7', B: '6 4 1 5m', C: '4 6 7 1' }, lead: 'lead', feat: ['dreamy'] },
+];
+
+export const SCALES = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  phrygian: [0, 1, 3, 5, 7, 8, 10],
+  lydian: [0, 2, 4, 6, 7, 9, 11],
+  mixo: [0, 2, 4, 5, 7, 9, 10],
+  harm: [0, 2, 3, 5, 7, 8, 11],
+};
+
+/** Abschnitte aus dem Formtext: [{s:'A', bars:16, lv}] mit sinnvollen Standardstufen */
+export function parseForm(form) {
+  let nA = 0;
+  return form.split(/\s+/).map((tok) => {
+    const [, s, bars, lv] = tok.match(/^([A-Z])(\d+)(?::(\d))?$/);
+    let level;
+    if (lv != null) level = +lv;
+    else if (s === 'I' || s === 'O') level = 0;
+    else if (s === 'A') level = Math.min(3, 1 + nA++);
+    else if (s === 'B') level = 2;
+    else level = 3;
+    return { s, bars: +bars, lv: level };
+  });
+}
+
+/** Länge eines Stücks in Sekunden */
+export function trackSeconds(tr) {
+  const bar = (60 / tr.bpm) * (tr.m === 6 ? 2 : 4);
+  return parseForm(tr.form).reduce((a, x) => a + x.bars, 0) * bar;
+}

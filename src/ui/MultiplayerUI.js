@@ -12,6 +12,17 @@ import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
 import { SHOP_THEMES, unlockedLevel, themeIndex } from './ShopUI.js';
 import { openCharacterEditor } from './CharacterEditor.js';
+import { EPS } from '../core/music/Tracks.js';
+
+/** Soundtrack-Auswahl: automatisch nach Ort oder eine feste EP, dazu der laufende Titel */
+function soundtrackHtml(game) {
+  const cur = game.profile.settings.soundtrack ?? 'auto';
+  const now = game.music?.now;
+  const opts = [['auto', 'Automatisch', 'passend zum Ort'], ...EPS.map((e, i) => [i, e.name, `${e.genre} – ${e.use}`])];
+  return `<div class="setting"><div class="row"><span class="grow">Soundtrack<span class="muted small-note" style="display:block">${now ? `♪ ${escapeHtml(now.title)} · ${escapeHtml(now.ep)}` : 'Gerade Pause zwischen zwei Stücken'}</span></span><button class="small" data-act="trackSkip" title="Aktuelles Stück ausblenden und das nächste starten">⏭ Nächster Titel</button></div>
+    <div class="seg" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${opts.map(([k, n, tip]) => `<button class="small ${String(cur) === String(k) ? 'primary' : ''}" data-act="soundtrack" data-arg="${k}" title="${escapeHtml(tip)}">${escapeHtml(n)}</button>`).join('')}</div>
+    <div class="muted small-note" style="margin-top:6px">Automatisch: Höhlen → Echoes Beneath · viele Maschinen → Iron &amp; Industry · Oberwelt → Beyond the Mountains · Basis und Nacht → Tales of the Frontier · große Tiefe und fremde Planeten → Deepcore Protocol.</div></div>`;
+}
 
 /** Ergebnis des letzten Verbindungstests (bleibt beim Neuzeichnen erhalten) */
 let netTestResult = null;
@@ -338,6 +349,8 @@ export function openPauseMenu(game, tab = 'game') {
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}
           ${slider('Musik', Math.round((s.music ?? DEFAULT_MUSIC) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? DEFAULT_MUSIC)}
+          ${soundtrackHtml(game)}
+          <label class="setting toggle"><span class="grow">Titel beim Start eines Musikstücks anzeigen</span><input type="checkbox" data-act="trackInfo" ${s.trackInfo !== false ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="setting"><div class="row"><span class="grow">Spielfigur<span class="muted small-note" style="display:block">Aussehen deiner Figur, wie Mitspieler sie sehen.</span></span><button class="small" data-act="character">🧑‍🚀 Charakter gestalten</button></div></div>
           <div class="setting"><div class="row"><span class="grow">Spielerfarbe</span></div>
             <div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" title="${c}"></button>`).join('')}</div>
@@ -404,6 +417,12 @@ export function openPauseMenu(game, tab = 'game') {
       fov: (_, el) => game.updateSettings({ fov: +el.value }),
       vol: (_, el) => game.updateSettings({ volume: +el.value }),
       mus: (_, el) => game.updateSettings({ music: +el.value }),
+      soundtrack: (k) => game.updateSettings({ soundtrack: k === 'auto' ? 'auto' : +k }),
+      trackInfo: (_, el) => game.updateSettings({ trackInfo: el.checked }),
+      trackSkip: () => {
+        game.music?.skip();
+        setTimeout(() => game.ui.refresh(), 2200);
+      },
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       autoStep: (_, el) => game.updateSettings({ autoStep: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),

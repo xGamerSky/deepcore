@@ -1,5 +1,15 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.6 – Neue Musik**
+- **Eigener Soundtrack mit 30 Stücken:** fünf EPs mit je sechs eigenständigen Stücken, jedes 2½ bis knapp 4 Minuten lang – zusammen über 90 Minuten Musik
+  - *Echoes Beneath* (Dark Ambient) für Höhlen und tiefe Minen – Chöre, Bordun, Klavier, Kristallklänge
+  - *Iron & Industry* (Industrial) für Maschinenparks – Metallschläge, Amboss, Dampf, verzerrter Bass
+  - *Beyond the Mountains* (Epic Orchestral) für die Oberwelt – Streicher, Hörner, Harfe, Pauken, Chor
+  - *Tales of the Frontier* (Medieval Folk) für die Basis und ruhige Nächte – Laute, Fiedel, Flöte, Dudelsack, Rahmentrommel
+  - *Deepcore Protocol* (Synthwave) für große Tiefen und fremde Planeten – Arpeggios, breite Flächen, treibende Bässe
+- Jedes Stück hat eine eigene Melodie, Tonart, Tempo und einen Aufbau von ruhigem Anfang über Thema und Gegenthema bis zum Höhepunkt
+- Die Musik passt sich dem Ort an und wechselt sanft, wenn du z. B. in eine Höhle steigst. In den Einstellungen kannst du stattdessen eine EP fest wählen, mit **„⏭ Nächster Titel“** weiterschalten und die Titelanzeige beim Start eines Stücks abschalten
+
 **Neu in 0.9.5 – Neue Geräusche**
 - **Maschinen sind zu hören:** Bohrer und Bagger schleifen und rattern, Schmelzöfen fauchen, Kohlegeneratoren tuckern, Windräder rauschen – je stärker der Wind, desto schneller. Die Geräusche kommen von links oder rechts, je nachdem wo die Maschine steht, und werden mit der Entfernung leiser
 - **Wasser plätschert**, wenn du an Flüssen, Seen oder Höhlenwasser stehst; unter Wasser klingt es dumpf

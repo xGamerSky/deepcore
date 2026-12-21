@@ -126,6 +126,12 @@ export class Game extends Emitter {
     this.sound.volume = this.profile.settings.volume ?? DEFAULT_VOLUME;
     this.music = new Music(this.sound);
     this.music.volume = this.profile.settings.music ?? DEFAULT_MUSIC;
+    this.music.choice = this.profile.settings.soundtrack ?? 'auto';
+    this.music.onTrack = (tr, ep) => {
+      if (this.profile.settings.trackInfo !== false) this.ui.toast(`♪ ${tr.t} · ${ep.name}`, 'info', 3500);
+    };
+    this._musicInfo = null;
+    this._musicT = 0;
     this.effects = new Effects(this.scene, this.sound);
     this.footsteps = new Footsteps(this);
     this.remotePlayers = new RemotePlayers(this.scene);
@@ -338,6 +344,7 @@ export class Game extends Emitter {
     this.sceneManager.camera.fov = (s.fov * Math.PI) / 180;
     if (this.sound) this.sound.volume = s.volume ?? DEFAULT_VOLUME;
     this.music?.setVolume(s.music ?? DEFAULT_MUSIC);
+    this.music?.setChoice(s.soundtrack ?? 'auto');
     // Grafikqualität
     const q = QUALITY[s.quality] || QUALITY.high;
     GameConfig.render.surfaceRadius = q.surf;
@@ -455,7 +462,7 @@ export class Game extends Emitter {
     this.ambience.update(dt);
     this.soundscape.update(dt, this);
     this.weather.update(dt);
-    this.music.update(dt, this.player.cover, this.day.night);
+    this.music.update(dt, this.musicInfo(dt), this.day.night);
     this.env.update(dt, this.player?.pos);
     this.animals?.update(dt, this.sceneManager.camera.position, this.day.night);
     try {
@@ -944,6 +951,30 @@ export class Game extends Emitter {
     this.app.showMenu();
   }
 
+
+  /** Ort für die Musikauswahl (einmal pro Sekunde neu bestimmt) */
+  musicInfo(dt) {
+    this._musicT -= dt;
+    if (this._musicInfo && this._musicT > 0) return this._musicInfo;
+    this._musicT = 1;
+    const p = this.player.pos;
+    let machines = 0;
+    for (const m of this.state.machines.values()) {
+      if (m.status !== 'active') continue;
+      if (Math.hypot(m.x + 0.5 - p.x, (m.baseY ?? 0) - p.y, m.z + 0.5 - p.z) < 20) machines++;
+    }
+    const h = this.state.base?.home;
+    const cover = this.player.cover;
+    this._musicInfo = {
+      cover,
+      depth: this.player.depth,
+      night: this.day.night,
+      planet: this.state.meta.planet || 'terra',
+      machines,
+      nearHome: !!h && cover < 6 && Math.hypot(h.x - p.x, h.z - p.z) < 45,
+    };
+    return this._musicInfo;
+  }
   dispose() {
     this.running = false;
     clearInterval(this._bgTimer);
