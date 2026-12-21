@@ -24,7 +24,8 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { baseProtected, BASE_MSG } from '../world/BaseZone.js';
+import { baseProtected, BASE_MSG, STATIONS, updateGate, homeInFrontOf } from '../world/BaseZone.js';
+import { checkStation, levelSite } from '../machines/StationPlacement.js';
 import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 
 /** Nach so langer Untätigkeit aller Spieler pausieren die Maschinen (ms) */
@@ -103,7 +104,7 @@ export class HostManager {
       name: String(info.name || 'Spieler').slice(0, 20),
       slot,
       color,
-      p: info.p || [GameConfig.world.spawn.x, GameConfig.world.spawn.y, GameConfig.world.spawn.z],
+      p: info.p || [this.state.base.home.x, this.state.base.home.y, this.state.base.home.z],
       lastActive: performance.now(),
       yaw: 0,
       pitch: 0,
@@ -711,13 +712,13 @@ export class HostManager {
       return 'blocked';
     }
     // Stationsgebäude: Lager bzw. Verkauf
-    if (y >= -1) {
+    {
       const env = this.game.env;
-      if (env.stationDist('storage', x + 0.5, z + 0.5) < 0.6) {
+      if (env.stationDist('storage', x + 0.5, z + 0.5, y) < 0.6) {
         this.toStorage({ [d.k]: d.n });
         return remove();
       }
-      if (env.stationDist('sell', x + 0.5, z + 0.5) < 0.6) {
+      if (env.stationDist('sell', x + 0.5, z + 0.5, y) < 0.6) {
         const v = itemsValue(tradeable({ [d.k]: d.n }));
         const eco = this.state.economy;
         if (v) {
@@ -941,6 +942,10 @@ export class HostManager {
           return this.onPlaceMachine(pl, msg);
         case 'removeMachine':
           return this.onRemoveMachine(pl, msg);
+        case 'packStation':
+          return this.onPackStation(pl, msg);
+        case 'placeStation':
+          return this.onPlaceStation(pl, msg);
         case 'upgradeMachine':
           return this.onUpgradeMachine(pl, msg);
         case 'mslot':
@@ -1168,7 +1173,7 @@ export class HostManager {
 
   nearStation(pl, key, extra = 2.5) {
     // Gebäude-Grundfläche (+2 m) plus Toleranz für Positions-Verzögerung
-    return this.game.env.stationDist(key, pl.p[0], pl.p[2]) <= 2 + extra;
+    return this.game.env.stationDist(key, pl.p[0], pl.p[2], pl.p[1]) <= 2 + extra;
   }
 
   sanitizeItems(items) {
@@ -1372,6 +1377,44 @@ export class HostManager {
     this.game.snapshots?.requestSave('Maschine platziert');
   }
 
+  // ------------------------------------------------------------------ Basis-Gebäude versetzen
+
+  /** Verkauf, Shop und Lager abbauen (alle zusammen oder einzeln, nur der Host) – danach im Bau-Modus [B] neu aufstellen */
+  onPackStation(pl, msg) {
+    if (pl.id !== this.net.localId) return this.fail(pl.id, 'Nur der Host kann die Basis versetzen.');
+    const base = this.state.base;
+    const keys = (Array.isArray(msg.k) ? msg.k : [msg.k]).filter((k) => STATIONS[k] && base[k]);
+    if (!keys.length) return;
+    if (!keys.some((k) => this.nearStation(pl, k))) return this.fail(pl.id, 'Zu weit entfernt.');
+    for (const k of keys) base[k] = null;
+    updateGate(base);
+    this.baseChanged();
+    this.reply(pl.id, { t: 'stationPacked', k: keys[0] });
+    this.notice(keys.length > 1 ? `🏗 ${pl.name} hat die Basis abgebaut und stellt sie woanders wieder auf.` : `🏗 ${pl.name} hat ein Gebäude abgebaut: ${STATIONS[keys[0]].name}. Es wird woanders wieder aufgestellt.`);
+  }
+
+  onPlaceStation(pl, msg) {
+    if (pl.id !== this.net.localId) return this.fail(pl.id, 'Nur der Host kann die Basis versetzen.');
+    const key = String(msg.k || '');
+    const p = { x: msg.x | 0, y: msg.y | 0, z: msg.z | 0, r: (msg.r | 0) & 3 };
+    const err = checkStation(this.state, key, p, [...this.players.values()].map((q) => q.p), pl.p);
+    if (err) return this.fail(pl.id, err);
+    const base = this.state.base;
+    levelSite(this.state, key, p, (x, y, z, id) => this.setBlock(x, y, z, id));
+    base[key] = p;
+    if (key === 'storage') base.home = homeInFrontOf(key, p);
+    updateGate(base);
+    this.baseChanged();
+    this.notice(`🏗 ${pl.name} hat ein Gebäude aufgestellt: ${STATIONS[key].name}.${key === 'storage' ? ' Hier ist jetzt euer Startpunkt.' : ''}`);
+  }
+
+  /** Standorte an alle melden, eigene Darstellung und Schutzzone anpassen */
+  baseChanged() {
+    this.events.push(['base', JSON.parse(JSON.stringify(this.state.base))]);
+    this.game.applyBase();
+    this.game.snapshots?.requestSave('Basis versetzt');
+  }
+
   // ------------------------------------------------------------------ Blöcke setzen & Kisten
 
   onPlaceBlock(pl, msg) {
@@ -1401,7 +1444,6 @@ export class HostManager {
     for (const p of this.players.values()) {
       if (p.p && Math.abs(p.p[0] - (x + 0.5)) < 0.8 && Math.abs(p.p[2] - (z + 0.5)) < 0.8 && p.p[1] < y + 1 && p.p[1] + 1.8 > y) return no('Da steht jemand.');
     }
-    for (const k2 of Object.keys(GameConfig.stations)) if (this.game.env.stationDist(k2, x + 0.5, z + 0.5) < 0.3 && y >= -1) return no('Da steht ein Gebäude.');
     this.setBlock(x, y, z, block.id);
     this.state.placed.add(k);
     const tmp = this.teamOf(pl);

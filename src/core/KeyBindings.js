@@ -17,7 +17,7 @@ export const ACTIONS = [
   { id: 'achievements', label: 'Aufträge & Erfolge', def: 'KeyJ' },
   { id: 'map', label: 'Karte', def: 'KeyM' },
   { id: 'build', label: 'Bau-Modus', def: 'KeyB' },
-  { id: 'remove', label: 'Maschine abbauen', def: 'KeyX' },
+  { id: 'remove', label: 'Maschine abbauen / Basis versetzen', def: 'KeyX' },
   { id: 'home', label: 'Zum Startpunkt', def: 'KeyH' },
   { id: 'area', label: 'Abbaufläche umschalten', def: 'KeyC' },
   { id: 'hook', label: 'Enterhaken', def: 'KeyF' },

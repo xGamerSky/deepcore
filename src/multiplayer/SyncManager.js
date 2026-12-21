@@ -4,6 +4,7 @@
  * Auf Clients spiegelt er den Weltzustand: Event-Pakete werden in Reihenfolge angewendet,
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
+import { loadBase } from '../world/BaseZone.js';
 import { WEATHERS, setWeatherKind } from '../world/WeatherState.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { resourceName, isPlaceable } from '../world/BlockRegistry.js';
@@ -177,6 +178,9 @@ export class SyncManager {
       case 'notice':
         g.ui.toast(msg.text, 'info');
         break;
+      case 'stationPacked':
+        g.build.start('base:' + msg.k);
+        break;
       case 'chat':
         g.chat?.add(msg.from, msg.color, msg.text);
         break;
@@ -226,6 +230,10 @@ export class SyncManager {
           break;
         case 'pause':
           st.paused = !!e[1];
+          break;
+        case 'base':
+          st.base = loadBase(e[1]);
+          g.applyBase();
           break;
         case 'rs':
           st.research = e[1] || {};

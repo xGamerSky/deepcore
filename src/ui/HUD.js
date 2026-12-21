@@ -44,7 +44,6 @@ import { QUESTS } from '../progression/Achievements.js';
 import { slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
 import { keyFor, keyLabel } from '../core/KeyBindings.js';
 import { hotSlotVisual, hotSlotLabel } from './HotbarView.js';
-import { GameConfig } from '../core/GameConfig.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -95,11 +94,10 @@ export class HUD {
 
     // Oben rechts: Tiefe & Schicht
     const depth = g.player.depth;
-    const onPlot = g.state.world.gen.inBounds(Math.floor(g.player.pos.x), Math.floor(g.player.pos.z));
     const px = g.player.pos.x,
       pz = g.player.pos.z;
-    const atBase = Math.abs(px) < 20 && pz > 31 && pz < 60;
-    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : atBase ? 'Basis' : onPlot ? 'Oberfläche' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const atBase = g.env.nearBase(px, pz);
+    const layer = depth > 0 ? layerAtDepth(depth, g.planet?.layers).name : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
     this.set(
       'hud-tr',
       `<div class="label">Tiefe</div><div class="depth">${depth} m</div>
@@ -164,7 +162,7 @@ export class HUD {
     const g = this.game;
     const ps = g.playerState;
     const build = g.build;
-    const kits = Object.entries(g.state.economy.kits || {}).filter(([, n]) => n > 0);
+    const kits = build.kitCount();
     let label = '';
     const slots = (ps.hotbar || []).map((e, i) => {
       const act = !build.active && ps.hotSel === i;
@@ -175,8 +173,8 @@ export class HUD {
       const cnt = slotCount(ps, e);
       return `<div class="slot ${act ? 'active' : ''} ${have ? '' : 'gone'}" title="${escapeHtml(vis.name)}"><span class="n">${i + 1}</span><img src="${vis.icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`;
     });
-    if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(MACHINES[build.type]?.name || '')} (Mausrad wechselt)</span>`;
-    slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits.length ? `<span class="c">${kits.reduce((a, [, n]) => a + n, 0)}</span>` : ''}</div>`);
+    if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(build.typeName())} (Mausrad wechselt)</span>`;
+    slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits ? `<span class="c">${kits}</span>` : ''}</div>`);
     return `<div class="hb-label">${label}</div><div class="hb-row"><div class="hb-slots">${slots.join('')}</div>${this.areaHtml(stats)}</div>`;
   }
 
@@ -220,7 +218,7 @@ export class HUD {
     };
     const names = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
     for (let a = 0; a < 360; a += 15) put(a, a % 45 === 0 ? names[a / 45] : '', a % 90 === 0 ? 'major' : a % 45 === 0 ? 'minor' : 'tick');
-    const sp = GameConfig.world.spawn;
+    const sp = g.state.base.home;
     const dx = sp.x - pl.pos.x,
       dz = sp.z - pl.pos.z;
     const dist = Math.hypot(dx, dz);
@@ -266,7 +264,8 @@ export class HUD {
     let html = '';
     if (g.build.active) {
       const p = g.build.placement;
-      html = p ? (p.err ? `<span class="bad">${escapeHtml(p.err)}</span>` : `<span class="good">[Linksklick] platzieren</span>${powerHint(g.build.type, p.power)}`) : '';
+      html = p ? (p.err ? `<span class="bad">${escapeHtml(p.err)}</span>` : `<span class="good">[Linksklick] platzieren</span>${g.build.station ? '' : powerHint(g.build.type, p.power)}`) : '';
+      if (g.build.station) html += `${html ? '<br>' : ''}<span class="muted">[R] drehen · [B] später aufstellen</span>`;
     } else if (m.machineTarget) {
       const mt = m.machineTarget;
       const live = g.state.machines.get(mt.id) || mt;

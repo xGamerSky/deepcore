@@ -15,6 +15,7 @@ import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
 import { GameConfig, QUALITY, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
 import { Emitter, clamp, escapeHtml } from './util.js';
+import { setBaseLayout, loadBase, STATIONS, STATION_KEYS } from '../world/BaseZone.js';
 import { Environment } from '../world/Environment.js';
 import { ItemDrops } from '../world/ItemDrops.js';
 import { Gear } from '../player/Gear.js';
@@ -98,7 +99,8 @@ export class Game extends Emitter {
     this.sceneManager = new SceneManager(this.engine);
     this.scene = this.sceneManager.scene;
     this.input = new InputManager(this.canvas);
-    this.env = new Environment(this.scene, state.meta.seed, state.meta.planet);
+    setBaseLayout(state.base);
+    this.env = new Environment(this.scene, state.meta.seed, state.meta.planet, state.base);
     this.planet = planetByKey(state.meta.planet);
     this.sceneManager.planetTint = new Color3(...this.planet.sky);
     this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
@@ -110,6 +112,7 @@ export class Game extends Emitter {
     this.falling = new FallingBlocks(this);
     this.player = new Player(this.sceneManager.camera, state.world, () => this.colliders(), (x, y, z) => this.env.isSolid(x, y, z));
     if (playerState.position) this.player.setPosition(playerState.position);
+    else this.goHome(0);
     this.gear = new Gear(this);
     this.applySettings();
     this.sound = new Sound();
@@ -253,6 +256,45 @@ export class Game extends Emitter {
     if (applySlot(ps)) this.sendLoadout();
   }
 
+  /** Spieler zum Startpunkt vor dem Lager setzen (ist der Platz zugebaut: darüber) */
+  goHome(spread = 1) {
+    const h = this.state.base.home;
+    const x = h.x + (Math.random() - 0.5) * 2 * spread;
+    const w = this.state.world;
+    let y = h.y;
+    const solid = (yy) => [-0.3, 0.3].some((dx) => [-0.3, 0.3].some((dz) => {
+      const bx = Math.floor(x + dx), bz = Math.floor(h.z + dz), by = Math.floor(yy);
+      return w.isSolid(bx, by, bz) || this.env.isSolid(bx, by, bz);
+    }));
+    for (let i = 0; i < 40 && (solid(y) || solid(y + 1) || solid(y + 1.8)); i++) y++;
+    this.player.setPosition({ x, y, z: h.z, yaw: h.yaw, pitch: 0 });
+  }
+
+  /** Standorte der Basis-Gebäude haben sich geändert: Schutzzone und Darstellung erneuern */
+  applyBase() {
+    setBaseLayout(this.state.base);
+    this.env.rebuildStations(this.state.base);
+    if (this.ui.isPanel('map')) this.ui.refresh();
+  }
+
+  /** Host: Basis-Gebäude abbauen (Rückfrage: alle drei zusammen oder nur dieses) – danach startet der Bau-Modus */
+  packStation(key) {
+    const standing = STATION_KEYS.filter((k) => this.state.base[k]);
+    const pack = (k) => () => {
+      this.ui.closePanel();
+      this.net.sendToHost({ t: 'packStation', k });
+    };
+    this.ui.openPanel({
+      title: '🏗 Basis versetzen?',
+      narrow: true,
+      render: () => `<p>Abgebaute Gebäude stellst du mit [B] an einem neuen Platz wieder auf. So lange kann niemand sie benutzen.</p>
+        <p>Der Inhalt des Lagers bleibt vollständig erhalten.</p>
+        <p class="muted">Der Startpunkt und die Rückkehr [H] ziehen mit dem Lager um.</p>`,
+      footer: () => `<button data-act="no">Abbrechen</button><button data-act="one">${escapeHtml(`Nur dieses: ${STATIONS[key].name}`)}</button>${standing.length > 1 ? `<button class="primary" data-act="all">Alle Gebäude abbauen (${standing.length})</button>` : ''}`,
+      actions: { no: () => this.ui.closePanel(), one: pack([key]), all: pack([key, ...standing.filter((k) => k !== key)]) },
+    });
+  }
+
   /** Zurück zum Startpunkt (wie [H]) */
   startRecall() {
     if (this.recallT < 0) this.recallT = 0;
@@ -311,12 +353,10 @@ export class Game extends Emitter {
       if (hit && hit.id === BLOCK_BY_KEY.chest.id) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
       if (hit && hit.id === BLOCK_BY_KEY.sorter.id) return { kind: 'sorter', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Sortierer einstellen' };
     }
-    const st = GameConfig.stations;
-    const labels = { sell: 'Verkaufsstation', shop: 'Shop', storage: 'Gemeinsames Lager' };
     let best = null;
-    for (const k of Object.keys(st)) {
-      const d = this.env.stationDist(k, p.x, p.z);
-      if (d <= STATION_RANGE && p.y > -1 && (!best || d < best.d)) best = { kind: k, d, label: `<span class="key">E</span>${labels[k]}` };
+    for (const k of STATION_KEYS) {
+      const d = this.env.stationDist(k, p.x, p.z, p.y);
+      if (d <= STATION_RANGE && (!best || d < best.d)) best = { kind: k, station: true, d, label: `<span class="key">E</span>${STATIONS[k].name}${this.net.isHost ? ' · <span class="key">X</span>versetzen' : ''}` };
     }
     return best;
   }
@@ -361,8 +401,7 @@ export class Game extends Emitter {
       el.classList.remove('hidden');
       el.querySelector('.bar > div').style.width = Math.min(100, f * 100) + '%';
       if (f >= 1) {
-        const sp = GameConfig.world.spawn;
-        this.player.setPosition({ x: sp.x + (Math.random() - 0.5) * 2, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
+        this.goHome();
         this.recallT = -1;
         el.classList.add('hidden');
         this.sound.play('coin');
@@ -453,8 +492,7 @@ export class Game extends Emitter {
     else this.heat = Math.max(0, this.heat - dt * 0.7);
     if (this.heat >= 2.2) {
       this.heat = 0;
-      const sp = GameConfig.world.spawn;
-      pl.setPosition({ x: sp.x + (Math.random() - 0.5) * 2, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
+      this.goHome();
       this.recallT = -1;
       document.getElementById('recall').classList.add('hidden');
       this.ui.toast('🔥 Viel zu heiß! Du wurdest zur Basis gerettet – dein Rucksack ist unversehrt.', 'bad', 6000);
@@ -560,6 +598,7 @@ export class Game extends Emitter {
         openMap(this);
         break;
       case 'KeyR':
+        if (this.build.active && this.build.rotate()) break;
         this.gear.scan();
         break;
       case 'KeyG':
@@ -585,6 +624,7 @@ export class Game extends Emitter {
       case 'KeyX': {
         const mt = this.mining.machineTarget;
         if (mt) this.net.sendToHost({ t: 'removeMachine', id: mt.id });
+        else if (this.interaction?.station && this.net.isHost) this.packStation(this.interaction.kind);
         break;
       }
       case 'KeyH':
@@ -833,9 +873,8 @@ export class Game extends Emitter {
     this.running = false;
     this.engine.stopRenderLoop();
     this.host.flush();
-    const sp = GameConfig.world.spawn;
-    this.player.setPosition({ x: sp.x, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
     this.state.switchPlanet(key);
+    this.player.setPosition({ ...this.state.base.home, pitch: 0 });
     this.state.meta.rev++;
     while (this.snapshots.saving) await new Promise((r) => setTimeout(r, 50));
     await this.snapshots.snapshot('Reise');
@@ -854,8 +893,7 @@ export class Game extends Emitter {
     this.exiting = true;
     const p = planetByKey(key);
     const code = this.net.code;
-    const sp = GameConfig.world.spawn;
-    this.player.setPosition({ x: sp.x, y: sp.y, z: sp.z, yaw: sp.yaw, pitch: 0 });
+    this.player.setPosition({ ...loadBase(this.state.planetData?.[key]?.base).home, pitch: 0 });
     await this.snapshots.savePlayer();
     this.dispose();
     for (let attempt = 1; attempt <= 8; attempt++) {

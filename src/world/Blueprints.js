@@ -87,9 +87,22 @@ export const BLUEPRINTS = {
   },
 };
 
-/** Maße eines Bauplans */
-export function blueprintSize(bp) {
-  return { w: bp.layers[0][0].length, d: bp.layers[0].length, h: bp.layers.length };
+/** Maße eines Bauplans; r = Drehung in Vierteldrehungen (0–3) */
+export function blueprintSize(bp, r = 0) {
+  const w = bp.layers[0][0].length,
+    d = bp.layers[0].length;
+  return r & 1 ? { w: d, d: w, h: bp.layers.length } : { w, d, h: bp.layers.length };
+}
+
+/**
+ * Punkt (x,z) eines Bauplans drehen: Vorderseite zeigt danach nach -z (0), +x (1), +z (2), -x (3).
+ * n = 1 für ganze Blöcke, 0 für Punkte.
+ */
+function turn(x, z, w, d, r, n) {
+  if (r === 1) return [d - n - z, x];
+  if (r === 2) return [w - n - x, d - n - z];
+  if (r === 3) return [z, w - n - x];
+  return [x, z];
 }
 
 /**
@@ -117,12 +130,17 @@ export function validateBlueprint(bp, limits = { w: 24, d: 16, h: 14 }) {
 }
 
 /**
- * Setzt einen Bauplan in eine VoxelBatch.
- * @returns {Array} Schilder mit Weltkoordinaten
+ * Setzt einen Bauplan in eine VoxelBatch (ox/oz = kleinste Ecke der gedrehten Grundfläche).
+ * @returns {Array} Schilder: { text, w, h, side, planes: [{ x, y, z, ry }] } in Weltkoordinaten
  */
-export function placeBlueprint(batch, bp, ox, oz, oy = 0) {
+export function placeBlueprint(batch, bp, ox, oz, oy = 0, r = 0) {
+  const { w, d } = blueprintSize(bp);
+  const put = (x, y, z, id) => {
+    const [tx, tz] = turn(x, z, w, d, r, 1);
+    batch.set(ox + tx, oy + y, oz + tz, id);
+  };
   bp.layers.forEach((layer, y) => {
-    layer.forEach((row, r) => {
+    layer.forEach((row, z) => {
       for (let i = 0; i < row.length; i++) {
         const ch = row[i];
         if (ch === '.' || ch === ' ') continue;
@@ -131,10 +149,18 @@ export function placeBlueprint(batch, bp, ox, oz, oy = 0) {
           console.warn(`[blueprint] Unbekanntes Zeichen "${ch}"`);
           continue;
         }
-        batch.set(ox + i, oy + y, oz + r, DECOR_ID[key]);
+        put(i, y, z, DECOR_ID[key]);
       }
     });
   });
-  for (const [ch, x, y, z] of bp.extra || []) batch.set(ox + x, oy + y, oz + z, DECOR_ID[bp.legend[ch]]);
-  return (bp.signs || []).map((s) => ({ ...s, wx: ox + s.x, wy: oy + s.y, wz: oz + s.row }));
+  for (const [ch, x, y, z] of bp.extra || []) put(x, y, z, DECOR_ID[bp.legend[ch]]);
+  return (bp.signs || []).map((s) => {
+    const sides = s.side === 'both' ? ['front', 'back'] : [s.side || 'front'];
+    const planes = sides.map((side) => {
+      // Vorderseite: Betrachter steht vor dem Gebäude und blickt darauf
+      const [tx, tz] = turn(s.x + s.w / 2, side === 'front' ? s.row - 0.02 : s.row + 1.02, w, d, r, 0);
+      return { x: ox + tx, y: oy + s.y + s.h / 2, z: oz + tz, ry: -r * (Math.PI / 2) + (side === 'back' ? Math.PI : 0) };
+    });
+    return { text: s.text, w: s.w, h: s.h, planes };
+  });
 }

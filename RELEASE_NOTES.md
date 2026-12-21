@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.7.0 – Die Basis zieht um**
+- **Basis versetzen:** Der Host kann Verkauf, Shop und Lager abbauen und an einem Platz seiner Wahl neu aufstellen, zum Beispiel im Kirschhain oder in der Savanne. Einfach an einem Gebäude **[X]** drücken und wählen: **alle Gebäude auf einmal** oder nur dieses eine
+- **Aufstellen im Bau-Modus [B]:** Eine Vorschau zeigt das echte Gebäude am neuen Platz (grün = passt, rot = geht nicht, mit Begründung). Der Eingang zeigt zu dir, mit **[R]** drehst du das Gebäude. Der Boden wird automatisch eingeebnet, Bäume im Weg werden gefällt
+- Der **Inhalt des Lagers bleibt erhalten**. Startpunkt, Rückkehr [H], Kompass und Karte ziehen mit dem Lager um, die Schutzzone wandert mit den Gebäuden mit
+- Am alten Platz verschwinden Tor und Laternen, sobald dort kein Gebäude mehr steht. Danach könnt ihr dort normal graben und bauen
+- Die Karte zeigt Verkauf, Shop und Lager jetzt einzeln an. Oben rechts steht immer, in welchem **Biom** ihr gerade seid
+- Mehrspieler: Alle Mitspieler brauchen mindestens diese Version
+
 **Neu in 0.6.22 – Freie Welt ohne Grenzen**
 - **Keine Landgrenzen mehr:** Ihr könnt in der ganzen Welt graben, bauen, sprengen und Maschinen aufstellen, auch in bestehenden Welten. Geschützt bleibt nur die Zone rund um Verkauf, Shop und Lager
 - Der **Vermessungsturm** ist aus dem Spiel genommen. Vorhandene Türme werden beim Laden automatisch abgebaut und voll erstattet: Kaufpreis, Upgrades, Material und eine bereits bezahlte, noch laufende Vermessung. Bausätze im Lager ebenso

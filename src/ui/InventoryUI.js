@@ -1,6 +1,7 @@
 /**
  * Inventar (persönlich), Verkaufsstation und gemeinsame Lagerverwaltung.
  */
+import { STATIONS, STATION_KEYS } from '../world/BaseZone.js';
 import { PLANETS } from '../progression/PlanetManager.js';
 import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js';
 import { resourceName, resourceColor, resourceValue, RESOURCES, BLOCK_BY_KEY, isPlaceable } from '../world/BlockRegistry.js';
@@ -224,12 +225,13 @@ export function openInventory(game, tab = 'inv') {
         </div>`;
       }
       if (t === 'storage') {
-        const kits = Object.entries(eco.kits || {}).filter(([, n]) => n > 0);
+        const kits = Object.entries(eco.kits || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n}× ${MACHINES[k].name}`);
+        for (const k of STATION_KEYS) if (!game.state.base[k]) kits.push(`1× ${STATIONS[k].name}`);
         if (selStorage && !(eco.storage[selStorage] > 0)) selStorage = null;
         return `<div class="row" style="margin-bottom:10px"><div class="grow">Lagerwert <b class="credits">${fmt(itemsValue(eco.storage))} ¢</b> · Energiekerne <b>✦ ${eco.energyCores || 0}</b></div></div>
           ${slotGrid(eco.storage, { selected: selStorage, act: 'pickS' })}
           <div class="section-title" style="margin-top:16px">Maschinen-Bausätze</div>
-          ${kits.length ? `<div class="chips">${kits.map(([k, n]) => `<span class="chip">${n}× ${escapeHtml(MACHINES[k].name)}</span>`).join('')}</div>` : '<p class="muted">Keine.</p>'}
+          ${kits.length ? `<div class="chips">${kits.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join('')}</div>` : '<p class="muted">Keine.</p>'}
           <p class="muted" style="font-size:13px">Einlagern & entnehmen am <b>Lager</b> in der Basis [E] – verkauft wird an der Verkaufsstation.</p>`;
       }
       if (t === 'filter') return pickupFilterHtml(ps);

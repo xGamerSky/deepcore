@@ -1,24 +1,23 @@
 /**
  * Basis im Block-Stil (Minecraft-Optik): die Stationen (Verkauf, Shop, Lager), Tor und Laternen
  * aus Bauplänen (Blueprints.js) sowie flache Blockwolken. Seit 0.6.13 steht die Basis in der
- * Voxel-Welt (Gelände, Bäume und Tiere kommen von dort); Schutzzone siehe BaseZone.js.
+ * Voxel-Welt (Gelände, Bäume und Tiere kommen von dort). Seit 0.7 sind die Gebäude versetzbar:
+ * Standorte und Schutzzone siehe BaseZone.js, nach einem Umzug baut rebuildStations() neu.
  *
- * Alle Deko-Blöcke liegen in einer VoxelBatch -> wenige zusammengefasste Meshes,
+ * Jedes Gebäude liegt in einer eigenen VoxelBatch -> wenige zusammengefasste Meshes,
  * Kollision exakt pro Block über isSolid().
  */
 import { MeshBuilder, StandardMaterial, Color3, DynamicTexture, Texture, Mesh } from '../core/babylon.js';
-import { GameConfig } from '../core/GameConfig.js';
 import { createDecorAtlas, DECOR_ID } from './DecorBlocks.js';
 import { VoxelBatch } from './VoxelModel.js';
-import { placeBlueprint, validateBlueprint, blueprintSize } from './Blueprints.js';
+import { placeBlueprint } from './Blueprints.js';
 import { generateForest, treeRng } from './Trees.js';
 import { BiomeMap } from './Biomes.js';
-import { CUSTOM_BLUEPRINTS } from './CustomBlueprints.js';
-import { pickBlueprint, GATE_POS, LAMP_POSTS } from './BaseZone.js';
+import { pickBlueprint, stationRect, defaultBase, STATIONS, STATION_KEYS, GATE_POS, LAMP_POSTS } from './BaseZone.js';
 import { hash3, seedFrom } from './Noise.js';
 
 export class Environment {
-  constructor(scene, seed = 'deepcore', planet = 'terra') {
+  constructor(scene, seed = 'deepcore', planet = 'terra', base = defaultBase()) {
     this.scene = scene;
     /** Welten-Seed: bestimmt Wald, Büsche und Felsen (gleich auf allen Rechnern) */
     this.seed = planet === 'terra' ? seed : `${seed}:${planet}`;
@@ -29,22 +28,26 @@ export class Environment {
     this.colliders = [];
     this.nodes = [];
     this.clouds = [];
+    /** Deko-Natur (seit 0.6.13 leer) */
     this.batch = new VoxelBatch();
-    this.signs = [];
-    /** Grundflächen der Stationsgebäude: { sell|shop|storage: {x0,z0,x1,z1} } */
+    /** Je Gebäude: { batch, x0,x1,z0,z1 (exklusiv), y0,y1 } – für Kollision */
+    this.buildings = [];
+    /** Meshes, Materialien und Texturen der Gebäude (werden beim Umzug ersetzt) */
+    this.stationNodes = [];
+    this.stationMats = [];
+    /** Grundflächen der stehenden Gebäude: { sell|shop|storage: {x0,z0,x1,z1,y0,h} } */
     this.stationRects = {};
 
     this.buildGround();
-    this.buildStations();
-    this.buildDecorMeshes();
-    this.buildSigns();
+    this.buildMaterials();
+    this.rebuildStations(base);
     this.buildClouds();
   }
 
-  /** Abstand (m) von einem Punkt zur Grundfläche einer Station (0 = drinnen) */
-  stationDist(key, x, z) {
+  /** Abstand (m) von einem Punkt zur Grundfläche einer Station (0 = drinnen); Infinity: abgebaut oder andere Höhe */
+  stationDist(key, x, z, y = null) {
     const r = this.stationRects[key];
-    if (!r) return Infinity;
+    if (!r || (y !== null && (y < r.y0 - 1.5 || y > r.y0 + r.h + 4))) return Infinity;
     const dx = Math.max(r.x0 - x, 0, x - r.x1),
       dz = Math.max(r.z0 - z, 0, z - r.z1);
     return Math.hypot(dx, dz);
@@ -57,7 +60,19 @@ export class Environment {
 
   /** Kollision mit Deko-Blöcken (Gebäude, Bäume) */
   isSolid(x, y, z) {
-    return this.batch.isSolid(x, y, z);
+    for (const b of this.buildings) if (x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1 && y >= b.y0 && y < b.y1 && b.batch.isSolid(x, y, z)) return true;
+    return false;
+  }
+
+  /** Steht in dieser Spalte ein Gebäude? (Karte) */
+  columnBuilt(x, z) {
+    for (const b of this.buildings) if (x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1 && (b.batch.isSolid(x, b.y0 + 1, z) || b.batch.isSolid(x, b.y0 + 3, z))) return true;
+    return false;
+  }
+
+  /** Nahe an einem Basis-Gebäude? */
+  nearBase(x, z, dist = 14) {
+    return STATION_KEYS.some((k) => this.stationDist(k, x, z) <= dist);
   }
 
   add(n) {
@@ -81,32 +96,44 @@ export class Environment {
 
   // ------------------------------------------------------------------ Gebäude
 
-  buildStations() {
-    const st = GameConfig.stations;
-    /** Eigener Plan (CustomBlueprints.js), falls gültig – sonst Standard */
-    const pick = (name) => {
-      const custom = CUSTOM_BLUEPRINTS?.[name];
-      if (custom) {
-        const errors = validateBlueprint(custom);
-        if (errors.length) console.warn(`[blueprint] Eigener Plan "${name}" ungültig, nutze Standard:`, errors);
-      }
-      return pickBlueprint(name);
+  /** Verkauf, Shop, Lager (und Tor/Laternen am ursprünglichen Platz) aus den Standorten neu aufbauen */
+  rebuildStations(base) {
+    for (const n of this.stationNodes) n.dispose();
+    for (const m of this.stationMats) {
+      m.diffuseTexture?.dispose();
+      m.dispose();
+    }
+    this.stationNodes = [];
+    this.stationMats = [];
+    this.stationRects = {};
+    this.buildings = [];
+    const build = (batch, signs) => {
+      const [m, gm] = this.materials;
+      this.stationNodes.push(...batch.build(this.scene, this.decorTiles, m, gm, 32));
+      this.buildSigns(signs);
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      batch.forEach((x, y, z) => {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1);
+        z0 = Math.min(z0, z); z1 = Math.max(z1, z + 1);
+        y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+      });
+      this.buildings.push({ batch, x0, x1, z0, z1, y0, y1 });
     };
-    const put = (name, ox, oz) => this.signs.push(...placeBlueprint(this.batch, pick(name), ox, oz));
-    /** Gebäude um einen Mittelpunkt zentrieren */
-    const putCentered = (name, cx, cz, station) => {
-      const { w: bw, d: bd } = blueprintSize(pick(name));
-      const ox = cx - Math.floor(bw / 2),
-        oz = cz - Math.floor(bd / 2);
-      put(name, ox, oz);
+    for (const k of STATION_KEYS) {
+      const p = base[k];
+      if (!p) continue;
+      const batch = new VoxelBatch(p.y, [p.x, p.z]);
+      const signs = placeBlueprint(batch, pickBlueprint(STATIONS[k].blueprint), p.x, p.z, p.y, p.r);
+      build(batch, signs);
       // Grundfläche merken: [E] funktioniert im ganzen Gebäude und kurz davor
-      this.stationRects[station] = { x0: ox, z0: oz, x1: ox + bw, z1: oz + bd };
-    };
-    putCentered('sellStall', st.sell.x, st.sell.z, 'sell');
-    putCentered('shop', st.shop.x, st.shop.z, 'shop');
-    putCentered('storage', st.storage.x, st.storage.z, 'storage');
-    put('gate', ...GATE_POS);
-    for (const [x, z] of LAMP_POSTS) put('lampPost', x, z);
+      this.stationRects[k] = stationRect(k, p);
+    }
+    if (base.gate) {
+      const batch = new VoxelBatch();
+      const signs = placeBlueprint(batch, pickBlueprint('gate'), ...GATE_POS);
+      for (const [x, z] of LAMP_POSTS) placeBlueprint(batch, pickBlueprint('lampPost'), x, z);
+      build(batch, signs);
+    }
   }
 
   // ------------------------------------------------------------------ Natur
@@ -159,9 +186,11 @@ export class Environment {
     }
   }
 
-  buildDecorMeshes() {
+  /** Gemeinsame Materialien aller Deko-Blöcke (this.materials[0] = normal, [1] = leuchtend) */
+  buildMaterials() {
     const s = this.scene;
     const atlas = createDecorAtlas(s);
+    this.decorTiles = atlas.tiles;
     const m = new StandardMaterial('decorMat', s);
     m.diffuseTexture = atlas.texture;
     m.specularColor = Color3.Black();
@@ -174,14 +203,13 @@ export class Environment {
     gm.freeze();
     this.materials = [m, gm];
     this.textures = [atlas.texture];
-    for (const mesh of this.batch.build(s, atlas.tiles, m, gm, 32)) this.add(mesh);
   }
 
   /** Schilder: Text im Pixel-Look auf den dunklen Brettern */
-  buildSigns() {
+  buildSigns(signs) {
     const s = this.scene;
     const PX = 24; // Texturpixel pro Block
-    for (const sign of this.signs) {
+    for (const sign of signs) {
       if (this.planet !== 'terra') sign.text = sign.text.replace('TERRA-01', this.planet.toUpperCase() + '-01');
       const W = sign.w * PX,
         H = sign.h * PX;
@@ -208,21 +236,15 @@ export class Environment {
       mat.emissiveColor = new Color3(0.35, 0.35, 0.35);
       mat.useAlphaFromDiffuseTexture = true;
       mat.specularColor = Color3.Black();
-      this.materials.push(mat);
-      const sides = sign.side === 'both' ? ['front', 'back'] : [sign.side || 'front'];
-      for (const side of sides) {
+      this.stationMats.push(mat);
+      for (const q of sign.planes) {
         const p = MeshBuilder.CreatePlane('sign', { width: sign.w, height: sign.h }, s);
         p.material = mat;
-        const cx = sign.wx + sign.w / 2,
-          cy = sign.wy + sign.h / 2;
-        // Vorderseite: Betrachter steht bei kleinerem z und blickt nach +z
-        if (side === 'front') p.position.set(cx, cy, sign.wz - 0.02);
-        else {
-          p.position.set(cx, cy, sign.wz + 1.02);
-          p.rotation.y = Math.PI;
-        }
+        p.isPickable = false;
+        p.position.set(q.x, q.y, q.z);
+        p.rotation.y = q.ry;
         p.freezeWorldMatrix();
-        this.add(p);
+        this.stationNodes.push(p);
       }
     }
   }
@@ -280,8 +302,8 @@ export class Environment {
   }
 
   dispose() {
-    for (const n of this.nodes) n.dispose();
-    for (const m of this.materials || []) m.dispose();
-    for (const t of this.textures || []) t.dispose();
+    for (const n of [...this.nodes, ...this.stationNodes]) n.dispose();
+    for (const m of [...(this.materials || []), ...this.stationMats]) m.dispose();
+    for (const t of [...(this.textures || []), ...this.stationMats.map((m) => m.diffuseTexture)]) t?.dispose();
   }
 }

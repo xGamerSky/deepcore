@@ -12,11 +12,12 @@ import { DECOR, DECOR_COLS, DECOR_ROWS } from './DecorBlocks.js';
 import { hash3 } from './Noise.js';
 
 const AO_CURVE = [0.5, 0.68, 0.85, 1.0];
-const key = (x, y, z) => ((x + 2048) * 4096 + (z + 2048)) * 256 + (y + 64);
+// ±32768 waagerecht (ganze Welt), -128…383 senkrecht
+const key = (x, y, z) => ((x + 32768) * 65536 + (z + 32768)) * 512 + (y + 128);
 const unkey = (k) => {
-  const y = (k % 256) - 64;
-  const r = Math.floor(k / 256);
-  return [Math.floor(r / 4096) - 2048, y, (r % 4096) - 2048];
+  const y = (k % 512) - 128;
+  const r = Math.floor(k / 512);
+  return [Math.floor(r / 65536) - 32768, y, (r % 65536) - 32768];
 };
 
 const FACES = [];
@@ -24,9 +25,15 @@ for (let a = 0; a < 3; a++)
   for (const s of [1, -1]) FACES.push({ a, s, u: (a + 1) % 3, v: (a + 2) % 3, n: [a === 0 ? s : 0, a === 1 ? s : 0, a === 2 ? s : 0] });
 
 export class VoxelBatch {
-  constructor() {
+  /**
+   * @param {number} floor  Höhe des Bodens (alles darunter zählt für Culling & AO als fest)
+   * @param {number[]} origin  Ursprung [x, z] der Meshes (hält die Zahlen weit draußen genau)
+   */
+  constructor(floor = 0, origin = [0, 0]) {
     /** @type {Map<number, number>} */
     this.map = new Map();
+    this.floor = floor;
+    this.origin = origin;
   }
 
   set(x, y, z, id) {
@@ -49,9 +56,14 @@ export class VoxelBatch {
     return !!id && DECOR[id].solid;
   }
 
-  /** Für Flächen-Culling & AO: Boden (y < 0) zählt als fest */
+  /** Alle Blöcke durchlaufen: fn(x, y, z, id) */
+  forEach(fn) {
+    for (const [k, id] of this.map) fn(...unkey(k), id);
+  }
+
+  /** Für Flächen-Culling & AO: alles unter dem Boden zählt als fest */
   _occ(x, y, z) {
-    return y < 0 || this.map.has(key(x, y, z));
+    return y < this.floor || this.map.has(key(x, y, z));
   }
 
   /**
@@ -82,6 +94,7 @@ export class VoxelBatch {
     vd.applyToMesh(mesh, false);
     mesh.material = material;
     mesh.isPickable = false;
+    mesh.position.set(this.origin[0], 0, this.origin[1]);
     mesh.freezeWorldMatrix();
     return mesh;
   }
@@ -125,7 +138,7 @@ export class VoxelBatch {
           c[F.a] = F.s > 0 ? 1 : 0;
           c[F.u] = cu;
           c[F.v] = cv;
-          positions.push(x + c[0], y + c[1], z + c[2]);
+          positions.push(x + c[0] - this.origin[0], y + c[1], z + c[2] - this.origin[1]);
           normals.push(F.n[0], F.n[1], F.n[2]);
           let lvl = 3;
           if (!glowPass) {

@@ -3,6 +3,7 @@
  * in der man gerade steht (Tunnel & Höhlen). Erze werden nicht verraten (nur Gestein).
  * Wegpunkte gehören der ganzen Welt (alle Mitspieler sehen sie) und erscheinen im Kompass.
  */
+import { STATIONS, STATION_KEYS } from '../world/BaseZone.js';
 import { BLOCKS, FLUID, SOLID } from '../world/BlockRegistry.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { cableEdges, powerNetworks, machinePower } from '../machines/Power.js';
@@ -57,7 +58,7 @@ function terrain(game, cx, cz, cy, R, mode) {
         // Umland: Biomfarbe, Gebäude/Bäume dunkler
         const b = env.biomeAt(x + 0.5, z + 0.5);
         c = hexRgb(b?.ground || '#6db644');
-        if (env.isSolid(x, 1, z) || env.isSolid(x, 3, z)) c = c.map((v) => v * 0.6);
+        if (env.columnBuilt(x, z)) c = c.map((v) => v * 0.6);
       } else {
         let found = null;
         let y = 24; // Baumkronen sichtbar
@@ -166,10 +167,28 @@ function draw(game, canvas) {
   }
 
   // Basis
-  const sp = W.spawn;
+  for (const k of STATION_KEYS) {
+    const r = game.env.stationRects[k];
+    if (!r) continue;
+    const [x0, y0] = toScreen(r.x0, r.z0);
+    const [x1, y1] = toScreen(r.x1, r.z1);
+    ctx.fillStyle = STATIONS[k].color;
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    if (x1 - x0 >= 14) {
+      ctx.font = '13px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff';
+      ctx.fillText(STATIONS[k].icon, (x0 + x1) / 2, (y0 + y1) / 2 + 5);
+    }
+  }
+  const sp = game.state.base.home;
   const [hx, hy] = toScreen(sp.x, sp.z);
   ctx.font = '18px system-ui';
   ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff';
   ctx.fillText('🏠', hx, hy + 6);
 
   // Wegpunkte

@@ -4,6 +4,24 @@
  */
 
 const PAIRS = `
+Maschine abbauen / Basis versetzen|Remove machine / move base
+versetzen|move
+🏗 Basis versetzen?|🏗 Move the base?
+Abgebaute Gebäude stellst du mit [B] an einem neuen Platz wieder auf. So lange kann niemand sie benutzen.|Put dismantled buildings up again at a new spot with [B]. Until then nobody can use them.
+Der Inhalt des Lagers bleibt vollständig erhalten.|Everything in storage is kept.
+Der Startpunkt und die Rückkehr [H] ziehen mit dem Lager um.|The starting point and the return [H] move along with the storage.
+Nur der Host kann die Basis versetzen.|Only the host can move the base.
+[R] drehen · [B] später aufstellen|[R] rotate · [B] place it later
+Unbekanntes Gebäude.|Unknown building.
+Dieses Gebäude steht schon.|This building is already standing.
+Nur an der Oberfläche möglich.|Only possible on the surface.
+Zu nah am Rand der Welt.|Too close to the edge of the world.
+Da steht jemand.|Someone is standing there.
+Zu nah an einem anderen Gebäude der Basis.|Too close to another base building.
+Im Umkreis von 5 Blöcken steht noch eine Maschine.|There is still a machine within 5 blocks.
+Im Umkreis von 5 Blöcken stehen noch selbst gesetzte Blöcke oder Kisten.|There are still placed blocks or chests within 5 blocks.
+Das Gelände ist hier zu steil.|The terrain is too steep here.
+Der Boden fällt hier zu tief ab.|The ground drops too far here.
 Jeder Planet ist eine eigene Welt mit eigenen Schichten und Erzen.|Every planet is its own world with its own layers and ores.
 Der Automatische Bagger übernimmt – seine Upgrades durchbrechen härteres Gestein.|The automatic excavator takes over – its upgrades break through harder rock.
 Grenzen gibt es nicht mehr – ihr könnt überall abbauen und bauen.|There are no borders anymore – you can mine and build anywhere.
@@ -1108,6 +1126,12 @@ export const EN_PATTERNS = [
   [/^Lager \(alle Spieler\) · (.+)$/, 'Storage (all players) · $1'],
   [/^(.+) zu hart \(Stufe (\d+)\) – Upgrade auf Stufe (\d+) nötig$/, (b, n, l) => `${t(b)} too hard (tier ${n}) – upgrade to level ${l} needed`],
   [/^(.+) zu hart \(Stufe (\d+)\) – für diese Maschine zu hart$/, (b, n) => `${t(b)} too hard (tier ${n}) – too hard for this machine`],
+  [/^([^·]+) ·$/, (n) => `${t(n)} ·`],
+  [/^Alle Gebäude abbauen \((\d)\)$/, 'Dismantle all buildings ($1)'],
+  [/^Nur dieses: (.+)$/, (n) => `Only this one: ${t(n)}`],
+  [/^🏗 (.+) hat die Basis abgebaut und stellt sie woanders wieder auf\.$/, '🏗 $1 dismantled the base and is setting it up elsewhere.'],
+  [/^🏗 (.+) hat ein Gebäude abgebaut: (.+)\. Es wird woanders wieder aufgestellt\.$/, (p, n) => `🏗 ${p} dismantled a building: ${t(n)}. It will be set up elsewhere.`],
+  [/^🏗 (.+) hat ein Gebäude aufgestellt: (.+?)\.( Hier ist jetzt euer Startpunkt\.)?$/, (p, n, h) => `🏗 ${p} set up a building: ${t(n)}.${h ? ' This is your new starting point.' : ''}`],
   [/^🔧 Der (.+) wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet \((.+?)\)\.(?: (.+))?$/, (n, c, r) => `🔧 The ${t(n)} has been retired: one was removed and refunded (${c}).${r ? ' ' + t(r) : ''}`],
   [/^(.+) zu hart \(Stufe (\d+)\)$/, (b, n) => `${t(b)} too hard (tier ${n})`],
   [/^Maximale Tiefe \((.+) m\) erreicht$/, 'Maximum depth ($1 m) reached'],

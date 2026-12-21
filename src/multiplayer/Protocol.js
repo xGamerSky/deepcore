@@ -32,5 +32,5 @@
  *   sessionEnd      { reason }
  *   error           { msg }
  */
-/** 2 seit 0.6.22: keine Landgrenzen mehr (ältere Versionen würden dort nicht abbauen lassen) */
-export const PROTOCOL_VERSION = 2;
+/** 2 seit 0.6.22: keine Landgrenzen mehr; 3 seit 0.7.0: Basis-Gebäude versetzbar */
+export const PROTOCOL_VERSION = 3;
