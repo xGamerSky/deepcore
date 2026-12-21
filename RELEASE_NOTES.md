@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.4 – Licht und Bildqualität**
+- **Grafik „Hoch“:** weichere Kanten (Kantenglättung), etwas mehr Kontrast und Farbtiefe und ein dezenter dunkler Bildrand
+- **Grafik „Ultra“:** zusätzlich **Schatten** von Sonne und Mond – Bäume, Hügel und Gebäude werfen weiche Schatten, die mit der Tageszeit wandern. Helle Lichter wie Sonne, Lava und Lampen leuchten leicht über (Bloom)
+- „Niedrig“ und „Mittel“ bleiben unverändert schnell. Die Einstellungen erklären, was jede Stufe zeigt
+
 **Neu in 0.9.3 – Neues Wasser**
 - **Wellen:** Die Wasseroberfläche hebt und senkt sich sanft, darüber laufen kleine bewegte Wellen
 - **Spiegelungen:** Wasser spiegelt den Himmel – flach betrachtet stärker als von oben, wie in echt. Auf Grafik „Hoch“ und „Ultra“ spiegeln sich in Flüssen und Seen auch Ufer, Bäume, Wolken, Sonne und Mond

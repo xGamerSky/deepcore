@@ -333,7 +333,7 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title">Grafik & Ton</div>
           <div class="setting"><div class="row"><span class="grow">Grafikqualität</span></div>
             <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(QUALITY).map(([k, q]) => `<button class="small ${(s.quality || 'high') === k ? 'primary' : ''}" style="flex:1" data-act="quality" data-arg="${k}">${q.name}</button>`).join('')}</div>
-            <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops.</div></div>
+            <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops. Hoch: Spiegelungen im Wasser und Kantenglättung. Ultra: zusätzlich Schatten von Sonne und Mond und leuchtende Lichter.</div></div>
           <label class="setting toggle"><span class="grow">Bildrate (FPS) anzeigen</span><input type="checkbox" data-act="fps" ${s.fps ? 'checked' : ''}/><i class="sw"></i></label>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}

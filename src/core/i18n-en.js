@@ -189,7 +189,7 @@ Niedrig|Low
 Mittel|Medium
 Hoch|High
 Ultra|Ultra
-Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops.|Low/Medium: shorter view distance and resolution – helps on weak laptops.
+Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops. Hoch: Spiegelungen im Wasser und Kantenglättung. Ultra: zusätzlich Schatten von Sonne und Mond und leuchtende Lichter.|Low/Medium: shorter view distance and resolution – helps on weak laptops. High: water reflections and anti-aliasing. Ultra: also sun and moon shadows and glowing lights.
 Bildrate (FPS) anzeigen|Show frame rate (FPS)
 Sichtfeld (FOV)|Field of view (FOV)
 Lautstärke|Volume

@@ -500,6 +500,11 @@ export class ChunkRenderer {
     else this.lavaLights.delete(k);
   }
 
+  /** Alle festen Chunk-Meshes (für Schatten) */
+  *solids() {
+    for (const e of this.meshes.values()) if (e.solid) yield e.solid;
+  }
+
   /** Wasserqualität: 0 einfach · 1 Wellen · 2 Spiegelung (halbe Bildrate) · 3 Spiegelung voll */
   setWaterQuality(q) {
     this.waterQuality = q;
@@ -574,6 +579,7 @@ export class ChunkRenderer {
       mesh.material = material;
       mesh.isPickable = false;
       mesh.checkCollisions = false;
+      if (material === this.material) mesh.receiveShadows = !!this.receiveShadows;
     }
     const vd = new VertexData();
     vd.positions = geo.positions;

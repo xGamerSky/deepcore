@@ -11,6 +11,7 @@ import { planetByKey } from '../progression/PlanetManager.js';
 import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
+import { GraphicsFx } from './GraphicsFx.js';
 import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
 import { GameConfig, QUALITY, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
@@ -111,6 +112,8 @@ export class Game extends Emitter {
     setResearch(state.research);
     setWeatherKind(state.meta.weather?.k);
     this.chunks = new ChunkRenderer(this.scene, state.world);
+    this.gfx = new GraphicsFx(this.sceneManager);
+    this.gfx.attach(this.chunks);
     this.drops = new ItemDrops(this);
     this.falling = new FallingBlocks(this);
     this.player = new Player(this.sceneManager.camera, state.world, () => this.colliders(), (x, y, z) => this.env.isSolid(x, y, z));
@@ -341,6 +344,9 @@ export class Game extends Emitter {
     if (this.weather) this.weather.density = q.precip;
     this.sceneManager.skyDetail = q.sky ?? 1;
     this.chunks?.setWaterQuality(q.water ?? 2);
+    if (this.gfx) {
+      this.gfx.setQuality(q.water ?? 2);
+    }
     this.showFps = !!s.fps;
     // Tastenbelegung
     this.input.setRemap(buildRemap(s.keys));
@@ -463,6 +469,7 @@ export class Game extends Emitter {
     this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
     const sm = this.sceneManager;
     this.chunks.setWaterEnv(sm, sm.camera.position, [sm.sky, sm.sunMesh, sm.moonMesh, sm.stars, ...(this.env?.cloudTiles || [])]);
+    this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid, this.chunks.solids());
     this.snapshots.update(dt);
     this.hud.update(dt);
     this.tutorial.update(dt);
@@ -965,6 +972,7 @@ export class Game extends Emitter {
     this.achievements.dispose();
     this.remotePlayers.dispose();
     this.effects.dispose();
+    this.gfx?.dispose();
     this.chunks.dispose();
     this.animals?.dispose();
     this.fish?.dispose();
