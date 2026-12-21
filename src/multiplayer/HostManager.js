@@ -15,7 +15,7 @@ import { uid } from '../core/util.js';
 import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR, RETIRED_UPGRADES, retiredRefund } from '../progression/UpgradeManager.js';
-import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS } from '../machines/MachineRegistry.js';
+import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, DRILL_HEADS, HEAD_MIN_LEVEL } from '../machines/MachineRegistry.js';
 import { ProductionManager } from '../machines/ProductionManager.js';
 import { checkPlacement } from '../machines/Placement.js';
 import { slotSpec, slotCount, CHEST_CAP, undergroundAt, BAT_CAP } from '../machines/Power.js';
@@ -542,7 +542,7 @@ export class HostManager {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, head: m.head || 0, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -962,6 +962,8 @@ export class HostManager {
           return this.onPlaceStation(pl, msg);
         case 'upgradeMachine':
           return this.onUpgradeMachine(pl, msg);
+        case 'mhead':
+          return this.onMachineHead(pl, msg);
         case 'mslot':
           return this.onMachineSlot(pl, msg);
         case 'mstore':
@@ -1730,6 +1732,8 @@ export class HostManager {
     addItems(eco.storage, m.out);
     if (m.bat > BAT_CAP_HALF) eco.storage.akku = (eco.storage.akku || 0) + 1;
     else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
+    // Bohrköpfe: das Material kommt zurück ins Lager (die Credits nicht)
+    for (const h of DRILL_HEADS.slice(0, m.head || 0)) addItems(eco.storage, Object.fromEntries(Object.entries(h.cost).filter(([k]) => k !== 'credits')));
     eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
     this.econDirty = true;
     this.events.push(['m-', m.id]);
@@ -1785,6 +1789,27 @@ export class HostManager {
       for (let i = 0; i < n; i++) addItems(eco.storage, items);
       this.econDirty = true;
     }
+  }
+
+  /** Nächsten Bohrkopf in eine Großbohranlage einbauen (Credits + Material aus dem Lager) */
+  onMachineHead(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    const def = m && MACHINES[m.type];
+    if (!def?.heads) return;
+    if ((m.level || 0) < HEAD_MIN_LEVEL) return this.fail(pl.id, `Bohrköpfe erst ab Maschinenstufe ${HEAD_MIN_LEVEL}.`);
+    const n = m.head || 0;
+    const next = DRILL_HEADS[n];
+    if (!next) return this.fail(pl.id, 'Alle Bohrköpfe sind schon eingebaut.');
+    if (!canAfford(this.state.economy, next.cost)) return this.fail(pl.id, 'Nicht genug Credits oder Material im Lager.');
+    pay(this.state.economy, next.cost);
+    m.head = n + 1;
+    if (m.status === 'blocked') {
+      m.status = 'active';
+      m.reason = '';
+    }
+    this.econDirty = true;
+    this.changedMachines.add(m.id);
+    this.notice(`${pl.name} hat einen ${next.name} in die ${def.name} eingebaut.`);
   }
 
   onUpgradeMachine(pl, msg) {

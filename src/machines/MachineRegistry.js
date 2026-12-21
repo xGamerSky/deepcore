@@ -164,11 +164,12 @@ export const MACHINES = {
   bigdrill: {
     key: 'bigdrill',
     name: 'Großbohranlage',
-    desc: 'Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.',
+    desc: 'Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung. Ab Stufe 6 lassen sich Bohrköpfe aus den Erzen der Tiefe einbauen (Härte bis 14).',
     size: 5,
     power: 1.2,
     tier: 4,
     maxTier: 7,
+    heads: true,
     maxDepth: 25000,
     cost: { credits: 250000, iron_bar: 20, gold_bar: 5 },
     upgradeBase: 60000,
@@ -185,6 +186,26 @@ export const MACHINES = {
 export const MINER_UPGRADE = 2;
 export const SMELT_UPGRADE = 1.5;
 
+/**
+ * Bohrköpfe der Großbohranlage: Jeder Kopf hebt die Härtestufe um 1 über Stufe 7
+ * hinaus (bis 14) und beschleunigt das Bohren um ×1,6. Kopf n braucht Kopf n−1
+ * und die Maschine auf Stufe 6 (Härte 7).
+ */
+export const DRILL_HEADS = [
+  { name: 'Wolframkarbid-Bohrkopf', cost: { credits: 4e6, wolfram: 40, graphite: 30 } },
+  { name: 'Tantal-Bohrkopf', cost: { credits: 9e6, tantalum: 40, emerald: 15 } },
+  { name: 'Molybdän-Bohrkopf', cost: { credits: 18e6, molybdenum: 40, nickel: 40 } },
+  { name: 'Diamant-Bohrkopf', cost: { credits: 35e6, diamond: 30 } },
+  { name: 'Chrom-Bohrkopf', cost: { credits: 70e6, chromite: 40, peridot: 20 } },
+  { name: 'Rutil-Bohrkopf', cost: { credits: 140e6, rutile: 35, garnet: 35 } },
+  { name: 'Osmium-Bohrkopf', cost: { credits: 280e6, osmium: 25, iridium: 25 } },
+];
+export const HEAD_POWER = 1.6;
+/** Stufe, ab der Bohrköpfe eingebaut werden können */
+export const HEAD_MIN_LEVEL = 6;
+/** Höchste Härte, die eine Maschine überhaupt erreichen kann (mit allen Bohrköpfen) */
+export const reachTier = (def) => (def.heads ? def.maxTier + DRILL_HEADS.length : def.maxTier);
+
 export function machineStats(m) {
   const def = MACHINES[m.type];
   const lvl = m.level || 0;
@@ -194,10 +215,12 @@ export function machineStats(m) {
   if (def.kind === 'pole') return { def, upgradeCost: 0 };
   if (def.kind === 'battery') return { def, kw: batteryKw(m), cap: batteryCap(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'survey') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
+  const head = def.heads && lvl >= HEAD_MIN_LEVEL ? Math.min(DRILL_HEADS.length, m.head || 0) : 0;
   return {
     def,
-    power: def.power * Math.pow(MINER_UPGRADE, lvl),
-    tier: Math.min(def.maxTier, def.tier + Math.floor(lvl / 2)),
+    head,
+    power: def.power * Math.pow(MINER_UPGRADE, lvl) * Math.pow(HEAD_POWER, head),
+    tier: Math.min(def.maxTier, def.tier + Math.floor(lvl / 2)) + head,
     upgradeCost: Math.round(def.upgradeBase * Math.pow(2.4, lvl)),
   };
 }

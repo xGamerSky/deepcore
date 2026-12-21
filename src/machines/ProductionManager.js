@@ -7,7 +7,7 @@
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
 import { BLOCKS, FLUID, B, blockYield } from '../world/BlockRegistry.js';
-import { MACHINES, machineStats, machineDemand, storeCap, storeUsed } from './MachineRegistry.js';
+import { MACHINES, machineStats, machineDemand, storeCap, storeUsed, reachTier, DRILL_HEADS, HEAD_MIN_LEVEL } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw } from './Power.js';
@@ -226,7 +226,13 @@ export class ProductionManager {
         // die ganze Schicht besteht aus zu hartem Material
         const b = target.blocked;
         m.status = 'blocked';
-        m.reason = b.unbreakable ? 'Unzerstörbares Gestein' : b.tier > def.maxTier ? `${b.name} zu hart (Stufe ${b.tier}) – für diese Maschine zu hart` : `${b.name} zu hart (Stufe ${b.tier}) – Upgrade auf Stufe ${(b.tier - def.tier) * 2} nötig`;
+        m.reason = b.unbreakable
+          ? 'Unzerstörbares Gestein'
+          : b.tier > reachTier(def)
+            ? `${b.name} zu hart (Stufe ${b.tier}) – für diese Maschine zu hart`
+            : b.tier > def.maxTier
+              ? `${b.name} zu hart (Stufe ${b.tier}) – ${DRILL_HEADS[b.tier - def.maxTier - 1].name} nötig${(m.level || 0) < HEAD_MIN_LEVEL ? ` (ab Maschinenstufe ${HEAD_MIN_LEVEL})` : ''}`
+              : `${b.name} zu hart (Stufe ${b.tier}) – Upgrade auf Stufe ${(b.tier - def.tier) * 2} nötig`;
         m.progress = 0;
         break;
       }
@@ -333,7 +339,7 @@ export class ProductionManager {
             if (!b || b.type !== 'ore') continue;
             if (b.tier > tier) {
               // zu hart: warten, wenn ein Upgrade hilft – sonst (über der Höchststufe) stehen lassen
-              if (b.tier <= def.maxTier) hard = hard || b;
+              if (b.tier <= reachTier(def)) hard = hard || b;
               continue;
             }
             return { x, y: m.headY, z, id };

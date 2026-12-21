@@ -4,13 +4,14 @@
  * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
 import { PICKUP_GROUPS, PICKUP_PRESETS, pickupAllowed, pickupKeys, presetSkip } from '../player/PickupFilter.js';
-import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, batteryCap, batteryKw } from '../machines/MachineRegistry.js';
+import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, batteryCap, batteryKw, DRILL_HEADS, HEAD_MIN_LEVEL, HEAD_POWER } from '../machines/MachineRegistry.js';
 import { windSpeed, solarFactor, WIND_CUT_IN } from '../world/WeatherState.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
 import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
+import { missingFor } from '../resources/Economy.js';
 
 const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
 /** Restzeit als m:ss */
@@ -59,6 +60,10 @@ export function openMachine(game, machineId) {
       },
       upgrade: () => {
         game.net.sendToHost({ t: 'upgradeMachine', id: machineId });
+        game.sound.play('ui');
+      },
+      head: () => {
+        game.net.sendToHost({ t: 'mhead', id: machineId });
         game.sound.play('ui');
       },
       remove: () => {
@@ -264,17 +269,42 @@ function minerHtml(game, m) {
       <tr><td>Arbeitstiefe</td><td class="num">${m.baseY - m.headY} m (max. ${st.def.maxDepth} m)</td></tr>
       <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
       <tr><td>Abbaukraft</td><td class="num">${fmtDec(st.power)} HP/s${(m.level || 0) < 10 ? ` <span class="muted">→ ${fmtDec(st.power * MINER_UPGRADE)} nach Upgrade</span>` : ''}</td></tr>
-      <tr><td>Härtestufe</td><td class="num">${st.tier}${st.tier >= st.def.maxTier ? ' (max.)' : ` <span class="muted">→ ${st.tier + 1} ab Stufe ${(st.tier + 1 - st.def.tier) * 2}</span>`}</td></tr>
+      <tr><td>Härtestufe</td><td class="num">${st.tier}${st.def.heads && st.tier >= st.def.maxTier ? (st.head < DRILL_HEADS.length ? ` <span class="muted">→ ${st.tier + 1} mit Bohrkopf</span>` : ' (max.)') : st.tier >= st.def.maxTier ? ' (max.)' : ` <span class="muted">→ ${st.tier + 1} ab Stufe ${(st.tier + 1 - st.def.tier) * 2}</span>`}</td></tr>
       <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
       <tr><td>Speicher</td><td class="num">${storeTxt(m)}</td></tr>
       <tr><td>Aufnahme-Filter</td><td class="num">${m.keepSkip?.length ? `<span class="warn">${m.keepSkip.length} ausgeschlossen</span>` : 'behält alles'}</td></tr>
       <tr><td>Aufgestellt von</td><td class="num">${escapeHtml(m.placedBy || '–')}</td></tr>
     </table>
+    ${st.def.heads ? headHtml(game, m, st) : ''}
     ${batteryHtml(game, m)}
     ${slotSpec(m).battery ? slotsHtml(game, m, ['akku']) : ''}
     ${storeHtml(game, m)}
     ${keepHtml(m)}
     <p class="muted small-note">Die Ausbeute geht auf ein wegführendes Förderband (so weit der Band-Filter es erlaubt) und sonst in den eigenen Speicher der Maschine – Kisten braucht es nicht mehr. Ist der Speicher voll, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.</p>`;
+}
+
+/** Bohrköpfe der Großbohranlage: Härte über Stufe 7 hinaus (bis 14), bezahlt aus Credits und Lager */
+function headHtml(game, m, st) {
+  const n = st.head;
+  const done = DRILL_HEADS.slice(0, n).map((h) => `<span class="good">✓ ${escapeHtml(h.name)}</span>`).join(' · ');
+  const next = DRILL_HEADS[n];
+  let body;
+  if (!next) body = '<div class="good">Alle Bohrköpfe eingebaut – die Anlage bohrt bis zum Kern.</div>';
+  else {
+    const miss = new Set(missingFor(game.state.economy, next.cost).map((x) => x.key));
+    const cost = Object.entries(next.cost)
+      .map(([k, v]) => `<span class="${miss.has(k) ? 'bad' : ''}" style="display:inline-flex;align-items:center;gap:3px;margin-right:8px">${k === 'credits' ? `${fmt(v)} ¢` : `<img src="${resIcon(k) || ''}" alt="" style="width:18px;height:18px">${v}× ${escapeHtml(resourceName(k))}`}</span>`)
+      .join('');
+    const lvlOk = (m.level || 0) >= HEAD_MIN_LEVEL;
+    body = `<div><b>${escapeHtml(next.name)}</b> <span class="muted">→ Härte ${st.def.maxTier + n + 1}, Bohrtempo ×${HEAD_POWER}</span></div>
+      <div style="margin:4px 0">${cost}</div>
+      <button class="small" data-act="head" ${lvlOk && !miss.size ? '' : 'disabled'}>${lvlOk ? (miss.size ? 'Material fehlt im Lager' : 'Bohrkopf einbauen') : `Erst ab Maschinenstufe ${HEAD_MIN_LEVEL}`}</button>`;
+  }
+  return `<div class="box" style="margin:8px 0;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:8px">
+    <div class="label">Bohrköpfe ${n}/${DRILL_HEADS.length}</div>
+    ${done ? `<div style="font-size:12px;margin:2px 0 6px">${done}</div>` : ''}
+    ${body}
+  </div>`;
 }
 
 /** Aufnahme-Filter einer Abbaumaschine an den Host schicken */

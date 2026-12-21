@@ -1104,7 +1104,7 @@ Gräbt eine 3×3-Fläche Schicht für Schicht ab. Startet in Erde, Sand und Lehm
 Aus dem Spiel genommen – der Automatische Bagger übernimmt (vorhandene werden erstattet).|Retired – the automatic excavator takes over (existing ones are refunded).
 Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.|Drills a 1×1 shaft through rock. Upgrades increase power and hardness tier.
 Bohrt sich nach unten und holt im Umkreis von 3 m nur Erze & Funde heraus – taubes Gestein bleibt stehen.|Drills down and extracts only ores & finds within 3 m – barren rock stays in place.
-Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung.|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed.
+Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung. Ab Stufe 6 lassen sich Bohrköpfe aus den Erzen der Tiefe einbauen (Härte bis 14).|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed. From level 6 you can install drill heads made from deep ores (hardness up to 14).
 Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: double power, +1 hardness tier every 2 levels.
 Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 10 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Maschinen und Generatoren arbeiten nur, solange jemand aktiv spielt.|Cables connect automatically: machine ↔ machine up to 10 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Machines and generators only work while someone is actively playing.
 Stellt 10 Barren her – füllt Erz und Kohle in die Slots des Ofens ([E] am Ofen).|Make 10 bars – fill ore and coal into the furnace slots ([E] at the furnace).
@@ -1227,6 +1227,18 @@ Erreiche 17.000 m Tiefe – Granat und Rutil.|Reach a depth of 17,000 m – garn
 Erreiche 20.500 m Tiefe – ohne Kühlanzug II wird es hier zäh.|Reach a depth of 20,500 m – without cooling suit II this gets tough.
 Schwerstes Metall|Heaviest metal
 Baue Osmiumerz ab.|Mine osmium ore.
+Wolframkarbid-Bohrkopf|Tungsten carbide drill head
+Tantal-Bohrkopf|Tantalum drill head
+Molybdän-Bohrkopf|Molybdenum drill head
+Diamant-Bohrkopf|Diamond drill head
+Chrom-Bohrkopf|Chrome drill head
+Rutil-Bohrkopf|Rutile drill head
+Osmium-Bohrkopf|Osmium drill head
+Bohrkopf einbauen|Install drill head
+Material fehlt im Lager|Material missing in storage
+Alle Bohrköpfe eingebaut – die Anlage bohrt bis zum Kern.|All drill heads installed – the rig drills all the way to the core.
+Alle Bohrköpfe sind schon eingebaut.|All drill heads are already installed.
+Nicht genug Credits oder Material im Lager.|Not enough credits or material in storage.
 `;
 
 export const EN = {};
@@ -1391,6 +1403,9 @@ export const EN_PATTERNS = [
   [/^Errungenschaft: (.+)$/, (a) => 'Achievement: ' + t(a)],
   [/^Auftrag erledigt: (.+)$/, (a) => 'Quest complete: ' + t(a)],
   [/^Stufe (\d+)$/, 'Level $1'],
+  [/^Bohrköpfe (\d+)\/(\d+)$/, 'Drill heads $1/$2'],
+  [/^Erst ab Maschinenstufe (\d+)$/, 'Only from machine level $1'],
+  [/^Bohrköpfe erst ab Maschinenstufe (\d+)\.$/, 'Drill heads only from machine level $1.'],
   [/^🌡 (\d+) °C · Hitze: Abbau −(\d+) %$/, '🌡 $1 °C · Heat: mining −$2 %'],
   [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
 ];
