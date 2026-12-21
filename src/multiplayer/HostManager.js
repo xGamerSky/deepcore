@@ -1616,6 +1616,23 @@ export class HostManager {
       const skip = sanitizeSkip(msg.skip);
       if (skip.length) m.keepSkip = skip;
       else delete m.keepSkip;
+    } else if (msg.op === 'keepAll') {
+      // Aufnahme-Filter dieser Maschine auf alle Abbaumaschinen übertragen
+      if (def.kind) return;
+      let n = 0;
+      for (const o of this.state.machines.values()) {
+        if (o === m || MACHINES[o.type].kind) continue;
+        if (m.keepSkip?.length) o.keepSkip = [...m.keepSkip];
+        else delete o.keepSkip;
+        this.changedMachines.add(o.id);
+        n++;
+      }
+      if (!n) return this.fail(pl.id, 'Es gibt keine weiteren Abbaumaschinen.');
+      this.notice(`${pl.name} hat einen Aufnahme-Filter auf ${n} weitere Abbaumaschinen übertragen.`);
+    } else if (msg.op === 'purge') {
+      // schon eingelagerte, inzwischen ausgeschlossene Rohstoffe wegwerfen
+      if (def.kind) return;
+      for (const k of Object.keys(m.out || {})) if (!pickupAllowed(m.keepSkip, k)) delete m.out[k];
     } else if (msg.op === 'ship') {
       if (!(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
       const items = tradeable(m.out || {});

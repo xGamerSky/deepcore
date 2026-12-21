@@ -3,7 +3,7 @@
  * Slots funktionieren wie in Satisfactory: Kohle, Erze und Akkus füllt ihr von Hand
  * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
-import { PICKUP_GROUPS, PICKUP_PRESETS, pickupKeys, presetSkip } from '../player/PickupFilter.js';
+import { PICKUP_GROUPS, PICKUP_PRESETS, pickupAllowed, pickupKeys, presetSkip } from '../player/PickupFilter.js';
 import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS } from '../machines/MachineRegistry.js';
 import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
 import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
@@ -73,6 +73,14 @@ export function openMachine(game, machineId) {
       },
       beltFilter: (f) => {
         game.net.sendToHost({ t: 'mstore', id: machineId, op: 'filter', filter: f });
+        game.sound.play('ui');
+      },
+      keepAll: () => {
+        game.net.sendToHost({ t: 'mstore', id: machineId, op: 'keepAll' });
+        game.sound.play('ui');
+      },
+      purge: () => {
+        game.net.sendToHost({ t: 'mstore', id: machineId, op: 'purge' });
         game.sound.play('ui');
       },
       keepPreset: (k) => sendKeep(game, machineId, presetSkip(k)),
@@ -264,9 +272,15 @@ function keepHtml(m) {
       .join('');
     return `<div class="pf-mrow"><button class="pf-gbtn ${off === keys.length ? 'off' : 'on'}" data-act="keepGroup" data-arg="${g.key}" title="${off === keys.length ? 'Ganze Gruppe behalten' : 'Ganze Gruppe verwerfen'}"><b>${escapeHtml(g.name)}</b><small>${keys.length - off} / ${keys.length} behalten</small></button><div class="pf-icons">${chips}</div></div>`;
   }).join('');
+  // liegt noch Ausgeschlossenes von früher im Speicher?
+  const junk = Object.entries(m.out || {}).reduce((a, [k, n]) => a + (pickupAllowed(m.keepSkip, k) ? 0 : n), 0);
   return `<div class="section-title" style="margin-top:12px">🧲 Aufnahme-Filter</div>
     <div class="belt-filter">${presets}</div>
     ${groups}
+    <div class="belt-filter" style="margin-top:8px">
+      <button class="small" data-act="keepAll">Für alle Abbaumaschinen übernehmen</button>
+      ${junk ? `<button class="small danger" data-act="purge" title="Entfernt ausgeschlossene Blöcke endgültig aus dem Speicher">🗑 ${fmt(junk)} Ausgeschlossene wegwerfen</button>` : ''}
+    </div>
     <p class="muted small-note">Was die Maschine nicht behalten soll, wird beim Abbauen verworfen – es kommt weder aufs Förderband noch in den Speicher. So füllt sich der Speicher nicht mit Erde und Gestein. Klick auf ein Symbol schaltet einzelne Blöcke um.</p>`;
 }
 

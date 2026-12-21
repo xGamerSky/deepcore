@@ -184,9 +184,10 @@ export class HUD {
 
   /** Abbaufläche-Schalter neben der Schnellleiste: Mini-Raster + AN/AUS + Taste */
   areaHtml(stats) {
-    if (!stats.maxArea) return '';
     const g = this.game;
     const ps = g.playerState;
+    // ohne Flächenabbau: nur der Hinweis auf einen aktiven Aufnahme-Filter
+    if (!stats.maxArea) return ps.pickupSkip?.length ? `<div class="hb-area"><div class="ha-txt"><span class="ha-filter">🧲 Filter: ${ps.pickupSkip.length} ausgeschlossen</span></div></div>` : '';
     const on = stats.area > 0;
     const size = stats.area * 2 + 1;
     const usable = !g.build.active && !ps.activeItem;

@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.21 – Kleine Verbesserungen an den Filtern**
+- **Maschinenspeicher aufräumen:** Liegen im Speicher noch Blöcke, die der Aufnahme-Filter inzwischen ausschließt, gibt es den Knopf „🗑 … Ausgeschlossene wegwerfen“. Eine mit Stein vollgelaufene Maschine arbeitet danach sofort weiter
+- **Filter für alle Maschinen:** „Für alle Abbaumaschinen übernehmen“ überträgt den Aufnahme-Filter einer Maschine auf alle anderen Bagger und Bohrer
+- Der Hinweis „🧲 Filter: N ausgeschlossen“ neben der Schnellleiste erscheint jetzt auch ohne Flächenabbau-Upgrade
+- Englisch: Der Tab „Statistik“ ist jetzt übersetzt
+
 **Neu in 0.6.20 – Kein 2-Block-Sprung mehr**
 - Fehler behoben: Stand hinter einem Block direkt eine 2 Blöcke hohe Stufe, kam man mit gehaltener Leertaste in einem Zug 2 Blöcke hoch. Beim Hochziehen auf die Kante zählte man sofort als gelandet und sprang direkt weiter. Jetzt steht man nach dem Hochziehen kurz (0,3 s), bevor der nächste Sprung startet – ein Sprung bringt immer höchstens 1 Block nach oben
 

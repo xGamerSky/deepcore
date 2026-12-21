@@ -1054,6 +1054,10 @@ Lege fest, welche abgebauten Blöcke in deinen Rucksack kommen – praktisch bei
 nicht aufgenommen und bleiben auch nicht liegen|not picked up and are not left lying around either
 . Ausrüstung, Kisten und selbst gesetzte Blöcke bekommst du immer zurück.|. Gear, chests and blocks you placed yourself always come back to you.
 Alles behalten|Keep everything
+Statistik|Statistics
+Für alle Abbaumaschinen übernehmen|Apply to all mining machines
+Entfernt ausgeschlossene Blöcke endgültig aus dem Speicher|Permanently removes excluded blocks from storage
+Es gibt keine weiteren Abbaumaschinen.|There are no other mining machines.
 Automatisch auf Blöcke steigen|Auto-step onto blocks
 Beim Laufen gegen eine 1 Block hohe Stufe automatisch hinauf. Aus: nur per Sprung.|Walking into a 1-block step climbs it automatically. Off: only by jumping.
 behält alles|keeps everything
@@ -1180,6 +1184,8 @@ export const EN_PATTERNS = [
   [/^· Kraft (.+) · 1 Block( \[.+\])?$/, '· Power $1 · 1 block$2'],
   [/^· (\d+) \/ (\d+) aktiv$/, '· $1 / $2 active'],
   [/^(\d+) ausgeschlossen$/, '$1 excluded'],
+  [/^🗑 (.+) Ausgeschlossene wegwerfen$/, '🗑 Discard $1 excluded'],
+  [/^(.+) hat einen Aufnahme-Filter auf (\d+) weitere Abbaumaschinen übertragen\.$/, '$1 applied a pickup filter to $2 other mining machines.'],
   [/^(\d+) \/ (\d+) behalten$/, '$1 / $2 kept'],
   [/^(.+): wird verworfen$/, (n) => `${t(n)}: discarded`],
   [/^(.+): wird behalten$/, (n) => `${t(n)}: kept`],
