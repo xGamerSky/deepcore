@@ -324,14 +324,15 @@ function machineSections(game) {
 function researchSections(game) {
   const done = game.state.research || {};
   const eco = game.state.economy;
-  return [1, 2, 3].map((tier) => {
+  const deep = (game.state.world?.gen?.coreDepth || 0) > 3000;
+  return (deep ? [1, 2, 3, 4] : [1, 2, 3]).map((tier) => {
     const items = RESEARCH.filter((r) => r.tier === tier).map((r) => {
       const owned = !!done[r.id];
       const blocker = owned ? null : researchBlocker(r, done);
       return {
         id: r.id,
         name: r.name,
-        icon: iconImg('r_' + r.id),
+        icon: iconImg(r.icon || 'r_' + r.id),
         badge: `Stufe ${ROMAN[tier]}`,
         stats: [],
         desc: r.desc,
@@ -348,7 +349,7 @@ function researchSections(game) {
     return {
       key: 't' + tier,
       label: `Stufe ${ROMAN[tier]}`,
-      icon: iconImg(['', 'cat_research', 'r_smelt1', 'r_rocketry'][tier]),
+      icon: iconImg(['', 'cat_research', 'r_smelt1', 'r_rocketry', 'r_mining3'][tier]),
       count: `${n}/${items.length}`,
       intro: 'Forschung gilt für die ganze Welt und alle Mitspieler – für immer. Bezahlt mit Credits und Barren aus dem gemeinsamen Lager.',
       items,

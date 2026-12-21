@@ -28,6 +28,13 @@ export const RESEARCH = [
   { id: 'mining3',   tier: 3, name: 'Platinlegierung',      desc: 'Weitere +20 % Abbaukraft.',                                cost: { credits: 80000, gold_bar: 5, platinum_bar: 3 },   needs: ['mining2'],   effect: { mining: 0.2 } },
   { id: 'backpack2', tier: 3, name: 'Titanrahmen',          desc: 'Weitere +40 Rucksackplätze.',                              cost: { credits: 50000, titanium_bar: 2 },                needs: ['backpack1'], effect: { backpack: 40 } },
   { id: 'machines2', tier: 3, name: 'Präzisionslager',      desc: 'Alle Maschinen arbeiten weitere 25 % schneller.',          cost: { credits: 100000, gold_bar: 10 },                  needs: ['smelt1', 'grid1'], effect: { machines: 0.25 } },
+  // Stufe 4 – Materialien der tiefen Schichten (nur auf Planeten mit tiefem Kern)
+  { id: 'mining4',   tier: 4, icon: 'r_mining3',   name: 'Wolframkarbid-Schneiden', desc: 'Weitere +25 % Abbaukraft.',                       cost: { credits: 3e6, wolfram: 40, platinum_bar: 5 },     needs: ['mining3'],   effect: { mining: 0.25 } },
+  { id: 'battery3',  tier: 4, icon: 'r_battery2',  name: 'Graphit-Anoden',          desc: 'Weitere +150 % Akkukapazität.',                   cost: { credits: 5e6, graphite: 40, lithium: 30 },        needs: ['battery2'],  effect: { battery: 1.5 } },
+  { id: 'heat1',     tier: 4, icon: 'r_grid1',     name: 'Wärmetauscher',           desc: 'Hitze in großer Tiefe bremst das Abbauen nur noch halb so stark.', cost: { credits: 6e6, nickel: 40, molybdenum: 30 }, needs: ['mining3'], effect: { heat: 0.5 } },
+  { id: 'machines3', tier: 4, icon: 'r_machines2', name: 'Tantal-Kondensatoren',    desc: 'Alle Maschinen arbeiten weitere 40 % schneller.', cost: { credits: 8e6, tantalum: 40, gold_bar: 10 },       needs: ['machines2'], effect: { machines: 0.4 } },
+  { id: 'trade3',    tier: 4, icon: 'r_trade2',    name: 'Edelsteinhandel',         desc: 'Weitere +20 % auf alle Verkaufspreise.',          cost: { credits: 15e6, emerald: 20, peridot: 10 },        needs: ['trade2'],    effect: { trade: 0.2 } },
+  { id: 'yield2',    tier: 4, icon: 'r_yield1',    name: 'Diamantsiebe',            desc: 'Weitere +8 % Chance auf doppelte Ausbeute.',      cost: { credits: 20e6, diamond: 20 },                     needs: ['yield1'],    effect: { yield: 0.08 } },
   { id: 'rocketry',  tier: 3, name: 'Raumfahrt',            desc: 'Raketenbau: Reisen zu anderen Planeten (Menü → Planeten).', cost: { credits: 120000, gold_bar: 8, platinum_bar: 2 }, needs: ['machines2'], effect: {} },
 ];
 export const RESEARCH_BY_ID = Object.fromEntries(RESEARCH.map((r) => [r.id, r]));
@@ -45,7 +52,7 @@ export function setResearch(research) {
   }
 }
 
-/** Summe eines Bonus (mining, backpack, trade, machines, yield, contracts, smelt, grid, battery, charge) */
+/** Summe eines Bonus (mining, backpack, trade, machines, yield, contracts, smelt, grid, battery, charge, heat) */
 export const bonus = (key) => totals[key] || 0;
 
 export const isResearched = (id) => !!current[id];

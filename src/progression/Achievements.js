@@ -305,7 +305,8 @@ export class AchievementTracker {
     // Forschung (Teamleistung)
     const nRes = Object.keys(g.state.research || {}).length;
     u(nRes >= 1, 'research');
-    u(nRes >= RESEARCH.length, 'research_all');
+    const deepWorld = (g.state.world?.gen?.coreDepth || GameConfig.world.coreDepth) > 3000;
+    u(RESEARCH.every((r) => g.state.research?.[r.id] || (r.tier >= 4 && !deepWorld)), 'research_all');
     // Planeten (Teamleistung)
     for (const p of ['ignis', 'glacius', 'nexaris']) u(g.state.planets?.unlocked?.includes(p), 'planet_' + p);
     // Schmelzofen (Teamleistung)

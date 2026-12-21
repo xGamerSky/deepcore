@@ -3,6 +3,8 @@
  * Es gibt kein Lebenssystem – Hitze bremst deshalb das Abbauen.
  * Kühlanzug schützt bis 20.500 m, Kühlanzug II bis zum Kern.
  */
+import { bonus } from './Research.js';
+
 export const HEAT_START = 10000;
 export const SUIT_LIMIT = 20500;
 
@@ -18,9 +20,9 @@ export function heatLimit(gear) {
   return HEAT_START;
 }
 
-/** Abbau-Faktor 0,2–1: je 4.000 m über der Schutzgrenze bis auf 20 % */
+/** Abbau-Faktor 0,2–1: je 4.000 m über der Schutzgrenze bis auf 20 % (Forschung „Wärmetauscher“ halbiert) */
 export function heatFactor(depth, gear) {
   const over = depth - heatLimit(gear);
   if (over <= 0) return 1;
-  return Math.max(0.2, 1 - over / 4000);
+  return Math.max(0.2, 1 - (over / 4000) * (1 - bonus('heat')));
 }

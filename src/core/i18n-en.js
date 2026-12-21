@@ -1239,6 +1239,18 @@ Material fehlt im Lager|Material missing in storage
 Alle Bohrköpfe eingebaut – die Anlage bohrt bis zum Kern.|All drill heads installed – the rig drills all the way to the core.
 Alle Bohrköpfe sind schon eingebaut.|All drill heads are already installed.
 Nicht genug Credits oder Material im Lager.|Not enough credits or material in storage.
+Wolframkarbid-Schneiden|Tungsten carbide blades
+Weitere +25 % Abbaukraft.|Another +25 % mining power.
+Graphit-Anoden|Graphite anodes
+Weitere +150 % Akkukapazität.|Another +150 % battery capacity.
+Wärmetauscher|Heat exchanger
+Hitze in großer Tiefe bremst das Abbauen nur noch halb so stark.|Heat at great depth slows mining only half as much.
+Tantal-Kondensatoren|Tantalum capacitors
+Alle Maschinen arbeiten weitere 40 % schneller.|All machines work another 40 % faster.
+Edelsteinhandel|Gem trading
+Weitere +20 % auf alle Verkaufspreise.|Another +20 % on all sale prices.
+Diamantsiebe|Diamond sieves
+Weitere +8 % Chance auf doppelte Ausbeute.|Another +8 % chance of double yield.
 `;
 
 export const EN = {};
