@@ -78,7 +78,7 @@ const HARDNESS_LABEL = {
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const MACHINE_ICON = { excavator: '🚜', oredrill: '⛏️', bigdrill: '🛠️', smelter: '🔥', generator: '⚡', windmill: '🌬️', pole: '🗼', wallbox: '🔌' };
-const UPGRADE_ICON = { speed: '⛏️', yield: '✨', crit: '💥', backpack: '🎒', area: '🔲', pneumatic: '📮' };
+const UPGRADE_ICON = { speed: '⛏️', yield: '✨', backpack: '🎒', area: '🔲', pneumatic: '📮' };
 const GEAR_GROUPS = [
   { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner'] },
   { key: 'climb', label: 'Klettern & Sprengen', keys: ['ladders', 'hook', 'bucket', 'dynamite'] },

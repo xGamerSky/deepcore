@@ -79,6 +79,10 @@ const DEFS = [
   [71, 'xenosoil',     'Xeno-Erde',         'soil',    2,    2,    6,     '#5d3f7a', 'noise'],
   [72, 'voidstone',    'Leerenstein',       'rock',    70,   5,    40,    '#1d1430', 'speckle', { spot: '#7b4dff' }],
   [73, 'nexium',       'Nexium',            'ore',     80,   5,    2600,  '#1d1430', 'ore',     { spot: '#39ffb0', metal: true, core: 0.01 }],
+  // Kiste mit anderer Blickrichtung (53 = Schloss nach −z)
+  [118, 'chest_n',     'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6', drop: 'chest' }],
+  [119, 'chest_e',     'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6', drop: 'chest' }],
+  [120, 'chest_w',     'Kiste',             'soil',    1.0,  1,    0,     '#a0703c', 'chest',   { spot: '#c9ced6', drop: 'chest' }],
   [74, 'plasmaore',    'Plasmakristall',       'ore',     150,  6,    5200,  '#2b2238', 'crystal', { spot: '#ff4df0', glow: true, core: 0.03 }],
 ];
 
@@ -254,6 +258,9 @@ export function sortMatches(filter, key) {
 
 /** Förderband-Richtungen: Block-ID -> [dx, dz] und Richtung -> Block-ID */
 export const BELT_DIR = [];
+/** Kiste je Richtung, in die das Schloss zeigt (n = +z, e = +x, s = −z, w = −x) */
+export const CHEST_ID = { n: 118, e: 119, s: 53, w: 120 };
+export const isChest = (id) => id === 53 || (id >= 118 && id <= 120);
 export const BELT_ID = { n: 54, e: 55, s: 56, w: 57 };
 for (const [d, id] of Object.entries(BELT_ID)) BELT_DIR[id] = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] }[d];
 export const isBelt = (id) => !!BELT_DIR[id];

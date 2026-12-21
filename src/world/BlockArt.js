@@ -29,13 +29,14 @@ const iconCache = new Map();
 
 /**
  * Isometrischer Block (wie im Minecraft-Inventar) als Data-URL.
- * topTile/sideTile liefern die Kachel als Canvas (beliebige Größe).
+ * topTile/sideTile/rightTile liefern die Kachel als Canvas (beliebige Größe).
  */
-export function isoBlockIcon(key, topTile, sideTile = topTile) {
+export function isoBlockIcon(key, topTile, sideTile = topTile, rightTile = sideTile) {
   const ck = 'b:' + key;
   if (iconCache.has(ck)) return iconCache.get(ck);
   const top = topTile(),
-    side = sideTile();
+    side = sideTile(),
+    right = rightTile === sideTile ? side : rightTile();
   const S = 2; // doppelte Auflösung (96×96) für scharfe Anzeige
   const c = document.createElement('canvas');
   c.width = c.height = 48 * S;
@@ -50,7 +51,7 @@ export function isoBlockIcon(key, topTile, sideTile = topTile) {
     }
   };
   face(side, 22 / 32, 11 / 32, 0, 24 / 32, 2, 12.5, 0.22);
-  face(side, 22 / 32, -11 / 32, 0, 24 / 32, 24, 23.5, 0.4);
+  face(right, 22 / 32, -11 / 32, 0, 24 / 32, 24, 23.5, 0.4);
   face(top, 22 / 32, 11 / 32, -22 / 32, 11 / 32, 24, 1.5, 0);
   x.setTransform(1, 0, 0, 1, 0, 0);
   const url = c.toDataURL();

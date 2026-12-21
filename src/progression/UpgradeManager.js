@@ -9,11 +9,22 @@ import { bonus } from './Research.js';
 export const UPGRADES = {
   speed: { name: 'Abbaugeschwindigkeit', desc: '+20 % Abbaukraft pro Stufe', max: 25, base: 60, growth: 1.85 },
   yield: { name: 'Ertrag', desc: '+12 % Chance auf +1 Ressource pro Block', max: 20, base: 150, growth: 2.0 },
-  crit: { name: 'Kritische Treffer', desc: '+4 % Chance, einen Block sofort abzubauen', max: 12, base: 250, growth: 2.1 },
   backpack: { name: 'Rucksack', desc: '+40 Plätze pro Stufe', max: 30, base: 50, growth: 1.65 },
   area: { name: 'Abbaufläche', desc: 'Stufe 1: 3×3, Stufe 2: 5×5 Blöcke – mit [C] jederzeit umschaltbar (auch auf einzelne Blöcke)', max: 2, base: 40000, growth: 60 },
   pneumatic: { name: 'Rohrpost', desc: 'Schnellere Ressourcensammlung: Rucksack per [V] von überall einlagern (Abklingzeit sinkt pro Stufe)', max: 5, base: 2500, growth: 3 },
 };
+
+/** Aus dem Spiel genommene Upgrades: werden beim Betreten der Welt voll erstattet */
+export const RETIRED_UPGRADES = {
+  crit: { name: 'Kritische Treffer', max: 12, base: 250, growth: 2.1 },
+};
+/** Bisher bezahlte Credits eines entfernten Upgrades */
+export function retiredRefund(key, level) {
+  const u = RETIRED_UPGRADES[key];
+  let sum = 0;
+  for (let l = 0; u && l < Math.min(level | 0, u.max); l++) sum += Math.round(u.base * Math.pow(u.growth, l));
+  return sum;
+}
 
 /** Ausrüstung zum Herauskommen aus Löchern (Shop -> Ausrüstung) */
 export const GEAR = {
@@ -48,7 +59,6 @@ export function playerStats(loadout) {
     area: Math.min(Math.max(tool.area, up.area || 0), Number.isInteger(loadout.areaSel) && loadout.areaSel >= 0 ? loadout.areaSel : 99),
     maxArea: Math.max(tool.area, up.area || 0),
     yieldChance: 0.12 * (up.yield || 0) + bonus('yield'),
-    critChance: 0.04 * (up.crit || 0),
     capacity: GameConfig.start.backpack + 40 * (up.backpack || 0) + bonus('backpack'),
     pneumaticCooldown: up.pneumatic ? Math.max(10, 70 - 12 * up.pneumatic) : 0,
   };

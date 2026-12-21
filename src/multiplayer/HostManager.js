@@ -13,7 +13,7 @@ import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
-import { UPGRADES, upgradeCost, playerStats, GEAR } from '../progression/UpgradeManager.js';
+import { UPGRADES, upgradeCost, playerStats, GEAR, RETIRED_UPGRADES, retiredRefund } from '../progression/UpgradeManager.js';
 import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS } from '../machines/MachineRegistry.js';
 import { ProductionManager } from '../machines/ProductionManager.js';
 import { checkPlacement } from '../machines/Placement.js';
@@ -32,7 +32,7 @@ import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 const AFK_LIMIT = 3 * 60 * 1000;
 /** Nachrichten, die ohne Zutun des Spielers kommen (zählen nicht als Aktivität) */
 const PASSIVE_MSGS = new Set(['pos', 'snapAck', 'bye', 'achievement', 'questDone', 'pickup', 'loadout', 'dropItems']);
-import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY, BELT_DIR, BELT_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY, BELT_DIR, BELT_ID, CHEST_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -964,6 +964,8 @@ export class HostManager {
           return this.onChestShip(pl, msg);
         case 'research':
           return this.onResearch(pl, msg);
+        case 'retireUpgrade':
+          return this.onRetireUpgrade(pl, msg);
         case 'waypoint':
           return this.onWaypoint(pl, msg);
         case 'travel':
@@ -1419,8 +1421,9 @@ export class HostManager {
 
   onPlaceBlock(pl, msg) {
     const key = String(msg.key || '');
-    // Förderband: Richtung kommt vom Client (Blickrichtung beim Setzen)
-    const block = key === 'belt' ? BLOCKS[BELT_ID[msg.dir] || BELT_ID.n] : BLOCK_BY_KEY[key];
+    // Förderband und Kiste: Richtung kommt vom Client (Blickrichtung beim Setzen); das Schloss zeigt zum Spieler
+    const block =
+      key === 'belt' ? BLOCKS[BELT_ID[msg.dir] || BELT_ID.n] : key === 'chest' ? BLOCKS[CHEST_ID[{ n: 's', e: 'w', s: 'n', w: 'e' }[msg.dir] || 's']] : BLOCK_BY_KEY[key];
     const x = msg.x | 0,
       y = msg.y | 0,
       z = msg.z | 0;
@@ -1716,6 +1719,19 @@ export class HostManager {
     this.events.push(['m-', m.id]);
     this.notice(`🔧 Der ${def.name} wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet (${costLabel({ credits, ...items })}).${def.retiredNote ? ' ' + def.retiredNote : ''}`);
     this.game.snapshots?.requestSave('Maschine erstattet');
+  }
+
+  /** Aus dem Spiel genommenes Upgrade eines Spielers voll erstatten (gemeinsame Kasse) */
+  onRetireUpgrade(pl, msg) {
+    const key = String(msg.key);
+    const def = RETIRED_UPGRADES[key];
+    const credits = def ? retiredRefund(key, pl.loadout.upgrades[key]) : 0;
+    if (!credits) return;
+    delete pl.loadout.upgrades[key];
+    this.state.economy.credits += credits;
+    this.econDirty = true;
+    this.notice(`🔧 Das Upgrade „${def.name}“ wurde aus dem Spiel genommen und erstattet (${fmt(credits)} ¢).`);
+    this.game.snapshots?.requestSave('Upgrade erstattet');
   }
 
   /** Bausätze aus dem Spiel genommener Maschinen im Lager erstatten */

@@ -33,7 +33,7 @@ import { HostManager } from '../multiplayer/HostManager.js';
 import { SyncManager } from '../multiplayer/SyncManager.js';
 import { SnapshotManager } from '../multiplayer/SnapshotManager.js';
 import { checkBeforeHosting } from '../multiplayer/WorldVersionManager.js';
-import { playerStats } from '../progression/UpgradeManager.js';
+import { playerStats, RETIRED_UPGRADES } from '../progression/UpgradeManager.js';
 import { itemsCount, tradeable } from '../resources/Economy.js';
 import { HUD } from '../ui/HUD.js';
 import { ChatUI } from '../ui/ChatUI.js';
@@ -47,7 +47,7 @@ import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
-import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
+import { BLOCK_BY_KEY, isChest } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { Ambience } from '../world/Ambience.js';
 import { Music } from './Music.js';
@@ -209,6 +209,13 @@ export class Game extends Emitter {
     // Sofort einen konsistenten Stand speichern (Weltliste, lokale Kopie)
     if (net.isHost) await this.snapshots.snapshot('Sitzungsstart');
     else await this.snapshots.saveLocalCopy();
+    // aus dem Spiel genommene Upgrades beim Host erstatten lassen
+    for (const key of Object.keys(playerState.upgrades || {}))
+      if (RETIRED_UPGRADES[key]) {
+        this.net.sendToHost({ t: 'retireUpgrade', key });
+        delete playerState.upgrades[key];
+        this.snapshots.savePlayer();
+      }
     this.sendLoadout();
   }
 
@@ -350,7 +357,7 @@ export class Game extends Emitter {
       const e = this.player.eye,
         f = this.player.forward;
       const hit = raycastVoxel(this.state.world, e.x, e.y, e.z, f.x, f.y, f.z, 5);
-      if (hit && hit.id === BLOCK_BY_KEY.chest.id) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
+      if (hit && isChest(hit.id)) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
       if (hit && hit.id === BLOCK_BY_KEY.sorter.id) return { kind: 'sorter', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Sortierer einstellen' };
     }
     let best = null;

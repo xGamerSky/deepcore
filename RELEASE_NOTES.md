@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.8.1 – Kisten mit Vorderseite**
+- **Kisten haben jetzt vorne, hinten und Seiten:** Das Schloss sitzt nur noch vorne und zeigt beim Aufstellen zu dir. Hinten sind Scharniere, oben ein Deckel. Bereits aufgestellte Kisten zeigen alle in dieselbe Richtung – abbauen und neu setzen dreht sie
+- Auch **Schatztruhen** haben nur noch ein Schloss, es zeigt zu einer freien Seite
+- Das Upgrade **„Kritische Treffer“** ist aus dem Spiel genommen. Wer es gekauft hatte, bekommt beim nächsten Betreten der Welt alle bezahlten Credits in die gemeinsame Kasse zurück
+- Mehrspieler: Alle Mitspieler brauchen diese Version
+
 **Neu in 0.8.0 – Alle Blöcke in neuem Design**
 - **Neue Texturen für jeden Block:** Böden, Gestein, Erze, Holz, Laub, Wasser, Lava, Förderbänder und Kisten haben ein neues, detailliertes Design mit 128×128 Pixeln. Auch Gebäude und Symbole im Inventar nutzen es
 - **Keine Wiederholung pro Block mehr:** Die Muster laufen über mehrere Blöcke weiter. Wände, Böden und Tunnel sehen dadurch aus wie durchgehender Fels statt wie einzelne Kacheln

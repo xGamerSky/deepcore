@@ -65,6 +65,16 @@ const RECIPE = Object.fromEntries([
   ...list('sorter treasure chest duck', 3, 4, 'one'), T('water', 3, 4, 4, 'slab', { flat: 1 }), T('lava', 3, 4, 5, 'slab', { flat: 1 }),
 ]);
 
+/**
+ * Truhen: Das Blatt zeigt nur die Vorderseite mit Schloss. Seiten, Rückseite und Deckel entstehen aus denselben Teilen.
+ * Rechtecke [x0, y0, x1, y1] bei 800×800: lid = saubere Bretter, above/below = Holz über/unter dem Eisenband,
+ * band = vom Schloss verdecktes Band, strap = senkrechter Beschlag, plate = Platte mit Niete (Scharnier)
+ */
+const CHESTS = {
+  chest: { lid: [214, 62, 600, 250], above: [172, 248, 640, 304], below: [170, 428, 640, 688], band: [300, 300, 516, 430], strap: [38, 440, 158, 650], plate: [20, 655, 186, 800] },
+  treasure: { lid: [160, 78, 648, 246], above: [136, 244, 674, 279], below: [146, 388, 672, 644], band: [290, 274, 526, 388], strap: [38, 395, 142, 560], plate: [14, 160, 130, 282] },
+};
+
 /** Gestein, in dem das Erz steckt (gleiche Schicht wie im Spiel) */
 const HOST = {};
 for (const [host, ores] of Object.entries({
@@ -74,7 +84,7 @@ for (const [host, ores] of Object.entries({
   for (const o of ores.split(' ')) HOST[o] = host;
 
 /** Läuft im Browserfenster */
-async function build(sheets, recipe, KIND, grassColors, HOST) {
+async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
   const PX = 128,
     PAD = 16,
     W = 4096;
@@ -367,6 +377,80 @@ async function build(sheets, recipe, KIND, grassColors, HOST) {
     add(name, 4, 4, d);
   }
 
+  // Truhen: Seite (ohne Schloss), Rückseite (Scharniere) und Deckel
+  for (const [name, R] of Object.entries(CHESTS)) {
+    const N = 800;
+    const front = mk(N, N);
+    front.getContext('2d').putImageData(new ImageData(Uint8ClampedArray.from(sample(recipe[name].at, N, N)), N, N), 0, 0);
+    /** Rechteck r aus src nach (x, y, w, h), fx/fy = gespiegelt */
+    const put = (ctx, src, r, x, y, w = r[2] - r[0], h = r[3] - r[1], fx = false, fy = false) => {
+      ctx.save();
+      ctx.imageSmoothingQuality = 'high';
+      ctx.translate(x + (fx ? w : 0), y + (fy ? h : 0));
+      ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
+      ctx.drawImage(src, r[0], r[1], r[2] - r[0], r[3] - r[1], 0, 0, w, h);
+      ctx.restore();
+    };
+    /** Schatten um ein Teil, das gleich darüber gezeichnet wird */
+    const shadow = (ctx, x, y, w, h) => {
+      ctx.save();
+      ctx.shadowColor = 'rgba(18,8,4,0.9)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 6;
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+    };
+    const save = (part, c) => {
+      const o = mk(PX, PX).getContext('2d', { willReadFrequently: true });
+      o.imageSmoothingQuality = 'high';
+      o.drawImage(c, 0, 0, PX, PX);
+      add(`${name}_${part}`, 1, 1, Float32Array.from(o.getImageData(0, 0, PX, PX).data));
+    };
+
+    const side = mk(N, N),
+      s = side.getContext('2d');
+    s.drawImage(front, 0, 0);
+    const [ax, ay, ax1, ay1] = R.above;
+    put(s, front, [ax, 2 * ay - ay1, ax1, ay], ax, ay, ax1 - ax, ay1 - ay, false, true);
+    const [bx, by, bx1, by1] = R.below;
+    put(s, front, R.lid, bx, by, bx1 - bx, by1 - by, true);
+    // unter dem Band und neben den Beschlägen liegt das Holz im Schatten
+    s.fillStyle = 'rgba(18,8,4,0.2)';
+    s.fillRect(bx, by, bx1 - bx, by1 - by);
+    for (const [gx, gy, len] of [[0, 1, 90], [1, 0, 34], [-1, 0, 34], [0, -1, 24]]) {
+      const x0 = gx < 0 ? bx1 : bx,
+        y0 = gy < 0 ? by1 : by;
+      const g = s.createLinearGradient(x0, y0, x0 + gx * len, y0 + gy * len);
+      g.addColorStop(0, 'rgba(18,8,4,0.75)');
+      g.addColorStop(1, 'rgba(18,8,4,0)');
+      s.fillStyle = g;
+      s.fillRect(bx, by, bx1 - bx, by1 - by);
+    }
+    const [cx, cy, cx1, cy1] = R.band,
+      mid = (cx + cx1) / 2;
+    put(s, front, [2 * cx - mid, cy, cx, cy1], cx, cy, mid - cx, cy1 - cy, true);
+    put(s, front, [cx1, cy, 2 * cx1 - mid, cy1], mid, cy, cx1 - mid, cy1 - cy, true);
+    save('side', side);
+
+    const w = 112,
+      h = (w * (R.plate[3] - R.plate[1])) / (R.plate[2] - R.plate[0]);
+    for (const x of [225, 463]) {
+      shadow(s, x, cy - h / 2 + 6, w, h);
+      put(s, front, R.plate, x, cy - h / 2 + 6, w, h);
+    }
+    save('back', side);
+
+    const lid = mk(N, N),
+      l = lid.getContext('2d');
+    put(l, front, R.lid, 0, 0, N, N / 2);
+    put(l, front, R.lid, 0, N / 2, N, N / 2, true);
+    for (const x of [30, 640]) {
+      shadow(l, x, -20, 130, N + 40);
+      for (let i = 0; i < 4; i++) put(l, front, R.strap, x, i * 200, 130, 200, x > 400, i % 2 > 0);
+    }
+    save('top', lid);
+  }
+
   // Grasseite je Biom: durchgehende Erde mit überhängendem Gras in der Biomfarbe
   const FH = 60;
   const fr = sample([2, 1, 5]).slice(0, PX * FH * 4);
@@ -446,7 +530,7 @@ app.whenReady().then(async () => {
     const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
     await win.loadURL('about:blank');
     const t0 = Date.now();
-    const res = await win.webContents.executeJavaScript(`(${build})(${JSON.stringify(sheets)}, ${JSON.stringify(RECIPE)}, ${JSON.stringify(KIND)}, ${JSON.stringify(grass)}, ${JSON.stringify(HOST)})`);
+    const res = await win.webContents.executeJavaScript(`(${build})(${JSON.stringify(sheets)}, ${JSON.stringify(RECIPE)}, ${JSON.stringify(KIND)}, ${JSON.stringify(grass)}, ${JSON.stringify(HOST)}, ${JSON.stringify(CHESTS)})`);
     for (const [k, f] of [['full', 'blocks.webp'], ['low', 'blocks-low.webp']]) {
       const b = Buffer.from(res[k].split(',')[1], 'base64');
       fs.writeFileSync(path.join(ROOT, 'public/assets/textures', f), b);

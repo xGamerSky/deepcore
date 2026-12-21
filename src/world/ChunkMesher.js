@@ -9,7 +9,7 @@
  * Zur schnellen Nachbarabfrage wird ein 18³-Puffer (Chunk + 1 Block Rand) aufgebaut.
  */
 import { CS, CS2 } from './Chunk.js';
-import { pushUV } from './AtlasLayout.js';
+import { pushUV, faceTile } from './AtlasLayout.js';
 import { hash3 } from './Noise.js';
 import { SOLID, FLUID, FLUID_LEVEL } from './BlockRegistry.js';
 
@@ -30,6 +30,17 @@ for (let a = 0; a < 3; a++)
   }
 
 const pIndex = (x, y, z) => x + 1 + (z + 1) * P + (y + 1) * P2;
+
+/** Schatztruhen: Vorderseite zu einer freien Seite drehen (zufällig, aber überall gleich) */
+function openSide(x, y, z, h) {
+  const start = Math.floor(h * 4);
+  for (let i = 0; i < 4; i++) {
+    const f = [0, 4, 1, 5][(start + i) & 3],
+      n = FACES[f].n;
+    if (!SOLID[pad[pIndex(x + n[0], y, z + n[2])]]) return f;
+  }
+  return 5;
+}
 
 /**
  * Liest den Chunk samt 1-Block-Rand in einen neuen 18³-Puffer (Hauptthread, braucht die Welt).
@@ -88,6 +99,7 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
           continue;
         }
         const tileSet = tiles[id];
+        const front = tileSet[3] ? (tileSet[3].dir ?? openSide(x, y, z, hash3(ox + x, oy + y, oz + z, 77))) : 0;
         // leichte Farbvariation pro Block
         const tint = 0.95 + hash3(ox + x, oy + y, oz + z, 1234) * 0.07;
 
@@ -98,7 +110,7 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
             nz = z + F.n[2];
           if (SOLID[pad[pIndex(nx, ny, nz)]]) continue; // verdeckt
 
-          const tile = tiles.rects[F.a === 1 ? (F.s > 0 ? tileSet[0] : tileSet[2]) : tileSet[1]];
+          const tile = tiles.rects[faceTile(tileSet, f, front)];
           const base = positions.length / 3;
           const ao = [0, 0, 0, 0];
           // Ecken in (u,v): (0,0) (1,0) (1,1) (0,1)

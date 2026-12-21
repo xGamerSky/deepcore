@@ -4,7 +4,7 @@
  * Gelände, Gebäude und Icons nutzen denselben Atlas.
  */
 import { DynamicTexture, Texture, Color4, Vector4 } from '../core/babylon.js';
-import { tileUV } from './AtlasLayout.js';
+import { tileUV, faceTile } from './AtlasLayout.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { isoBlockIcon, hexToRgb } from './BlockArt.js';
 import { DECOR, DECOR_ID } from './DecorIds.js';
@@ -31,6 +31,8 @@ const LEAF = {
 /** Namen, die im Atlas anders heißen (z. B. Goldblock ↔ Golderz) */
 const DECOR_ALIAS = { gold: 'goldblock' };
 /** Förderbänder: gleiche Kachel, gedreht (Pfeil zeigt in Laufrichtung) */
+/** Fläche mit dem Schloss je Kiste (Nummern wie in AtlasLayout.faceTile); Schatztruhe: Richtung je nach Fundort */
+const CHEST_FRONT = { chest: 5, chest_n: 4, chest_e: 0, chest_w: 1, treasure: undefined };
 const BELT_TURN = { belt_n: 0, belt_e: 4, belt_s: 2, belt_w: 5 };
 
 let image = null;
@@ -77,6 +79,11 @@ const decorTile = (name) => (LEAF[name] ? tile(...LEAF[name]) : tile(DECOR_ALIAS
 function blockFaces(b) {
   if (b.pattern === 'grass') return [tile('grass', b.color), tile('side:' + b.key), tile('dirt')];
   if (b.key in BELT_TURN) return [tile('belt', null, BELT_TURN[b.key]), tile('belt_side'), tile('belt_side')];
+  if (b.key in CHEST_FRONT) {
+    const n = b.key === 'treasure' ? 'treasure' : 'chest';
+    const top = tile(n + '_top');
+    return [top, tile(n + '_side'), top, { front: tile(n), back: tile(n + '_back'), topX: tile(n + '_top', null, 4), dir: CHEST_FRONT[b.key] }];
+  }
   if (b.decor) {
     const tex = DECOR[DECOR_ID[b.decor]].tex;
     return [decorTile(tex.top), decorTile(tex.side), decorTile(tex.bottom)];
@@ -166,13 +173,18 @@ export function blockIconUrl(key) {
     const tex = DECOR[DECOR_ID[b.decor]].tex;
     return isoBlockIcon(key, decor(tex.top), decor(tex.side));
   }
+  if (b.key in CHEST_FRONT) {
+    const n = b.key === 'treasure' ? 'treasure' : 'chest';
+    return isoBlockIcon(key, one(n + '_top'), one(n), one(n + '_side'));
+  }
   if (b.key in BELT_TURN) return isoBlockIcon(key, one('belt'), one('belt_side'));
   return isoBlockIcon(key, one(b.key === 'border' ? 'stonebrick' : b.key));
 }
 
 /** Texturausschnitt und Färbung für MeshBuilder.CreateBox (liegende Items, fallende Blöcke, Block in der Hand) */
 export function blockBoxFaces(tiles, id) {
-  const [top, side, bottom] = tiles[id] || [0, 0, 0];
-  const faces = [side, side, side, side, top, bottom ?? top].map((t) => tiles.rects[t ?? 0]);
+  const set = tiles[id] || [0, 0, 0];
+  // Reihenfolge der Box-Flächen in Babylon: +z, −z, +x, −x, oben, unten
+  const faces = [4, 5, 0, 1, 2, 3].map((f) => tiles.rects[faceTile(set, f, set[3]?.dir ?? 5) ?? 0]);
   return { faceUV: faces.map((t) => new Vector4(...tileUV(t))), faceColors: faces.map((t) => new Color4(t.r, t.g, t.b, 1)) };
 }

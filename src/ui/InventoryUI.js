@@ -185,7 +185,7 @@ export function openInventory(game, tab = 'inv') {
             return `<div class="gslot ${own ? '' : 'off'}" ${drag} title="${escapeHtml(d.name)}${own ? '' : ' (nicht gekauft)'} – ${escapeHtml(d.desc)}"><img src="${itemIcon(ic)}" alt=""><span>${escapeHtml(d.name)}</span></div>`;
           })
           .join('');
-        const ups = Object.entries(ps.upgrades).filter(([, l]) => l > 0);
+        const ups = Object.entries(ps.upgrades).filter(([k, l]) => l > 0 && UPGRADES[k]);
         let detail = '<div class="idetail muted">Klicke auf einen Stapel für Details.</div>';
         if (selected) {
           const n = ps.inventory[selected];

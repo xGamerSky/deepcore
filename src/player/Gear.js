@@ -10,7 +10,7 @@
  */
 import { MeshBuilder, StandardMaterial, DynamicTexture, Texture, Color3, Vector3 } from '../core/babylon.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
-import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY } from '../world/BlockRegistry.js';
+import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY, isChest } from '../world/BlockRegistry.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
 import { DYNAMITE } from './Dynamite.js';
@@ -149,7 +149,7 @@ export class Gear {
     const t = this.aim(6);
     if (!t) return;
     // Rechtsklick auf eine Kiste öffnet sie (wie in Minecraft)
-    if (t.id === BLOCK_BY_KEY.chest.id) return openChest(g, `${t.x},${t.y},${t.z}`);
+    if (isChest(t.id)) return openChest(g, `${t.x},${t.y},${t.z}`);
     if (t.id === BLOCK_BY_KEY.sorter.id) return openSorter(g, `${t.x},${t.y},${t.z}`);
     const key = ps.placeBlock;
     if (!key || !(ps.inventory[key] > 0)) return;
@@ -161,7 +161,7 @@ export class Gear {
     // nicht in sich selbst bauen
     const p = g.player.pos;
     if (Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + 1 && p.y + 1.8 > y) return;
-    // Förderbänder laufen in Blickrichtung (vom Spieler weg)
+    // Förderbänder laufen in Blickrichtung (vom Spieler weg), Kisten zeigen mit dem Schloss zum Spieler
     const f = g.player.forward;
     const dir = Math.abs(f.x) > Math.abs(f.z) ? (f.x > 0 ? 'e' : 'w') : f.z > 0 ? 'n' : 's';
     g.net.sendToHost({ t: 'placeBlock', x, y, z, key, dir });

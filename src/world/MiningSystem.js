@@ -261,12 +261,11 @@ export class MiningSystem {
     this.target = hit && (!mHit || mHit.dist > hit.dist) ? hit : null;
     this.machineTarget = mHit && (!hit || mHit.dist <= hit.dist) ? mHit.machine : null;
 
-    // Ziel gewechselt -> Fortschritt zurücksetzen (+ Chance auf kritischen Treffer)
+    // Ziel gewechselt -> Fortschritt zurücksetzen
     const key = this.key;
     if (key !== this.targetKey) {
       this.targetKey = key;
       this.progress = 0;
-      this.crit = Math.random() < stats.critChance;
     }
 
     let mining = false;
@@ -291,7 +290,6 @@ export class MiningSystem {
           mining = true;
           const power = stats.power * check.factor;
           this.progress += power * dt;
-          if (this.crit) this.progress = b.hp;
           this.hitSoundT -= dt;
           if (this.hitSoundT <= 0) {
             g.sound.playBlock(b, 'hit', 0.6);
@@ -304,7 +302,6 @@ export class MiningSystem {
             // room: freie Rucksackplätze – was nicht passt, bleibt als Item liegen
             g.net.sendToHost({ t: 'mine', x: t.x, y: t.y, z: t.z, nx: t.nx, ny: t.ny, nz: t.nz, room: Math.max(0, g.inventory.free - (this.pending.size - 1) * (1 + Math.ceil(stats.yieldChance))) });
             this.progress = 0;
-            this.crit = Math.random() < stats.critChance;
           }
         }
       } else if (!input.mouse.left) this.progress = Math.max(0, this.progress - dt * b.hp);

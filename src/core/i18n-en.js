@@ -686,7 +686,6 @@ Windrad|Wind turbine
 Großbohranlage|Large drilling rig
 Abbaugeschwindigkeit|Mining speed
 Ertrag|Yield
-Kritische Treffer|Critical hits
 Abbaufläche|Mining area
 Kompass|Compass
 Fackeln (16 Stück)|Torches (16)
@@ -1133,6 +1132,7 @@ export const EN_PATTERNS = [
   [/^🏗 (.+) hat ein Gebäude abgebaut: (.+)\. Es wird woanders wieder aufgestellt\.$/, (p, n) => `🏗 ${p} dismantled a building: ${t(n)}. It will be set up elsewhere.`],
   [/^🏗 (.+) hat ein Gebäude aufgestellt: (.+?)\.( Hier ist jetzt euer Startpunkt\.)?$/, (p, n, h) => `🏗 ${p} set up a building: ${t(n)}.${h ? ' This is your new starting point.' : ''}`],
   [/^🔧 Der (.+) wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet \((.+?)\)\.(?: (.+))?$/, (n, c, r) => `🔧 The ${t(n)} has been retired: one was removed and refunded (${c}).${r ? ' ' + t(r) : ''}`],
+  [/^🔧 Das Upgrade „(.+)“ wurde aus dem Spiel genommen und erstattet \((.+)\)\.$/, '🔧 The “Critical hits” upgrade has been removed and refunded ($2).'],
   [/^(.+) zu hart \(Stufe (\d+)\)$/, (b, n) => `${t(b)} too hard (tier ${n})`],
   [/^Maximale Tiefe \((.+) m\) erreicht$/, 'Maximum depth ($1 m) reached'],
   [/^(\d+) m \(max\. (.+) m\)$/, '$1 m (max. $2 m)'],
