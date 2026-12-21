@@ -144,7 +144,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 - **Förderbänder & Erzsortierer:** Bänder verbinden Gebäude und transportieren Items sichtbar von Maschine zu Maschine (z. B. Bagger → Schmelzofen) oder in Kisten. Sortierer leiten nach Filter (Erze, Metalle, Barren, Kohle oder einzelne Rohstoffe) ab.
 - **Forschung (Shop → Forschung):** 16 Teamforschungen in 3 Stufen (Abbau, Rucksack, Handel, Maschinen, Strom, Aufträge, Raumfahrt) gegen Credits und Barren – gelten für alle Mitspieler.
 - **Planeten (Menü → Planeten):** Nach der Forschung *Raumfahrt* fliegt der Host das Team mit der Rakete zu **Ignis** (Asche, Lava, Rubin, Kobalt), **Glacius** (Schnee, Eis, Lithium, Saphir) und **Nexaris** (Xeno-Boden, Nexium, Plasmakristall). Jeder Planet ist eine eigene Welt mit eigenen Schichten, Biome und Himmel; Maschinen und Wegpunkte bleiben pro Planet erhalten.
-- **Karte [M]:** Oberfläche oder die eigene Schicht, drei Zoomstufen, eure Landesgrenze (rot) mit fremdem Land abgedunkelt, Maschinen (Rahmenfarbe = Status, 🔋 = Akkubetrieb), Stromkabel, Basis, Mitspieler und gemeinsame Wegpunkte mit Navigation im Kompass.
+- **Karte [M]:** Oberfläche oder die eigene Schicht, drei Zoomstufen, Maschinen (Rahmenfarbe = Status, 🔋 = Akkubetrieb), Stromkabel, Basis, Mitspieler und gemeinsame Wegpunkte mit Navigation im Kompass.
 - **Atmosphäre:** Wetter (Wolken, Regen, Schnee, Gewitter mit Blitz und Donner, Asche auf Ignis), Höhlen-Ambiente (Tropfen, Lavafunken, Fledermäuse, Echo, Grollen) und generative Hintergrundmusik für Tag, Nacht, Höhle und Tiefe.
 - **Team-Statistik (Menü → Team):** Gesamtwerte der Welt und eine Rangliste pro Spieler (abgebaut, verdient, tiefster Punkt, Aufträge, Maschinen, gesetzte Blöcke, Spielzeit). Der Host zählt mit und speichert alles in der Welt.
 - **Spielerfarben:** In den Einstellungen wählbar (8 Farben) – für Figur, Chat, Karte und Rangliste.
@@ -172,12 +172,10 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
   - „1 ablegen“ / „Alle ablegen“.
   - Werkzeug- und Ausrüstungsübersicht.
   - Tabs für das gemeinsame Lager und die Statistik.
-- **Eigene Block-Designs:** Jeder Block hat eine eigene Pixel-Textur, z. B.:
-  - Kalk mit Muscheln, Granit mit Kristallen, Basaltsäulen.
-  - Erze mit Nuggets.
-  - Fossilien.
-  - Bernstein mit eingeschlossenem Insekt.
-  - Obsidian, Kies, Bruchstein.
+- **Eigene Block-Designs:** Jeder Block hat eine eigene, handgemalt wirkende Textur mit 128×128 Pixeln (Grafik „Niedrig“: 64×64):
+  - Muster laufen über mehrere Blöcke weiter (meist 4×4), dadurch wirken Wände und Böden wie eine durchgehende Fläche.
+  - Erze stecken als Brocken in ihrem Gestein, z. B. Gold in Granit oder Eisen in Tiefengestein.
+  - Gras und Laub in den Farben der Biome und Baumarten.
   - Animiertes Wasser und animierte Lava.
 - **Sounds:** Jeder Block hat einen eigenen, synthetisierten Abbau-Sound (Knirschen, Rieseln, Steinklacken, Metallklingen, Kristallglocken, Geigerzähler …) – kurz bei jedem Schlag, voll beim Zerbrechen. Dazu Schritte und Landungen passend zum Untergrund (Gras, Sand, Schnee, Sumpf, Holzboden, Gestein).
 
@@ -240,7 +238,7 @@ src/
                       KeyBindings (Tastenbelegung), i18n + i18n-en (Englisch), babylon.js (gezielte Importe), util
   world/              World (Voxel + Änderungen), Chunk, ChunkMesher (Face-Culling + AO), ChunkRenderer,
                       TerrainGenerator, Noise (deterministisch), BlockRegistry (Blöcke & Schichten),
-                      TextureAtlas (prozedurale Platzhalter), VoxelRaycast, MiningSystem, Environment, WorldState,
+                      TextureAtlas (fertiger Texturatlas), AtlasLayout, VoxelRaycast, MiningSystem, Environment, WorldState,
                       meshWorker (Gelände & Meshing im Worker), Weather, Ambience (Höhlen-Atmosphäre)
   player/             Player (FPS-Controller & Kollision), PlayerState/Inventory, RemotePlayers (Avatare), ToolModels (Werkzeuge in der Hand)
   resources/          Economy (Preise, Kosten, Bezahlen)
@@ -251,7 +249,9 @@ src/
   progression/        ToolRegistry, UpgradeManager, PlanetManager, Achievements (Erfolge & Aufträge)
   save/               SaveManager, LocalSaveManager (IndexedDB), RecoveryManager
   ui/                 UI (Panels/Toasts/Dialoge), HUD, MainMenu, ShopUI, InventoryUI, MachineUI, MapUI, MultiplayerUI (Pausemenü, Team), ChatUI
-public/assets/        Platz für echte Texturen, Modelle, Icons und Sounds (aktuell prozedurale Platzhalter)
+public/assets/        Texturatlas der Blöcke (textures/blocks.webp, blocks-low.webp); Platz für Modelle, Icons und Sounds
+art/textures/         Ausgangsbilder der Block-Texturen
+scripts/              build-textures.cjs: baut den Texturatlas aus art/textures (`npm run textures`)
 ```
 
 ### Performance-Grundsätze

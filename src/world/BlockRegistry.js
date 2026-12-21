@@ -84,7 +84,7 @@ const DEFS = [
 
 /**
  * Bäume aus echten Blöcken (seit 0.6): Stämme (Holz, Typ 'wood') und Laub der 18 Baumarten.
- * Texturen kommen aus den Deko-Designs (DecorBlocks), damit Wald und Umland gleich aussehen.
+ * Texturen stehen bei den Deko-Blöcken (DecorIds), damit Wald und Umland gleich aussehen.
  * [id, key, name, Deko-Schlüssel (für die Texturen), Typ, hp, Wert, Farbe]
  */
 // prettier-ignore

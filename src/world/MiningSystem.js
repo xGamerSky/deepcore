@@ -5,9 +5,9 @@
  * Abbaufortschritt aufbauen (lokales Feedback) -> bei 100 % Abbauanfrage an den Host.
  * Erst wenn der Host bestätigt, verschwindet der Block (bei allen Spielern gleichzeitig).
  */
-import { MeshBuilder, StandardMaterial, Color3, Vector3, Vector4, TransformNode, Mesh } from '../core/babylon.js';
+import { MeshBuilder, StandardMaterial, Color3, Vector3, TransformNode, Mesh } from '../core/babylon.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
-import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
+import { blockBoxFaces } from './TextureAtlas.js';
 import { raycastVoxel } from './VoxelRaycast.js';
 import { buildToolModel, buildPowerModel } from '../player/ToolModels.js';
 import { POWER_PARTS } from '../player/ToolDesigns.js';
@@ -162,14 +162,7 @@ export class MiningSystem {
       // Block in der Hand (kleiner Würfel mit der Blocktextur)
       const bk = item.slice(6);
       const id = (BLOCK_BY_KEY[bk] || BLOCK_BY_KEY[bk + '_n'])?.id ?? 2;
-      const [top, side, bottom] = this.game.chunks.tiles[id] || [0, 0, 0];
-      const uv = (t) => {
-        const c = (t ?? 0) % ATLAS_COLS,
-          r = Math.floor((t ?? 0) / ATLAS_COLS);
-        return new Vector4(c / ATLAS_COLS, r / ATLAS_ROWS, (c + 1) / ATLAS_COLS, (r + 1) / ATLAS_ROWS);
-      };
-      const sd = uv(side);
-      const b = add(MeshBuilder.CreateBox('vmBlock', { size: 0.17, faceUV: [sd, sd, sd, sd, uv(top), uv(bottom ?? top)] }, scene));
+      const b = add(MeshBuilder.CreateBox('vmBlock', { size: 0.17, ...blockBoxFaces(this.game.chunks.tiles, id) }, scene));
       b.material = this.game.chunks.material;
       b.position.set(0.02, 0, 0.32);
       b.rotation.set(0.2, 0.6, 0);

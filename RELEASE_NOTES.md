@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.8.0 – Alle Blöcke in neuem Design**
+- **Neue Texturen für jeden Block:** Böden, Gestein, Erze, Holz, Laub, Wasser, Lava, Förderbänder und Kisten haben ein neues, detailliertes Design mit 128×128 Pixeln. Auch Gebäude und Symbole im Inventar nutzen es
+- **Keine Wiederholung pro Block mehr:** Die Muster laufen über mehrere Blöcke weiter. Wände, Böden und Tunnel sehen dadurch aus wie durchgehender Fels statt wie einzelne Kacheln
+- **Erze** stecken als gut erkennbare Brocken in ihrem Gestein, jeder etwas anders gedreht und verschoben
+- Grafik „Niedrig“ nutzt kleinere Texturen (64×64) und spart damit Grafikspeicher
+- Fehler behoben: Auf Ignis, Glacius und Nexaris war der Boden am Horizont grasgrün. Er hat jetzt die Farbe des Planeten
+
 **Neu in 0.7.0 – Die Basis zieht um**
 - **Basis versetzen:** Der Host kann Verkauf, Shop und Lager abbauen und an einem Platz seiner Wahl neu aufstellen, zum Beispiel im Kirschhain oder in der Savanne. Einfach an einem Gebäude **[X]** drücken und wählen: **alle Gebäude auf einmal** oder nur dieses eine
 - **Aufstellen im Bau-Modus [B]:** Eine Vorschau zeigt das echte Gebäude am neuen Platz (grün = passt, rot = geht nicht, mit Begründung). Der Eingang zeigt zu dir, mit **[R]** drehst du das Gebäude. Der Boden wird automatisch eingeebnet, Bäume im Weg werden gefällt

@@ -11,11 +11,14 @@ import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Matrix } from 
 import { GameConfig } from '../core/GameConfig.js';
 import { CS, chunkKey, keyToChunk, toChunk, toLocal } from './Chunk.js';
 import { buildChunkGeometry, fillPad } from './ChunkMesher.js';
-import { createBlockAtlas, createTileTexture } from './TextureAtlas.js';
+import { B } from './BlockRegistry.js';
+import { blockTexture, blockTiles, repeatTexture } from './TextureAtlas.js';
 
 /** Ferne Bodenkacheln bis hierhin (Chunks), ferne Klotz-Bäume bis hierhin – danach Nebel */
 const FAR_RADIUS = 26;
 const FAR_TREE_RADIUS = 20;
+/** Ferner Boden der anderen Planeten: mittlere Farbe der jeweiligen Bodentextur */
+const FAR_GROUND = { [B.ASH]: '#535056', [B.SNOW]: '#cadaf3', [B.XENOSOIL]: '#56306e' };
 const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 const BARK = rgb('#5e4128'),
   BIRCH = rgb('#d9d4c7');
@@ -47,10 +50,9 @@ export class ChunkRenderer {
   constructor(scene, world) {
     this.scene = scene;
     this.world = world;
-    const atlas = createBlockAtlas(scene);
-    this.tiles = atlas.tiles;
+    this.tiles = blockTiles();
     this.material = new StandardMaterial('chunkMat', scene);
-    this.material.diffuseTexture = atlas.texture;
+    this.material.diffuseTexture = blockTexture(scene);
     this.material.specularColor = Color3.Black();
     this.material.backFaceCulling = true;
     this.material.maxSimultaneousLights = 8; // Sonne, Himmel, Stirnlampe + Fackel-/Lavalichter
@@ -58,7 +60,8 @@ export class ChunkRenderer {
 
     // Wasser: halbtransparent, beidseitig, Textur wandert langsam (Strömung)
     const wm = new StandardMaterial('waterMat', scene);
-    wm.diffuseTexture = createTileTexture(scene, 'waterTex', 'water', '#2f6fd6', null, 7);
+    wm.diffuseTexture = repeatTexture(scene, 'waterTex', 'water');
+    wm.diffuseTexture.uScale = wm.diffuseTexture.vScale = 1 / wm.diffuseTexture.blocks;
     wm.alpha = 0.72;
     wm.backFaceCulling = false;
     wm.twoSidedLighting = true;
@@ -68,7 +71,8 @@ export class ChunkRenderer {
     this.waterMat = wm;
     // Lava: selbstleuchtend
     const lm = new StandardMaterial('lavaMat', scene);
-    lm.emissiveTexture = createTileTexture(scene, 'lavaTex', 'lava', '#ff6a00', null, 9);
+    lm.emissiveTexture = repeatTexture(scene, 'lavaTex', 'lava');
+    lm.emissiveTexture.uScale = lm.emissiveTexture.vScale = 1 / lm.emissiveTexture.blocks;
     lm.diffuseColor = Color3.Black();
     lm.specularColor = Color3.Black();
     lm.disableLighting = true;
@@ -181,9 +185,8 @@ export class ChunkRenderer {
     const tile = MeshBuilder.CreateGround('farTile', { width: CS, height: CS }, this.scene);
     const m = new StandardMaterial('farTileMat', this.scene);
     // Graues Gras, eingefärbt pro Kachel in der Bodenfarbe des Bioms (Instanzfarbe)
-    m.diffuseTexture = createTileTexture(this.scene, 'farTileTex', 'grass', '#d0d0d0', null, 1);
-    m.diffuseTexture.uScale = CS;
-    m.diffuseTexture.vScale = CS;
+    m.diffuseTexture = repeatTexture(this.scene, 'farTileTex', 'grass');
+    m.diffuseTexture.uScale = m.diffuseTexture.vScale = CS / m.diffuseTexture.blocks;
     m.specularColor = Color3.Black();
     tile.material = m;
     tile.isPickable = false;
@@ -196,8 +199,7 @@ export class ChunkRenderer {
     const pm = new StandardMaterial('farTreeMat', this.scene);
     pm.specularColor = Color3.Black();
     pm.diffuseColor = Color3.White();
-    pm.diffuseTexture = createTileTexture(this.scene, 'farTreeTex', 'grass', '#c8c8c8', null, 7);
-    pm.diffuseTexture.uScale = pm.diffuseTexture.vScale = 3;
+    pm.diffuseTexture = repeatTexture(this.scene, 'farTreeTex', 'leaf');
     this.farTreeMat = pm;
     this.farTrunk = MeshBuilder.CreateBox('farTrunk', { size: 1 }, this.scene);
     this.farCrown = MeshBuilder.CreateBox('farCrown', { size: 1 }, this.scene);
@@ -291,14 +293,14 @@ export class ChunkRenderer {
     put(this.farCone, km, kc);
   }
 
-  /** Bodenfarbe einer fernen Kachel (Biom; altes Grundstück alter Welten bleibt grün) */
+  /** Bodenfarbe einer fernen Kachel (Terra: Biom, sonst Bodenblock des Planeten; altes Grundstück alter Welten bleibt grün) */
   farColor(x, z) {
     const g = this.world.gen;
     const k = (x >> 4) + ',' + (z >> 4);
     this.farCols ??= new Map();
     let c = this.farCols.get(k);
     if (!c) {
-      const hex = g.legacyAt(x, z) || !g.terra ? '#6db644' : g.biomes.at(x, z).ground;
+      const hex = !g.terra ? FAR_GROUND[g.surf.top] || g.biomes.at(x, z).ground : g.legacyAt(x, z) ? '#6db644' : g.biomes.at(x, z).ground;
       const n = parseInt(hex.slice(1), 16);
       const f = 1 / 0.82;
       c = [Math.min(1, (((n >> 16) & 255) / 255) * f), Math.min(1, (((n >> 8) & 255) / 255) * f), Math.min(1, ((n & 255) / 255) * f), 1];
@@ -405,11 +407,11 @@ export class ChunkRenderer {
     // Flüssigkeiten animieren
     this.fluidT += dt;
     const wt = this.waterMat.diffuseTexture;
-    wt.uOffset = Math.sin(this.fluidT * 0.35) * 0.12;
-    wt.vOffset = this.fluidT * 0.18;
+    wt.uOffset = Math.sin(this.fluidT * 0.35) * 0.03;
+    wt.vOffset = this.fluidT * 0.045;
     const lt = this.lavaMat.emissiveTexture;
-    lt.uOffset = this.fluidT * 0.03;
-    lt.vOffset = Math.sin(this.fluidT * 0.2) * 0.2;
+    lt.uOffset = this.fluidT * 0.0075;
+    lt.vOffset = Math.sin(this.fluidT * 0.2) * 0.05;
     lt.level = 0.9 + Math.sin(this.fluidT * 2.1) * 0.08;
     const t0 = performance.now();
     const budget = GameConfig.render.meshBudgetMs;

@@ -6,9 +6,9 @@
  * - Aufheben: Wer nah genug dran ist und Platz im Rucksack hat, fragt beim Host an ("pickup").
  */
 import { pickupAllowed } from '../player/PickupFilter.js';
-import { MeshBuilder, Vector4, StandardMaterial, Color3 } from '../core/babylon.js';
+import { MeshBuilder, StandardMaterial, Color3 } from '../core/babylon.js';
 import { BLOCK_BY_KEY } from './BlockRegistry.js';
-import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
+import { blockBoxFaces } from './TextureAtlas.js';
 import { isGearItem } from '../resources/Economy.js';
 
 const SIZE = 0.26;
@@ -44,14 +44,7 @@ export class ItemDrops {
     }
     const block = BLOCK_BY_KEY[key] || BLOCK_BY_KEY.dirt;
     if (this.templates.has(block.id)) return this.templates.get(block.id);
-    const [top, side, bottom] = this.tiles[block.id] || [0, 0, 0];
-    const uv = (t) => {
-      const c = (t ?? 0) % ATLAS_COLS,
-        r = Math.floor((t ?? 0) / ATLAS_COLS);
-      return new Vector4(c / ATLAS_COLS, r / ATLAS_ROWS, (c + 1) / ATLAS_COLS, (r + 1) / ATLAS_ROWS);
-    };
-    const s = uv(side);
-    const mesh = MeshBuilder.CreateBox('dropTpl_' + block.key, { size: SIZE, faceUV: [s, s, s, s, uv(top), uv(bottom ?? top)] }, this.scene);
+    const mesh = MeshBuilder.CreateBox('dropTpl_' + block.key, { size: SIZE, ...blockBoxFaces(this.tiles, block.id) }, this.scene);
     mesh.material = this.material;
     mesh.isPickable = false;
     mesh.isVisible = false;

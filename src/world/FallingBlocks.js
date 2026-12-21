@@ -5,9 +5,9 @@
  * Hier wird nur die Bewegung mit derselben Physik nachgespielt, damit der Fall flüssig
  * aussieht; trifft der Block lokal schon auf Grund, wartet er dort auf die Landung.
  */
-import { MeshBuilder, Vector4 } from '../core/babylon.js';
+import { MeshBuilder } from '../core/babylon.js';
 import { SOLID, BLOCKS } from './BlockRegistry.js';
-import { ATLAS_COLS, ATLAS_ROWS } from './TextureAtlas.js';
+import { blockBoxFaces } from './TextureAtlas.js';
 
 export class FallingBlocks {
   constructor(game) {
@@ -21,14 +21,7 @@ export class FallingBlocks {
 
   template(id) {
     if (this.templates.has(id)) return this.templates.get(id);
-    const [top, side, bottom] = this.game.chunks.tiles[id] || [0, 0, 0];
-    const uv = (t) => {
-      const c = (t ?? 0) % ATLAS_COLS,
-        r = Math.floor((t ?? 0) / ATLAS_COLS);
-      return new Vector4(c / ATLAS_COLS, r / ATLAS_ROWS, (c + 1) / ATLAS_COLS, (r + 1) / ATLAS_ROWS);
-    };
-    const s = uv(side);
-    const mesh = MeshBuilder.CreateBox('fallTpl_' + id, { size: 0.999, faceUV: [s, s, s, s, uv(top), uv(bottom ?? top)] }, this.scene);
+    const mesh = MeshBuilder.CreateBox('fallTpl_' + id, { size: 0.999, ...blockBoxFaces(this.game.chunks.tiles, id) }, this.scene);
     mesh.material = this.game.chunks.material;
     mesh.isPickable = false;
     mesh.isVisible = false;

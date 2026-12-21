@@ -1,6 +1,6 @@
 /**
  * Deko-Block-IDs und Baum-Daten ohne Babylon-Abhängigkeit (auch im Chunk-Worker nutzbar).
- * Die Texturen dazu zeichnet DecorBlocks.js.
+ * Die Kacheln dazu liegen im Textur-Atlas (TextureAtlas.js).
  */
 /** Stamm: [key, Rinde, Holz innen, Rand oben] */
 export const WOODS = [

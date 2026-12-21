@@ -7,8 +7,8 @@
  * - isSolid() liefert die Kollision für den Spieler.
  */
 import { Mesh, VertexData } from '../core/babylon.js';
-import { TILE } from './TextureAtlas.js';
-import { DECOR, DECOR_COLS, DECOR_ROWS } from './DecorBlocks.js';
+import { pushUV } from './AtlasLayout.js';
+import { DECOR } from './DecorIds.js';
 import { hash3 } from './Noise.js';
 
 const AO_CURVE = [0.5, 0.68, 0.85, 1.0];
@@ -105,10 +105,6 @@ export class VoxelBatch {
       uvs = [],
       colors = [],
       indices = [];
-    const tu = 1 / DECOR_COLS,
-      tv = 1 / DECOR_ROWS;
-    const inU = 0.5 / (TILE * DECOR_COLS),
-      inV = 0.5 / (TILE * DECOR_ROWS);
     const c = [0, 0, 0],
       q = [0, 0, 0];
     for (const k of keys) {
@@ -123,13 +119,7 @@ export class VoxelBatch {
           ny = y + F.n[1],
           nz = z + F.n[2];
         if (this._occ(nx, ny, nz)) continue;
-        const tile = F.a === 1 ? (F.s > 0 ? t[0] : t[2]) : t[1];
-        const tcol = tile % DECOR_COLS,
-          trow = Math.floor(tile / DECOR_COLS);
-        const u0 = tcol * tu + inU,
-          u1 = (tcol + 1) * tu - inU;
-        const vTop = trow * tv + inV,
-          vBot = (trow + 1) * tv - inV;
+        const tile = tiles.rects[F.a === 1 ? (F.s > 0 ? t[0] : t[2]) : t[1]];
         const base = positions.length / 3;
         const ao = [0, 0, 0, 0];
         for (let i = 0; i < 4; i++) {
@@ -157,16 +147,8 @@ export class VoxelBatch {
           }
           ao[i] = lvl;
           const b = AO_CURVE[lvl] * (glowPass ? 1 : tint);
-          colors.push(b, b, b, 1);
-          let tx, ty;
-          if (F.a === 1) {
-            tx = c[0];
-            ty = c[2];
-          } else {
-            tx = F.a === 0 ? c[2] : c[0];
-            ty = c[1];
-          }
-          uvs.push(u0 + (u1 - u0) * tx, vBot + (vTop - vBot) * ty);
+          colors.push(b * tile.r, b * tile.g, b * tile.b, 1);
+          pushUV(uvs, tile, F.a, x, y, z, c[0], c[1], c[2]);
         }
         const flip = ao[0] + ao[2] < ao[1] + ao[3];
         if (F.s > 0) {

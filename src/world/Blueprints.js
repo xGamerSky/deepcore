@@ -2,7 +2,7 @@
  * Baupläne für Gebäude im Blockformat.
  *
  * FORMAT (eignet sich auch, um Designs z. B. von ChatGPT generieren zu lassen):
- *   legend:  Zeichen -> Deko-Block (siehe DecorBlocks.js), '.' oder ' ' = Luft
+ *   legend:  Zeichen -> Deko-Block (siehe DecorIds.js), '.' oder ' ' = Luft
  *   layers:  von unten (y = 0) nach oben; jede Schicht ist ein Array von Zeilen.
  *            Zeile 0 = Vorderseite (zeigt zum Grundstück, also Richtung -z),
  *            Zeichen 0 = links (kleinstes x) aus Sicht eines Betrachters vor dem Gebäude.
@@ -13,7 +13,7 @@
  *   cobble, mossy, stonebrick, roof_red, roof_blue, glass, metal, metal_dark, container_orange,
  *   container_teal, container_blue, gold, crate, wool_red, wool_white, lamp, screen, hay, barrel, gravel
  */
-import { DECOR_ID } from './DecorBlocks.js';
+import { DECOR_ID } from './DecorIds.js';
 
 const STALL_ROOF = ['RWRWRWR', 'RWRWRWR', 'RWRWRWR', 'RWRWRWR', 'RWRWRWR'];
 

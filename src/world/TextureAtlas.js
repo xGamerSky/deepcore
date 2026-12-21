@@ -1,278 +1,178 @@
 /**
- * Prozeduraler Textur-Atlas (Platzhalter-Assets).
- * Jede Blockart bekommt eine 32×32-Kachel im stilisierten Pixel-Look.
- * Später können hier echte Texturen aus public/assets/textures geladen werden.
+ * Textur-Atlas aller Blöcke: handgemalte Kacheln (Stil B) aus public/assets/textures/blocks.webp.
+ * Bild und Lagetabelle (blockTiles.json) entstehen mit "npm run textures" aus art/textures.
+ * Gelände, Gebäude und Icons nutzen denselben Atlas.
  */
-import { DynamicTexture, Texture } from '../core/babylon.js';
+import { DynamicTexture, Texture, Color4, Vector4 } from '../core/babylon.js';
+import { tileUV } from './AtlasLayout.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
-import { ART, makeDraw, isoBlockIcon } from './BlockArt.js';
-import { drawDecorTexture } from './DecorBlocks.js';
+import { isoBlockIcon, hexToRgb } from './BlockArt.js';
 import { DECOR, DECOR_ID } from './DecorIds.js';
+import SHEET from './blockTiles.json';
 
-import { TILE, ATLAS_COLS, ATLAS_ROWS } from './AtlasLayout.js';
-export { TILE, ATLAS_COLS, ATLAS_ROWS };
+/** Mittlere Helligkeit der grauen Kacheln (Gras, Laub), die erst im Spiel gefärbt werden */
+const NEUTRAL = 205;
+/** Laub aus einer grauen Grundkachel + Farbe */
+const LEAF = {
+  leaves: ['leaf', '#4a9a2c'],
+  leaves_birch: ['leaf', '#7cb648'],
+  leaves_acacia: ['leaf', '#80982f'],
+  leaves_dark_oak: ['leaf', '#2f6a24'],
+  leaves_mangrove: ['leaf', '#45862c'],
+  leaves_baobab: ['leaf', '#8aa53a'],
+  leaves_aspen: ['leaf', '#e2c43c'],
+  leaves_pine: ['needle', '#2f7048'],
+  leaves_redwood: ['needle', '#3a6a3c'],
+  leaves_cypress: ['needle', '#2f6654'],
+  leaves_larch: ['needle', '#d6a733'],
+  leaves_cherry: ['blossom', '#ee92bd'],
+  leaves_jacaranda: ['blossom', '#a273dc'],
+};
+/** Namen, die im Atlas anders heißen (z. B. Goldblock ↔ Golderz) */
+const DECOR_ALIAS = { gold: 'goldblock' };
+/** Förderbänder: gleiche Kachel, gedreht (Pfeil zeigt in Laufrichtung) */
+const BELT_TURN = { belt_n: 0, belt_e: 4, belt_s: 2, belt_w: 5 };
 
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+let image = null;
+let imageLow = null;
+
+/**
+ * Atlasbild laden (Grafik "Niedrig" nimmt die halbe Auflösung). Muss vor dem Weltstart fertig sein.
+ */
+export async function loadBlockImage(quality) {
+  const low = quality === 'low';
+  if (image && imageLow === low) return;
+  const load = (file) =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error(`Block-Texturen konnten nicht geladen werden (${file}).`));
+      img.src = `${import.meta.env.BASE_URL}assets/textures/${file}`;
+    });
+  image = await load(low ? 'blocks-low.webp' : 'blocks.webp');
+  imageLow = low;
 }
 
-function hexToRgb(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+/** @type {{u,v,du,dv,w,h,turn,r,g,b}[]} alle benutzten Kacheln, Index = Kachelnummer */
+const RECTS = [];
+const INDEX = new Map();
+
+/** Kachelnummer für Name + Farbe + Drehung */
+function tile(name, color = null, turn = 0) {
+  const key = `${name}|${color}|${turn}`;
+  if (INDEX.has(key)) return INDEX.get(key);
+  const t = SHEET.tiles[name];
+  if (!t) throw new Error(`Block-Kachel fehlt: ${name}`);
+  const [x, y, w, h] = t;
+  const [r, g, b] = color ? hexToRgb(color).map((v) => v / NEUTRAL) : [1, 1, 1];
+  RECTS.push({ u: x / SHEET.width, v: y / SHEET.height, du: SHEET.px / SHEET.width, dv: SHEET.px / SHEET.height, w, h, turn, r, g, b });
+  INDEX.set(key, RECTS.length - 1);
+  return RECTS.length - 1;
 }
-const shade = ([r, g, b], f) => `rgb(${Math.min(255, r * f) | 0},${Math.min(255, g * f) | 0},${Math.min(255, b * f) | 0})`;
 
-/** Zeichnet eine Kachel in einen 2D-Kontext */
-export function drawTile(ctx, ox, oy, pattern, color, spot, seed) {
-  // Eigenes Block-Design vorhanden?
-  if (ART[pattern]) {
-    ART[pattern](makeDraw(ctx, ox, oy, seed), color);
-    return;
-  }
-  // Stämme & Laub: Deko-Design (pattern = 'decor:<Texturname>')
-  if (pattern.startsWith('decor:')) {
-    drawDecorTexture(pattern.slice(6), ctx, ox, oy, 1000 + seed * 31);
-    return;
-  }
-  const R = rng(seed * 7919 + 13);
-  const base = hexToRgb(color);
-  const px = (x, y, c) => {
-    ctx.fillStyle = c;
-    ctx.fillRect(ox + x, oy + y, 1, 1);
-  };
-  // Grundrauschen in 2×2-Pixeln für stilisierten Look
-  const noiseFill = (rgb, amount) => {
-    for (let y = 0; y < TILE; y += 2)
-      for (let x = 0; x < TILE; x += 2) {
-        ctx.fillStyle = shade(rgb, 1 - amount + R() * amount * 2);
-        ctx.fillRect(ox + x, oy + y, 2, 2);
-      }
-  };
+const decorTile = (name) => (LEAF[name] ? tile(...LEAF[name]) : tile(DECOR_ALIAS[name] || name));
 
-  switch (pattern) {
-    case 'grass': {
-      noiseFill(base, 0.12);
-      for (let i = 0; i < 70; i++) px((R() * TILE) | 0, (R() * TILE) | 0, shade(base, R() < 0.5 ? 0.78 : 1.2));
-      break;
-    }
-    case 'grassSide': {
-      noiseFill(hexToRgb('#8a5a36'), 0.12);
-      const g = hexToRgb('#6db644');
-      for (let x = 0; x < TILE; x += 2) {
-        const h = 6 + ((R() * 5) | 0);
-        for (let y = 0; y < h; y += 2) {
-          ctx.fillStyle = shade(g, 0.85 + R() * 0.3);
-          ctx.fillRect(ox + x, oy + y, 2, 2);
-        }
-      }
-      break;
-    }
-    case 'strata': {
-      noiseFill(base, 0.08);
-      for (let y = 0; y < TILE; y += 8) {
-        ctx.fillStyle = shade(base, 0.82);
-        ctx.fillRect(ox, oy + y + ((R() * 3) | 0), TILE, 2);
-      }
-      break;
-    }
-    case 'fossil': {
-      // Gestein mit Knochen-Abdruck (Wirbelsäule + Rippen)
-      noiseFill(base, 0.08);
-      const bone = hexToRgb(spot || '#f7f2e4');
-      const line = (x0, y0, x1, y1) => {
-        const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-        for (let i = 0; i <= n; i++) {
-          const x = Math.round(x0 + ((x1 - x0) * i) / n),
-            y = Math.round(y0 + ((y1 - y0) * i) / n);
-          px(x, y, shade(bone, 1));
-          px(x + 1, y, shade(bone, 0.9));
-          px(x, y + 1, shade(base, 0.6));
-        }
-      };
-      line(5, 24, 27, 9); // Wirbelsäule
-      for (let i = 0; i < 6; i++) {
-        const x = 8 + i * 3.4,
-          y = 22 - i * 2.4;
-        line(x, y, x + 3, y + 7);
-        line(x, y, x - 2, y - 6);
-      }
-      // Schädel
-      for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= 9) px(27 + x, 8 + y, shade(bone, x * x + y * y <= 2 ? 0.75 : 1.05));
-      break;
-    }
-    case 'chest': {
-      // Holztruhe mit Metallbändern und goldenem Schloss
-      noiseFill(base, 0.1);
-      ctx.fillStyle = shade(base, 0.65);
-      for (let y = 4; y < TILE; y += 7) ctx.fillRect(ox, oy + y, TILE, 1);
-      ctx.fillStyle = '#3a3f47';
-      ctx.fillRect(ox, oy, TILE, 3);
-      ctx.fillRect(ox, oy + TILE - 3, TILE, 3);
-      ctx.fillRect(ox, oy, 3, TILE);
-      ctx.fillRect(ox + TILE - 3, oy, 3, TILE);
-      ctx.fillRect(ox, oy + 12, TILE, 2);
-      const gold = hexToRgb(spot || '#ffd23f');
-      ctx.fillStyle = shade(gold, 1);
-      ctx.fillRect(ox + 13, oy + 10, 6, 8);
-      ctx.fillStyle = shade(gold, 0.7);
-      ctx.fillRect(ox + 15, oy + 13, 2, 3);
-      break;
-    }
-    case 'duck': {
-      // Gelbes Gummientchen im Würfel-Look: Auge + Schnabel
-      noiseFill(base, 0.05);
-      ctx.fillStyle = '#1b1b1f';
-      ctx.fillRect(ox + 9, oy + 9, 4, 4);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(ox + 9, oy + 9, 2, 2);
-      ctx.fillStyle = spot || '#ff8c1a';
-      ctx.fillRect(ox + 4, oy + 16, 14, 5);
-      ctx.fillStyle = shade(hexToRgb(spot || '#ff8c1a'), 0.75);
-      ctx.fillRect(ox + 4, oy + 20, 14, 2);
-      ctx.fillStyle = shade(base, 0.8);
-      ctx.fillRect(ox + 20, oy + 18, 8, 6);
-      break;
-    }
-    case 'cracks':
-    case 'speckle':
-    case 'brick':
-    case 'ore':
-    case 'crystal':
-    case 'noise':
-    default: {
-      noiseFill(base, pattern === 'noise' ? 0.14 : 0.1);
-      if (pattern === 'cracks' || pattern === 'ore' || pattern === 'crystal') {
-        for (let c = 0; c < 3; c++) {
-          let x = R() * TILE,
-            y = R() * TILE;
-          for (let s = 0; s < 9; s++) {
-            px(x | 0, y | 0, shade(base, 0.68));
-            x += R() * 2 - 0.5;
-            y += R() * 2 - 1;
-            if (x < 0 || y < 0 || x >= TILE || y >= TILE) break;
-          }
-        }
-      }
-      if (pattern === 'brick') {
-        ctx.fillStyle = shade(base, 0.6);
-        for (let y = 0; y < TILE; y += 8) {
-          ctx.fillRect(ox, oy + y, TILE, 1);
-          const off = (y / 8) % 2 ? 0 : 8;
-          for (let x = off; x < TILE; x += 16) ctx.fillRect(ox + x, oy + y, 1, 8);
-        }
-      }
-      if (pattern === 'speckle' && spot) {
-        const s = hexToRgb(spot);
-        for (let i = 0; i < 26; i++) {
-          const x = (R() * 15) | 0,
-            y = (R() * 15) | 0;
-          ctx.fillStyle = shade(s, 0.8 + R() * 0.3);
-          ctx.fillRect(ox + x * 2, oy + y * 2, 2, 2);
-        }
-      }
-      if (pattern === 'ore' && spot) {
-        const s = hexToRgb(spot);
-        for (let i = 0; i < 6; i++) {
-          const cx = 4 + R() * 24,
-            cy = 4 + R() * 24,
-            r = 2 + R() * 2.5;
-          for (let y = -4; y <= 4; y++)
-            for (let x = -4; x <= 4; x++) {
-              const d = Math.hypot(x, y);
-              if (d < r + 0.8 && d >= r - 0.2) px((cx + x) | 0, (cy + y) | 0, shade(base, 0.45));
-              else if (d < r) px((cx + x) | 0, (cy + y) | 0, shade(s, x + y < 0 ? 1.25 : 0.95));
-            }
-        }
-      }
-      if (pattern === 'crystal' && spot) {
-        const s = hexToRgb(spot);
-        for (let i = 0; i < 4; i++) {
-          const cx = 5 + R() * 22,
-            cy = 5 + R() * 22,
-            h = 4 + R() * 4;
-          for (let y = -h; y <= h; y++) {
-            const w = Math.round((1 - Math.abs(y) / h) * (h * 0.55));
-            for (let x = -w; x <= w; x++) px((cx + x) | 0, (cy + y) | 0, shade(s, x < 0 ? 1.25 : 0.85));
-          }
-        }
-      }
-    }
+/** [oben, Seite, unten] als Kachelnummern */
+function blockFaces(b) {
+  if (b.pattern === 'grass') return [tile('grass', b.color), tile('side:' + b.key), tile('dirt')];
+  if (b.key in BELT_TURN) return [tile('belt', null, BELT_TURN[b.key]), tile('belt_side'), tile('belt_side')];
+  if (b.decor) {
+    const tex = DECOR[DECOR_ID[b.decor]].tex;
+    return [decorTile(tex.top), decorTile(tex.side), decorTile(tex.bottom)];
   }
+  const t = tile(b.key === 'border' ? 'stonebrick' : b.key);
+  return [t, t, t];
+}
+
+/** Gelände: tiles[blockId] = [oben, Seite, unten], tiles.rects = Lage der Kacheln */
+export function blockTiles() {
+  const tiles = [];
+  for (const b of BLOCKS) if (b.solid) tiles[b.id] = blockFaces(b);
+  tiles.rects = RECTS;
+  return tiles;
+}
+/** Gebäude und Umgebung: wie blockTiles, Index = Deko-ID */
+export function decorTiles() {
+  const tiles = DECOR.map((d) => (d ? [decorTile(d.tex.top), decorTile(d.tex.side), decorTile(d.tex.bottom)] : null));
+  tiles.rects = RECTS;
+  return tiles;
+}
+
+/** Eine Textur je Szene (Gelände und Gebäude teilen sie sich) */
+const textures = new WeakMap();
+export function blockTexture(scene) {
+  if (textures.has(scene)) return textures.get(scene);
+  const tex = new Texture('data:blockAtlas', scene, { noMipmap: false, invertY: false, samplingMode: Texture.TRILINEAR_SAMPLINGMODE, buffer: image });
+  tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
+  tex.anisotropicFilteringLevel = imageLow ? 2 : 8;
+  // Mipmaps nur so weit nutzen, wie der Rand um jede Kachel reicht (sonst mischen sich Nachbarn)
+  const engine = scene.getEngine(),
+    gl = engine._gl,
+    it = tex.getInternalTexture();
+  if (gl && it) {
+    engine._bindTextureDirectly(gl.TEXTURE_2D, it, true);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, Math.log2(SHEET.pad) - (imageLow ? 1 : 0));
+    engine._bindTextureDirectly(gl.TEXTURE_2D, null);
+  }
+  textures.set(scene, tex);
+  return tex;
+}
+
+/** Ausschnitt aus dem Atlas als Canvas, bw×bh Blöcke groß */
+function cut(name, bw, bh, px, color) {
+  const [x, y] = SHEET.tiles[name];
+  const f = image.width / SHEET.width;
+  const c = document.createElement('canvas');
+  c.width = bw * px;
+  c.height = bh * px;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, x * f, y * f, bw * SHEET.px * f, bh * SHEET.px * f, 0, 0, c.width, c.height);
+  if (color) {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = `rgb(${hexToRgb(color).map((v) => Math.min(255, Math.round((v / NEUTRAL) * 255)))})`;
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+  return c;
 }
 
 /**
- * Erstellt den Atlas. Liefert Textur + Kachelzuordnung pro Block (top/side/bottom).
+ * Eigene, endlos wiederholbare Textur aus einer Fläche (Flüssigkeiten, ferne Böden).
+ * Eine Wiederholung ist tex.blocks Blöcke breit.
  */
-export function createBlockAtlas(scene) {
-  const W = TILE * ATLAS_COLS,
-    H = TILE * ATLAS_ROWS;
-  const tex = new DynamicTexture('blockAtlas', { width: W, height: H }, scene, false, Texture.NEAREST_SAMPLINGMODE);
-  tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
-  const ctx = tex.getContext();
-  /** tiles[blockId] = [top, side, bottom] (Kachelindex) */
-  const tiles = [];
-  let next = 0;
-  const place = (pattern, color, spot, seed) => {
-    const t = next++;
-    drawTile(ctx, (t % ATLAS_COLS) * TILE, Math.floor(t / ATLAS_COLS) * TILE, pattern, color, spot, seed);
-    return t;
-  };
-  for (const b of BLOCKS) {
-    if (!b.solid) continue;
-    if (b.key.startsWith('belt_')) {
-      // Förderband: Pfeil oben, Metallrahmen an den Seiten
-      tiles.beltSide ??= place('belt_side', b.color, null, 777);
-      tiles[b.id] = [place(b.key, b.color, null, b.id), tiles.beltSide, tiles.beltSide];
-    } else if (b.pattern === 'grass') {
-      const top = place('grass', b.color, null, b.id);
-      const side = place('grassSide', b.color, null, b.id + 100);
-      tiles[b.id] = [top, side, null];
-    } else if (b.decor) {
-      // Stämme & Laub mit den Deko-Texturen (gleiche Kachel wird nur einmal gezeichnet)
-      const tex = DECOR[DECOR_ID[b.decor]].tex;
-      tiles.decor ??= {};
-      const tileOf = (name) => (tiles.decor[name] ??= place('decor:' + name, b.color, null, b.id));
-      tiles[b.id] = [tileOf(tex.top), tileOf(tex.side), tileOf(tex.bottom)];
-    } else {
-      const t = place(ART[b.key] ? b.key : b.pattern, b.color, b.spot, b.id);
-      tiles[b.id] = [t, t, t];
-    }
-  }
-  // Grasunterseite = Erde (auch bei den Biom-Grasarten)
-  for (const b of BLOCKS) if (b.pattern === 'grass') tiles[b.id][2] = tiles[2][0];
-  delete tiles.decor;
-  if (next > ATLAS_COLS * ATLAS_ROWS) console.warn(`[atlas] ${next} Kacheln, Platz für ${ATLAS_COLS * ATLAS_ROWS}`);
+export function repeatTexture(scene, name, tileName, color = null) {
+  const [, , w, h] = SHEET.tiles[tileName];
+  const px = imageLow ? 64 : 128;
+  const src = cut(tileName, w, h, px, color);
+  const tex = new DynamicTexture(name, { width: src.width, height: src.height }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
+  tex.getContext().drawImage(src, 0, 0);
   tex.update(false);
-  return { texture: tex, tiles };
-}
-
-/** Einzelne, wiederholbare Textur (für Bodenflächen außerhalb des Grundstücks) */
-export function createTileTexture(scene, name, pattern, color, spot = null, seed = 1, repeat = 1) {
-  const tex = new DynamicTexture(name, { width: TILE, height: TILE }, scene, false, Texture.NEAREST_SAMPLINGMODE);
-  drawTile(tex.getContext(), 0, 0, pattern, color, spot, seed);
-  tex.update(false);
-  tex.uScale = tex.vScale = repeat;
-  // DynamicTexture klemmt standardmäßig – Flüssigkeiten nutzen Welt-UVs und müssen kacheln
+  tex.anisotropicFilteringLevel = imageLow ? 2 : 8;
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
+  tex.blocks = w;
   return tex;
 }
 
 /** Isometrisches Inventar-Icon eines Blocks (Data-URL) */
 export function blockIconUrl(key) {
   const b = BLOCK_BY_KEY[key];
-  if (!b) return null;
-  const pat = ART[b.key] ? b.key : b.pattern;
-  const draw = (p) => (ctx) => drawTile(ctx, 0, 0, p, b.color, b.spot, b.id);
+  if (!b || !image || !b.solid) return null;
+  // Erze zeigen im Inventar die gemalte Originalkachel mit klar erkennbaren Brocken
+  const one = (name, color) => () => cut(SHEET.tiles['icon:' + name] ? 'icon:' + name : name, 1, 1, 64, color);
+  const decor = (name) => (LEAF[name] ? one(...LEAF[name]) : one(DECOR_ALIAS[name] || name));
+  if (b.pattern === 'grass') return isoBlockIcon(key, one('grass', b.color), one('side:' + b.key));
   if (b.decor) {
     const tex = DECOR[DECOR_ID[b.decor]].tex;
-    return isoBlockIcon(key, draw('decor:' + tex.top), draw('decor:' + tex.side));
+    return isoBlockIcon(key, decor(tex.top), decor(tex.side));
   }
-  return b.pattern === 'grass' ? isoBlockIcon(key, draw('grass'), draw('grassSide')) : isoBlockIcon(key, draw(pat));
+  if (b.key in BELT_TURN) return isoBlockIcon(key, one('belt'), one('belt_side'));
+  return isoBlockIcon(key, one(b.key === 'border' ? 'stonebrick' : b.key));
+}
+
+/** Texturausschnitt und Färbung für MeshBuilder.CreateBox (liegende Items, fallende Blöcke, Block in der Hand) */
+export function blockBoxFaces(tiles, id) {
+  const [top, side, bottom] = tiles[id] || [0, 0, 0];
+  const faces = [side, side, side, side, top, bottom ?? top].map((t) => tiles.rects[t ?? 0]);
+  return { faceUV: faces.map((t) => new Vector4(...tileUV(t))), faceColors: faces.map((t) => new Color4(t.r, t.g, t.b, 1)) };
 }

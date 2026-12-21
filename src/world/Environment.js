@@ -8,7 +8,8 @@
  * Kollision exakt pro Block über isSolid().
  */
 import { MeshBuilder, StandardMaterial, Color3, DynamicTexture, Texture, Mesh } from '../core/babylon.js';
-import { createDecorAtlas, DECOR_ID } from './DecorBlocks.js';
+import { DECOR_ID } from './DecorIds.js';
+import { blockTexture, decorTiles } from './TextureAtlas.js';
 import { VoxelBatch } from './VoxelModel.js';
 import { placeBlueprint } from './Blueprints.js';
 import { generateForest, treeRng } from './Trees.js';
@@ -189,20 +190,19 @@ export class Environment {
   /** Gemeinsame Materialien aller Deko-Blöcke (this.materials[0] = normal, [1] = leuchtend) */
   buildMaterials() {
     const s = this.scene;
-    const atlas = createDecorAtlas(s);
-    this.decorTiles = atlas.tiles;
+    const atlas = blockTexture(s); // gehört der Szene, Gelände nutzt sie mit
+    this.decorTiles = decorTiles();
     const m = new StandardMaterial('decorMat', s);
-    m.diffuseTexture = atlas.texture;
+    m.diffuseTexture = atlas;
     m.specularColor = Color3.Black();
     m.freeze();
     const gm = new StandardMaterial('decorGlowMat', s);
     // Ohne Beleuchtung: Ausgabe = Emissive × Textur × Vertexfarbe -> volle Helligkeit
-    gm.diffuseTexture = atlas.texture;
+    gm.diffuseTexture = atlas;
     gm.emissiveColor = Color3.White();
     gm.disableLighting = true;
     gm.freeze();
     this.materials = [m, gm];
-    this.textures = [atlas.texture];
   }
 
   /** Schilder: Text im Pixel-Look auf den dunklen Brettern */

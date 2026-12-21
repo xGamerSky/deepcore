@@ -9,7 +9,7 @@
  * Zur schnellen Nachbarabfrage wird ein 18³-Puffer (Chunk + 1 Block Rand) aufgebaut.
  */
 import { CS, CS2 } from './Chunk.js';
-import { ATLAS_COLS, ATLAS_ROWS, TILE } from './AtlasLayout.js';
+import { pushUV } from './AtlasLayout.js';
 import { hash3 } from './Noise.js';
 import { SOLID, FLUID, FLUID_LEVEL } from './BlockRegistry.js';
 
@@ -74,10 +74,6 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
     uvs = [],
     colors = [],
     indices = [];
-  const tu = 1 / ATLAS_COLS,
-    tv = 1 / ATLAS_ROWS;
-  const inU = 0.5 / (TILE * ATLAS_COLS),
-    inV = 0.5 / (TILE * ATLAS_ROWS);
   const c = [0, 0, 0];
   const q = [0, 0, 0];
   let hasFluid = false;
@@ -93,7 +89,7 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
         }
         const tileSet = tiles[id];
         // leichte Farbvariation pro Block
-        const tint = 0.93 + hash3(ox + x, oy + y, oz + z, 1234) * 0.1;
+        const tint = 0.95 + hash3(ox + x, oy + y, oz + z, 1234) * 0.07;
 
         for (let f = 0; f < 6; f++) {
           const F = FACES[f];
@@ -102,15 +98,7 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
             nz = z + F.n[2];
           if (SOLID[pad[pIndex(nx, ny, nz)]]) continue; // verdeckt
 
-          const tile = F.a === 1 ? (F.s > 0 ? tileSet[0] : tileSet[2]) : tileSet[1];
-          const tcol = tile % ATLAS_COLS,
-            trow = Math.floor(tile / ATLAS_COLS);
-          const u0 = tcol * tu + inU,
-            u1 = (tcol + 1) * tu - inU;
-          // Canvas-Koordinaten: Kachel-Oberkante = kleineres v
-          const vTop = trow * tv + inV,
-            vBot = (trow + 1) * tv - inV;
-
+          const tile = tiles.rects[F.a === 1 ? (F.s > 0 ? tileSet[0] : tileSet[2]) : tileSet[1]];
           const base = positions.length / 3;
           const ao = [0, 0, 0, 0];
           // Ecken in (u,v): (0,0) (1,0) (1,1) (0,1)
@@ -138,18 +126,8 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
             const aoLevel = s1 && s2 ? 0 : 3 - (s1 + s2 + cr);
             ao[k] = aoLevel;
             const b = AO_CURVE[aoLevel] * tint;
-            colors.push(b, b, b, 1);
-
-            // UV: Seitenflächen haben "oben" = +y
-            let tx, ty;
-            if (F.a === 1) {
-              tx = c[0];
-              ty = c[2];
-            } else {
-              tx = F.a === 0 ? c[2] : c[0];
-              ty = c[1];
-            }
-            uvs.push(u0 + (u1 - u0) * tx, vBot + (vTop - vBot) * ty);
+            colors.push(b * tile.r, b * tile.g, b * tile.b, 1);
+            pushUV(uvs, tile, F.a, ox + x, oy + y, oz + z, c[0], c[1], c[2]);
           }
 
           // Dreiecksdiagonale nach AO drehen (verhindert Artefakte)
