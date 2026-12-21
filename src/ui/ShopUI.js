@@ -86,6 +86,7 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 
 const GEAR_GROUPS = [
   { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner'] },
   { key: 'climb', label: 'Klettern & Sprengen', keys: ['ladders', 'hook', 'bucket', 'dynamite'] },
+  { key: 'heat', label: 'Hitzeschutz', keys: ['coolsuit', 'coolsuit2'] },
   { key: 'logistics', label: 'Logistik & Strom', keys: [] }, // alles Übrige
 ];
 const MACHINE_GROUPS = [

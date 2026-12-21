@@ -25,6 +25,7 @@ const HELD_ITEMS = {
 };
 import { baseProtected } from './BaseZone.js';
 import { playerStats } from '../progression/UpgradeManager.js';
+import { heatFactor } from '../progression/Heat.js';
 import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
 
 export class MiningSystem {
@@ -341,7 +342,7 @@ export class MiningSystem {
         }
         if (!this.pending.has(key)) {
           mining = true;
-          const power = stats.power * check.factor;
+          const power = stats.power * check.factor * heatFactor(g.player.depth, ps.gear);
           this.progress += power * dt;
           this.hitSoundT -= dt;
           if (this.hitSoundT <= 0) {

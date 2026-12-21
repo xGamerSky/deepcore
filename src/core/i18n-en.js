@@ -1166,6 +1166,45 @@ Ganze Gruppe behalten|Keep whole group
 Ganze Gruppe verwerfen|Discard whole group
 🧲 Aufnahme-Filter|🧲 Pickup filter
 Was die Maschine nicht behalten soll, wird beim Abbauen verworfen – es kommt weder aufs Förderband noch in den Speicher. So füllt sich der Speicher nicht mit Erde und Gestein. Klick auf ein Symbol schaltet einzelne Blöcke um.|Whatever the machine shouldn't keep is discarded while mining – it goes neither onto the conveyor nor into storage. That way storage doesn't fill up with dirt and rock. Click an icon to toggle individual blocks.
+Gneis|Gneiss
+Pegmatit|Pegmatite
+Granulit|Granulite
+Blaugrund|Blue ground
+Peridotit|Peridotite
+Eklogit|Eclogite
+Glutfels|Glowrock
+Xeno-Kerngestein|Xeno core rock
+Marmor|Marble
+Wolframerz|Tungsten ore
+Graphit|Graphite
+Smaragd|Emerald
+Tantalerz|Tantalum ore
+Nickelerz|Nickel ore
+Molybdänerz|Molybdenum ore
+Diamant|Diamond
+Chromit|Chromite
+Peridot|Peridot
+Granat|Garnet
+Rutil|Rutile
+Iridiumerz|Iridium ore
+Osmiumerz|Osmium ore
+Gneis & Marmor|Gneiss & marble
+Magmakammern|Magma chambers
+Wolframkarbid-Bohrer|Tungsten carbide drill
+Tantal-Schlagbohrer|Tantalum hammer drill
+Molybdän-Kernbohrer|Molybdenum core drill
+Diamantbohrkrone|Diamond drill crown
+Chrom-Thermobohrer|Chrome thermal drill
+Rutil-Fusionsbohrer|Rutile fusion drill
+Hitzeschutz|Heat protection
+Kühlanzug|Cooling suit
+Kühlanzug II|Cooling suit II
+Kühlanzug nötig (Shop → Ausrüstung)|Cooling suit needed (Shop → Gear)
+Kühlanzug II nötig|Cooling suit II needed
+Ab 10.000 m wird das Gestein über 260 °C heiß und das Abbauen immer langsamer. Der Kühlanzug schützt bis 20.500 m (Magmakammern).|Below 10,000 m the rock gets hotter than 260 °C and mining slows down more and more. The cooling suit protects you down to 20,500 m (magma chambers).
+Schwerer Anzug mit Kühlkreislauf aus Granat-Keramik: schützt bis zum Kern bei 25.000 m.|Heavy suit with a garnet-ceramic cooling loop: protects you all the way to the core at 25,000 m.
+Kühlanzug gekauft – unter 10.000 m baust du jetzt wieder mit voller Kraft ab.|Cooling suit bought – below 10,000 m you now mine at full power again.
+Kühlanzug II gekauft – auch in den Magmakammern baust du jetzt mit voller Kraft ab.|Cooling suit II bought – you now mine at full power even in the magma chambers.
 `;
 
 export const EN = {};
@@ -1330,5 +1369,6 @@ export const EN_PATTERNS = [
   [/^Errungenschaft: (.+)$/, (a) => 'Achievement: ' + t(a)],
   [/^Auftrag erledigt: (.+)$/, (a) => 'Quest complete: ' + t(a)],
   [/^Stufe (\d+)$/, 'Level $1'],
+  [/^🌡 (\d+) °C · Hitze: Abbau −(\d+) %$/, '🌡 $1 °C · Heat: mining −$2 %'],
   [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
 ];

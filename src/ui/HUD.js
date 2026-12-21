@@ -11,6 +11,7 @@ import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
 import { playerStats } from '../progression/UpgradeManager.js';
+import { rockTemp, heatFactor } from '../progression/Heat.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { gridSummary, slotSpec } from '../machines/Power.js';
 import { machineBrief } from './MachineUI.js';
@@ -52,6 +53,15 @@ import { keyFor, keyLabel } from '../core/KeyBindings.js';
 import { hotSlotVisual, hotSlotLabel } from './HotbarView.js';
 
 const $ = (id) => document.getElementById(id);
+
+/** Gesteinstemperatur ab 6.000 m, Warnung wenn die Hitze das Abbauen bremst */
+function heatLine(g, depth) {
+  if (depth < 6000 || !(g.player.cover > 0)) return '';
+  const f = heatFactor(depth, g.playerState.gear);
+  const t = `🌡 ${rockTemp(depth)} °C`;
+  if (f >= 1) return `<div class="muted" style="font-size:12px">${t}</div>`;
+  return `<div style="font-size:12px;color:#ff8a5c;font-weight:600">${t} · Hitze: Abbau −${Math.round((1 - f) * 100)} %</div><div class="muted" style="font-size:11px">${g.playerState.gear?.coolsuit ? 'Kühlanzug II nötig' : 'Kühlanzug nötig (Shop → Ausrüstung)'}</div>`;
+}
 
 export class HUD {
   constructor(game) {
@@ -109,7 +119,7 @@ export class HUD {
     this.set(
       'hud-tr',
       `${alt > 2 ? `<div class="label">Höhe</div><div class="depth">+${alt} m</div>` : `<div class="label">Tiefe</div><div class="depth">${depth} m</div>`}
-       <div>${escapeHtml(layer)}</div>
+       <div>${escapeHtml(layer)}</div>${heatLine(g, depth)}
        <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon}${wxIcon(g)} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>
        <div class="muted" style="font-size:12px">${escapeHtml(wxLine(g))}</div>${g.showFps ? `<div class="muted" style="font-size:12px">${Math.round(g.engine.getFps())} FPS</div>` : ''}`,
     );
