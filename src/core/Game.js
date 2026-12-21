@@ -12,6 +12,7 @@ import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
 import { GraphicsFx } from './GraphicsFx.js';
+import { SoundScape } from './SoundScape.js';
 import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
 import { GameConfig, QUALITY, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
@@ -151,6 +152,7 @@ export class Game extends Emitter {
     };
     this.worldFx = new WorldFx(this);
     this.ambience = new Ambience(this);
+    this.soundscape = new SoundScape(this.sound);
     this.animals = new Animals(this);
     this.fish = new Fish(this);
     this.weather = new Weather(this);
@@ -451,6 +453,7 @@ export class Game extends Emitter {
     this.effects.update(dt, this.sceneManager.camera.position);
     this.worldFx.update(dt);
     this.ambience.update(dt);
+    this.soundscape.update(dt, this);
     this.weather.update(dt);
     this.music.update(dt, this.player.cover, this.day.night);
     this.env.update(dt, this.player?.pos);
@@ -967,6 +970,7 @@ export class Game extends Emitter {
     this.gear.dispose();
     this.worldFx?.dispose();
     this.ambience?.dispose();
+    this.soundscape?.dispose();
     this.weather?.dispose();
     this.music?.dispose();
     this.achievements.dispose();

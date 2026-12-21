@@ -119,32 +119,44 @@ export class Sound {
     return this.ctx;
   }
   /**
-   * Höhlen-Klang: Echo (Verzögerung mit Rückkopplung, dumpf gefiltert) als Send vom Master
-   * plus ein leises, tiefes Grollen. Stärke wird über setAmbience geregelt.
+   * Höhlen-Klang: Hall (Faltung mit einer erzeugten Raumantwort: frühe Reflexionen + abklingender,
+   * nach hinten dumpfer werdender Nachhall, stereo) als Send vom Master, dazu ein leises, tiefes Grollen.
+   * Stärke wird über setAmbience geregelt.
    */
   _buildAmbience() {
     const ctx = this.ctx;
-    const delay = ctx.createDelay(1);
-    delay.delayTime.value = 0.21;
-    const fb = ctx.createGain();
-    fb.gain.value = 0.38;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 1800;
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * 2.6);
+    const ir = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        // Tiefpass wandert mit der Zeit nach unten -> Nachhall wird dumpfer
+        const k = 0.55 - 0.45 * Math.min(1, t / 2);
+        lp += k * ((Math.random() * 2 - 1) - lp);
+        d[i] = lp * Math.exp(-t / 0.55) * 0.9;
+      }
+      // frühe Reflexionen der Felswände
+      for (const [tt, a] of [[0.023, 0.5], [0.041, 0.38], [0.067, 0.3], [0.11, 0.22], [0.19, 0.16], [0.27, 0.12]]) {
+        const i = Math.floor((tt + ch * 0.004) * sr);
+        if (i < len) d[i] += a * (Math.random() < 0.5 ? -1 : 1);
+      }
+    }
+    const conv = ctx.createConvolver();
+    conv.buffer = ir;
     this.echoWet = ctx.createGain();
     this.echoWet.gain.value = 0;
-    this.master.connect(delay);
-    delay.connect(lp);
-    lp.connect(fb);
-    fb.connect(delay);
-    lp.connect(this.echoWet);
+    this.master.connect(conv);
+    conv.connect(this.echoWet);
     this.echoWet.connect(ctx.destination);
     // Grollen: gefiltertes braunes Rauschen in Endlosschleife
-    const len = ctx.sampleRate * 4;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const rlen = ctx.sampleRate * 4;
+    const buf = ctx.createBuffer(1, rlen, ctx.sampleRate);
     const d = buf.getChannelData(0);
     let last = 0;
-    for (let i = 0; i < len; i++) {
+    for (let i = 0; i < rlen; i++) {
       last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
       d[i] = last * 3.5;
     }
@@ -241,7 +253,7 @@ export class Sound {
   setAmbience(echo, rumble) {
     if (!this.ctx || !this.echoWet) return;
     const t = this.ctx.currentTime;
-    this.echoWet.gain.setTargetAtTime(Math.max(0, echo) * 0.42, t, 0.4);
+    this.echoWet.gain.setTargetAtTime(Math.max(0, echo) * 0.55, t, 0.4);
     this.rumble.gain.setTargetAtTime(Math.max(0, rumble) * 0.5 * this.volume, t, 0.8);
   }
 

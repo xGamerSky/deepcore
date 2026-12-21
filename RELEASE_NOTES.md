@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.5 – Neue Geräusche**
+- **Maschinen sind zu hören:** Bohrer und Bagger schleifen und rattern, Schmelzöfen fauchen, Kohlegeneratoren tuckern, Windräder rauschen – je stärker der Wind, desto schneller. Die Geräusche kommen von links oder rechts, je nachdem wo die Maschine steht, und werden mit der Entfernung leiser
+- **Wasser plätschert**, wenn du an Flüssen, Seen oder Höhlenwasser stehst; unter Wasser klingt es dumpf
+- **Nachts** zirpen an der Oberfläche Grillen, an Ufern quaken Frösche (nur auf Terra und nicht bei Regen oder Sturm)
+- **Neuer Höhlenhall:** Statt eines einfachen Echos klingt es in Höhlen jetzt wie in einem echten Felsraum – mit kurzen Reflexionen der Wände und dumpf ausklingendem Nachhall
+
 **Neu in 0.9.4 – Licht und Bildqualität**
 - **Grafik „Hoch“:** weichere Kanten (Kantenglättung), etwas mehr Kontrast und Farbtiefe und ein dezenter dunkler Bildrand
 - **Grafik „Ultra“:** zusätzlich **Schatten** von Sonne und Mond – Bäume, Hügel und Gebäude werfen weiche Schatten, die mit der Tageszeit wandern. Helle Lichter wie Sonne, Lava und Lampen leuchten leicht über (Bloom)
