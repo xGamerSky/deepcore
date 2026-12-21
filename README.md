@@ -197,7 +197,16 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 | 300–600 m | Edelmetalle | Granit, Silber, Gold | 4 |
 | 600–1000 m | Basaltmantel | Platin, Titan | 5–6 |
 | 1000–2500 m | Abyssische Kruste | Uran, Seltene Erden (+ Energiekerne) | 6 |
-| 2500–3000 m | Xeno-Kern | Xenit, Kernkristalle (+ Energiekerne) | 7–8 |
+| 2500–4500 m | Gneis & Marmor | Wolfram, Graphit | 8 |
+| 4500–7000 m | Pegmatit | Lithium, Smaragd, Tantal | 9 |
+| 7000–10000 m | Granulit | Nickel, Molybdän | 10 |
+| 10000–13500 m | Diamant | Diamanten im Blaugrund (ab hier Hitze) | 11 |
+| 13500–17000 m | Peridotit | Chromit, Peridot | 12 |
+| 17000–20500 m | Eklogit | Granat, Rutil | 13 |
+| 20500–24000 m | Magmakammern | Iridium, Osmium, Lavataschen | 14 |
+| 24000–25000 m | Xeno-Kern | Xenit, Kernkristalle (+ Energiekerne) | 14 |
+
+Welten, die vor 0.10 angelegt wurden, behalten bis 3.000 m die alte Abfolge (Xeno-Kern 2.500–3.000 m); darunter folgen Gneis bis Xeno-Kern wie oben. Ab 10.000 m bremst die Hitze das Abbauen – dagegen helfen Kühlanzug, Kühlanzug II und die Forschung *Wärmetauscher*. Die Großbohranlage erreicht Härte 8–14 mit Bohrköpfen aus den neuen Erzen.
 
 ---
 

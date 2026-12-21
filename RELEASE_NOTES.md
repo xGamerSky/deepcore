@@ -1,5 +1,22 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.10.0 – Tiefe Schichten bis 25.000 m**
+- **Der Kern von Terra liegt jetzt in 25.000 m Tiefe.** Unter dem Abyss folgen acht neue Schichten, jede mit eigenem Gestein und eigenen Erzen:
+  - *Gneis & Marmor* (2.500 m) – Wolfram und Graphit
+  - *Pegmatit* (4.500 m) – Lithium, Smaragd und Tantal
+  - *Granulit* (7.000 m) – Nickel und Molybdän
+  - *Diamant* (10.000 m) – Diamanten im Blaugrund
+  - *Peridotit* (13.500 m) – Chromit und Peridot
+  - *Eklogit* (17.000 m) – Granat und Rutil
+  - *Magmakammern* (20.500 m) – Iridium und Osmium, dazwischen Lavataschen
+  - *Xeno-Kern* (24.000 m) – Xenit und Kernkristalle
+- **Sechs neue Maschinenwerkzeuge** von Stufe VI bis XI – vom Wolframkarbid-Bohrer bis zum Rutil-Fusionsbohrer –, gebaut aus den Erzen der neuen Schichten
+- **Hitze:** Ab 10.000 m wird das Gestein über 260 °C heiß und das Abbauen immer langsamer. Oben rechts steht die Temperatur. Der **Kühlanzug** (Shop → Ausrüstung → Hitzeschutz) schützt bis 20.500 m, der **Kühlanzug II** bis zum Kern
+- **Bohrköpfe für die Großbohranlage:** Ab Maschinenstufe 6 lassen sich sieben Bohrköpfe aus den neuen Erzen einbauen. Jeder hebt die Härte um eine Stufe (bis 14) und bohrt 60 % schneller. Wird die Anlage abgebaut, kommt das Material der Bohrköpfe zurück ins Lager
+- **Forschung Stufe IV:** Wolframkarbid-Schneiden, Graphit-Anoden, Wärmetauscher (halbiert die Hitzebremse), Tantal-Kondensatoren, Edelsteinhandel und Diamantsiebe
+- **Neue Aufträge und Erfolge** für 5.000, 10.000, 15.000 und 20.000 m, den ersten Diamanten und das schwerste Metall
+- Bestehende Welten behalten ihre Schichten bis 3.000 m; darunter geht es jetzt ebenfalls bis 25.000 m weiter. Die anderen Planeten bleiben bei 3.000 m
+
 **Neu in 0.9.7 – Maschinen schalten und Strom-Vorrang**
 - **Ein/Aus-Schalter für jede Maschine:** Ausgeschaltete Maschinen stehen still und verbrauchen weder Strom noch Brennstoff – auch Generatoren, Windräder, Solaranlagen und Batteriespeicher lassen sich abschalten
 - **Strom-Vorrang:** Jeder Stromverbraucher bekommt den Vorrang *Hoch*, *Normal* oder *Niedrig*. Reicht der Strom im Netz nicht, werden zuerst die Maschinen mit hohem Vorrang voll versorgt, dann die normalen, zuletzt die niedrigen
