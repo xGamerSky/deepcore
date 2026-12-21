@@ -1205,6 +1205,28 @@ Ab 10.000 m wird das Gestein über 260 °C heiß und das Abbauen immer langsamer
 Schwerer Anzug mit Kühlkreislauf aus Granat-Keramik: schützt bis zum Kern bei 25.000 m.|Heavy suit with a garnet-ceramic cooling loop: protects you all the way to the core at 25,000 m.
 Kühlanzug gekauft – unter 10.000 m baust du jetzt wieder mit voller Kraft ab.|Cooling suit bought – below 10,000 m you now mine at full power again.
 Kühlanzug II gekauft – auch in den Magmakammern baust du jetzt mit voller Kraft ab.|Cooling suit II bought – you now mine at full power even in the magma chambers.
+Kristallkammer|Crystal chamber
+Diamantenfieber|Diamond fever
+Erdmantel|Earth's mantle
+Glutnah|Close to the fire
+Erreiche 5.000 m Tiefe (Pegmatit).|Reach a depth of 5,000 m (pegmatite).
+Erreiche 10.000 m Tiefe (Diamant).|Reach a depth of 10,000 m (diamond).
+Erreiche 15.000 m Tiefe (Peridotit).|Reach a depth of 15,000 m (peridotite).
+Erreiche 20.000 m Tiefe.|Reach a depth of 20,000 m.
+Hartmetall|Hard metal
+Baue Wolframerz ab – im Gneis ab 2.500 m.|Mine tungsten ore – in the gneiss below 2,500 m.
+Erreiche 5.000 m Tiefe – den Pegmatit mit Smaragden und Tantal.|Reach a depth of 5,000 m – the pegmatite with emeralds and tantalum.
+Grünes Feuer|Green fire
+Baue 5 Smaragde ab.|Mine 5 emeralds.
+Kühlen Kopf bewahren|Keep a cool head
+Kaufe den Kühlanzug (Shop → Ausrüstung) – ab 10.000 m wird es heiß.|Buy the cooling suit (Shop → Gear) – below 10,000 m it gets hot.
+Erreiche 10.000 m Tiefe – den Blaugrund.|Reach a depth of 10,000 m – the blue ground.
+Ein Diamant|A diamond
+Baue einen Diamanten ab.|Mine a diamond.
+Erreiche 17.000 m Tiefe – Granat und Rutil.|Reach a depth of 17,000 m – garnet and rutile.
+Erreiche 20.500 m Tiefe – ohne Kühlanzug II wird es hier zäh.|Reach a depth of 20,500 m – without cooling suit II this gets tough.
+Schwerstes Metall|Heaviest metal
+Baue Osmiumerz ab.|Mine osmium ore.
 `;
 
 export const EN = {};

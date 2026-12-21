@@ -3,7 +3,7 @@
  */
 import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
-import { ACHIEVEMENTS, QUESTS } from '../progression/Achievements.js';
+import { ACHIEVEMENTS, QUESTS, questsFor } from '../progression/Achievements.js';
 import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
 import { GameConfig, QUALITY, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
@@ -179,8 +179,9 @@ export function achievementsHtml(game) {
   const earned = ACHIEVEMENTS.reduce((s, a) => s + (got[a.id] ? a.reward : 0), 0) + QUESTS.reduce((s, q) => s + (ps.questsDone?.[q.id] ? q.reward : 0), 0);
   const pct = Math.round((done / ACHIEVEMENTS.length) * 100);
   const qi = game.achievements.questIndex();
+  const QL = questsFor(game);
 
-  const quests = QUESTS.map((q, i) => {
+  const quests = QL.map((q, i) => {
     const state = ps.questsDone?.[q.id] ? 'done' : i === qi ? 'current' : 'locked';
     let prog = '';
     if (state === 'current') {
@@ -210,7 +211,7 @@ export function achievementsHtml(game) {
   return `<div class="ach-head">
       <div class="ring" style="--p:${pct}"><div><b>${pct}%</b><span>${done}/${ACHIEVEMENTS.length}</span></div></div>
       <div class="tiles grow">
-        ${tile('Aufträge', `${QUESTS.filter((q) => ps.questsDone?.[q.id]).length}/${QUESTS.length}`, qi >= QUESTS.length ? 'alle erledigt' : 'aktuell: ' + escapeHtml(QUESTS[qi].title))}
+        ${tile('Aufträge', `${QL.filter((q) => ps.questsDone?.[q.id]).length}/${QL.length}`, qi >= QL.length ? 'alle erledigt' : 'aktuell: ' + escapeHtml(QL[qi].title))}
         ${tile('Easter Eggs', `${eggsDone}/${eggs.length}`, eggsDone ? 'gut versteckt …' : 'die Welt hat Geheimnisse')}
         ${tile('Belohnungen', `${fmt(earned)} ¢`, 'bisher verdient', 'gold')}
       </div>

@@ -47,7 +47,7 @@ function gridLine(gr) {
   return [line, ...warn].filter(Boolean).join('<br>');
 }
 import { planetByKey } from '../progression/PlanetManager.js';
-import { QUESTS } from '../progression/Achievements.js';
+import { questsFor } from '../progression/Achievements.js';
 import { slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
 import { keyFor, keyLabel } from '../core/KeyBindings.js';
 import { hotSlotVisual, hotSlotLabel } from './HotbarView.js';
@@ -270,7 +270,7 @@ export class HUD {
     if (!q) return `<div class="label">Aufträge</div><div class="q-title good">Alle Aufträge erledigt!</div><div class="q-text">Jetzt bist du auf dich gestellt – tiefer, reicher, automatischer.</div>${foot}`;
     const [cur, goal] = q.progress(ps, g);
     const pct = Math.max(0, Math.min(100, (cur / goal) * 100));
-    return `<div class="row"><div class="label grow">Auftrag ${ach.questIndex() + 1}/${QUESTS.length}</div><div class="q-reward">+${fmt(q.reward)} ¢</div></div>
+    return `<div class="row"><div class="label grow">Auftrag ${ach.questIndex() + 1}/${questsFor(g).length}</div><div class="q-reward">+${fmt(q.reward)} ¢</div></div>
       <div class="q-title">${escapeHtml(q.title)}</div>
       <div class="q-text">${escapeHtml(q.text)}</div>
       ${goal > 1 ? `<div class="q-prog"><div class="bar grow"><div style="width:${pct}%"></div></div><span>${fmt(Math.floor(cur))}/${fmt(goal)}</span></div>` : ''}

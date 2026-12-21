@@ -27,6 +27,10 @@ export const ACHIEVEMENTS = [
   { id: 'depth_600', icon: '⬇', name: 'Mantelbohrer', desc: 'Erreiche 600 m Tiefe.', reward: 2000 },
   { id: 'depth_1000', icon: '⬇', name: 'Abyssal', desc: 'Erreiche 1.000 m Tiefe.', reward: 5000 },
   { id: 'depth_2500', icon: '⬇', name: 'Xeno-Kern', desc: 'Erreiche 2.500 m Tiefe.', reward: 20000 },
+  { id: 'depth_5000', icon: '⬇', name: 'Kristallkammer', desc: 'Erreiche 5.000 m Tiefe (Pegmatit).', reward: 100000 },
+  { id: 'depth_10000', icon: '💎', name: 'Diamantenfieber', desc: 'Erreiche 10.000 m Tiefe (Diamant).', reward: 500000 },
+  { id: 'depth_15000', icon: '⬇', name: 'Erdmantel', desc: 'Erreiche 15.000 m Tiefe (Peridotit).', reward: 1500000 },
+  { id: 'depth_20000', icon: '🌋', name: 'Glutnah', desc: 'Erreiche 20.000 m Tiefe.', reward: 4000000 },
   // --- Erkunden ------------------------------------------------------------
   { id: 'cave', icon: '🕳', name: 'Höhlenforscher', desc: 'Entdecke eine Höhle.', reward: 25 },
   { id: 'fall', icon: '💨', name: 'Freier Fall', desc: 'Überstehe einen Sturz aus 25 m Höhe.', reward: 15 },
@@ -135,9 +139,27 @@ export const QUESTS = [
   { id: 'depth1000', title: 'Abyssal', text: 'Erreiche 1.000 m Tiefe.', reward: 8000, progress: (ps) => [Math.min(1000, ps.stats.deepest), 1000] },
   { id: 'uranium', title: 'Strahlend', text: 'Baue Uranerz ab – es leuchtet grün in der Abyssischen Kruste.', reward: 10000, progress: (ps) => [ps.stats.mined?.uranium ? 1 : 0, 1] },
   { id: 'depth2500', title: 'Xeno-Kern', text: 'Erreiche 2.500 m Tiefe.', reward: 20000, progress: (ps) => [Math.min(2500, ps.stats.deepest), 2500] },
+  // --- Tiefe Schichten (nur auf Planeten mit tiefem Kern, z. B. Terra bis 25.000 m) ---
+  { id: 'wolfram', minCore: 5000, title: 'Hartmetall', text: 'Baue Wolframerz ab – im Gneis ab 2.500 m.', reward: 100000, progress: (ps) => [ps.stats.mined?.wolfram ? 1 : 0, 1] },
+  { id: 'depth5000', minCore: 5000, title: 'Kristallkammer', text: 'Erreiche 5.000 m Tiefe – den Pegmatit mit Smaragden und Tantal.', reward: 250000, progress: (ps) => [Math.min(5000, ps.stats.deepest), 5000] },
+  { id: 'emerald', minCore: 5000, title: 'Grünes Feuer', text: 'Baue 5 Smaragde ab.', reward: 400000, progress: (ps) => [Math.min(5, ps.stats.mined?.emerald || 0), 5] },
+  { id: 'coolsuit', minCore: 10000, title: 'Kühlen Kopf bewahren', text: 'Kaufe den Kühlanzug (Shop → Ausrüstung) – ab 10.000 m wird es heiß.', reward: 500000, progress: (ps) => [ps.gear?.coolsuit || ps.gear?.coolsuit2 ? 1 : 0, 1] },
+  { id: 'depth10000', minCore: 10000, title: 'Diamantenfieber', text: 'Erreiche 10.000 m Tiefe – den Blaugrund.', reward: 1000000, progress: (ps) => [Math.min(10000, ps.stats.deepest), 10000] },
+  { id: 'diamond', minCore: 10000, title: 'Ein Diamant', text: 'Baue einen Diamanten ab.', reward: 1500000, progress: (ps) => [ps.stats.mined?.diamond ? 1 : 0, 1] },
+  { id: 'depth17000', minCore: 17000, title: 'Eklogit', text: 'Erreiche 17.000 m Tiefe – Granat und Rutil.', reward: 3000000, progress: (ps) => [Math.min(17000, ps.stats.deepest), 17000] },
+  { id: 'depth20500', minCore: 20500, title: 'Magmakammern', text: 'Erreiche 20.500 m Tiefe – ohne Kühlanzug II wird es hier zäh.', reward: 5000000, progress: (ps) => [Math.min(20500, ps.stats.deepest), 20500] },
+  { id: 'osmium', minCore: 20500, title: 'Schwerstes Metall', text: 'Baue Osmiumerz ab.', reward: 8000000, progress: (ps) => [ps.stats.mined?.osmium ? 1 : 0, 1] },
   { id: 'core', title: 'Reise zum Mittelpunkt', text: 'Berühre den Planetenkern ganz unten.', reward: 50000, progress: (ps) => [has(ps, 'bedrock') ? 1 : 0, 1] },
 ];
 export const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
+/** Gibt es den Auftrag in dieser Welt? (tiefe Aufträge nur bei tiefem Kern) */
+export function questAvailable(q, g) {
+  return !q.minCore || (g?.state?.world?.gen?.coreDepth || GameConfig.world.coreDepth) >= q.minCore;
+}
+/** Aufträge dieser Welt in Reihenfolge */
+export function questsFor(g) {
+  return QUESTS.filter((q) => questAvailable(q, g));
+}
 /** Reihenfolge der alten, nummerierten Aufträge (Spielstände vor der Umstellung auf IDs) */
 const OLD_QUEST_ORDER = ['dig', 'sell', 'pick', 'depth10', 'limestone', 'stonetool', 'ladder', 'backpack', 'cave', 'machine', 'depth50', 'orevein', 'iron'];
 
@@ -266,7 +288,7 @@ export class AchievementTracker {
     u(st.blocksMined >= 100, 'blocks_100');
     u(st.blocksMined >= 1000, 'blocks_1000');
     u(st.blocksMined >= 10000, 'blocks_10000');
-    for (const d of [10, 50, 150, 300, 600, 1000, 2500]) u(st.deepest >= d, 'depth_' + d);
+    for (const d of [10, 50, 150, 300, 600, 1000, 2500, 5000, 10000, 15000, 20000]) u(st.deepest >= d, 'depth_' + d);
     u(st.earned >= 1000, 'earned_1k');
     u(st.earned >= 100000, 'earned_100k');
     u(pl.depth >= (g.state.world?.gen?.coreDepth || GameConfig.world.coreDepth) - 1, 'bedrock');
@@ -316,13 +338,14 @@ export class AchievementTracker {
   /** Index des aktuellen Auftrags (erster nicht erledigter) */
   questIndex() {
     const done = this.ps.questsDone;
-    const i = QUESTS.findIndex((q) => !done[q.id]);
-    return i < 0 ? QUESTS.length : i;
+    const list = questsFor(this.game);
+    const i = list.findIndex((q) => !done[q.id]);
+    return i < 0 ? list.length : i;
   }
 
   /** Aktueller Auftrag (oder null, wenn alle erledigt) */
   currentQuest() {
-    return QUESTS[this.questIndex()] || null;
+    return questsFor(this.game)[this.questIndex()] || null;
   }
 
   updateQuest() {
