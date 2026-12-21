@@ -87,6 +87,29 @@ const DEFS = [
   [121, 'scree',       'Geröllboden',       'soil',    1.0,  1,    2,     '#7a6a55', 'gravel'],
   [122, 'sandstone',   'Sandstein',         'rock',    1.8,  2,    3,     '#d9a066', 'strata'],
   [123, 'mycel',       'Myzelboden',        'soil',    1.6,  2,    5,     '#6a3f8f', 'noise'],
+  // Tiefe Schichten von Terra (2.500–25.000 m, seit 0.10)
+  [127, 'gneiss',      'Gneis',             'rock',    300,  8,    180,   '#8a8a8a', 'strata'],
+  [128, 'pegmatite',   'Pegmatit',          'rock',    600,  9,    260,   '#d9a5a0', 'speckle', { spot: '#2a2a2a' }],
+  [129, 'granulite',   'Granulit',          'rock',    1100, 10,   360,   '#55504e', 'speckle', { spot: '#b8542e' }],
+  [130, 'blueground',  'Blaugrund',         'rock',    1900, 11,   480,   '#3f5a5c', 'cracks'],
+  [131, 'peridotite',  'Peridotit',         'rock',    3200, 12,   640,   '#6b7a2e', 'speckle', { spot: '#3e4a1a' }],
+  [132, 'eclogite',    'Eklogit',           'rock',    5200, 13,   820,   '#6e7a6e', 'speckle', { spot: '#8c1f2e' }],
+  [133, 'glowrock',    'Glutfels',          'rock',    8500, 14,   1050,  '#2a2422', 'cracks',  { spot: '#ff7a1a' }],
+  [135, 'marble',      'Marmor',            'rock',    260,  8,    220,   '#e6e2da', 'cracks'],
+  [134, 'xenocore',    'Xeno-Kerngestein',  'rock',    9000, 14,   1200,  '#10282e', 'speckle', { spot: '#2ee6d6' }],
+  [136, 'wolfram',     'Wolframerz',        'ore',     340,  8,    3000,  '#8a8a8a', 'ore',     { spot: '#4a4f58', metal: true }],
+  [137, 'graphite',    'Graphit',           'ore',     320,  8,    2600,  '#8a8a8a', 'ore',     { spot: '#1c1c20' }],
+  [138, 'emerald',     'Smaragd',           'ore',     650,  9,    4200,  '#d9a5a0', 'crystal', { spot: '#2ecc71' }],
+  [139, 'tantalum',    'Tantalerz',         'ore',     680,  9,    3800,  '#d9a5a0', 'ore',     { spot: '#7f93a8', metal: true }],
+  [140, 'nickel',      'Nickelerz',         'ore',     1200, 10,   4800,  '#55504e', 'ore',     { spot: '#cfc79a', metal: true }],
+  [141, 'molybdenum',  'Molybdänerz',       'ore',     1250, 10,   5200,  '#55504e', 'ore',     { spot: '#9fb2c8', metal: true }],
+  [142, 'diamond',     'Diamant',           'ore',     2100, 11,   7000,  '#3f5a5c', 'crystal', { spot: '#e8f8ff', core: 0.03 }],
+  [143, 'chromite',    'Chromit',           'ore',     3400, 12,   6000,  '#6b7a2e', 'ore',     { spot: '#3a332e', metal: true }],
+  [144, 'peridot',     'Peridot',           'ore',     3300, 12,   6600,  '#6b7a2e', 'crystal', { spot: '#b5d33a' }],
+  [145, 'garnet',      'Granat',            'ore',     5400, 13,   7600,  '#6e7a6e', 'crystal', { spot: '#9c1b2e' }],
+  [146, 'rutile',      'Rutil',             'ore',     5600, 13,   8200,  '#6e7a6e', 'crystal', { spot: '#e0a83a' }],
+  [147, 'iridium',     'Iridiumerz',        'ore',     8800, 14,   10500, '#2a2422', 'ore',     { spot: '#e8ecf2', metal: true, core: 0.06 }],
+  [148, 'osmium',      'Osmiumerz',         'ore',     9200, 14,   12000, '#2a2422', 'ore',     { spot: '#8aa6c8', metal: true, core: 0.08 }],
   [74, 'plasmaore',    'Plasmakristall',       'ore',     150,  6,    5200,  '#2b2238', 'crystal', { spot: '#ff4df0', glow: true, core: 0.03 }],
 ];
 
@@ -312,8 +335,31 @@ export const TERRA_LAYERS = [
   { from: 300, to: 600, name: 'Edelmetallschicht', base: 'granite', alt: [], ores: [['silver', 0.79], ['gold', 0.82]] },
   { from: 600, to: 1000, name: 'Basaltmantel', base: 'basalt', alt: [], ores: [['platinum', 0.8], ['titanium', 0.82]] },
   { from: 1000, to: 2500, name: 'Abyssische Kruste', base: 'abyssite', alt: [], ores: [['uranium', 0.82], ['rareearth', 0.81]] },
-  { from: 2500, to: 3000, name: 'Xeno-Kern', base: 'xenostone', alt: [], ores: [['xenite', 0.81], ['corecrystal', 0.84]] },
+  { from: 2500, to: 4500, name: 'Gneis & Marmor', base: 'gneiss', alt: [['marble', 0.42]], ores: [['wolfram', 0.81], ['graphite', 0.8]] },
+  { from: 4500, to: 7000, name: 'Pegmatit', base: 'pegmatite', alt: [], ores: [['lithium', 0.8], ['emerald', 0.84], ['tantalum', 0.82]] },
+  { from: 7000, to: 10000, name: 'Granulit', base: 'granulite', alt: [], ores: [['nickel', 0.81], ['molybdenum', 0.82]] },
+  { from: 10000, to: 13500, name: 'Diamant', base: 'blueground', alt: [], ores: [['diamond', 0.84]] },
+  { from: 13500, to: 17000, name: 'Peridotit', base: 'peridotite', alt: [], ores: [['chromite', 0.81], ['peridot', 0.83]] },
+  { from: 17000, to: 20500, name: 'Eklogit', base: 'eclogite', alt: [], ores: [['garnet', 0.82], ['rutile', 0.83]] },
+  { from: 20500, to: 24000, name: 'Magmakammern', base: 'glowrock', alt: [], ores: [['iridium', 0.83], ['osmium', 0.84]], lava: 0.86 },
+  { from: 24000, to: 25000, name: 'Xeno-Kern', base: 'xenocore', alt: [], ores: [['xenite', 0.81], ['corecrystal', 0.84]] },
 ];
+
+/**
+ * Welten von vor 0.10 (meta.gen < 4): bis 3.000 m bleibt alles wie gehabt (Xeno-Kern bei 2.500–3.000 m),
+ * darunter folgen die neuen Schichten bis zum Kern bei 25.000 m. So ändert sich an bereits
+ * erkundeten Stellen nichts.
+ */
+export const TERRA_LAYERS_LEGACY = [
+  ...TERRA_LAYERS.slice(0, 7),
+  { from: 2500, to: 3000, name: 'Xeno-Kern', base: 'xenostone', alt: [], ores: [['xenite', 0.81], ['corecrystal', 0.84]] },
+  { ...TERRA_LAYERS[7], from: 3000 },
+  ...TERRA_LAYERS.slice(8, 14),
+  { ...TERRA_LAYERS[14], to: 25000 },
+];
+
+/** Tiefe des unzerstörbaren Planetenkerns */
+export const CORE_DEPTH = 25000;
 
 export function layerAtDepth(depth, layers = TERRA_LAYERS) {
   if (depth < 0) return { name: 'Oberfläche' };

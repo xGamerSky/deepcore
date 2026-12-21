@@ -104,7 +104,7 @@ export class HUD {
       pz = g.player.pos.z;
     const atBase = g.env.nearBase(px, pz);
     // im Canyon oder am Berg zählt das Biom, unter der Erde die Gesteinsschicht
-    const layer = depth > 0 && g.player.cover > 0 ? layerAtDepth(depth, g.planet?.layers).name : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const layer = depth > 0 && g.player.cover > 0 ? layerAtDepth(depth, g.state.world?.gen?.layers || g.planet?.layers).name : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
     const alt = g.player.altitude;
     this.set(
       'hud-tr',

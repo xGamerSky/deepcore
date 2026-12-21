@@ -762,7 +762,7 @@ export class HostManager {
     if (this.fallChecks.length) this.processFallChecks();
     if (!this.falling.length) return;
     const w = this.state.world;
-    const bottom = -GameConfig.world.coreDepth - 2;
+    const bottom = -this.state.world.gen.coreDepth - 2;
     for (let i = this.falling.length - 1; i >= 0; i--) {
       const f = this.falling[i];
       f.vy = Math.min(30, f.vy + 25 * dt);
@@ -1448,7 +1448,7 @@ export class HostManager {
     const w = this.state.world;
     if (!w.gen.inBounds(x, z) || w.gen.isBorder(x, z)) return no('Hier ist die Welt zu Ende.');
     if (baseProtected(x, y, z)) return no(BASE_MSG);
-    if (y > 60 || y < -GameConfig.world.coreDepth) return no('Hier kann nicht gebaut werden.');
+    if (y > 60 || y < -w.gen.coreDepth) return no('Hier kann nicht gebaut werden.');
     const ex = pl.p[0],
       ey = pl.p[1] + GameConfig.player.eye,
       ez = pl.p[2];

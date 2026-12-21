@@ -47,4 +47,4 @@ export const iconImg = (name, cls = '') => {
 const AS_BLOCK = { chest: 'chest', sorter: 'sorter', belt: 'belt_n' };
 /** Icon eines Gegenstands (Leiter, Fackel, Ausrüstung, Barren) – oder null */
 export const itemIcon = (key) => (AS_BLOCK[key] ? blockIconUrl(AS_BLOCK[key]) : iconUrl(key));
-export const toolIcon = (tool) => iconUrl(tool.key);
+export const toolIcon = (tool) => iconUrl(tool.art || tool.key);

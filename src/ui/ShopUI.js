@@ -74,9 +74,15 @@ const HARDNESS_LABEL = {
   5: 'alles bis Basalt & Platin',
   6: '+ Titan, Abyssit, Uran, Seltene Erden',
   7: '+ Xenogestein, Xenit',
-  8: '+ Kernkristall (alles)',
+  8: '+ Kernkristall, Gneis, Marmor, Wolfram, Graphit',
+  9: '+ Pegmatit, Smaragd, Tantal',
+  10: '+ Granulit, Nickel, Molybdän',
+  11: '+ Blaugrund, Diamant',
+  12: '+ Peridotit, Chromit, Peridot',
+  13: '+ Eklogit, Granat, Rutil',
+  14: '+ Glutfels, Iridium, Osmium, Xeno-Kern (alles)',
 };
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 const GEAR_GROUPS = [
   { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner'] },
   { key: 'climb', label: 'Klettern & Sprengen', keys: ['ladders', 'hook', 'bucket', 'dynamite'] },

@@ -269,7 +269,7 @@ export class AchievementTracker {
     for (const d of [10, 50, 150, 300, 600, 1000, 2500]) u(st.deepest >= d, 'depth_' + d);
     u(st.earned >= 1000, 'earned_1k');
     u(st.earned >= 100000, 'earned_100k');
-    u(pl.depth >= GameConfig.world.coreDepth - 1, 'bedrock');
+    u(pl.depth >= (g.state.world?.gen?.coreDepth || GameConfig.world.coreDepth) - 1, 'bedrock');
     u(st.jumps >= 500, 'bunny');
     u(g.inventory.count >= g.inventory.capacity && itemsCount(ps.inventory) > 0, 'backpack_full');
     const hour = new Date().getHours();

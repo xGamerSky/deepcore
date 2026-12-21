@@ -87,7 +87,7 @@ export class WorldState {
         seed: seed || Math.floor(Math.random() * 1e9).toString(36),
         planet: 'terra',
         /** Gelände-Generation: 2 = offene Welt mit Biomen und Bäumen (seit 0.6), 3 = mit Bergen und Canyons (seit 0.9) */
-        gen: 3,
+        gen: 4,
         createdAt: now,
         rev: 0,
         snapshotId: '',

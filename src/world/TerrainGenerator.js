@@ -17,7 +17,7 @@
  * "depth" bleibt die Tiefe unter der Grundoberfläche (y = -1); Berge liegen darüber (depth < 0).
  */
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
-import { B, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
+import { B, BLOCK_BY_KEY, TERRA_LAYERS, TERRA_LAYERS_LEGACY, TREE_BLOCKS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { BiomeMap } from './Biomes.js';
@@ -82,7 +82,8 @@ export class TerrainGenerator {
       altIds: (l.alt || []).map(([k, f]) => ({ id: BLOCK_BY_KEY[k].id, f })),
       oreIds: (l.ores || []).map(([k, thr]) => ({ id: BLOCK_BY_KEY[k].id, thr, seed: seedFrom(k) ^ this.seed })),
     });
-    const layers = planet.layers || TERRA_LAYERS;
+    // Terra: Welten vor 0.10 (gen < 4) behalten bis 3.000 m ihre Schichten, darunter geht es neu weiter
+    const layers = this.terra && this.genVersion < 4 ? TERRA_LAYERS_LEGACY : planet.layers || TERRA_LAYERS;
     this.layers = layers.map(prep);
     // Gestein der Berge: erste Felsschicht des Planeten mit etwas Kohle bzw. ihrem ersten Erz (selten)
     const rock = layers.find((l) => l.from >= 50) || layers[Math.min(2, layers.length - 1)];
@@ -95,7 +96,7 @@ export class TerrainGenerator {
     this.maxZ = w.maxZ;
     /** alte Weltkante (bis 0.6.12): davor bleibt das Gelände wie bisher, dahinter liegt die Basis */
     this.baseZ = w.baseZ;
-    this.coreDepth = w.coreDepth;
+    this.coreDepth = planet.coreDepth || w.coreDepth;
     this.plot = w.plot;
     // Ein Quietscheentchen pro Welt – versteckt in einer kleinen Grotte (Position aus dem Seed, im alten Grundstück)
     const h = (k) => hash3(k, 17, 4, this.seed ^ 0x5eed);
@@ -520,6 +521,8 @@ export class TerrainGenerator {
     for (const ore of layer.oreIds) {
       if (noise3(x / 3.3, y / 3.3, z / 3.3, ore.seed) > ore.thr) return ore.id;
     }
+    // Magmakammern: Lavataschen im Gestein
+    if (layer.lava && noise3(x / 9, y / 7, z / 9, this.seed + 77) > layer.lava) return B.LAVA;
     // Fossilien in Lehm & Kalkstein (selten)
     if (this.surf.fossils && depth > 9 && depth < 60 && hash3(x, y, z, this.seed ^ 0xf055) < 0.00035) return B.FOSSIL;
     // Tafelland: farbige Gesteinsbänder statt der oberen Schichten (Erze bleiben)

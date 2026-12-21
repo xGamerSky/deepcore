@@ -1,6 +1,6 @@
 /**
  * Baut aus den gemalten Texturblättern (6×6 Kacheln) den fertigen Block-Atlas.
- *   npm run textures     liest  art/textures/blatt-1…5.jpeg
+ *   npm run textures     liest  art/textures/blatt-1…7.jpeg (6: tiefe Gesteine, 7: tiefe Erze)
  *                        schreibt public/assets/textures/blocks.webp, blocks-low.webp (halbe Größe)
  *                        und src/world/blockTiles.json (Name -> Lage und Größe)
  *
@@ -38,7 +38,15 @@ const RECIPE = Object.fromEntries([
   T('ash', 4, 2, 0, 'wall', { flat: 1 }), T('obsidian', 4, 2, 1, 'wall', { flat: 1 }), T('abyssite', 4, 2, 2, 'wall', { flat: 1 }),
   T('snow', 5, 0, 0, 'wall', { flat: 1 }), T('permafrost', 5, 0, 1, 'wall', { flat: 1 }), T('ice', 5, 0, 2, 'wall', { flat: 1 }),
   T('sand', 5, 1, 0, 'wall', { flat: 1 }), T('clay', 5, 1, 1, 'wall', { flat: 1 }), T('scoria', 5, 1, 2, 'wall', { flat: 1 }),
-  T('xenostone', 5, 2, 0, 'wall', { flat: 1 }), T('voidstone', 5, 2, 1, 'wall', { flat: 1 }), T('magmarock', 5, 2, 2, 'wall', { flat: 1 }),
+  T('xenostone', 5, 2, 0, 'wall', { flat: 1 }), T('xenocore', 5, 2, 0, 'wall', { flat: 1, bright: 0.72 }), T('voidstone', 5, 2, 1, 'wall', { flat: 1 }), T('magmarock', 5, 2, 2, 'wall', { flat: 1 }),
+  // Blatt 6: tiefe Gesteine von Terra (Tuffstein und Salzgestein für Ignis/Glacius in Reserve)
+  T('gneiss', 6, 0, 0, 'wall', { flat: 1 }), T('pegmatite', 6, 0, 1, 'wall', { flat: 1 }), T('granulite', 6, 0, 2, 'wall', { flat: 1 }),
+  T('blueground', 6, 1, 0, 'wall', { flat: 1 }), T('peridotite', 6, 1, 1, 'wall', { flat: 1 }), T('eclogite', 6, 1, 2, 'wall', { flat: 1 }),
+  T('glowrock', 6, 2, 0, 'wall', { flat: 1 }),
+  // Blatt 7: tiefe Erze (Reihe 3 ab Spalte 2 und Reihe 4: Reserve für Ignis, Glacius, Nexaris)
+  ...list('wolfram graphite emerald tantalum nickel molybdenum', 7, 0, 'ore'),
+  ...list('diamond chromite peridot garnet rutile iridium', 7, 1, 'ore'),
+  T('osmium', 7, 2, 0, 'ore'),
   // Blatt 1: Gestein und Erze
   ...list('copper iron tin silver platinum titanium', 1, 1, 'ore'),
   T('uranium', 1, 2, 1, 'ore'), T('rareearth', 1, 2, 2, 'ore'), T('xenite', 1, 2, 4, 'ore'), T('corecrystal', 1, 2, 5, 'ore'),
@@ -63,7 +71,7 @@ const RECIPE = Object.fromEntries([
   ...list('goldblock crate wool_red wool_white lamp screen', 3, 2, 'one'),
   ...list('hay_side hay_top barrel_side barrel_top belt belt_side', 3, 3, 'one'),
   // Blatt 3, Reihe 6: Reserve für neue Biome (Marmor und Schiefer bleiben für tiefe Schichten)
-  T('scree', 3, 5, 0, 'fine', { flat: 1, spin: 1 }), T('sandstone', 3, 5, 1, 'slab', { flat: 1 }), T('mycel', 3, 5, 5, 'fine', { flat: 1, spin: 1 }),
+  T('scree', 3, 5, 0, 'fine', { flat: 1, spin: 1 }), T('marble', 3, 5, 2, 'slab', { flat: 1 }), T('sandstone', 3, 5, 1, 'slab', { flat: 1 }), T('mycel', 3, 5, 5, 'fine', { flat: 1, spin: 1 }),
   ...list('sorter treasure chest duck', 3, 4, 'one'), T('water', 3, 4, 4, 'slab', { flat: 1 }), T('lava', 3, 4, 5, 'slab', { flat: 1 }),
 ]);
 
@@ -81,6 +89,7 @@ const CHESTS = {
 const HOST = {};
 for (const [host, ores] of Object.entries({
   stone: 'coal copper', deepstone: 'iron tin', granite: 'silver gold', basalt: 'platinum titanium cobalt sapphire', abyssite: 'uranium rareearth plasmaore', xenostone: 'xenite corecrystal',
+  gneiss: 'wolfram graphite', pegmatite: 'emerald tantalum', granulite: 'nickel molybdenum', blueground: 'diamond', peridotite: 'chromite peridot', eclogite: 'garnet rutile', glowrock: 'iridium osmium',
   dirt: 'flint amber', clay: 'quartz', limestone: 'fossil', scoria: 'sulfur', magmarock: 'ruby', permafrost: 'frostcrystal lithium', voidstone: 'nexium',
 }))
   for (const o of ores.split(' ')) HOST[o] = host;
@@ -108,8 +117,9 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
   /** Vorlage aus dem Blatt holen (mit Abstand zur dunklen Fuge) */
   const sample = ([sheet, row, col], w = PX, h = PX) => {
     const img = imgs[sheet],
-      cs = img.width / (sheet > 3 ? 3 : 6), // Blatt 1–3: 6×6 Kacheln, ab 4: 3×3 große Flächen
-      m = sheet > 3 ? 13 : cs * 0.03;
+      big = sheet === 4 || sheet === 5 || sheet === 6, // Blatt 4–6: 3×3 große Flächen, sonst 6×6 Kacheln
+      cs = img.width / (big ? 3 : 6),
+      m = big ? 13 : cs * 0.03;
     const x = mk(w, h).getContext('2d', { willReadFrequently: true });
     x.imageSmoothingQuality = 'high';
     x.drawImage(img, col * cs + m, row * cs + m, cs - 2 * m, cs - 2 * m, 0, 0, w, h);
@@ -325,7 +335,7 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
 
   // Erze: je Block ein Brocken, der weich in das umgebende Gestein übergeht.
   // Das Gestein liegt genau wie beim normalen Block, dadurch läuft es um das Erz herum weiter.
-  const UPRIGHT = new Set(['corecrystal', 'quartz', 'fossil', 'uranium', 'amber']);
+  const UPRIGHT = new Set(['corecrystal', 'quartz', 'fossil', 'uranium', 'amber', 'emerald', 'diamond', 'rutile']);
   const ss = (a, b, v) => {
     const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
     return t * t * (3 - 2 * t);
@@ -528,7 +538,7 @@ app.whenReady().then(async () => {
     const grass = { grass: BLOCK_BY_KEY.grass.color };
     for (const [, biome, color] of BIOME_GRASS) grass['grass_' + biome] = color;
     const sheets = {};
-    for (const n of [1, 2, 3, 4, 5].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
+    for (const n of [1, 2, 3, 4, 5, 6, 7].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
     const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
     await win.loadURL('about:blank');
     const t0 = Date.now();

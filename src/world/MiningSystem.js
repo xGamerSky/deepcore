@@ -131,8 +131,8 @@ export class MiningSystem {
       return m;
     };
     const held = item && (item.startsWith('bucket') ? 'bucket' + (item.split(':')[1] ? '_' + item.split(':')[1] : '') : item);
-    if (!item && hasPainted(tool.key)) {
-      this.paintedTool(tool.key, tool, add);
+    if (!item && hasPainted(tool.art || tool.key)) {
+      this.paintedTool(tool.art || tool.key, tool, add);
     } else if (HELD_ITEMS[held] && hasPainted(held)) {
       this.paintedItem(held, add);
     } else if (item === 'ladder') {

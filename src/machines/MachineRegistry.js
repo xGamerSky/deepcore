@@ -169,7 +169,7 @@ export const MACHINES = {
     power: 1.2,
     tier: 4,
     maxTier: 7,
-    maxDepth: 3000,
+    maxDepth: 25000,
     cost: { credits: 250000, iron_bar: 20, gold_bar: 5 },
     upgradeBase: 60000,
     color: '#c0392b',

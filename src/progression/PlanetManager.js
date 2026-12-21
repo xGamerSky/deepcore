@@ -10,7 +10,7 @@
  *           lake: Flüssigkeit der unterirdischen Seen (1 Wasser, 2 Lava)
  * sky     – Farbton für Himmel & Nebel, weather – Niederschlag ('rain' | 'snow' | 'ash')
  */
-import { TERRA_LAYERS } from '../world/BlockRegistry.js';
+import { TERRA_LAYERS, CORE_DEPTH } from '../world/BlockRegistry.js';
 
 // prettier-ignore
 const IGNIS_LAYERS = [
@@ -46,6 +46,7 @@ export const PLANETS = [
     desc: 'Ausgangsplanet – Wälder, Wasser, normale Metalle und erste Technologien.',
     color: '#5fa84a',
     layers: TERRA_LAYERS,
+    coreDepth: CORE_DEPTH,
     surface: { top: 'grass', sub: 'dirt', patch: 'sand', pond: 'water', lake: 1 },
     sky: [1, 1, 1],
     weather: 'rain',
