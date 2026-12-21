@@ -10,7 +10,6 @@ import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNet
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
-import { surveyRange, surveyTargets, landCost, POLE_TIME, POLES, SECTOR } from '../world/Land.js';
 
 const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
 /** Restzeit als m:ss */
@@ -20,7 +19,7 @@ const icon = (k) => `<img class="ci" src="${resIcon(k) || ''}" alt="">`;
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   const kind = m0 && MACHINES[m0.type]?.kind;
-  const title = { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', survey: '🚩 Vermessungsturm' }[kind] || '⚙️ Maschine';
+  const title = { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
     title,
@@ -33,7 +32,6 @@ export function openMachine(game, machineId) {
       if (kind === 'generator') return generatorHtml(game, m);
       if (kind === 'pole') return poleHtml(game, m);
       if (kind === 'wallbox') return wallboxHtml(game, m);
-      if (kind === 'survey') return surveyHtml(game, m);
       return minerHtml(game, m);
     },
     footer: () => {
@@ -42,7 +40,7 @@ export function openMachine(game, machineId) {
       const st = machineStats(m);
       if (kind === 'pole') return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', survey: '+10 m Reichweite' }[kind] || 'Doppelte Kraft';
+      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung' }[kind] || 'Doppelte Kraft';
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
         <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
@@ -438,35 +436,6 @@ function poleHtml(game, m) {
       <tr><td>Netz</td><td class="num">${netTxt(game, m)}</td></tr>
       <tr><td>Angeschlossen</td><td class="num">${Object.entries(names).map(([k, n]) => `${n}× ${escapeHtml(k)}`).join('<br>') || '<span class="warn">nichts in Reichweite</span>'}</td></tr>
     </table>`;
-}
-
-function surveyHtml(game, m) {
-  const st = machineStats(m);
-  const land = game.state.land;
-  const p = machinePower(game.state.machines, m);
-  const targets = surveyTargets(game.state, m);
-  // Fortschritt = wie weit alle Pfähle zusammen schon vorgerückt sind
-  const claim = m.target ? game.state.claims?.get(m.target) : null;
-  const done = claim ? claim.reach.reduce((a, b) => a + b, 0) : 0;
-  const total = POLES * SECTOR;
-  const f = done / total;
-  const speed = p.speed > 0 ? p.speed : 0;
-  const left = claim && speed ? ((total - done) * POLE_TIME - (m.progress || 0)) / speed : 0;
-  const owned = land ? land.size : 0;
-  return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
-    <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
-    <table class="list">
-      <tr><td>Status</td><td class="num">${statusTxt(game, m, 'vermisst')}</td></tr>
-      <tr><td>Reichweite</td><td class="num">${surveyRange(m)} m</td></tr>
-      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
-      <tr><td>Euer Land</td><td class="num">${owned} Sektoren (je 32 × 32 m)</td></tr>
-      <tr><td>Noch fremd in Reichweite</td><td class="num">${targets.length} Sektoren</td></tr>
-      ${land ? `<tr><td>Nächster Sektor kostet</td><td class="num">${fmt(landCost(land.size))} ¢</td></tr>` : ''}
-      <tr><td>Von diesem Turm vermessen</td><td class="num">${fmt(m.mined || 0)}</td></tr>
-    </table>
-    ${m.target ? `<div class="section-title" style="margin-top:12px">Vermessung läuft · ${Math.floor(f * 100)} % ${left ? `<span class="muted">· Sektor fertig in ${fmtClock(left)}</span>` : ''}</div>${batteryBar(f)}
-      <div class="muted" style="font-size:12px">Alle ${POLE_TIME} s rückt ein Grenzpfahl einen Block vor (${fmt(done)} / ${fmt(total)} Schritte). Was hinter den Pfählen liegt, gehört euch schon.</div>` : ''}
-    <p class="muted small-note">Die Credits werden beim Start jedes Sektors abgebucht. Wird der Turm abgebaut, bevor sich ein Pfahl bewegt hat, gibt es sie zurück; sonst bleibt das erschlossene Stück euer und ein anderer Turm kann dort weitermachen. Auf der Karte [M] seht ihr eure Grenze (rot) und die Reichweite des Turms.</p>`;
 }
 
 function wallboxHtml(game, m) {

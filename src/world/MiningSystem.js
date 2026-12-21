@@ -14,7 +14,6 @@ import { POWER_PARTS } from '../player/ToolDesigns.js';
 import { baseProtected } from './BaseZone.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
-import { ownsLand } from './Land.js';
 
 export class MiningSystem {
   constructor(game) {
@@ -284,11 +283,9 @@ export class MiningSystem {
       this.outline.isVisible = true;
       this.outline.position.set(this.target.x + 0.5, this.target.y + 0.5, this.target.z + 0.5);
       const check = mineCheck(stats.tool, b);
-      // noch nicht vermessenes Land: kein Abbau (Hinweis statt Fortschritt)
-      const foreign = !ownsLand(g.state, this.target.x, this.target.z);
       const guarded = baseProtected(this.target.x, this.target.y, this.target.z);
-      const tooHard = !check.ok || foreign || guarded;
-      this.info = { block: b, tooHard, need: foreign ? 'Fremdes Land – erst mit einem Vermessungsturm erschließen' : guarded ? 'Schutzzone der Basis – hier wird nicht abgebaut' : tooHard ? (b.unbreakable ? 'unzerstörbar' : this.needLabel(b)) : '', slow: check.ok && check.factor < 1, progress: b.hp ? this.progress / b.hp : 0 };
+      const tooHard = !check.ok || guarded;
+      this.info = { block: b, tooHard, need: guarded ? 'Schutzzone der Basis – hier wird nicht abgebaut' : tooHard ? (b.unbreakable ? 'unzerstörbar' : this.needLabel(b)) : '', slow: check.ok && check.factor < 1, progress: b.hp ? this.progress / b.hp : 0 };
       const pend = this.pending.get(key);
       if (pend && performance.now() - pend > 1500) this.pending.delete(key);
 

@@ -24,7 +24,6 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { ownsLand, LAND_MSG, serializeClaims } from '../world/Land.js';
 import { baseProtected, BASE_MSG } from '../world/BaseZone.js';
 import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 
@@ -69,8 +68,6 @@ export class HostManager {
       addProduct: (items, m) => this.addProduct(items, m),
       outputBlocked: (m) => this.outputBlocked(m),
       econChanged: () => (this.econDirty = true),
-      landClaimed: (m, k) => this.landClaimed(m, k),
-      claimsChanged: () => (this.claimsDirty = true),
       retireMachine: (m) => this.retireMachine(m),
     });
     this.retireKits();
@@ -301,7 +298,6 @@ export class HostManager {
     const w = this.state.world;
     const k = `${x},${y},${z}`;
     if (Math.abs(nx) + Math.abs(nz) !== 1) return this.fail(pl.id, 'Leitern nur an Wände setzen.');
-    if (!ownsLand(this.state, x, z)) return this.fail(pl.id, LAND_MSG);
     if (baseProtected(x, y, z)) return this.fail(pl.id, BASE_MSG);
     if (!w.gen.inBounds(x, z) || w.isSolid(x, y, z) || this.state.ladders.has(k) || this.state.torches.has(k) || this.isMachineCell(x, y, z)) return this.fail(pl.id, 'Hier ist kein Platz für eine Leiter.');
     if (!w.isSolid(x - nx, y, z - nz)) return this.fail(pl.id, 'Die Leiter braucht eine Wand dahinter.');
@@ -383,7 +379,6 @@ export class HostManager {
       y = msg.y | 0,
       z = msg.z | 0;
     if (!w.gen.inBounds(x, z)) return this.fail(pl.id, 'Außerhalb des Abbaugebiets.');
-    if (!ownsLand(this.state, x, z)) return this.fail(pl.id, LAND_MSG);
     if (baseProtected(x, y, z)) return this.fail(pl.id, BASE_MSG);
     if (Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - pl.p[1] - 1, z + 0.5 - pl.p[2]) > 7) return this.fail(pl.id, 'Zu weit entfernt.');
     const id = w.getBlock(x, y, z);
@@ -438,7 +433,7 @@ export class HostManager {
           if (Math.hypot(x + 0.5 - lx, y + 0.5 - ly, z + 0.5 - lz) > r) continue;
           const id = w.getBlock(x, y, z);
           const bl = BLOCKS[id];
-          if (!id || !bl.solid || bl.unbreakable || bl.tier > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || !ownsLand(this.state, x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
+          if (!id || !bl.solid || bl.unbreakable || bl.tier > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
           this.setBlock(x, y, z, 0);
           if (bl.loot) for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
           else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
@@ -549,10 +544,6 @@ export class HostManager {
     if (this.statsDirty) {
       this.events.push(['st', this.state.stats]);
       this.statsDirty = false;
-    }
-    if (this.claimsDirty) {
-      this.events.push(['lc', serializeClaims(this.state.claims)]);
-      this.claimsDirty = false;
     }
     if (!this.events.length) return;
     // Terrain/Items geändert -> wenige Sekunden später sichern (entprellt)
@@ -1053,7 +1044,6 @@ export class HostManager {
     const stats = playerStats(pl.loadout);
     const rejected = (why) => this.reply(pl.id, { t: 'mineFail', x, y, z, why });
     if (!id || block.unbreakable) return rejected('');
-    if (!ownsLand(this.state, x, z)) return rejected(LAND_MSG);
     if (baseProtected(x, y, z)) return rejected(BASE_MSG);
     const check = mineCheck(stats.tool, block);
     if (!check.ok) return rejected(check.why);
@@ -1087,7 +1077,7 @@ export class HostManager {
     for (const [cx, cy, cz] of cells) {
       const bid = world.getBlock(cx, cy, cz);
       const b = BLOCKS[bid];
-      if (!bid || !mineCheck(stats.tool, b).ok || !world.gen.inBounds(cx, cz) || !ownsLand(this.state, cx, cz) || baseProtected(cx, cy, cz)) continue;
+      if (!bid || !mineCheck(stats.tool, b).ok || !world.gen.inBounds(cx, cz) || baseProtected(cx, cy, cz)) continue;
       if (this.isMachineCell(cx, cy, cz)) continue;
       const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
       this.setBlock(cx, cy, cz, 0);
@@ -1394,8 +1384,7 @@ export class HostManager {
     const no = (why) => this.reply(pl.id, { t: 'placeFail', key, why });
     if (!isPlaceable(key)) return no('Das lässt sich nicht setzen.');
     const w = this.state.world;
-    if (!w.gen.inBounds(x, z) || w.gen.isBorder(x, z)) return no('Nur auf dem eigenen Grundstück.');
-    if (!ownsLand(this.state, x, z)) return no(LAND_MSG);
+    if (!w.gen.inBounds(x, z) || w.gen.isBorder(x, z)) return no('Hier ist die Welt zu Ende.');
     if (baseProtected(x, y, z)) return no(BASE_MSG);
     if (y > 60 || y < -GameConfig.world.coreDepth) return no('Hier kann nicht gebaut werden.');
     const ex = pl.p[0],
@@ -1658,17 +1647,6 @@ export class HostManager {
     if (m.bat > BAT_CAP_HALF) eco.storage.akku = (eco.storage.akku || 0) + 1;
     else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
     eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
-    // Vermessungsturm mitten in der Vermessung: Hat noch kein Pfahl angefangen, gibt es das Geld zurück.
-    // Sonst bleibt das schon erschlossene Teilstück – ein anderer Turm kann dort weitermachen.
-    const claim = m.target && this.state.claims?.get(m.target);
-    if (claim && claim.reach.every((r) => r === 0)) {
-      this.state.claims.delete(m.target);
-      this.claimsDirty = true;
-      if (m.paid) eco.credits += m.paid;
-    } else if (claim) {
-      claim.by = null;
-      this.claimsDirty = true;
-    } else if (m.paid) eco.credits += m.paid;
     this.econDirty = true;
     this.events.push(['m-', m.id]);
     this.notice(`${pl.name} hat einen ${MACHINES[m.type].name} abgebaut (Bausatz zurück im Lager).`);
@@ -1676,13 +1654,15 @@ export class HostManager {
   }
 
   /**
-   * Aus dem Spiel genommene Maschine (Steinbohrer): entfernen und voll erstatten
+   * Aus dem Spiel genommene Maschine (Steinbohrer, Vermessungsturm): entfernen und voll erstatten
    * (Kaufpreis + Upgrades in Credits, Materialien und Slot-Inhalte ins Lager).
    */
   retireMachine(m) {
     const def = MACHINES[m.type];
     const eco = this.state.economy;
-    const { credits, items } = machineSpent(m);
+    const { credits: spent, items } = machineSpent(m);
+    // Vermessungsturm: eine schon bezahlte, noch nicht fertige Vermessung ebenfalls erstatten
+    const credits = spent + (m.paid || 0);
     this.state.machines.delete(m.id);
     eco.credits += credits;
     addItems(eco.storage, items);
@@ -1692,7 +1672,7 @@ export class HostManager {
     else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
     this.econDirty = true;
     this.events.push(['m-', m.id]);
-    this.notice(`🔧 Der ${def.name} wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet (${costLabel({ credits, ...items })}). Der Automatische Bagger übernimmt – seine Upgrades durchbrechen härteres Gestein.`);
+    this.notice(`🔧 Der ${def.name} wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet (${costLabel({ credits, ...items })}).${def.retiredNote ? ' ' + def.retiredNote : ''}`);
     this.game.snapshots?.requestSave('Maschine erstattet');
   }
 
@@ -1708,15 +1688,6 @@ export class HostManager {
       for (let i = 0; i < n; i++) addItems(eco.storage, items);
       this.econDirty = true;
     }
-  }
-
-  /** Ein Vermessungsturm hat einen Sektor erschlossen */
-  landClaimed(m, k) {
-    const land = this.state.land;
-    this.events.push(['land', land ? [...land] : 'all']);
-    this.notice(`🚩 Neues Land vermessen! Euch gehören jetzt ${land.size} Sektoren.`);
-    this.net.broadcast({ t: 'fx', k: 'land', s: k }, { includeLocal: true });
-    this.game.snapshots?.requestSave('Land vermessen');
   }
 
   onUpgradeMachine(pl, msg) {

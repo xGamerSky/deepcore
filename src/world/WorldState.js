@@ -14,10 +14,9 @@
 import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { World } from './World.js';
-import { loadLand, serializeLand, loadClaims, serializeClaims } from './Land.js';
 
 /** Diese Teile des Spielstands hat jeder Planet für sich */
-const PLANET_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'terrain', 'land', 'claims'];
+const PLANET_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'terrain'];
 
 export class WorldState {
   constructor(data) {
@@ -55,10 +54,6 @@ export class WorldState {
     // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume
     this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2) });
     this.world.loadMods(data.terrain || {});
-    /** Grundbesitz: Set der vermessenen Sektoren ("sx,sz"), null = ganzes Grundstück (siehe Land.js) */
-    this.land = loadLand(data);
-    /** laufende Vermessungen: Sektor -> { side, reach[], by } (Pfähle wandern Block für Block) */
-    this.claims = loadClaims(data.claims);
   }
 
   /**
@@ -125,8 +120,6 @@ export class WorldState {
       placed: [...this.placed],
       sorters: [...this.sorters].map(([k, f]) => ({ k, f })),
       terrain: this.world.serializeMods(),
-      land: serializeLand(this.land),
-      claims: serializeClaims(this.claims),
       planetData: JSON.parse(JSON.stringify(this.planetData)),
     };
   }

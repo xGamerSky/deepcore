@@ -4,21 +4,16 @@
  */
 
 const PAIRS = `
+Jeder Planet ist eine eigene Welt mit eigenen Schichten und Erzen.|Every planet is its own world with its own layers and ores.
+Der Automatische Bagger übernimmt – seine Upgrades durchbrechen härteres Gestein.|The automatic excavator takes over – its upgrades break through harder rock.
+Grenzen gibt es nicht mehr – ihr könnt überall abbauen und bauen.|There are no borders anymore – you can mine and build anywhere.
+Vermessungsturm|Survey tower
+Hier ist die Welt zu Ende.|This is the end of the world.
 Maschinen arbeiten nur, solange jemand aktiv spielt – wer 3 Minuten nichts tut, pausiert sie.|Machines only work while someone is actively playing – 3 minutes of inactivity pauses them.
 ▶ Maschinen laufen wieder.|▶ Machines are running again.
 ⏸ Maschinen pausiert – niemand spielt gerade aktiv.|⏸ Machines paused – nobody is actively playing.
 Doppelte Kraft|Double power
 +50 % Tempo|+50 % speed
-Vermessungsturm|Survey tower
-🚩 Vermessungsturm|🚩 Survey tower
-Erschließt neues Land wie ein Grenzturm: vermisst nacheinander die fremden Grundstücks-Sektoren (32 × 32 m) am Rand eures Landes in seiner Reichweite. Die Grenzpfähle wandern dabei einzeln Block für Block vor – alle 15 Sekunden einer. Jeder Sektor kostet Credits (wird teurer, je mehr Land euch gehört) und braucht Strom. Upgrades erhöhen die Reichweite.|Claims new land like a border tower: surveys the unclaimed plot sectors (32 × 32 m) at the edge of your land within its range one after another. The border posts move forward one block at a time – one every 15 seconds. Each sector costs credits (more expensive the more land you own) and needs power. Upgrades increase the range.
-Landvermesser|Land surveyor
-Erschließt neues Land: Stellt einen Vermessungsturm (Shop → Maschinen) nah an eure Grenze und versorgt ihn mit Strom – er vermisst die angrenzenden Sektoren.|Claim new land: place a survey tower (Shop → Machines) close to your border and give it power – it surveys the neighbouring sectors.
-Großgrundbesitzer|Landowner
-Besitzt 20 Grundstücks-Sektoren (Karte [M] zeigt eure Grenze).|Own 20 plot sectors (the map [M] shows your border).
-Fremdes Land|Unclaimed land
-Fremdes Land – erst mit einem Vermessungsturm erschließen|Unclaimed land – claim it with a survey tower first
-Dieses Land gehört euch noch nicht – mit einem Vermessungsturm erschließen.|This land isn't yours yet – claim it with a survey tower.
 Bergbau-Händler|Mining Trader
 Handelskontor|Trading Post
 Nächster Ausbau|Next expansion
@@ -47,7 +42,6 @@ nur oberirdisch|surface only
 ohne Brennstoff|no fuel needed
 Mast ↔ Mast 20 m|Pole ↔ pole 20 m
 Mast ↔ Maschine 12 m|Pole ↔ machine 12 m
-Reichweite 24 m (+10 m je Upgrade)|Range 24 m (+10 m per upgrade)
 Weiche Böden: Gras, Erde, Sand, Lehm, Feuerstein.|Soft ground: grass, dirt, sand, clay, flint.
 Holz & Kakteen – rund 3× schneller als mit der Spitzhacke.|Wood & cacti – about 3× faster than with the pickaxe.
 Gestein, Kalkstein, Kohle, Kupfer, Quarz|stone, limestone, coal, copper, quartz
@@ -70,17 +64,8 @@ Automatisch|Automatic
 freigeschaltet|unlocked
 aktiv|active
 Neue Designs schaltet ihr mit dem Spielfortschritt frei: Handelskontor ab 150 m Tiefe oder 3 Forschungen, Mining Corporation ab 600 m Tiefe oder 10 Forschungen. Einmal freigeschaltet, bleiben sie für dich in allen Welten verfügbar.|New designs unlock as you progress: Trading Post from 150 m depth or 3 research projects, Mining Corporation from 600 m depth or 10 research projects. Once unlocked, they stay available to you in every world.
-Kein neues Land in Reichweite – Turm näher an die Grundstücksgrenze stellen oder per Upgrade die Reichweite erhöhen|No new land in range – place the tower closer to the property border or upgrade it for more range
-Das ganze Grundstück gehört euch|The whole plot is yours
 +10 m Reichweite|+10 m range
 Reichweite|Range
-Euer Land|Your land
-Noch fremd in Reichweite|Unclaimed in range
-Nächster Sektor kostet|Next sector costs
-Von diesem Turm vermessen|Surveyed by this tower
-Vermessung läuft|Survey in progress
-vermisst|surveying
-Die Credits werden beim Start jedes Sektors abgebucht (beim Abbauen des Turms während einer Vermessung gibt es sie zurück). Auf der Karte [M] seht ihr eure Grenze (rot) und die Reichweite des Turms.|Credits are charged when each sector starts (removing the tower during a survey refunds them). The map [M] shows your border (red) and the tower's range.
 Spielen / Hosten|Play / Host
 ▶ Spielen / Hosten|▶ Play / Host
 Kooperatives Bergbau-, Idle- & Automatisierungsspiel|Cooperative mining, idle & automation game
@@ -547,8 +532,6 @@ Blöcke brauchen einen Nachbarblock.|Blocks need a neighbouring block.
 Hier kann nicht gebaut werden.|You can't build here.
 Zu nah an einer anderen Maschine.|Too close to another machine.
 Kein fester Boden unter der Maschine.|No solid ground under the machine.
-Maschinen müssen auf dem Grundstück stehen.|Machines must be on the plot.
-Nur auf dem eigenen Grundstück.|Only on your own plot.
 Außerhalb des Abbaugebiets.|Outside the mining area.
 Zu weit – der Enterhaken reicht 24 m.|Too far – the grappling hook reaches 24 m.
 📡 Scanner: keine Erze im Umkreis von 14 m.|📡 Scanner: no ores within 14 m.
@@ -1104,16 +1087,6 @@ export const EN_PATTERNS = [
   [/^(.+) – Stufenübersicht$/, (n) => `${t(n)} – level overview`],
   [/^→ (.+) nach Upgrade$/, '→ $1 after upgrade'],
   [/^→ (\d+) ab Stufe (\d+)$/, '→ $1 from level $2'],
-  [/^(– )?Zu wenig Credits für den nächsten Sektor \((.+) ¢\)$/, (d, c) => `${d || ''}Not enough credits for the next sector (${c} ¢)`],
-  [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) von (\d+) Grundstücks-Sektoren\.$/, '🚩 New land surveyed! You now own $1 of $2 plot sectors.'],
-  [/^🚩 Neues Land vermessen! Euch gehören jetzt (\d+) Sektoren\.$/, '🚩 New land surveyed! You now own $1 sectors.'],
-  [/^(\d+) Sektoren \(je 32 × 32 m\)$/, '$1 sectors (32 × 32 m each)'],
-  [/^Land: (\d+) Sektoren$/, 'Land: $1 sectors'],
-  [/^Land: (\d+) \/ (\d+) Sektoren$/, 'Land: $1 / $2 sectors'],
-  [/^(\d+) \/ (\d+) Sektoren$/, '$1 / $2 sectors'],
-  [/^(\d+) Sektoren$/, '$1 sectors'],
-  [/^Dunkle Flächen gehören euch noch nicht \(rote Linie = eure Grenze\)\. Ein Vermessungsturm erschließt sie – nächster Sektor: (.+) ¢\.$/, "Dark areas aren't yours yet (red line = your border). A survey tower claims them – next sector: $1 ¢."],
-  [/^Fläche (\d)×(\d) · Reichweite 24 m \(\+10 m je Upgrade\) · (\d+) kW · nur oberirdisch$/, 'Area $1×$2 · range 24 m (+10 m per upgrade) · $3 kW · surface only'],
   [/^· fertig in (.+)$/, '· done in $1'],
   [/^📮 Per Rohrpost ins Lager \((\d+) s\)$/, '📮 Send to storage by pneumatic post ($1 s)'],
   [/^Per Rohrpost ins Lager: (.+) Items$/, 'Sent to storage by pneumatic post: $1 items'],
@@ -1135,7 +1108,7 @@ export const EN_PATTERNS = [
   [/^Lager \(alle Spieler\) · (.+)$/, 'Storage (all players) · $1'],
   [/^(.+) zu hart \(Stufe (\d+)\) – Upgrade auf Stufe (\d+) nötig$/, (b, n, l) => `${t(b)} too hard (tier ${n}) – upgrade to level ${l} needed`],
   [/^(.+) zu hart \(Stufe (\d+)\) – für diese Maschine zu hart$/, (b, n) => `${t(b)} too hard (tier ${n}) – too hard for this machine`],
-  [/^🔧 Der (.+) wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet \((.+)\)\. Der Automatische Bagger übernimmt – seine Upgrades durchbrechen härteres Gestein\.$/, (n, c) => `🔧 The ${t(n)} has been retired: one was removed and refunded (${c}). The automatic excavator takes over – its upgrades break through harder rock.`],
+  [/^🔧 Der (.+) wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet \((.+?)\)\.(?: (.+))?$/, (n, c, r) => `🔧 The ${t(n)} has been retired: one was removed and refunded (${c}).${r ? ' ' + t(r) : ''}`],
   [/^(.+) zu hart \(Stufe (\d+)\)$/, (b, n) => `${t(b)} too hard (tier ${n})`],
   [/^Maximale Tiefe \((.+) m\) erreicht$/, 'Maximum depth ($1 m) reached'],
   [/^(\d+) m \(max\. (.+) m\)$/, '$1 m (max. $2 m)'],

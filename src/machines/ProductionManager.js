@@ -13,7 +13,6 @@ import { pickRecipe, RECIPE_BY_KEY } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw } from './Power.js';
 import { addItems } from '../resources/Economy.js';
 import { baseProtected } from '../world/BaseZone.js';
-import { ownsLand, surveyTargets, landCost, claimSide, POLES, POLE_TIME, SECTOR } from '../world/Land.js';
 
 export class ProductionManager {
   /**
@@ -28,7 +27,7 @@ export class ProductionManager {
 
   /** Alte Spielstände: Band-Eingang -> Slots, Untertage-Flag nachtragen */
   migrate(m) {
-    // aus dem Spiel genommene Maschine (Steinbohrer): abbauen und erstatten
+    // aus dem Spiel genommene Maschine (Steinbohrer, Vermessungsturm): abbauen und erstatten
     if (MACHINES[m.type]?.retired) return this.hooks.retireMachine?.(m);
     // Erzbohrer bis 0.6.15: übersprang zu harte Erze und meldete „fertig“ – Schacht noch einmal absuchen
     if (MACHINES[m.type]?.oresOnly && m.status === 'done' && !m.rescanned) {
@@ -79,10 +78,6 @@ export class ProductionManager {
       const p = machinePower(machines, m, nets);
       if (k === 'wallbox') {
         this.charge(m, dt, p);
-        continue;
-      }
-      if (k === 'survey') {
-        this.survey(m, dt, p);
         continue;
       }
       if (p.mode === 'battery') {
@@ -150,109 +145,6 @@ export class ProductionManager {
       }
     }
     if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
-  }
-
-  /**
-   * Vermessungsturm (Grenzturm wie in Die Siedler): bezahlt den nächsten fremden Sektor am Rand
-   * eures Landes und schiebt dann die Grenzpfähle einzeln Block für Block hinein – alle POLE_TIME
-   * Sekunden (mit Strom) rückt der Pfahl vor, der am weitesten zurückliegt. Was hinter der
-   * Pfahl-Linie liegt, gehört euch sofort; stehen alle Pfähle am Ende, gehört der ganze Sektor euch.
-   */
-  survey(m, dt, p) {
-    const st = this.state;
-    if (!st.claims) st.claims = new Map();
-    const prev = m.status + m.reason + (m.target || '');
-    const targets = surveyTargets(st, m);
-    // Ziel nicht mehr erreichbar (z. B. inzwischen erschlossen) -> loslassen; Bezahltes bleibt beim Teilstück
-    if (m.target && !targets.some((t) => t.k === m.target)) {
-      if (m.paid && !st.claims.has(m.target) && !st.land.has(m.target)) {
-        st.economy.credits += m.paid;
-        this.hooks.econChanged?.();
-      }
-      m.target = null;
-      m.paid = 0;
-      m.progress = 0;
-    }
-    if (!m.target) {
-      m.progress = 0;
-      const next = targets[0];
-      if (!next) {
-        m.status = 'done';
-        m.reason = st.land ? 'Kein neues Land in Reichweite – Turm näher an die Grundstücksgrenze stellen oder per Upgrade die Reichweite erhöhen' : 'Das ganze Grundstück gehört euch';
-      } else if (p.speed <= 0) {
-        m.status = 'blocked';
-        m.reason = p.reason;
-      } else if (st.claims.has(next.k)) {
-        // angefangene Vermessung übernehmen (schon bezahlt)
-        m.target = next.k;
-        m.paid = 0;
-        st.claims.get(next.k).by = m.id;
-      } else {
-        const cost = landCost(st.land.size);
-        if ((st.economy.credits || 0) < cost) {
-          m.status = 'blocked';
-          m.reason = `Zu wenig Credits für den nächsten Sektor (${cost.toLocaleString('de-DE')} ¢)`;
-        } else {
-          st.economy.credits -= cost;
-          this.hooks.econChanged?.();
-          m.target = next.k;
-          m.paid = cost;
-          const side = claimSide(st.land, next.sx, next.sz, m.x + 0.5, m.z + 0.5) || 'w';
-          st.claims.set(next.k, { side, reach: new Array(POLES).fill(0), by: m.id });
-          this.hooks.claimsChanged?.();
-        }
-      }
-    }
-    if (m.target) {
-      const c = st.claims.get(m.target);
-      if (!c) {
-        // Altstand (vor 0.6.5 bezahlt, noch ohne Pfähle): Vermessung neu anlegen
-        const [sx, sz] = m.target.split(',').map(Number);
-        st.claims.set(m.target, { side: claimSide(st.land, sx, sz, m.x + 0.5, m.z + 0.5) || 'w', reach: new Array(POLES).fill(0), by: m.id });
-        this.hooks.claimsChanged?.();
-      } else c.by = m.id;
-      if (p.speed <= 0) {
-        m.status = 'blocked';
-        m.reason = p.reason;
-      } else {
-        m.status = 'active';
-        m.reason = '';
-        m.progress = (m.progress || 0) + dt * p.speed * (1 + bonus('machines'));
-        while (m.progress >= POLE_TIME && m.target) {
-          m.progress -= POLE_TIME;
-          this.advancePole(m);
-        }
-      }
-    }
-    if (prev !== m.status + m.reason + (m.target || '')) this.hooks.machineChanged(m);
-  }
-
-  /** Den am weitesten zurückliegenden Grenzpfahl einen Block vorrücken (reihum, wie eine Welle) */
-  advancePole(m) {
-    const st = this.state;
-    const c = st.claims.get(m.target);
-    let best = -1;
-    for (let n = 1; n <= POLES; n++) {
-      const i = ((m.pole ?? -1) + n) % POLES;
-      if (c.reach[i] >= SECTOR) continue;
-      if (best < 0 || c.reach[i] < c.reach[best]) best = i;
-    }
-    if (best >= 0) {
-      c.reach[best]++;
-      m.pole = best;
-    }
-    this.hooks.claimsChanged?.();
-    if (c.reach.every((r) => r >= SECTOR)) {
-      const k = m.target;
-      st.claims.delete(k);
-      st.land.add(k);
-      m.mined = (m.mined || 0) + 1;
-      m.target = null;
-      m.paid = 0;
-      m.progress = 0;
-      this.hooks.landClaimed?.(m, k);
-      this.hooks.machineChanged(m);
-    }
   }
 
   /** Generator: verbrennt Kohle aus seinem Slot; Windrad braucht nichts */
@@ -398,7 +290,7 @@ export class ProductionManager {
           for (let dx = -r; dx < def.size + r; dx++) {
             const x = m.x + dx,
               z = m.z + dz;
-            if (!world.gen.inBounds(x, z) || !ownsLand(this.state, x, z) || baseProtected(x, m.headY, z)) continue;
+            if (!world.gen.inBounds(x, z) || baseProtected(x, m.headY, z)) continue;
             const id = world.getBlock(x, m.headY, z);
             const b = id && BLOCKS[id];
             if (!b || b.type !== 'ore') continue;

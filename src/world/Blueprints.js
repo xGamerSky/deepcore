@@ -73,11 +73,11 @@ export const BLUEPRINTS = {
     signs: [{ text: 'LAGER', x: 2, y: 4, w: 5, h: 1, row: 1, side: 'front' }],
   },
 
-  /** Tor zum Grundstück */
+  /** Tor an der Basis */
   gate: {
     legend: { L: 'log', D: 'planks_dark', Y: 'lamp' },
     layers: [['L.......L'], ['L.......L'], ['L.......L'], ['L.......L'], ['LDDDDDDDL'], ['LLLLLLLLL'], ['Y.......Y']],
-    signs: [{ text: 'GRUNDSTÜCK TERRA-01', x: 1, y: 4, w: 7, h: 1, row: 0, side: 'both' }],
+    signs: [{ text: 'BASIS TERRA-01', x: 1, y: 4, w: 7, h: 1, row: 0, side: 'both' }],
   },
 
   /** Laternenmast */

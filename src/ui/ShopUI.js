@@ -77,7 +77,7 @@ const HARDNESS_LABEL = {
   8: '+ Kernkristall (alles)',
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const MACHINE_ICON = { excavator: '🚜', oredrill: '⛏️', bigdrill: '🛠️', smelter: '🔥', generator: '⚡', windmill: '🌬️', pole: '🗼', wallbox: '🔌', survey: '🚩' };
+const MACHINE_ICON = { excavator: '🚜', oredrill: '⛏️', bigdrill: '🛠️', smelter: '🔥', generator: '⚡', windmill: '🌬️', pole: '🗼', wallbox: '🔌' };
 const UPGRADE_ICON = { speed: '⛏️', yield: '✨', crit: '💥', backpack: '🎒', area: '🔲', pneumatic: '📮' };
 const GEAR_GROUPS = [
   { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner'] },
@@ -88,7 +88,6 @@ const MACHINE_GROUPS = [
   { key: 'mining', label: 'Abbau', test: (d) => !d.kind },
   { key: 'power', label: 'Stromversorgung', test: (d) => ['generator', 'pole', 'wallbox'].includes(d.kind) },
   { key: 'process', label: 'Verarbeitung', test: (d) => d.kind === 'smelter' },
-  { key: 'land', label: 'Land', test: (d) => d.kind === 'survey' },
 ];
 
 const img = (src, cls = '') => (src ? `<img class="${cls}" src="${src}" alt="">` : '');
@@ -238,7 +237,6 @@ function upgradeSections(game) {
 function machineStatsLine(d) {
   if (d.kind === 'pole') return [['🔗', 'Mast ↔ Mast 20 m'], ['🔗', 'Mast ↔ Maschine 12 m'], ['☀', 'nur oberirdisch']];
   if (d.kind === 'wallbox') return [['⚡', `Lädt Akkus mit ${d.demand} kW`], ['☀', 'nur oberirdisch']];
-  if (d.kind === 'survey') return [['▦', `Fläche ${d.size}×${d.size}`], ['📡', 'Reichweite 24 m (+10 m je Upgrade)'], ['⚡', `${d.demand} kW`]];
   if (d.kind === 'generator') return [['▦', `Fläche ${d.size}×${d.size}`], ['⚡', `${d.power} kW`], ['🔥', d.fuelless ? 'ohne Brennstoff' : `1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`]];
   if (d.kind === 'smelter') return [['▦', `Fläche ${d.size}×${d.size}`], ['⏱', `${d.cycle} s pro Barren`], ['⚡', `${d.demand} kW`]];
   return [

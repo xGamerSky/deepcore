@@ -299,7 +299,7 @@ export function openPauseMenu(game, tab = 'game') {
       if (t === 'planets') {
         const st = game.state;
         const isHost = game.net.isHost;
-        return `<p class="muted" style="margin-top:0;font-size:13px">Jeder Planet hat ein eigenes Grundstück mit eigenen Schichten und Erzen. <b>Credits, Lager und Forschung reisen mit</b>; Maschinen, Kisten und Wegpunkte bleiben auf ihrem Planeten. Die erste Reise kostet den Bau der Rakete, danach fliegt ihr kostenlos hin und her. ${isHost ? '' : '<br>Die Rakete startet nur der Host – alle Mitspieler fliegen automatisch mit.'}</p>
+        return `<p class="muted" style="margin-top:0;font-size:13px">Jeder Planet ist eine eigene Welt mit eigenen Schichten und Erzen. <b>Credits, Lager und Forschung reisen mit</b>; Maschinen, Kisten und Wegpunkte bleiben auf ihrem Planeten. Die erste Reise kostet den Bau der Rakete, danach fliegt ihr kostenlos hin und her. ${isHost ? '' : '<br>Die Rakete startet nur der Host – alle Mitspieler fliegen automatisch mit.'}</p>
         <div class="cards">${PLANETS.map((p) => {
           const unlocked = st.planets.unlocked.includes(p.key);
           const here = st.meta.planet === p.key;

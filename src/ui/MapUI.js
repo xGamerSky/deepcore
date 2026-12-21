@@ -8,7 +8,6 @@ import { MACHINES } from '../machines/MachineRegistry.js';
 import { cableEdges, powerNetworks, machinePower } from '../machines/Power.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { escapeHtml, fmt } from '../core/util.js';
-import { inSectorGrid, sectorRect, sectorKey, sectorOf, surveyRange, landCost, claimPole, POLES, SECTOR, ownsLand } from '../world/Land.js';
 
 export const WP_COLORS = ['#ffd23f', '#4fc3f7', '#f06292', '#9ccc65', '#ff7043', '#ba68c8'];
 const ZOOMS = [24, 48, 96];
@@ -122,84 +121,6 @@ function draw(game, canvas) {
   ctx.strokeRect(bx0, bz0, bx1 - bx0, bz1 - bz0);
   ctx.setLineDash([]);
 
-  // Grundbesitz: fremde Sektoren abdunkeln, eure Grenze rot
-  const land = game.state.land;
-  const claims = game.state.claims;
-  if (land) {
-    const owned = (sx, sz) => !inSectorGrid(sx, sz) || land.has(sectorKey(sx, sz));
-    ctx.fillStyle = 'rgba(8,10,14,0.55)';
-    ctx.beginPath();
-    const edges = [];
-    // nur die sichtbaren Sektoren (die Welt ist riesig)
-    const [vx0, vz0] = sectorOf(p.x - SIZE / s / 2 - 32, p.z - SIZE / s / 2 - 32);
-    const [vx1, vz1] = sectorOf(p.x + SIZE / s / 2 + 32, p.z + SIZE / s / 2 + 32);
-    for (let sx = vx0; sx <= vx1; sx++)
-      for (let sz = vz0; sz <= vz1; sz++) {
-        if (!inSectorGrid(sx, sz)) continue;
-        const r = sectorRect(sx, sz);
-        const [a0, b0] = toScreen(r.x0, r.z0);
-        const [a1, b1] = toScreen(r.x1 + 1, r.z1 + 1);
-        if (a1 < 0 || b1 < 0 || a0 > SIZE || b0 > SIZE) continue;
-        const c = claims?.get(sectorKey(sx, sz));
-        if (c) {
-          // laufende Vermessung: nur der Teil hinter der Pfahl-Linie ist noch fremd
-          const front = [];
-          for (let i = 0; i < POLES; i++) front.push(toScreen(...claimPole(c.side, sx, sz, i, c.reach[i])));
-          const far = [toScreen(...claimPole(c.side, sx, sz, POLES - 1, SECTOR)), toScreen(...claimPole(c.side, sx, sz, 0, SECTOR))];
-          const poly = [...front, ...far];
-          ctx.moveTo(poly[0][0], poly[0][1]);
-          for (const [x, y] of poly.slice(1)) ctx.lineTo(x, y);
-          ctx.closePath();
-          for (let i = 1; i < front.length; i++) edges.push([front[i - 1][0], front[i - 1][1], front[i][0], front[i][1]]);
-          const along = c.side === 'w' || c.side === 'e';
-          for (const end of [0, POLES - 1]) {
-            if (owned(sx + (along ? 0 : end ? 1 : -1), sz + (along ? (end ? 1 : -1) : 0))) continue;
-            const [ea, eb] = toScreen(...claimPole(c.side, sx, sz, end, 0));
-            edges.push([ea, eb, front[end][0], front[end][1]]);
-          }
-          continue;
-        }
-        if (!land.has(sectorKey(sx, sz))) {
-          ctx.rect(a0, b0, a1 - a0, b1 - b0);
-          continue;
-        }
-        // Kanten zu einem Sektor mit laufender Vermessung nur dort zeichnen, wo dahinter noch fremdes Land liegt
-        const side = (nx, nz, x0, z0, dx, dz, ox, oz) => {
-          if (owned(nx, nz)) return;
-          if (!claims?.has(sectorKey(nx, nz))) {
-            const [p0, q0] = toScreen(x0, z0),
-              [p1, q1] = toScreen(x0 + dx * SECTOR, z0 + dz * SECTOR);
-            edges.push([p0, q0, p1, q1]);
-            return;
-          }
-          let start = null;
-          for (let i = 0; i <= SECTOR; i++) {
-            const free = i < SECTOR && !ownsLand(game.state, x0 + dx * i + ox, z0 + dz * i + oz);
-            if (free && start === null) start = i;
-            if (!free && start !== null) {
-              const [p0, q0] = toScreen(x0 + dx * start, z0 + dz * start),
-                [p1, q1] = toScreen(x0 + dx * i, z0 + dz * i);
-              edges.push([p0, q0, p1, q1]);
-              start = null;
-            }
-          }
-        };
-        side(sx - 1, sz, r.x0, r.z0, 0, 1, -1, 0);
-        side(sx + 1, sz, r.x1 + 1, r.z0, 0, 1, 0, 0);
-        side(sx, sz - 1, r.x0, r.z0, 1, 0, 0, -1);
-        side(sx, sz + 1, r.x0, r.z1 + 1, 1, 0, 0, 0);
-      }
-    ctx.fill();
-    ctx.strokeStyle = '#e84d3d';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (const [x0, y0, x1, y1] of edges) {
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-    }
-    ctx.stroke();
-  }
-
   const label = (x, y, text, col = '#fff') => {
     ctx.font = '600 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -242,18 +163,6 @@ function draw(game, canvas) {
     ctx.fillRect(x, y, w, w);
     ctx.strokeRect(x, y, w, w);
     if (m.ug && def.kind !== 'pole') label(x + w / 2, y - 3, '🔋');
-    if (def.kind === 'survey' && land) {
-      // Reichweite des Vermessungsturms
-      const [mx, my] = toScreen(m.x + 1, m.z + 1);
-      ctx.strokeStyle = 'rgba(232,77,61,0.75)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(mx, my, surveyRange(m) * s, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      label(mx, my - w, '🚩');
-    }
   }
 
   // Basis
@@ -354,7 +263,6 @@ export function openMap(game) {
           </div>
           <div class="section-title">Wegpunkte</div>
           <div class="wp-add"><input type="text" maxlength="24" placeholder="Name (z. B. Goldader)" data-wpname value="${escapeHtml(view.navName)}"/><button class="small primary" data-act="addHere">📍 Hier setzen</button></div>
-          ${landNote(game)}
           <div class="muted small-note">Maschinen: grüner Rahmen läuft, oranger hat ein Problem. Gelbe Linien sind Stromkabel, 🔋 = Akkubetrieb unter Tage.</div>
           <div class="muted small-note">Tipp: Klick auf die Karte setzt dort einen Wegpunkt. Wegpunkte sehen alle Mitspieler; 🧭 zeigt ihn im Kompass${game.playerState.gear?.compass ? '' : ' (Kompass im Shop kaufen)'}.</div>
           <div class="wp-list">${rows || '<div class="muted small-note">Noch keine Wegpunkte.</div>'}</div>
@@ -412,13 +320,6 @@ export function openMap(game) {
     },
     onClose: () => clearInterval(timer),
   });
-}
-
-/** Grundbesitz-Zeile in der Kartenleiste */
-function landNote(game) {
-  const land = game.state.land;
-  if (!land) return '';
-  return `<div class="small-note land-note">🚩 <b>Land: ${land.size} Sektoren</b><br><span class="muted">Dunkle Flächen gehören euch noch nicht (rote Linie = eure Grenze). Ein Vermessungsturm erschließt sie – nächster Sektor: ${fmt(landCost(land.size))} ¢.</span></div>`;
 }
 
 function surfaceY(game, x, z) {

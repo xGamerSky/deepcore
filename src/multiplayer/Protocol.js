@@ -32,4 +32,5 @@
  *   sessionEnd      { reason }
  *   error           { msg }
  */
-export const PROTOCOL_VERSION = 1;
+/** 2 seit 0.6.22: keine Landgrenzen mehr (ältere Versionen würden dort nicht abbauen lassen) */
+export const PROTOCOL_VERSION = 2;

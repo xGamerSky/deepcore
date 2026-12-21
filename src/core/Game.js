@@ -41,8 +41,6 @@ import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine, quickTransfer } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Animals } from '../world/Animals.js';
-import { LandBorder } from '../world/LandBorder.js';
-import { POLE_TIME } from '../world/Land.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
@@ -145,7 +143,6 @@ export class Game extends Emitter {
     this.worldFx = new WorldFx(this);
     this.ambience = new Ambience(this);
     this.animals = new Animals(this);
-    this.landBorder = new LandBorder(this);
     this.weather = new Weather(this);
     this.weather.density = (QUALITY[this.profile.settings.quality] || QUALITY.high).precip;
     this.heat = 0;
@@ -400,7 +397,6 @@ export class Game extends Emitter {
     this.music.update(dt, this.player.depth, this.day.night);
     this.env.update(dt, this.player?.pos);
     this.animals?.update(dt, this.sceneManager.camera.position, this.day.night);
-    this.landBorder?.update(dt);
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
     this.sceneManager.updateAtmosphere(this.player.depth, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
@@ -437,11 +433,6 @@ export class Game extends Emitter {
         nets = nets || powerNetworks(this.state.machines);
         const p = machinePower(this.state.machines, m, nets);
         if (p.speed > 0) m.charge = Math.min(batCap() * 0.999, (m.charge || 0) + wallboxKw(m) * p.ratio * dt * (1 + bonus('grid')));
-      } else if (kind === 'survey') {
-        if (!m.target) continue;
-        nets = nets || powerNetworks(this.state.machines);
-        const p = machinePower(this.state.machines, m, nets);
-        if (p.speed > 0) m.progress = Math.min(POLE_TIME * 0.999, (m.progress || 0) + dt * p.speed * (1 + bonus('machines')));
       } else if (m.ug && m.bat > 0) m.bat = Math.max(0, m.bat - machineDemand(m) * dt);
     }
   }
@@ -914,7 +905,6 @@ export class Game extends Emitter {
     this.effects.dispose();
     this.chunks.dispose();
     this.animals?.dispose();
-    this.landBorder?.dispose();
     this.env.dispose();
     this.scene.dispose();
     // AudioContext freigeben (Browser erlauben nur wenige gleichzeitig)

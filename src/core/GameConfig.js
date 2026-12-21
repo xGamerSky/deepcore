@@ -15,13 +15,11 @@ export const GameConfig = {
   version: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev',
   /** Format der Speicherstände – bei inkompatiblen Änderungen erhöhen */
   saveFormat: 1,
-  /** 2 seit 0.6.13: Welt reicht hinter die Basis (andere Geländeerzeugung) */
-  protocolVersion: 2,
 
   chunkSize: 16,
 
   /**
-   * Grundstück (abbaubarer Bereich) in Blockkoordinaten, inklusive Grenzen: 320 × 320 m.
+   * Welt in Blockkoordinaten, inklusive Grenzen.
    * Es erstreckt sich von der Basis (Stationen bei z ≈ 38–52) aus nach -z; das ursprüngliche
    * 64 × 64-Grundstück (x/z -32..31) liegt darin direkt vor der Basis.
    */
@@ -30,7 +28,7 @@ export const GameConfig = {
      * Abbaubare Voxel-Welt (seit 0.6) mit Biomen und Bäumen – 24 × 24 km, praktisch endlos:
      * Chunks entstehen erst beim Erkunden aus dem Seed (wie in Minecraft), gespeichert werden nur Änderungen.
      * Seit 0.6.13 geht die Welt auch hinter der Basis weiter (keine unsichtbare Wand mehr);
-     * die Basis selbst schützt eine Schutzzone (BaseZone.js). Land erschließt der Vermessungsturm sektorweise.
+     * die Basis selbst schützt eine Schutzzone (BaseZone.js). Landgrenzen gibt es seit 0.6.22 nicht mehr.
      */
     minX: -12000,
     maxX: 11999,
@@ -38,7 +36,7 @@ export const GameConfig = {
     maxZ: 11999,
     /** Alte Weltkante (bis 0.6.12) – Bezug für Basis, Tor und den flachen Streifen davor */
     baseZ: 31,
-    /** Das alte, feste Grundstück (320 × 320 m) – Bezugspunkt der Sektoren und Gelände alter Welten */
+    /** Das alte, feste Grundstück (320 × 320 m) – Gelände alter Welten */
     plot: { minX: -160, maxX: 159, minZ: -288, maxZ: 31 },
     /** Tiefe des unzerstörbaren Planetenkerns (in Metern / Blöcken) */
     coreDepth: 3000,

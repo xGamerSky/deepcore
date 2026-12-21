@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.6.22 – Freie Welt ohne Grenzen**
+- **Keine Landgrenzen mehr:** Ihr könnt in der ganzen Welt graben, bauen, sprengen und Maschinen aufstellen, auch in bestehenden Welten. Geschützt bleibt nur die Zone rund um Verkauf, Shop und Lager
+- Der **Vermessungsturm** ist aus dem Spiel genommen. Vorhandene Türme werden beim Laden automatisch abgebaut und voll erstattet: Kaufpreis, Upgrades, Material und eine bereits bezahlte, noch laufende Vermessung. Bausätze im Lager ebenso
+- Grenzpfähle, dunkle Flächen auf der Karte und die beiden Land-Aufträge („Landvermesser“, „Großgrundbesitzer“) sind weg
+- Mehrspieler: Alle Mitspieler brauchen mindestens diese Version
+
 **Neu in 0.6.21 – Kleine Verbesserungen an den Filtern**
 - **Maschinenspeicher aufräumen:** Liegen im Speicher noch Blöcke, die der Aufnahme-Filter inzwischen ausschließt, gibt es den Knopf „🗑 … Ausgeschlossene wegwerfen“. Eine mit Stein vollgelaufene Maschine arbeitet danach sofort weiter
 - **Filter für alle Maschinen:** „Für alle Abbaumaschinen übernehmen“ überträgt den Aufnahme-Filter einer Maschine auf alle anderen Bagger und Bohrer

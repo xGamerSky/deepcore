@@ -34,7 +34,7 @@ export const kindOf = (m) => MACHINES[m.type]?.kind || 'miner';
 /** verbraucht Strom (Abbaumaschinen, Schmelzofen, Wallbox) */
 export const isConsumer = (m) => !!MACHINES[m.type]?.demand;
 /** nur an der Oberfläche erlaubt */
-export const surfaceOnly = (type) => ['generator', 'pole', 'wallbox', 'survey'].includes(MACHINES[type]?.kind);
+export const surfaceOnly = (type) => ['generator', 'pole', 'wallbox'].includes(MACHINES[type]?.kind);
 
 /**
  * Liegt eine Maschine unter Tage? Ja, wenn über ihr Gestein liegt (Stollen) oder sie
