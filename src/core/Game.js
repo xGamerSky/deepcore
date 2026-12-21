@@ -339,6 +339,7 @@ export class Game extends Emitter {
     GameConfig.render.deepRadius = q.deep;
     this.engine.setHardwareScalingLevel(q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale);
     if (this.weather) this.weather.density = q.precip;
+    this.sceneManager.skyDetail = q.sky ?? 1;
     this.showFps = !!s.fps;
     // Tastenbelegung
     this.input.setRemap(buildRemap(s.keys));
@@ -457,6 +458,7 @@ export class Game extends Emitter {
     }
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
+    this.sceneManager.moonCycle = ((((this.state.meta.day || 0) + this.day.p) % 8) + 8) % 8 / 8;
     this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
     this.snapshots.update(dt);
     this.hud.update(dt);

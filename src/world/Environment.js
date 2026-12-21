@@ -7,7 +7,7 @@
  * Jedes Gebäude liegt in einer eigenen VoxelBatch -> wenige zusammengefasste Meshes,
  * Kollision exakt pro Block über isSolid().
  */
-import { MeshBuilder, StandardMaterial, Color3, DynamicTexture, Texture, Mesh } from '../core/babylon.js';
+import { MeshBuilder, StandardMaterial, Color3, Color4, DynamicTexture, Texture, Mesh } from '../core/babylon.js';
 import { DECOR_ID } from './DecorIds.js';
 import { blockTexture, decorTiles } from './TextureAtlas.js';
 import { VoxelBatch } from './VoxelModel.js';
@@ -265,14 +265,25 @@ export class Environment {
       for (let gz = -30; gz < 30; gz++) {
         const n = hash3(Math.floor(gx / 3), 0, Math.floor(gz / 3), 31) * 0.6 + hash3(gx, 1, gz, 31) * 0.4;
         if (n < 0.7) continue;
-        const b = MeshBuilder.CreateBox('cloud', { width: CELL, height: 4, depth: CELL }, s);
-        b.position.set(gx * CELL, 90, gz * CELL);
+        // dickere Wolken in der Mitte, Unterseite flach und dunkler, Oberseite heller
+        const th = 3 + ((n - 0.7) / 0.3) * 6;
+        const fc = (top, side, bot) => [side, side, side * 0.96, side * 0.96, top, bot].map((v) => new Color4(v, v, v, 1));
+        const b = MeshBuilder.CreateBox('cloud', { width: CELL, height: th, depth: CELL, faceColors: fc(1, 0.9, 0.7) }, s);
+        b.position.set(gx * CELL, 88 + th / 2, gz * CELL);
         boxes.push(b);
+        if (n > 0.8 && hash3(gx, 2, gz, 31) > 0.35) {
+          const w = CELL * (0.5 + hash3(gx, 3, gz, 31) * 0.3);
+          const bh = 2 + hash3(gx, 4, gz, 31) * 3;
+          const c = MeshBuilder.CreateBox('cloudTop', { width: w, height: bh, depth: w, faceColors: fc(1, 0.94, 0.85) }, s);
+          c.position.set(gx * CELL + (hash3(gx, 5, gz, 31) - 0.5) * 3, 88 + th + bh / 2, gz * CELL + (hash3(gx, 6, gz, 31) - 0.5) * 3);
+          boxes.push(c);
+        }
       }
     if (boxes.length) {
       const merged = Mesh.MergeMeshes(boxes, true, true);
       merged.material = m;
       merged.isPickable = false;
+      merged.hasVertexAlpha = false;
       this.cloudMesh = merged;
       this.nodes.push(merged);
       // 720-m-Wolkenfeld kachelweise um den Spieler wiederholen (die Welt ist viele Kilometer groß)

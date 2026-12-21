@@ -1,5 +1,14 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.2 – Neuer Himmel**
+- **Himmel mit echtem Farbverlauf:** tiefes Blau oben, heller Dunst am Horizont, der nahtlos in die ferne Landschaft übergeht
+- **Morgen- und Abendrot** leuchten jetzt in Richtung der Sonne am stärksten, mit einem zarten Violett darüber
+- **Neue Sonne** mit hellem Kern und weichem Strahlenkranz, die bei Auf- und Untergang orange wird. Um die Sonne herum leuchtet der Himmel heller
+- **Neuer Mond mit Mondphasen:** Krater, Lichthof und ein Zyklus von 8 Spieltagen von Neumond bis Vollmond
+- **Sterne** sind kleiner, runder und zahlreicher; in klaren Nächten zieht sich die **Milchstraße** über den Himmel
+- **Schleierwolken** ziehen hoch oben langsam vorbei, die Blockwolken sind unterschiedlich dick, oben heller und unten schattiger
+- Grafik „Niedrig“ verzichtet auf Schleierwolken und Milchstraße
+
 **Neu in 0.9.1 – Neue Spielfiguren und Charakter-Editor**
 - **Neue Spielfiguren:** Mitspieler sehen jetzt detaillierte Bergarbeiter mit Gesicht, Augen, Haaren, Kleidung, Stiefeln und einer richtigen Spitzhacke in der Hand. Arme schwingen beim Laufen mit
 - **Charakter-Editor:** im Hauptmenü über den Knopf „Charakter“ oder das Bild neben dem Spielernamen, im Spiel unter Einstellungen → „Charakter gestalten“. Wählbar sind Statur, Hautfarbe, Augenfarbe, Frisur, Haarfarbe, Bart, Kopfbedeckung (Grubenhelm mit Lampe, Schutzhelm, Mütze, Kappe), Brille, Kleidung (Latzhose, Arbeitsjacke, Warnweste, Raumanzug), Spielerfarbe, Zweitfarbe und Rucksack oder Sauerstoffflaschen. Die Vorschau lässt sich mit der Maus drehen, 🎲 würfelt einen zufälligen Look
