@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.9.7 – Maschinen schalten und Strom-Vorrang**
+- **Ein/Aus-Schalter für jede Maschine:** Ausgeschaltete Maschinen stehen still und verbrauchen weder Strom noch Brennstoff – auch Generatoren, Windräder, Solaranlagen und Batteriespeicher lassen sich abschalten
+- **Strom-Vorrang:** Jeder Stromverbraucher bekommt den Vorrang *Hoch*, *Normal* oder *Niedrig*. Reicht der Strom im Netz nicht, werden zuerst die Maschinen mit hohem Vorrang voll versorgt, dann die normalen, zuletzt die niedrigen
+- **Nachfrage vor Käufen mit Lagermaterial:** Werkzeuge, Ausrüstung, Maschinen und Forschungen, die Barren oder Rohstoffe aus dem gemeinsamen Lager nehmen, fragen vorher nach – mit Liste, was genommen wird. Abschaltbar mit „Nicht mehr fragen“ oder in den Einstellungen
+
 **Neu in 0.9.6 – Neue Musik**
 - **Eigener Soundtrack mit 30 Stücken:** fünf EPs mit je sechs eigenständigen Stücken, jedes 2½ bis knapp 4 Minuten lang – zusammen über 90 Minuten Musik
   - *Echoes Beneath* (Dark Ambient) für Höhlen und tiefe Minen – Chöre, Bordun, Klavier, Kristallklänge

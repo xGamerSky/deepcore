@@ -350,6 +350,7 @@ export function openPauseMenu(game, tab = 'game') {
           ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}
           ${slider('Musik', Math.round((s.music ?? DEFAULT_MUSIC) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? DEFAULT_MUSIC)}
           ${soundtrackHtml(game)}
+          <label class="setting toggle"><span class="grow">Vor Käufen mit Lagermaterial nachfragen<span class="muted small-note" style="display:block">Das Lager gehört allen Spielern der Welt.</span></span><input type="checkbox" data-act="confirmStorage" ${s.confirmStorage !== false ? 'checked' : ''}/><i class="sw"></i></label>
           <label class="setting toggle"><span class="grow">Titel beim Start eines Musikstücks anzeigen</span><input type="checkbox" data-act="trackInfo" ${s.trackInfo !== false ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="setting"><div class="row"><span class="grow">Spielfigur<span class="muted small-note" style="display:block">Aussehen deiner Figur, wie Mitspieler sie sehen.</span></span><button class="small" data-act="character">🧑‍🚀 Charakter gestalten</button></div></div>
           <div class="setting"><div class="row"><span class="grow">Spielerfarbe</span></div>
@@ -419,6 +420,7 @@ export function openPauseMenu(game, tab = 'game') {
       mus: (_, el) => game.updateSettings({ music: +el.value }),
       soundtrack: (k) => game.updateSettings({ soundtrack: k === 'auto' ? 'auto' : +k }),
       trackInfo: (_, el) => game.updateSettings({ trackInfo: el.checked }),
+      confirmStorage: (_, el) => game.updateSettings({ confirmStorage: el.checked }),
       trackSkip: () => {
         game.music?.skip();
         setTimeout(() => game.ui.refresh(), 2200);

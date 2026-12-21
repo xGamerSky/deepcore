@@ -123,6 +123,42 @@ function costLines(game, cost) {
     });
   return rows.length ? rows.join('') : '<div class="cl">gratis</div>';
 }
+/** Material, das ein Kauf aus dem gemeinsamen Lager nehmen würde */
+function storageUse(game, cost) {
+  const st = game.state.economy.storage || {};
+  return Object.entries(cost || {})
+    .filter(([k, n]) => n && k !== 'credits' && k !== 'energyCores' && (st[k] || 0) > 0)
+    .map(([k, n]) => ({ key: k, n: Math.min(n, st[k]), have: st[k] }));
+}
+
+/**
+ * Das Lager gehört allen Spielern der Welt: vor einem Kauf, der Material daraus nimmt, nachfragen.
+ * Abschaltbar über „Nicht mehr fragen“ bzw. in den Einstellungen.
+ */
+async function confirmStorage(game, cost, what) {
+  if (game.profile.settings.confirmStorage === false) return true;
+  const use = storageUse(game, cost);
+  if (!use.length) return true;
+  const tab = game.ui.current?.tab;
+  let noAsk = false;
+  const onChange = (e) => {
+    if (e.target?.id === 'csNoAsk') noAsk = e.target.checked;
+  };
+  document.addEventListener('change', onChange);
+  const ok = await game.ui.confirm({
+    title: 'Material aus dem Lager verwenden?',
+    html: `<p>Für <b>${escapeHtml(what)}</b> wird aus dem <b>gemeinsamen Lager</b> genommen:</p>
+      <div>${use.map((u) => `<div style="display:flex;align-items:center;gap:8px;margin:6px 0"><img src="${resIcon(u.key) || itemIcon(u.key) || ''}" alt="" style="width:26px;height:26px;object-fit:contain"><span>${fmt(u.n)}× ${escapeHtml(resourceName(u.key))} <span class="muted">(im Lager: ${fmt(u.have)})</span></span></div>`).join('')}</div>
+      <p class="muted">Das Lager gehört allen Spielern dieser Welt.</p>
+      <label class="setting toggle" style="margin-top:8px"><span class="grow">Nicht mehr fragen</span><input type="checkbox" id="csNoAsk"/><i class="sw"></i></label>`,
+    ok: 'Kaufen',
+  });
+  document.removeEventListener('change', onChange);
+  if (ok && noAsk) game.updateSettings({ confirmStorage: false });
+  openShop(game, tab);
+  return ok;
+}
+
 const packHint = (pack) => (pack && Object.keys(pack).length ? `<div class="pack">🎒 ${Object.entries(pack).map(([k, n]) => `${n}× ${escapeHtml(resourceName(k))}`).join(', ')} kommt aus deinem Rucksack</div>` : '');
 
 // ------------------------------------------------------------------ Artikel je Reiter
@@ -457,15 +493,26 @@ export function openShop(game, tab = 'tools') {
         game.updateSettings({ shopTheme: k });
         game.sound.play('ui');
       },
-      tool: (arg) => {
+      tool: async (arg) => {
         const [toolKind, level] = String(arg).split(':');
         const tool = toolsOfKind(toolKind).find((t) => t.level === +level);
+        if (tool && !(await confirmStorage(game, tool.cost, tool.name))) return;
         send({ t: 'buy', kind: 'tool', toolKind, level: +level, pack: tool ? packFor(game, tool.cost) : null });
       },
       upgrade: (key) => send({ t: 'buy', kind: 'upgrade', key }),
-      gear: (key) => send({ t: 'buy', kind: 'gear', key, pack: GEAR[key] ? packFor(game, GEAR[key].cost) : null }),
-      machine: (type) => send({ t: 'buy', kind: 'machine', type, pack: MACHINES[type] ? packFor(game, MACHINES[type].cost) : null }),
-      research: (id) => send({ t: 'research', id }),
+      gear: async (key) => {
+        if (GEAR[key] && !(await confirmStorage(game, GEAR[key].cost, GEAR[key].name))) return;
+        send({ t: 'buy', kind: 'gear', key, pack: GEAR[key] ? packFor(game, GEAR[key].cost) : null });
+      },
+      machine: async (type) => {
+        if (MACHINES[type] && !(await confirmStorage(game, MACHINES[type].cost, MACHINES[type].name))) return;
+        send({ t: 'buy', kind: 'machine', type, pack: MACHINES[type] ? packFor(game, MACHINES[type].cost) : null });
+      },
+      research: async (id) => {
+        const r = RESEARCH.find((x) => x.id === id);
+        if (r && !(await confirmStorage(game, r.cost, r.name))) return;
+        send({ t: 'research', id });
+      },
     },
   });
 }

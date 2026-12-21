@@ -195,6 +195,12 @@ Sichtfeld (FOV)|Field of view (FOV)
 Lautstärke|Volume
 Musik|Music
 Soundtrack|Soundtrack
+Vor Käufen mit Lagermaterial nachfragen|Ask before purchases that use storage materials
+Das Lager gehört allen Spielern der Welt.|The storage belongs to all players of this world.
+Material aus dem Lager verwenden?|Use materials from storage?
+Das Lager gehört allen Spielern dieser Welt.|The storage belongs to all players of this world.
+Nicht mehr fragen|Don't ask again
+Vorrang|Priority
 Automatisch|Automatic
 ⏭ Nächster Titel|⏭ Next track
 Gerade Pause zwischen zwei Stücken|Short break between two tracks

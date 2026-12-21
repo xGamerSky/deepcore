@@ -542,7 +542,7 @@ export class HostManager {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -968,6 +968,8 @@ export class HostManager {
           return this.onMachineStore(pl, msg);
         case 'machineRecipe':
           return this.onMachineRecipe(pl, msg);
+        case 'mpower':
+          return this.onMachinePower(pl, msg);
         case 'placeBlock':
           return this.onPlaceBlock(pl, msg);
         case 'chestPut':
@@ -1588,6 +1590,29 @@ export class HostManager {
     this.events.push(['rs', { ...st.research }]);
     this.notice(`🔬 ${pl.name} hat „${r.name}“ erforscht: ${r.desc}`);
     this.game.snapshots?.requestSave('Forschung');
+  }
+
+  /** Maschine ein-/ausschalten und Strom-Vorrang setzen (1 hoch, 2 normal, 3 niedrig) */
+  onMachinePower(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    if (!m || MACHINES[m.type].kind === 'pole') return;
+    if (msg.off !== undefined) {
+      if (msg.off) {
+        m.off = 1;
+        m.status = 'off';
+        m.reason = 'Ausgeschaltet';
+      } else {
+        delete m.off;
+        m.status = 'active';
+        m.reason = '';
+      }
+    }
+    if (msg.prio !== undefined) {
+      const p = +msg.prio;
+      if (p === 1 || p === 3) m.prio = p;
+      else delete m.prio;
+    }
+    this.changedMachines.add(m.id);
   }
 
   onMachineRecipe(pl, msg) {

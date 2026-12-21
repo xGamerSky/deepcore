@@ -142,6 +142,11 @@ export function generatorKw(m) {
 /** Ladeleistung einer Wallbox (kW) bei voller Versorgung */
 export const wallboxKw = (m) => WALLBOX_KW * Math.pow(1.4, m.level || 0) * (1 + bonus('charge'));
 
+/** Strom-Vorrang einer Maschine: 1 = hoch, 2 = normal (Standard), 3 = niedrig */
+export function prioOf(m) {
+  return m.prio === 1 || m.prio === 3 ? m.prio : 2;
+}
+
 /**
  * Alle Netze mit aktueller Versorgung.
  * @returns {{nets:Array, netOf:Map<string,object>, edges:Array<[string,string]>}}
@@ -154,6 +159,7 @@ export function powerNetworks(machines) {
       demand = 0,
       gens = 0,
       cons = 0,
+      byPrio = [0, 0, 0, 0],
       bats = 0,
       batIn = 0,
       batOut = 0,
@@ -178,7 +184,11 @@ export function powerNetworks(machines) {
         if (c > 1e-6) batOut += kw;
       } else if (isConsumer(m)) {
         cons++;
-        if (m.status === 'active') demand += machineDemand(m);
+        if (m.status === 'active') {
+          const d = machineDemand(m);
+          demand += d;
+          byPrio[prioOf(m)] += d;
+        }
       }
     }
     supply *= gb;
@@ -201,6 +211,14 @@ export function powerNetworks(machines) {
     net.consumers = cons;
     net.ratio = demand ? Math.min(1, supply / demand) : supply ? 1 : 0;
     net.speed = net.ratio * (1 + GRID_BOOST);
+    // Vorrang: reicht der Strom nicht, bekommen erst „Hoch“, dann „Normal“, dann „Niedrig“ ihren Bedarf
+    let left = supply;
+    net.prioRatio = [0, 0, 0, 0];
+    for (let p = 1; p <= 3; p++) {
+      const d = byPrio[p];
+      net.prioRatio[p] = d ? Math.min(1, Math.max(0, left) / d) : left > 0 ? 1 : 0;
+      left -= d;
+    }
   }
   return t;
 }
@@ -218,7 +236,9 @@ export function machinePower(machines, m, nets = powerNetworks(machines)) {
   const net = nets.netOf.get(m.id);
   if (!net || (!net.generators && !net.batteries)) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Stromanschluss – Generator oder Strommast in Reichweite bauen' };
   if (!net.supply) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Kein Strom im Netz – Generator ohne Brennstoff, Windstille oder Nacht?' };
-  return { mode: 'grid', speed: net.speed, ratio: net.ratio, net, reason: '' };
+  const ratio = net.prioRatio ? net.prioRatio[prioOf(m)] : net.ratio;
+  if (ratio <= 0) return { mode: 'grid', speed: 0, ratio: 0, net, reason: 'Zu wenig Strom – Maschinen mit höherem Vorrang werden zuerst versorgt' };
+  return { mode: 'grid', speed: ratio * (1 + GRID_BOOST), ratio, net, reason: '' };
 }
 
 /**

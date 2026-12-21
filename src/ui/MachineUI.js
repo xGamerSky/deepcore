@@ -29,12 +29,13 @@ export function openMachine(game, machineId) {
     render: () => {
       const m = game.state.machines.get(machineId);
       if (!m) return '<p class="muted">Diese Maschine existiert nicht mehr.</p>';
-      if (kind === 'smelter') return smelterHtml(game, m);
-      if (kind === 'generator') return generatorHtml(game, m);
       if (kind === 'pole') return poleHtml(game, m);
-      if (kind === 'wallbox') return wallboxHtml(game, m);
-      if (kind === 'battery') return gridBatteryHtml(game, m);
-      return minerHtml(game, m);
+      const ctl = powerCtlHtml(m, kind);
+      if (kind === 'smelter') return ctl + smelterHtml(game, m);
+      if (kind === 'generator') return ctl + generatorHtml(game, m);
+      if (kind === 'wallbox') return ctl + wallboxHtml(game, m);
+      if (kind === 'battery') return ctl + gridBatteryHtml(game, m);
+      return ctl + minerHtml(game, m);
     },
     footer: () => {
       const m = game.state.machines.get(machineId);
@@ -47,6 +48,15 @@ export function openMachine(game, machineId) {
         <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
     actions: {
+      power: () => {
+        const m = game.state.machines.get(machineId);
+        if (m) game.net.sendToHost({ t: 'mpower', id: machineId, off: !m.off });
+        game.sound.play('ui');
+      },
+      prio: (p) => {
+        game.net.sendToHost({ t: 'mpower', id: machineId, prio: +p });
+        game.sound.play('ui');
+      },
       upgrade: () => {
         game.net.sendToHost({ t: 'upgradeMachine', id: machineId });
         game.sound.play('ui');
@@ -151,8 +161,24 @@ export function quickTransfer(game, machineId) {
 
 // ------------------------------------------------------------------ Bausteine
 
+/** Ein/Aus-Schalter und Strom-Vorrang (nur Verbraucher am Netz) */
+function powerCtlHtml(m, kind) {
+  const off = !!m.off;
+  const consumer = kind !== 'generator' && kind !== 'battery';
+  const prio = m.prio === 1 || m.prio === 3 ? m.prio : 2;
+  const tips = { 1: 'Wird bei Strommangel zuerst versorgt', 2: 'Standard', 3: 'Bekommt bei Strommangel als Letzte Strom' };
+  const prioHtml =
+    consumer && !m.ug
+      ? `<span class="muted">Vorrang</span>${[[1, 'Hoch'], [2, 'Normal'], [3, 'Niedrig']].map(([p, n]) => `<button class="small ${prio === p ? 'primary' : ''}" data-act="prio" data-arg="${p}" title="${tips[p]}">${n}</button>`).join('')}`
+      : '';
+  return `<div class="mc-power" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+    <button class="small ${off ? '' : 'primary'}" data-act="power" title="${off ? 'Maschine wieder einschalten' : 'Maschine anhalten – verbraucht dann keinen Strom und keinen Brennstoff'}">⏻ ${off ? 'Aus · Einschalten' : 'An · Ausschalten'}</button>
+    <span style="flex:1"></span>${prioHtml}</div>`;
+}
+
 /** Status-Text inkl. Stromproblem */
 function statusTxt(game, m, activeLabel = 'arbeitet') {
+  if (m.status === 'off') return '<span class="muted">● ausgeschaltet</span>';
   const p = machinePower(game.state.machines, m);
   if (m.status === 'active' && p.speed <= 0 && p.reason) return `<span class="bad">● steht</span> – ${escapeHtml(p.reason)}`;
   if (m.status === 'active') return `<span class="good">● ${activeLabel}</span>`;
@@ -360,7 +386,8 @@ export function machineBrief(game, m) {
     const pct = Math.round(((m.bat || 0) / batCap()) * 100);
     parts.push(`<span class="${pct > 20 ? 'good' : 'bad'}">🔋 ${pct} %${m.slots?.akku ? ` (+${m.slots.akku})` : ''}</span>`);
   }
-  if (m.status === 'active' && p.speed <= 0 && p.reason) parts.push(`<span class="bad">⚡ ${escapeHtml(p.reason.split(' – ')[0])}</span>`);
+  if (m.status === 'off') parts.push('<span class="muted">⏻ aus</span>');
+  else if (m.status === 'active' && p.speed <= 0 && p.reason) parts.push(`<span class="bad">⚡ ${escapeHtml(p.reason.split(' – ')[0])}</span>`);
   else if (m.status === 'blocked' && m.reason) parts.push(`<span class="warn">${escapeHtml(m.reason.split(' – ')[0])}</span>`);
   return parts.join(' · ');
 }
@@ -417,7 +444,7 @@ function netTxt(game, m) {
 
 function generatorHtml(game, m) {
   const st = machineStats(m);
-  const status = m.status === 'active' ? '<span class="good">● liefert Strom</span>' : `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}`;
+  const status = m.status === 'off' ? '<span class="muted">● ausgeschaltet</span>' : m.status === 'active' ? '<span class="good">● liefert Strom</span>' : `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}`;
   const coal = m.slots?.coal || 0;
   return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
@@ -468,7 +495,7 @@ function gridBatteryHtml(game, m) {
     c = m.charge || 0;
   const share = (n) => (n ? batteryKw(m) / n : 0);
   const kw = !net || m.status !== 'active' ? 0 : net.batFlow > 0 && c < cap ? net.batFlow * share(net.batIn) : net.batFlow < 0 && c > 0 ? net.batFlow * share(net.batOut) : 0;
-  const state = m.status !== 'active' ? `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}` : kw > 0.05 ? '<span class="good">● lädt</span>' : kw < -0.05 ? '<span class="good">● gibt Strom ab</span>' : c >= cap - 1 ? '<span class="good">● voll</span>' : '<span class="muted">● wartet</span>';
+  const state = m.status === 'off' ? '<span class="muted">● ausgeschaltet</span>' : m.status !== 'active' ? `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}` : kw > 0.05 ? '<span class="good">● lädt</span>' : kw < -0.05 ? '<span class="good">● gibt Strom ab</span>' : c >= cap - 1 ? '<span class="good">● voll</span>' : '<span class="muted">● wartet</span>';
   const left = kw > 0.05 ? (cap - c) / kw : kw < -0.05 ? c / -kw : 0;
   return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>

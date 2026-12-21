@@ -57,10 +57,23 @@ export class ProductionManager {
     if (recheck && !opt.offline) this._recheck = 2;
     const maxBlocks = opt.maxBlocks || 64;
     const machines = this.state.machines;
-    for (const m of machines.values()) this.migrate(m);
+    for (const m of machines.values()) {
+      this.migrate(m);
+      // ausgeschaltet: steht still, erzeugt und verbraucht keinen Strom
+      if (m.off && m.status !== 'off') {
+        m.status = 'off';
+        m.reason = 'Ausgeschaltet';
+        this.hooks.machineChanged(m);
+      } else if (!m.off && m.status === 'off') {
+        m.status = 'active';
+        m.reason = '';
+        this.hooks.machineChanged(m);
+      }
+    }
     // Generatoren zuerst (ihr Status bestimmt die Netzversorgung)
     for (const m of machines.values()) {
       const k = kindOf(m);
+      if (m.off) continue;
       if (k === 'pole') {
         if (m.status !== 'active') {
           m.status = 'active';
@@ -82,7 +95,7 @@ export class ProductionManager {
     const sb = 1 + bonus('smelt');
     for (const m of machines.values()) {
       const k = kindOf(m);
-      if (k === 'pole' || k === 'generator' || k === 'battery') continue;
+      if (k === 'pole' || k === 'generator' || k === 'battery' || m.off) continue;
       // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
       if (m.status !== 'active' && !recheck) continue;
       const p = machinePower(machines, m, nets);
