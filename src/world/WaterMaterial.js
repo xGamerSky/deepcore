@@ -51,10 +51,8 @@ uniform sampler2D waterTex;
 uniform sampler2D mirrorTex;
 uniform vec2 texScale, texOff;
 uniform vec3 camPos, sunDir, sunCol, skyZen, skyHor, ambient, fogColor, lampCol;
-uniform float fogDensity, time, alpha, mirrorOn, mirrorY, lampI, lampRange, sunVis, detail, linOut;
+uniform float fogDensity, time, alpha, mirrorOn, mirrorY, lampI, lampRange, sunVis, detail;
 
-// Mit Bildeffekten (Hoch/Ultra) erwartet die Nachbearbeitung lineare Farben wie von den Babylon-Materialien
-vec3 buf(vec3 c) { return linOut > 0.5 ? pow(max(c, vec3(0.0)), vec3(2.2)) : c; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -107,7 +105,6 @@ void main() {
       vec2 off = slow * vec2(0.022, 0.05) + N.xz * vec2(0.012, 0.03);
       suv = clamp(suv + off * near, 0.002, 0.998);
       vec3 m = texture2D(mirrorTex, suv).rgb;
-      if (linOut > 0.5) m = pow(m, vec3(1.0 / 2.2)); // gemischt wird in sichtbaren Farben, auf jeder Stufe gleich
       // Spiegelanteil nach dem flachen Blickwinkel (ruhig), die Wellen heben und senken ihn nur wenig
       float flatV = clamp(V.y, 0.0, 1.0);
       fres = 0.32 + 0.6 * pow(1.0 - flatV, 2.0);
@@ -122,7 +119,7 @@ void main() {
     a = mix(alpha, 0.98, fres);
   }
   float f = clamp(exp(-pow(d * fogDensity, 2.0)), 0.0, 1.0);
-  gl_FragColor = vec4(buf(mix(fogColor, col, f)), a);
+  gl_FragColor = vec4(mix(fogColor, col, f), a);
 }`;
 
 /** Vereinfachtes Chunk-Material für die Spiegelung: nur über dem Wasserspiegel, ohne Punktlichter */
@@ -158,7 +155,7 @@ varying float vShade;
 uniform sampler2D atlas;
 varying vec3 vLight;
 uniform vec3 fogColor, camPos;
-uniform float fogDensity, mirrorY, linOut;
+uniform float fogDensity, mirrorY;
 void main() {
   if (vW.y < mirrorY - 0.02) discard;
   vec3 tex = texture2D(atlas, vUV).rgb;
@@ -167,7 +164,6 @@ void main() {
   float d = length(camPos - vW);
   float f = clamp(exp(-pow(d * fogDensity, 2.0)), 0.0, 1.0);
   col = mix(fogColor, col, f);
-  if (linOut > 0.5) col = pow(col, vec3(2.2));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -176,7 +172,7 @@ export function createWaterMaterial(scene, waterTex) {
   Effect.ShadersStore.deepWaterFragmentShader = WATER_FS;
   const m = new ShaderMaterial('waterMat', scene, 'deepWater', {
     attributes: ['position', 'normal', 'uv', 'color'],
-    uniforms: ['world', 'viewProjection', 'time', 'waveAmp', 'texScale', 'texOff', 'camPos', 'sunDir', 'sunCol', 'skyZen', 'skyHor', 'ambient', 'fogColor', 'lampCol', 'fogDensity', 'alpha', 'mirrorOn', 'mirrorY', 'lampI', 'lampRange', 'sunVis', 'detail', 'linOut'],
+    uniforms: ['world', 'viewProjection', 'time', 'waveAmp', 'texScale', 'texOff', 'camPos', 'sunDir', 'sunCol', 'skyZen', 'skyHor', 'ambient', 'fogColor', 'lampCol', 'fogDensity', 'alpha', 'mirrorOn', 'mirrorY', 'lampI', 'lampRange', 'sunVis', 'detail'],
     samplers: ['waterTex', 'mirrorTex'],
     needAlphaBlending: true,
   });
@@ -188,7 +184,6 @@ export function createWaterMaterial(scene, waterTex) {
   m.setFloat('mirrorY', SEA_SURFACE);
   m.setFloat('waveAmp', 0.035);
   m.setFloat('detail', 1);
-  m.setFloat('linOut', 0);
   return m;
 }
 
@@ -210,7 +205,7 @@ export class WaterReflection {
     Effect.ShadersStore.deepMirrorFragmentShader = MIRROR_FS;
     this.chunkMat = new ShaderMaterial('waterMirrorChunks', scene, 'deepMirror', {
       attributes: ['position', 'normal', 'uv', 'color'],
-      uniforms: ['world', 'viewProjection', 'hemiCol', 'groundCol', 'sunCol', 'sunDir', 'fogColor', 'camPos', 'fogDensity', 'mirrorY', 'linOut'],
+      uniforms: ['world', 'viewProjection', 'hemiCol', 'groundCol', 'sunCol', 'sunDir', 'fogColor', 'camPos', 'fogDensity', 'mirrorY'],
       samplers: ['atlas'],
     });
     this.chunkMat.backFaceCulling = false;
@@ -344,7 +339,7 @@ export class WaterReflection {
     this.waterMat.setFloat('mirrorOn', on ? 1 : 0);
   }
 
-  setEnv(sm, linear, camPos) {
+  setEnv(sm, camPos) {
     const m = this.chunkMat,
       { hemi, sun } = sm,
       fog = this.scene;
@@ -354,7 +349,6 @@ export class WaterReflection {
     m.setVector3('sunDir', sun.direction.normalizeToNew().scaleInPlace(-1));
     m.setColor3('fogColor', fog.fogColor);
     m.setFloat('fogDensity', fog.fogDensity);
-    m.setFloat('linOut', linear ? 1 : 0);
     m.setVector3('camPos', camPos);
   }
 

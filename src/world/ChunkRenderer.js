@@ -683,7 +683,6 @@ export class ChunkRenderer {
     m.setFloat('fogDensity', this.scene.fogDensity);
     m.setColor3('lampCol', lamp.diffuse);
     m.setFloat('lampI', lamp.intensity);
-    m.setFloat('linOut', this.scene.imageProcessingConfiguration.applyByPostProcess ? 1 : 0);
     m.setFloat('lampRange', lamp.range);
     m.setFloat('sunVis', sm.sunVis ?? 1);
     const R = this.reflection;
@@ -703,7 +702,7 @@ export class ChunkRenderer {
       R.refresh([...fixedMirror, this.farTile, this.farTrunk, this.farCrown, this.farCone], solids, water, camPos);
     }
     R.update();
-    if (R.active) R.setEnv(sm, this.scene.imageProcessingConfiguration.applyByPostProcess, camPos);
+    if (R.active) R.setEnv(sm, camPos);
   }
 
   applyGeo(mesh, geo, name, material) {

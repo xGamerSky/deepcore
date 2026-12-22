@@ -12,8 +12,10 @@
 import { ShadowGenerator, DefaultRenderingPipeline, PostProcess, Effect, Texture, Vector3, Matrix, fxaaPixelShader } from './babylon.js';
 
 /**
- * Farbabstimmung wie Babylons ImageProcessing (ohne Tonemapping, fromLinearSpace): die Babylon-Materialien liefern
- * bei applyByPostProcess linear; Belichtung und Vignette linear, dann Gamma, dann Kontrast
+ * Farbabstimmung: Belichtung, Vignette, Kontrast. Alle Materialien und Shader liefern auf jeder Stufe dieselben
+ * sichtbaren Farben (kein applyByPostProcess): Früher erwartete dieser Durchgang lineare Farben – Himmel, Wolken und
+ * nicht neu übersetzte Materialien lieferten sie nicht, und Hoch/Ultra sahen heller und flauer aus als Niedrig.
+ * Belichtung und Vignette sind lineare Faktoren, daher der Exponent 1/2.2.
  */
 const GRADE = { exposure: 1.04, contrast: 1.12, vigWeight: 1.2, vigStretch: 0.4, vigFov: 0.5, vigColor: [0.02, 0.02, 0.05] };
 
@@ -28,9 +30,9 @@ function registerShader() {
   f = f.replace(/gl_FragColor=(TEXTUREFUNC\(textureSampler,posM,0\.0\));/, 'return $1;');
   f += `
 uniform vec2 invScreen;uniform vec4 vig1;uniform vec4 vig2;uniform float exposure;uniform float contrast;
-void main(){vec4 c=fxaaColor();vec3 col=max(c.rgb,vec3(0.))*exposure;
-vec2 xy=gl_FragCoord.xy*invScreen*2.0-1.0;vec3 v1=vec3(xy*vig1.xy+vig1.zw,1.0);float vg=pow(dot(v1,v1),vig2.w);col*=mix(vig2.rgb,vec3(1.0),vg);
-col=clamp(pow(col,vec3(1.0/2.2)),0.0,1.0);vec3 hi=col*col*(3.0-2.0*col);col=max(mix(col,hi,contrast-1.0),0.0);
+void main(){vec4 c=fxaaColor();vec3 col=max(c.rgb,vec3(0.));
+vec2 xy=gl_FragCoord.xy*invScreen*2.0-1.0;vec3 v1=vec3(xy*vig1.xy+vig1.zw,1.0);float vg=pow(dot(v1,v1),vig2.w);col=clamp(col*pow(mix(vig2.rgb,vec3(1.0),vg)*exposure,vec3(1.0/2.2)),0.0,1.0);
+vec3 hi=col*col*(3.0-2.0*col);col=max(mix(col,hi,contrast-1.0),0.0);
 gl_FragColor=vec4(col,c.a);}`;
   if (f.includes('gl_FragColor=TEXTUREFUNC') || !f.includes('vec4 fxaaColor()')) return false;
   Effect.ShadersStore.deepPostFragmentShader = f;
@@ -81,7 +83,8 @@ export class GraphicsFx {
       sg.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
       sg.bias = 0.0006;
       sg.normalBias = 0.015;
-      sg.setDarkness(0.35);
+      // volle Stärke: Himmelslicht und Sonne zusammen übersteuern leicht, schwächere Schatten sieht man kaum (0,35 = nur 7 % dunkler)
+      sg.setDarkness(0);
       sg.frustumEdgeFalloff = 0.25; // am Rand der Schattenkarte weich ausblenden, außerhalb hell
       sg.getShadowMap().renderList = this.casters;
       this.shadow = sg;
@@ -99,7 +102,7 @@ export class GraphicsFx {
         pl.fxaaEnabled = false;
         pl.imageProcessingEnabled = false;
         pl.bloomEnabled = true;
-        pl.bloomThreshold = 0.92;
+        pl.bloomThreshold = 0.96; // in sichtbaren Farben (entspricht 0,92 linear)
         pl.bloomWeight = P.bloom;
         pl.bloomKernel = 48;
         pl.bloomScale = 0.5;
@@ -107,8 +110,8 @@ export class GraphicsFx {
       }
       if (registerShader() !== false) this.post = this.makePost();
     }
-    // Materialien wenden keine eigene Farbabstimmung an, solange der Durchgang läuft
-    this.scene.imageProcessingConfiguration.applyByPostProcess = !!this.post;
+    // Babylons Pipeline stellt das beim Aufbau um; gebraucht werden immer die sichtbaren Farben (siehe GRADE)
+    this.scene.imageProcessingConfiguration.applyByPostProcess = false;
     const shadows = !!P?.map;
     this.sm.sun.shadowEnabled = shadows;
     // Chunks: Schatten empfangen (neue Meshes übernehmen das beim Erzeugen); das eingefrorene
