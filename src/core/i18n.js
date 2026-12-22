@@ -29,10 +29,21 @@ export function tr(text) {
   if (!core) return text;
   let out = EN[core];
   if (out === undefined) {
+    // Textstücke hinter einer Auszeichnung beginnen oft mit einem Trennzeichen: „– Speicher voll …“, „· 5× möglich“
+    const lead = /^([–·→] )([\s\S]+)$/.exec(core);
+    const rest = lead && tr(lead[2]);
+    if (lead && rest !== lead[2]) return m[1] + lead[1] + rest + m[3];
+    if (core.endsWith(' ·')) {
+      const head = core.slice(0, -2),
+        en = tr(head);
+      if (en !== head) return m[1] + en + ' ·' + m[3];
+    }
+  }
+  if (out === undefined) {
     for (const [re, rep] of EN_PATTERNS) {
       if (re.test(core)) {
         out = core.replace(re, typeof rep === 'function' ? (...a) => rep(...a.slice(1, -2)) : rep);
-        break;
+        if (out !== core) break; // Muster passte nur der Form nach: weitersuchen
       }
     }
   }

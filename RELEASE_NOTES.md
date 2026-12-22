@@ -1,5 +1,15 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.10.2 – Fehlerbehebungen**
+
+- **Deutlich mehr FPS am Wasser:** Die Spiegelungen haben bisher in jedem Bild die ganze Umgebung neu vorbereitet. Neben vielen Maschinen fiel das Spiel dadurch auf etwa 35 FPS
+- **Wegpunkte** tiefer als 4.000 m oder weiter als 5.000 m entfernt lassen sich jetzt setzen
+- **Karte:** Die Ansicht „Meine Schicht“ zeigt abgebaute Blöcke sofort
+- **Maschinen:** Kreissäge und Raffinerie zeigen die richtigen Hinweise, Verluste bei Rezepten stehen rot mit Minus
+- **Sicherheit im Mehrspieler:** Fehlerhafte Nachrichten können das gemeinsame Guthaben nicht mehr beschädigen
+- **Einblendungen** verdecken das Tutorial nicht mehr
+- **Englisch:** über 200 fehlende Texte übersetzt
+
 **Neu in 0.10.1 – Spiegelungen im Wasser**
 
 - **Das Wasser spiegelt jetzt sichtbar die Umgebung:** Bäume, Ufer, Tiere, Gebäude, Maschinen, Mitspieler, ferne Hügel und Wolken – mit ruhigeren Wellen, tags wie nachts

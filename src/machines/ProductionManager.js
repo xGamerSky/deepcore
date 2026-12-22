@@ -276,7 +276,7 @@ export class ProductionManager {
       if (!m.cur) {
         if (storeUsed(m) >= storeCap(m)) {
           m.status = 'blocked';
-          m.reason = `Speicher voll (${storeCap(m)} Barren) – entnehmen, per Band ableiten oder Speicher ausbauen`;
+          m.reason = `Speicher voll (${storeCap(m)} Stück) – entnehmen, per Band ableiten oder Speicher ausbauen`;
           m.progress = 0;
           break;
         }

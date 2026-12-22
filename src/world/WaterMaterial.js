@@ -196,7 +196,8 @@ export function createWaterMaterial(scene, waterTex) {
 const SKIP = /^(chunk|water|sky$|stars|sunDisc|moonDisc|cloud|far|outline|crack|rain|ambP|particle|waypoint|p$)/;
 /** Reichweite: Chunks und Einzelteile (m) */
 const CHUNK_RANGE = 128,
-  ITEM_RANGE = 80;
+  ITEM_RANGE = 80,
+  MAX_ITEMS = 220;
 
 /**
  * Echte Spiegelung der Umgebung auf dem Wasserspiegel (Flüsse/Seen auf Meereshöhe).
@@ -219,7 +220,10 @@ export class WaterReflection {
     tex.mirrorPlane = new Plane(0, -1, 0, SEA_SURFACE);
     tex.refreshRate = 1;
     tex.renderList = [];
-    this.list = tex.renderList;
+    // Eigene Liste statt tex.renderList: die überwacht Babylon und markiert beim Leeren und Füllen jedes Mal
+    // alle Objekte der Szene als „Licht geändert“ – das kostete pro Bild über 10 ms.
+    this.list = [];
+    tex.getCustomRenderList = () => this.list;
     /** Himmel und Ferne (immer dabei), Kandidaten der Umgebung, Wasserflächen in der Nähe */
     this.fixed = [];
     this.near = [];
@@ -229,16 +233,49 @@ export class WaterReflection {
     waterMat.setTexture('mirrorTex', tex);
   }
 
-  /** Kandidaten erneuern (alle paar Bilder): Himmel und Ferne, nahe Chunks, Tiere, Gebäude, Maschinen, Spieler */
+  /**
+   * Kandidaten erneuern (alle paar Bilder): Himmel und Ferne, nahe Chunks, Tiere, Gebäude, Maschinen, Spieler –
+   * aber nur, was sich vom Standpunkt aus wirklich in einer Wasserfläche spiegeln kann. Ohne diese Prüfung
+   * zeichnet der Spiegel neben großen Maschinenparks hunderte unsichtbare Teile (60 -> 34 FPS).
+   */
   refresh(fixed, chunkMeshes, waterMeshes, cam) {
     this.water = waterMeshes;
     this.fixed = waterMeshes.length ? fixed.filter((m) => m && !m.isDisposed()) : [];
     const N = this.near;
     N.length = 0;
     if (!waterMeshes.length) return;
+    const boxes = waterMeshes.map((m) => {
+      const b = m.getBoundingInfo().boundingBox;
+      return [b.minimumWorld.x, b.minimumWorld.z, b.maximumWorld.x, b.maximumWorld.z];
+    });
+    const H = Math.max(0.2, cam.y - SEA_SURFACE);
+    /** Das Spiegelbild eines Punkts in Höhe h liegt auf der Strecke Auge–Objekt bei H/(H+h): dort muss Wasser sein */
+    const mirrored = (c, r) => {
+      const t0 = H / (H + Math.max(0, c.y + r - SEA_SURFACE)),
+        dx = c.x - cam.x,
+        dz = c.z - cam.z,
+        pad = r + 3; // Objektgröße und Bewegung bis zur nächsten Prüfung
+      for (const [x0, z0, x1, z1] of boxes) {
+        let lo = t0,
+          hi = 1;
+        for (const [o, d, mn, mx] of [[cam.x, dx, x0 - pad, x1 + pad], [cam.z, dz, z0 - pad, z1 + pad]]) {
+          if (Math.abs(d) < 1e-4) {
+            if (o < mn || o > mx) hi = -1;
+            continue;
+          }
+          const a = (mn - o) / d,
+            b = (mx - o) / d;
+          lo = Math.max(lo, Math.min(a, b));
+          hi = Math.min(hi, Math.max(a, b));
+        }
+        if (lo <= hi) return true;
+      }
+      return false;
+    };
     for (const m of chunkMeshes) {
-      const c = m.getBoundingInfo().boundingBox.centerWorld;
-      if (Math.abs(c.x - cam.x) > CHUNK_RANGE || Math.abs(c.z - cam.z) > CHUNK_RANGE || c.y < -20 || c.y > 70) continue;
+      const s = m.getBoundingInfo().boundingSphere,
+        c = s.centerWorld;
+      if (Math.abs(c.x - cam.x) > CHUNK_RANGE || Math.abs(c.z - cam.z) > CHUNK_RANGE || c.y < -20 || c.y > 70 || !mirrored(c, s.radiusWorld)) continue;
       if (!this.marked.has(m)) {
         this.tex.setMaterialForRendering(m, this.chunkMat);
         this.marked.add(m);
@@ -246,14 +283,25 @@ export class WaterReflection {
       N.push(m);
     }
     const own = this.scene.activeCamera;
+    const items = [];
     for (const m of this.scene.meshes) {
-      if (SKIP.test(m.name) || !m.material || !m.isEnabled()) continue;
+      const at = m.absolutePosition;
+      if (Math.abs(at.x - cam.x) > ITEM_RANGE + 12 || Math.abs(at.z - cam.z) > ITEM_RANGE + 12) continue;
+      if (!m.material || SKIP.test(m.name)) continue;
       const b = m.getBoundingInfo().boundingSphere,
-        c = b.centerWorld;
-      if (b.radiusWorld < 0.12 || c.y < -4 || Math.abs(c.x - cam.x) > ITEM_RANGE || Math.abs(c.z - cam.z) > ITEM_RANGE) continue;
+        c = b.centerWorld,
+        d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z);
+      // zu klein im Spiegelbild (nur wenige Bildpunkte), zu weit weg oder unter Wasser
+      const size = b.radiusWorld / Math.max(1, d);
+      if (size < 0.012 || d > ITEM_RANGE || c.y < -4 || !mirrored(c, b.radiusWorld) || !m.isEnabled()) continue;
       if (own && m.isDescendantOf(own)) continue; // Werkzeug in der eigenen Hand
-      N.push(m);
+      items.push([size, m]);
     }
+    if (items.length > MAX_ITEMS) {
+      items.sort((a, b) => b[0] - a[0]);
+      items.length = MAX_ITEMS;
+    }
+    for (const [, m] of items) N.push(m);
   }
 
   /** Jedes Bild: nur rendern, wenn Wasser im Bild ist, und nur, was sich darin spiegeln kann */

@@ -39,6 +39,9 @@ export class WorldState {
   constructor(data) {
     this.meta = data.meta;
     this.economy = data.economy;
+    // Beschädigte Zahlen (z. B. aus einem fehlerhaften Stand) nicht weitertragen
+    for (const k of ['credits', 'energyCores', 'totalEarned']) if (!Number.isFinite(this.economy[k])) this.economy[k] = 0;
+    for (const [k, n] of Object.entries(this.economy.storage || {})) if (!Number.isFinite(n) || n <= 0) delete this.economy.storage[k];
     this.research = data.research || {};
     this.planets = data.planets || { current: 'terra', unlocked: ['terra'] };
     this.stats = data.stats || { blocksMined: 0, deepest: 0 };

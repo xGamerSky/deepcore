@@ -419,7 +419,7 @@ export function machineBrief(game, m) {
     const sl = Object.entries(m.slots || {}).filter(([key, n]) => n > 0 && key !== 'akku');
     parts.push(sl.length ? sl.map(([key, n]) => `${n} ${escapeHtml(resourceName(key))}`).join(', ') : '<span class="warn">Slots leer</span>');
     const out = storeUsed(m);
-    if (out) parts.push(`<span class="${out >= storeCap(m) ? 'bad' : 'good'}">${out}/${storeCap(m)} Barren im Speicher</span>`);
+    if (out) parts.push(`<span class="${out >= storeCap(m) ? 'bad' : 'good'}">${out}/${storeCap(m)} Stück im Speicher</span>`);
   } else if (k === 'miner') {
     const used = storeUsed(m),
       cap = storeCap(m);
@@ -478,7 +478,7 @@ function smelterHtml(game, m) {
           (r) => `<button class="recipe ${choice === r.key ? 'active' : ''} ${can(r) ? '' : 'dim'}" data-act="recipe" data-arg="${r.key}">
             <span class="r-name"><img src="${resIcon(r.key) || ''}" alt="">${r.out > 1 ? r.out + '× ' : ''}${escapeHtml(resourceName(r.key))}</span>
             <span class="r-in muted">${ing(r.in)}</span>
-            <span class="r-val">${fmt(resourceValue(r.key) * r.out)} ¢ <small class="good">+${fmt(recipeGain(r))}</small>${can(r) ? ` <small class="muted">· ${fmt(batches(r))}× möglich</small>` : ''}</span>
+            <span class="r-val">${fmt(resourceValue(r.key) * r.out)} ¢ <small class="${recipeGain(r) < 0 ? 'bad' : 'good'}">${recipeGain(r) < 0 ? '−' : '+'}${fmt(Math.abs(recipeGain(r)))}</small>${can(r) ? ` <small class="muted">· ${fmt(batches(r))}× möglich</small>` : ''}</span>
           </button>`,
         ).join('')}
       </div></div>

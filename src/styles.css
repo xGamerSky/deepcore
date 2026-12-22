@@ -1851,6 +1851,8 @@ div.islot.empty {
 #toasts {
   top: 72px;
 }
+/* Meldungen stehen unter dem Tutorial-Kästchen, statt es zu verdecken */
+body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 @media (max-width: 800px) {
   .inv-layout {
     grid-template-columns: 1fr;

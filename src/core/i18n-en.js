@@ -4,6 +4,224 @@
  */
 
 const PAIRS = `
+Wasser (Quelle)|Water (source)
+Wasser (fallend)|Water (falling)
+Lava (Quelle)|Lava (source)
+Lava (fallend)|Lava (falling)
+Wolfram|Tungsten
+Tantal|Tantalum
+Molybdän|Molybdenum
+Metallerze|Metal ores
+Wertvoll (ab 20 ¢)|Valuable (20 ¢ and up)
+Ebene|Plains
+Laubwald|Forest
+Birkenwald|Birch forest
+Herbstwald|Autumn forest
+Dunkelwald|Dark forest
+Kirschhain|Cherry grove
+Mammutwald|Redwood forest
+Schneeebene|Snowy plains
+Verschneite Taiga|Snowy taiga
+Savanne|Savanna
+Zypressenhügel|Cypress hills
+Wüste|Desert
+Palmenstrand|Palm beach
+Tropenwald|Rainforest
+Sumpf|Swamp
+Mangrovensumpf|Mangrove swamp
+Aschewüste|Ash desert
+Schlackefelder|Slag fields
+Eisschild|Ice sheet
+Xeno-Hain|Xeno grove
+Kristallebene|Crystal plains
+Hochgebirge|High mountains
+Blumenwiese|Flower meadow
+Tafelland|Badlands
+Schwefelfelder|Sulfur fields
+Obsidianfelder|Obsidian fields
+Gletscher|Glacier
+Frosttundra|Frost tundra
+Pilzwald|Mushroom forest
+Aus dem Spiel genommen – die ganze Welt ist frei (vorhandene werden erstattet).|Removed from the game – the whole world is free (existing ones are refunded).
+Irgendwo zwischen 20 und 50 m quakt es leise …|Somewhere between 20 and 50 m something quacks softly …
+Höhlenböden lohnen einen zweiten Blick.|Cave floors are worth a second look.
+Lehm und Kalk bewahren uralte Geheimnisse.|Clay and limestone keep ancient secrets.
+Ein Code aus alten Konsolen-Zeiten.|A code from the old console days.
+Was ist die Antwort auf alles? Sag es im Chat.|What is the answer to everything? Say it in chat.
+Wie weit kann man eigentlich laufen?|How far can you actually walk?
+Von oben sieht der Shop ganz anders aus.|The shop looks quite different from above.
+Klettern geht nicht nur in Schächten.|Climbing isn't only for shafts.
+Tiefer geht es wirklich nicht.|It really doesn't get any deeper.
+Manche graben, wenn andere schlafen.|Some dig while others sleep.
+Hüpf, hüpf, hüpf …|Hop, hop, hop …
+Jeder Cent zählt.|Every cent counts.
+Manche Bäder sind viel zu heiß.|Some baths are far too hot.
+Bernstein bewahrt manchmal mehr als nur Harz.|Amber sometimes holds more than just resin.
+Zeigt oben im Bild die Himmelsrichtung, den Weg zurück zur Basis und die Entfernung.|Shows your heading, the way back to base and the distance at the top of the screen.
+oben im Bild siehst du jetzt die Richtung zur Basis.|the direction to your base is now shown at the top of the screen.
+In der Schnellleiste wählen + Rechtsklick: an Wände oder auf den Boden setzen – sie erhellen Höhlen. Linksklick nimmt sie wieder ab.|Select in the hotbar + right click: place on walls or the floor – they light up caves. Left click removes them.
+Fackel in der Schnellleiste wählen, Rechtsklick an eine Wand oder auf den Boden.|select the torch in the hotbar, right click a wall or the floor.
+Wie in Minecraft: an Wände setzen (in der Schnellleiste wählen, Rechtsklick) und hochklettern. Abnehmen mit Linksklick.|Like in Minecraft: place on walls (select in the hotbar, right click) and climb up. Left click removes them.
+Leiter in der Schnellleiste wählen, Rechtsklick an eine Wand.|select the ladder in the hotbar, right click a wall.
+Deutlich hellere Stirnlampe mit größerer Reichweite unter Tage.|A much brighter headlamp with a longer range underground.
+unter Tage siehst du jetzt viel weiter.|you can now see much further underground.
+In der Schnellleiste wählen + Rechtsklick: eine Wasser- oder Lavaquelle schöpfen und woanders ausgießen – wie in Minecraft. Wasser auf Lava ergibt Obsidian.|Select in the hotbar + right click: scoop up a water or lava source and pour it out elsewhere – like in Minecraft. Water on lava makes obsidian.
+Eimer in der Schnellleiste wählen, Rechtsklick auf eine Quelle.|select the bucket in the hotbar, right click a source.
+In der Schnellleiste wählen + Rechtsklick oder jederzeit [F]: an einen Block bis 24 m entfernt schießen und hochziehen lassen.|Select in the hotbar + right click, or press [F] any time: shoot at a block up to 24 m away and get pulled up.
+In der Schnellleiste wählen + Rechtsklick oder jederzeit [F].|select in the hotbar + right click, or press [F] any time.
+[R]: zeigt 12 s lang alle Erze, Fossilien und Truhen im Umkreis von 14 m durch die Wände an. Abklingzeit 20 s.|[R]: shows all ores, fossils and chests within 14 m through walls for 12 s. Cooldown 20 s.
+drücke [R] zum Scannen.|press [R] to scan.
+Gemeinsames Zwischenlager zum Selbst-Aufstellen: in der Schnellleiste wählen + Rechtsklick setzt sie, [E] öffnet sie. Ideal tief unten in der Mine.|Shared storage you place yourself: select in the hotbar + right click to place, [E] opens it. Ideal deep down in the mine.
+Kiste in der Schnellleiste wählen, Rechtsklick zum Aufstellen.|select the chest in the hotbar, right click to place it.
+Förderband in der Schnellleiste wählen, Rechtsklick – das Band läuft in Blickrichtung.|select the conveyor belt in the hotbar, right click – the belt runs in the direction you face.
+Weiche für Förderbänder: Passende Items (z. B. Erze, Barren, Kohle) gehen zur Seite auf ein wegführendes Band, alles andere geradeaus. Filter mit [E] einstellen.|A switch for conveyor belts: matching items (e.g. ores, bars, coal) go sideways onto a belt leading away, everything else goes straight on. Set the filter with [E].
+Erzsortierer in der Schnellleiste wählen, an das Ende eines Bandes setzen, Filter mit [E].|select the ore sorter in the hotbar, place it at the end of a belt, set the filter with [E].
+unter 10.000 m baust du jetzt wieder mit voller Kraft ab.|below 10,000 m you now mine at full power again.
+auch in den Magmakammern baust du jetzt mit voller Kraft ab.|you now mine at full power even in the magma chambers.
+[G] werfen: sprengt nach 2,5 s einen Krater (Radius 2,6 m) bis Härtestufe 3. Die Ausbeute landet im Rucksack.|[G] to throw: blasts a crater after 2.5 s (radius 2.6 m) up to hardness 3. The yield goes into your backpack.
+Taste [8] oder [G] zum Werfen.|key [8] or [G] to throw.
+Kritische Treffer|Critical hits
++20 % Abbaukraft pro Stufe|+20 % mining power per level
++12 % Chance auf +1 Ressource pro Block|+12 % chance of +1 resource per block
++40 Plätze pro Stufe|+40 slots per level
+Schnellere Ressourcensammlung: Rucksack per [V] von überall einlagern (Abklingzeit sinkt pro Stufe)|Faster collecting: store your backpack from anywhere with [V] (cooldown drops per level)
+Die Schaufel ist auf Erde viel schneller als die Spitzhacke – wechsle mit [1] und [2].|The shovel is much faster on dirt than the pickaxe – switch with [1] and [2].
+Ab 10 m Tiefe findest du Kalkstein – daraus werden Steinwerkzeuge.|From 10 m down you'll find limestone – it makes stone tools.
+Jeder Seed erzeugt eigene Höhlensysteme. Höhlen sparen viel Grabarbeit!|Every seed creates its own cave systems. Caves save a lot of digging!
+Leitern aus der Schnellleiste bringen dich sicher zurück nach oben, [H] teleportiert dich zum Startpunkt.|Ladders from the hotbar bring you safely back up, [H] teleports you to the start point.
+Manche Errungenschaften sind versteckt. Augen (und Ohren) offen halten …|Some achievements are hidden. Keep your eyes (and ears) open …
+Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.|A full backpack is no problem: blocks drop to the ground as items.
+Auf Höhlenböden liegt manchmal etwas Wertvolles.|Sometimes something valuable lies on cave floors.
+TURN-Konfiguration ist kein gültiges JSON.|The TURN configuration is not valid JSON.
+Standard: Einladungscodes laufen verschlüsselt über öffentliche Gratis-Server – das Spiel selbst direkt zwischen den PCs. Nur für einen eigenen Lobby-Server etwas eintragen.|Default: invite codes run encrypted over free public servers – the game itself runs directly between the PCs. Only enter something for your own lobby server.
+Alle Welten samt Fortschritt in eine Datei – z. B. zum Umziehen vom Browser in die App|All worlds and progress in one file – e.g. to move from the browser to the app
+Welt- oder Sammel-Datei laden|Load a world or collection file
+Zufälliger Seed|Random seed
+passend zum Ort|matching the place
+Blöcke|blocks
+nicht freigeschaltet|not unlocked
+alle erledigt|all done
+● noch nicht gespeichert|● not saved yet
+: Deine Simulation ist maßgeblich. Alle 2 Minuten und nach wichtigen Ereignissen wird ein Snapshot gespeichert und an alle Mitspieler verteilt.|: Your simulation is authoritative. A snapshot is saved every 2 minutes and after important events and sent to all players.
+Du bist Host: Deine Simulation ist maßgeblich. Alle 2 Minuten und nach wichtigen Ereignissen wird ein Snapshot gespeichert und an alle Mitspieler verteilt.|You are the host: your simulation is authoritative. A snapshot is saved every 2 minutes and after important events and sent to all players.
+Du bist Host|You are the host
+: Du speicherst automatisch eine vollständige Kopie der Welt. Nach Ende der Sitzung kannst du sie im Hauptmenü selbst hosten.|: You automatically save a full copy of the world. After the session you can host it yourself from the main menu.
+(Host, du)|(host, you)
+älter|older
+noch keine|none yet
+noch nicht gespeichert|not saved yet
+Schließen|Close
+Ändern|Change
+Welt|World
+Credits, Lager und Forschung reisen mit|Credits, storage and research travel with you
+aus dieser Sitzung entfernen? Er kann bis zum Neustart der Lobby nicht wieder beitreten.|from this session? They can't rejoin until the lobby is restarted.
+Aktuelles Stück ausblenden und das nächste starten|Fade out the current track and start the next one
+Nur ein einziges pro Welt …|Only a single one per world …
+Entsteht, wenn Wasser auf eine Lavaquelle trifft|Forms when water meets a lava source
+Entsteht, wenn Wasser auf fließende Lava trifft|Forms when water meets flowing lava
+Shop → Ausrüstung|Shop → Gear
+ab 600 m im Shop|in the shop from 600 m
+im Shop erhältlich|available in the shop
+(nicht gekauft)|(not bought)
+Klicke auf einen Stapel für Details.|Click a stack for details.
+Sprünge|Jumps
+Blöcke mit Dynamit|Blocks with dynamite
+alle Spieler|all players
+Blöcke abgebaut|Blocks mined
+Vermögen|Net worth
+wird aufgenommen|is picked up
+wird nicht aufgenommen|is not picked up
+Noch keine Aufträge – sie erscheinen in Kürze.|No contracts yet – they will appear shortly.
+Noch nicht genug|Not enough yet
+Welt (gemeinsam)|World (shared)
+Wähle aus, was und wie viel du verkaufen willst. Erlöse fließen in die gemeinsame Kasse aller Spieler.|Choose what and how much you want to sell. Proceeds go to the shared account of all players.
+Kunden bestellen jeden Tag neue Rohstoffe – und zahlen deutlich mehr als beim normalen Verkauf.|Customers order new resources every day – and pay much more than a normal sale.
+Erfüllte Aufträge insgesamt:|Contracts completed in total:
+In die Schnellleiste ziehen|Drag to the hotbar
++ Granulit, Nickel, Molybdän|+ granulite, nickel, molybdenum
+Neues Design unter Einstellungen → Shop-Design wählbar.|New design available under Settings → Shop design.
+Diese Maschine existiert nicht mehr.|This machine no longer exists.
+Eingefüllt:|Filled in:
+Wird bei Strommangel zuerst versorgt|Supplied first when power is short
+Bekommt bei Strommangel als Letzte Strom|Gets power last when power is short
+Maschine anhalten – verbraucht dann keinen Strom und keinen Brennstoff|Stop the machine – it then uses no power and no fuel
+wird verworfen|is discarded
+wird behalten|is kept
+Diese Kiste gibt es nicht mehr.|This chest no longer exists.
+Wird sie abgebaut, fällt der Inhalt heraus.|If it is removed, its contents drop out.
+Diesen Sortierer gibt es nicht mehr.|This sorter no longer exists.
+Ein Förderband führt|A conveyor belt leads
+den Sortierer. Items, die zum Filter passen, gehen auf ein Band, das|the sorter. Items that match the filter go onto a belt that leads
+zur Seite|sideways
+. Fehlt das passende Band, staut sich das Item.|. If the matching belt is missing, the item jams.
+▲ lädt|▲ charging
+· [Shift+E] Rucksack einfüllen|· [Shift+E] fill from backpack
+· langsam – Schaufel [1] ist schneller|· slow – shovel [1] is faster
+· kein Verbraucher|· no consumer
+Stück|pcs
+· Nicht im Rucksack|· Not in backpack
+Kiste öffnen|Open chest
+Läuft der Server (npm run dev)?|Is the server running (npm run dev)?
+Die Welt wird gespeichert und alle Mitspieler erhalten den finalen Stand. Danach kann jeder Mitspieler die Welt mit seiner Kopie selbst hosten.|The world is saved and all players receive the final state. After that every player can host the world from their own copy.
+Deine lokale Weltkopie und dein persönlicher Spielstand werden gespeichert.|Your local world copy and your personal progress are saved.
+Der Host ist nicht mehr erreichbar – du übernimmst die Welt als Host.|The host is no longer reachable – you take over the world as host.
+Hauptmenü|Main menu
+Die Welt wird gespeichert.|The world is being saved.
+übernimmt automatisch als Host – die anderen spielen mit demselben Einladungscode weiter.|takes over as host automatically – the others keep playing with the same invite code.
+Deine vollständige Weltkopie|Your full world copy
+Welt nicht gefunden.|World not found.
+Neuester Stand aus dem Wiederherstellungspunkt geladen.|Latest state loaded from the recovery point.
+⚠️ Neuerer Stand auf deinem Gerät|⚠️ Newer state on your device
+– hier neuer vorhanden, wird gesichert|– newer here, will be backed up
+– ersetzt älteren Stand|– replaces an older state
+Übernehmen|Apply
+Empfehlung: Abbrechen und selbst hosten, damit keine Fortschritte verloren gehen.|Recommended: cancel and host it yourself so no progress is lost.
+Wenn du trotzdem beitrittst, wird deine neuere Kopie vorher automatisch als Backup gesichert.|If you join anyway, your newer copy is backed up automatically first.
+Achtung: Du hast bereits einen|Careful: you already have a
+vom Host entfernt|removed by the host
+Hier ist kein Platz für eine Leiter.|There is no room for a ladder here.
+Die Leiter braucht eine Wand dahinter.|The ladder needs a wall behind it.
+Hier ist kein Platz für eine Fackel.|There is no room for a torch here.
+Die Fackel braucht einen festen Block.|The torch needs a solid block.
+Hier ist keine Quelle – nur Quellblöcke lassen sich schöpfen.|There is no source here – only source blocks can be scooped up.
+Hier lässt sich nichts ausgießen.|You can't pour anything out here.
+Unterschiedliche Spielversionen – bitte beide Spieler aktualisieren.|Different game versions – both players please update.
+Die Welt ist voll.|The world is full.
+Diesen Auftrag gibt es nicht mehr.|This contract no longer exists.
+Rohrpost-Upgrade benötigt.|Tube mail upgrade required.
+Dieses Werkzeug besitzt du bereits.|You already own this tool.
+Erst die vorherige Ausbaustufe kaufen.|Buy the previous level first.
+Diese Maschine ist noch nicht verfügbar.|This machine is not available yet.
+Hier ist jetzt euer Startpunkt.|This is your start point now.
+Das lässt sich nicht setzen.|That can't be placed.
+Da hängt schon etwas.|Something is already attached there.
+Da steht eine Maschine.|There is a machine there.
+Die Kiste ist zu weit weg.|The chest is too far away.
+Höchstens 40 Wegpunkte – lösche erst einen alten.|At most 40 waypoints – delete an old one first.
+Keine Leitern mehr – Werkzeug wieder in der Hand.|No ladders left – tool back in hand.
+Keine Fackeln mehr – Werkzeug wieder in der Hand.|No torches left – tool back in hand.
+Der Host hat dich aus der Welt entfernt.|The host removed you from the world.
+Nur der Host kann eine Lobby öffnen.|Only the host can open a lobby.
+Verbindung zum Relay-Server verloren.|Connection to the relay server lost.
+Keine direkte Verbindung zum Host möglich – eines der Netzwerke blockiert sie (z. B. Firmen-/Uni-Netz oder Mobilfunk-Hotspot). Anderes Netzwerk probieren oder unter „Netzwerk (erweitert)“ einen TURN-Server eintragen.|No direct connection to the host possible – one of the networks blocks it (e.g. company/university network or mobile hotspot). Try another network or enter a TURN server under “Network (advanced)”.
+Verbindung zum Host konnte nicht aufgebaut werden.|Could not connect to the host.
+Keine direkte Verbindung möglich|No direct connection possible
+Keiner der öffentlichen Lobby-Server ist erreichbar. Besteht eine Internetverbindung?|None of the public lobby servers can be reached. Are you online?
+Die öffentlichen Lobby-Server sind gerade nicht erreichbar.|The public lobby servers can't be reached right now.
+Kein offenes Spiel mit diesem Einladungscode gefunden. Hat der Host die Lobby geöffnet?|No open game found with this invite code. Has the host opened the lobby?
+Zeitüberschreitung beim Verbinden mit dem Lobby-Server.|Timed out connecting to the lobby server.
+Verbindung zum Lobby-Server geschlossen.|Connection to the lobby server closed.
+Lobby-Server antwortet nicht.|The lobby server is not responding.
+Keine Fackeln mehr – im Shop [E] unter „Ausrüstung“ kaufen.|No torches left – buy more in the shop [E] under “Gear”.
+Fackeln an eine Wand oder auf den Boden setzen.|Place torches on a wall or the floor.
+Kein Eimer – im Shop [E] unter „Ausrüstung“ kaufen.|No bucket – buy one in the shop [E] under “Gear”.
+Ziele auf eine Wasser- oder Lavaquelle (ruhige Oberfläche).|Aim at a water or lava source (calm surface).
+Kein Dynamit – im Shop [E] unter „Ausrüstung“ kaufen.|No dynamite – buy some in the shop [E] under “Gear”.
+Kein Erzscanner – im Shop [E] unter „Ausrüstung“ (180 ¢ + 5 Quarz).|No ore scanner – in the shop [E] under “Gear” (180 ¢ + 5 quartz).
+Keine Leitern mehr – im Shop [E] kaufen.|No ladders left – buy more in the shop [E].
+Leitern nur an Wände setzen (seitlich auf einen Block zielen).|Place ladders on walls only (aim at the side of a block).
+Kein Enterhaken – im Shop [E] unter „Ausrüstung“ kaufen.|No grappling hook – buy one in the shop [E] under “Gear”.
+Die Welt läuft gerade nur lokal. Öffne eine Lobby, damit bis zu 3 Freunde beitreten können.|The world is only running locally right now. Open a lobby so up to 3 friends can join.
 Du (Blickrichtung)|You (view direction)
 Mitspieler|Teammates
 Zuhause|Home
@@ -253,7 +471,7 @@ Automatisch|Automatic
 ⏭ Nächster Titel|⏭ Next track
 Gerade Pause zwischen zwei Stücken|Short break between two tracks
 Titel beim Start eines Musikstücks anzeigen|Show the title when a track starts
-Automatisch: Höhlen → Echoes Beneath · viele Maschinen → Iron &amp; Industry · Oberwelt → Beyond the Mountains · Basis und Nacht → Tales of the Frontier · große Tiefe und fremde Planeten → Deepcore Protocol.|Automatic: caves → Echoes Beneath · many machines → Iron &amp; Industry · overworld → Beyond the Mountains · base and night → Tales of the Frontier · great depths and other planets → Deepcore Protocol.
+Automatisch: Höhlen → Echoes Beneath · viele Maschinen → Iron & Industry · Oberwelt → Beyond the Mountains · Basis und Nacht → Tales of the Frontier · große Tiefe und fremde Planeten → Deepcore Protocol.|Automatic: caves → Echoes Beneath · many machines → Iron & Industry · overworld → Beyond the Mountains · base and night → Tales of the Frontier · great depths and other planets → Deepcore Protocol.
 Sprache|Language
 Einsteiger|Beginners
 Tutorial-Tipps anzeigen|Show tutorial tips
@@ -1432,6 +1650,13 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^Aufträge \((\d+)\)$/, 'Contracts ($1)'],
+  [/^Erfüllte Aufträge insgesamt: (\d+)$/, 'Contracts completed in total: $1'],
+  [/^(\d+)× möglich$/, '$1× possible'],
+  [/^Lobby konnte nicht geöffnet werden: (.+)$/, (m) => 'Could not open the lobby: ' + t(m)],
+  [/^Verbindung zum Host verloren \((.+)\)\.?$/, (m) => `Connection to the host lost (${t(m)}).`],
+  [/^Signalisierungsserver nicht erreichbar: (.+)$/, 'Signaling server not reachable: $1'],
+  [/^Für den Erstflug fehlt: (.+)$/, 'Missing for the first flight: $1'],
   [/^Stufe ([IVX]+)$/, 'Level $1'],
   [/^(\d+) % Sonne$/, '$1 % sun'],
   [/^Speicher (\d+) %$/, 'Storage $1 %'],
@@ -1555,11 +1780,11 @@ export const EN_PATTERNS = [
   [/^(.+): wird nicht aufgenommen$/, (n) => `${t(n)}: not picked up`],
   [/^Abbaufläche: (\d+×\d+)$/, 'Mining area: $1'],
   [/^Speicher voll \(([\d.]+)\) – Ausbeute entnehmen, per Band ableiten oder Speicher ausbauen$/, 'Storage full ($1) – take out the yield, send it away by conveyor or upgrade the storage'],
-  [/^Speicher voll \(([\d.]+) Barren\) – entnehmen, per Band ableiten oder Speicher ausbauen$/, 'Storage full ($1 bars) – take them out, send them away by conveyor or upgrade the storage'],
+  [/^Speicher voll \(([\d.]+) Stück\) – entnehmen, per Band ableiten oder Speicher ausbauen$/, 'Storage full ($1 items) – take them out, send them away by conveyor or upgrade the storage'],
   [/^Speicher ([\d.]+)\/([\d.]+)$/, 'Storage $1/$2'],
   [/^📦 Speicher · ([\d.]+) \/ ([\d.]+)$/, '📦 Storage · $1 / $2'],
   [/^⬆ Speicher ×2 \(([\d.]+)\) · ([\d.]+) ¢$/, '⬆ Storage ×2 ($1) · $2 ¢'],
-  [/^([\d.]+)\/([\d.]+) Barren im Speicher$/, '$1/$2 bars in storage'],
+  [/^([\d.]+)\/([\d.]+) Stück im Speicher$/, '$1/$2 items in storage'],
   [/^· Stufe (\d+)\/(\d+)$/, '· level $1/$2'],
   [/^(.+) hat einen Maschinenspeicher ausgebaut \((.+), jetzt ([\d.]+)\)\.$/, (n, m, c) => `${n} upgraded a machine storage (${t(m)}, now ${c}).`],
   [/^AN · (\d+×\d+)$/, 'ON · $1'],
@@ -1592,4 +1817,7 @@ export const EN_PATTERNS = [
   [/^Bohrköpfe erst ab Maschinenstufe (\d+)\.$/, 'Drill heads only from machine level $1.'],
   [/^🌡 (\d+) °C · Hitze: Abbau −(\d+) %$/, '🌡 $1 °C · Heat: mining −$2 %'],
   [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
+  [/^Härte (\d+), Bohrtempo ×([\d.,]+)$/, 'hardness $1, drill speed ×$2'],
+  // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
+  [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

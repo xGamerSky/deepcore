@@ -550,8 +550,9 @@ export class HostManager {
   // ------------------------------------------------------------------ Dynamit
 
   onDynamite(pl, msg) {
-    const p = (msg.p || []).map(Number),
-      v = (msg.v || []).map(Number);
+    if (!Array.isArray(msg.p) || !Array.isArray(msg.v)) return;
+    const p = msg.p.map(Number),
+      v = msg.v.map(Number);
     if (p.length !== 3 || v.length !== 3 || ![...p, ...v].every(Number.isFinite)) return;
     if (Math.hypot(p[0] - pl.p[0], p[1] - pl.p[1] - 1.6, p[2] - pl.p[2]) > 3) return;
     const sp = Math.hypot(...v);
@@ -1071,6 +1072,8 @@ export class HostManager {
     if (!pl) return; // noch nicht angemeldet
     // Sitzung wird beendet: Endstand ist (bzw. wird gerade) gespeichert -> keine Änderungen mehr annehmen
     if (this.game.exiting && msg.t !== 'snapAck' && msg.t !== 'bye' && msg.t !== 'pos') return;
+    // Schlüssel wie „constructor“ gibt es in jeder Nachschlagetabelle – sie würden z. B. das Guthaben zerstören
+    if (msg.t !== 'chat' && msg.t !== 'waypoint') for (const k in msg) if (typeof msg[k] === 'string' && msg[k] in Object.prototype) return;
     if (!PASSIVE_MSGS.has(msg.t)) pl.lastActive = performance.now();
     return this.withPlanet(this.planetOf(pl), () => this.handle(id, msg, pl));
   }
@@ -2038,7 +2041,8 @@ export class HostManager {
       if (st.waypoints.length === before) return;
     } else if (msg.op === 'add') {
       const x = Math.floor(+msg.x), y = Math.floor(+msg.y), z = Math.floor(+msg.z);
-      if (![x, y, z].every(Number.isFinite) || Math.abs(x) > 5000 || Math.abs(z) > 5000 || y < -4000 || y > 500) return;
+      // ganze Welt (24 × 36 km, bis zum Kern) und etwas Umland
+      if (![x, y, z].every(Number.isFinite) || Math.abs(x) > 30000 || Math.abs(z) > 30000 || y < -26000 || y > 500) return;
       if (st.waypoints.length >= 40) return this.fail(pl.id, 'Höchstens 40 Wegpunkte – lösche erst einen alten.');
       const n = String(msg.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24) || 'Wegpunkt';
       st.waypoints.push({ id: uid('w').slice(0, 9), n, x, y, z, c: WP_COLORS[st.waypoints.length % WP_COLORS.length], by: pl.name });

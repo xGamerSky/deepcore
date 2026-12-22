@@ -54,8 +54,11 @@ export class MapRelief {
         const k = `${Math.floor((x + dx) / T)},${Math.floor((z + dz) / T)}`;
         const s = this.tiles.get('s' + k);
         if (s) s.dirty = true;
-        const l = this.tiles.get(`l${y},` + k) || this.tiles.get(`l${y - 1},` + k);
-        if (l) l.dirty = true;
+        // Schichtansicht: zeigt je Höhe den Boden darunter und die zwei Blöcke darüber
+        for (const cy of [y - 1, y, y + 1]) {
+          const l = this.tiles.get(`l${cy},` + k);
+          if (l) l.dirty = true;
+        }
       }
     });
   }

@@ -58,6 +58,6 @@ export function pickRecipe(choice, storage, list = RECIPES) {
   let best = null;
   for (const r of list) if (hasAll(storage, r.in) && (!best || recipeGain(r) > recipeGain(best))) best = r;
   if (best) return { recipe: best };
-  if (list === RECIPES && !(storage.coal > 0)) return { reason: 'Keine Kohle in den Slots' };
+  if ((list === RECIPES || list === FUELS) && !(storage.coal > 0)) return { reason: 'Keine Kohle in den Slots' };
   return { reason: list === RECIPES ? 'Keine passenden Erze in den Slots' : list === SAWS ? 'Kein Holz oder Gestein in den Slots' : 'Keine passenden Erze oder Barren in den Slots' };
 }
