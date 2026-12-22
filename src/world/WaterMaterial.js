@@ -74,7 +74,7 @@ void main() {
   if (top) {
     float e = 0.12;
     float h0 = height(vW.xz);
-    float s = 0.55 * clamp(1.4 - d / 90.0, 0.25, 1.0); // in der Ferne ruhiger (kein Flimmern)
+    float s = 0.32 * clamp(1.4 - d / 70.0, 0.15, 1.0); // in der Ferne ruhiger (kein Flimmern)
     N = normalize(vec3((h0 - height(vW.xz + vec2(e, 0.0))) / e * s, 1.0, (h0 - height(vW.xz + vec2(0.0, e))) / e * s));
   }
   // Licht: Himmel + Sonne + Stirnlampe
@@ -83,19 +83,22 @@ void main() {
     float a = clamp(1.0 - d / lampRange, 0.0, 1.0);
     light += lampCol * lampI * a * a;
   }
-  vec3 col = base * light;
+  // Wasserkörper: tiefes Blaugrün statt der hellen Kachel, die Kachel bleibt als leichte Struktur
+  vec3 body = mix(vec3(0.07, 0.24, 0.33), vec3(0.12, 0.42, 0.5), clamp(base.g * 1.2, 0.0, 1.0));
+  vec3 col = mix(body, base * 0.8, 0.25) * light;
   float a = alpha;
   if (top) {
     float ndv = max(dot(N, V), 0.0);
-    float fres = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
-    fres = clamp(fres * 1.15, 0.0, 0.92);
+    float fres = 0.03 + 0.97 * pow(1.0 - ndv, 4.0);
+    fres = clamp(fres, 0.0, 0.85);
     vec3 R = reflect(-V, N);
     vec3 refl = mix(skyHor, skyZen, pow(clamp(R.y, 0.0, 1.0), 0.5));
     if (mirrorOn > 0.5 && abs(vW.y - mirrorY) < 0.3) {
       vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;
-      suv += N.xz * 0.035;
+      // nur sanft verzerren (Wellen), sonst zerfällt das Spiegelbild in Körner; zur Ferne hin noch weniger
+      suv += (N.xz) * 0.012 * clamp(1.2 - d / 60.0, 0.2, 1.0);
       vec3 m = texture2D(mirrorTex, suv).rgb;
-      refl = mix(refl, m, 0.92);
+      refl = mix(refl, m, 0.88);
     }
     col = mix(col, refl, fres);
     // Sonnenglanz auf den Wellen

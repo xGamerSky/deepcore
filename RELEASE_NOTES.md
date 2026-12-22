@@ -39,6 +39,8 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Kreissäge:** Helle und dunkle Bretter aus Holz, Steinziegel aus Gestein, Holz- und Steintreppen und Holztüren
 - **Farbglas:** Der Schmelzofen färbt Glas mit Erz – Rot (Kupfer), Gelb (Gold), Grün (Eisen), Türkis (Eisen + Kobalt), Blau (Kobalt), Violett (Kobalt + Kupfer), Milchglas (Zinn) und Rauchglas (mehr Kohle). Rezept im Schmelzofen auswählen; jede Seite ist durchgehend gefärbt
 - **Tiergesichter:** Augen mit Augenweiß, Pupille und Lichtpunkt statt schwarzer Quadrate; Raubtiere mit dunklen Bernsteinaugen, Pandas mit echten Augenflecken
+- **Neue Wolken:** Statt flacher Klötzchen eine Wolkenschicht mit Shader – gemalter Stil mit Tonstufen und dunkler Kontur passend zu den Icons, zieht mit dem Wind, hell zur Sonne und bläulich im Schatten, Abendrot, nachts dunkel, bei Regen dichter und grauer
+- **Schöneres Wasser:** ruhigere Wellen, tiefes Blaugrün statt milchiger Fläche, schärfere und weniger verzerrte Spiegelung (höhere Auflösung)
 - **Treppen** werden in Blickrichtung gesetzt und lassen sich ohne Springen hinaufgehen. **Türen** sind zwei Blöcke hoch und öffnen mit Rechtsklick
 - **Setzlinge:** Laub lässt manchmal einen Setzling fallen. Auf Erde oder Gras gepflanzt wächst daraus nach einigen Minuten ein Baum, passend zum Biom
 

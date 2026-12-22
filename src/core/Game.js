@@ -110,6 +110,7 @@ export class Game extends Emitter {
     this.planet = planetByKey(state.meta.planet);
     this.sceneManager.planetTint = new Color3(...this.planet.sky);
     this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
+    this.sceneManager.cloudLayer = this.env.cloudLayer || null;
     if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
     setResearch(state.research);
     setWeatherKind(state.meta.weather?.k);

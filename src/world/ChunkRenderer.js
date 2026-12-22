@@ -523,7 +523,7 @@ export class ChunkRenderer {
     this.waterQuality = q;
     this.waterMat.setFloat('detail', q >= 1 ? 1 : 0);
     this.waterMat.setFloat('waveAmp', q >= 1 ? 0.035 : 0.015);
-    const ratio = q >= 3 ? 0.5 : 0.3;
+    const ratio = q >= 3 ? 0.7 : 0.45;
     if (this.reflection && (q < 2 || this.reflection.ratio !== ratio)) {
       this.reflection.dispose();
       this.reflection = null;

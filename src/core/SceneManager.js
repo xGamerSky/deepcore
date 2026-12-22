@@ -367,6 +367,7 @@ export class SceneManager {
     }
     this.moonMesh.isVisible = skyVis && moonDir.y > -0.15 && bodyVis > 0.02;
     this.moonMesh.material.alpha = bodyVis * clamp(1 - L * 0.55, 0, 1);
+    this.cloudLayer?.update(dt, camPos, up ? sunDir : sunDir.scale(-1), { L, dusk: day.dusk, cloud: wx.cloud, fog: wf, tint: this.planetTint, windSpeed: wx.wind ?? 4, depthFade: t });
     if (this.cloudMat) {
       const cc = Color3.Lerp(new Color3(0.12, 0.14, 0.22), new Color3(0.85, 0.87, 0.9), L).add(DUSK.scale(dusk * 0.25));
       this.cloudMat.emissiveColor = Color3.Lerp(cc, cc.scale(0.45), wx.cloud);

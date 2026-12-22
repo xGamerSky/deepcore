@@ -7,6 +7,7 @@
  * Jedes Gebäude liegt in einer eigenen VoxelBatch -> wenige zusammengefasste Meshes,
  * Kollision exakt pro Block über isSolid().
  */
+import { CloudLayer } from './Clouds.js';
 import { MeshBuilder, StandardMaterial, Color3, Color4, DynamicTexture, Texture, Mesh } from '../core/babylon.js';
 import { DECOR_ID } from './DecorIds.js';
 import { blockTexture, decorTiles } from './TextureAtlas.js';
@@ -249,68 +250,21 @@ export class Environment {
     }
   }
 
-  /** Flache, blockige Wolken in großer Höhe */
+  /** Wolkenschicht mit Shader (seit 0.10; vorher flache Klötzchen). Stil zum Vergleichen: localStorage „cloudStyle“ 0–2 */
   buildClouds() {
-    const s = this.scene;
-    const m = new StandardMaterial('cloudMat', s);
-    m.diffuseColor = Color3.White();
-    m.emissiveColor = new Color3(0.85, 0.87, 0.9);
-    m.specularColor = Color3.Black();
-    m.alpha = 0.88;
-    m.fogEnabled = false;
-    this.materials.push(m);
-    const CELL = 12;
-    const boxes = [];
-    for (let gx = -30; gx < 30; gx++)
-      for (let gz = -30; gz < 30; gz++) {
-        const n = hash3(Math.floor(gx / 3), 0, Math.floor(gz / 3), 31) * 0.6 + hash3(gx, 1, gz, 31) * 0.4;
-        if (n < 0.7) continue;
-        // dickere Wolken in der Mitte, Unterseite flach und dunkler, Oberseite heller
-        const th = 3 + ((n - 0.7) / 0.3) * 6;
-        const fc = (top, side, bot) => [side, side, side * 0.96, side * 0.96, top, bot].map((v) => new Color4(v, v, v, 1));
-        const b = MeshBuilder.CreateBox('cloud', { width: CELL, height: th, depth: CELL, faceColors: fc(1, 0.9, 0.7) }, s);
-        b.position.set(gx * CELL, 88 + th / 2, gz * CELL);
-        boxes.push(b);
-        if (n > 0.8 && hash3(gx, 2, gz, 31) > 0.35) {
-          const w = CELL * (0.5 + hash3(gx, 3, gz, 31) * 0.3);
-          const bh = 2 + hash3(gx, 4, gz, 31) * 3;
-          const c = MeshBuilder.CreateBox('cloudTop', { width: w, height: bh, depth: w, faceColors: fc(1, 0.94, 0.85) }, s);
-          c.position.set(gx * CELL + (hash3(gx, 5, gz, 31) - 0.5) * 3, 88 + th + bh / 2, gz * CELL + (hash3(gx, 6, gz, 31) - 0.5) * 3);
-          boxes.push(c);
-        }
-      }
-    if (boxes.length) {
-      const merged = Mesh.MergeMeshes(boxes, true, true);
-      merged.material = m;
-      merged.isPickable = false;
-      merged.hasVertexAlpha = false;
-      this.cloudMesh = merged;
-      this.nodes.push(merged);
-      // 720-m-Wolkenfeld kachelweise um den Spieler wiederholen (die Welt ist viele Kilometer groß)
-      this.cloudTiles = [merged];
-      for (let i = 0; i < 8; i++) {
-        const inst = merged.createInstance('cloudTile' + i);
-        inst.isPickable = false;
-        this.cloudTiles.push(inst);
-        this.nodes.push(inst);
-      }
-      this.cloudDrift = 0;
-    }
+    let style = 1;
+    try {
+      const v = localStorage.getItem('cloudStyle');
+      if (v !== null && v !== '') style = Math.max(0, Math.min(2, Number(v) || 0));
+    } catch {}
+    this.cloudLayer = new CloudLayer(this.scene, style);
+    this.nodes.push(this.cloudLayer.mesh);
+    this.materials.push(this.cloudLayer.mat);
+    this.cloudTiles = [this.cloudLayer.mesh];
+    this.cloudMesh = null;
   }
 
-  update(dt, pos) {
-    if (!this.cloudMesh) return;
-    const P = 720;
-    this.cloudDrift = (this.cloudDrift + dt * 1.2) % P;
-    const px = pos ? Math.round((pos.x - this.cloudDrift) / P) * P : 0,
-      pz = pos ? Math.round(pos.z / P) * P : 0;
-    let i = 0;
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const t = this.cloudTiles[i++];
-        t.position.set(px + a * P + this.cloudDrift, 0, pz + b * P);
-      }
-  }
+  update() {}
 
   dispose() {
     for (const n of [...this.nodes, ...this.stationNodes]) n.dispose();
