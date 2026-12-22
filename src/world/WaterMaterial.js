@@ -2,9 +2,10 @@
  * Wasser-Shader: sanfte Wellen auf der Oberfläche, bewegte Wellennormalen, Fresnel-Spiegelung
  * (Himmel bzw. echte Umgebung) und Sonnenglanz.
  *
- * Die echte Spiegelung (Ufer, Bäume, Wolken, Sonne) rendert die Szene ein zweites Mal von unten
- * gespiegelt – nur auf „Hoch“/„Ultra“, nur in Wassernähe an der Oberfläche und mit vereinfachtem
- * Material für die Chunks. Sonst spiegelt das Wasser die Himmelsfarben.
+ * Die echte Spiegelung (Ufer, Bäume, Tiere, Gebäude, Mitspieler, ferne Hügel, Wolken, Sonne) rendert die
+ * Szene ein zweites Mal von unten gespiegelt – nur wenn Wasser im Bild ist, nur was darin zu sehen sein kann
+ * und mit vereinfachtem Material für die Chunks. In den Einstellungen abschaltbar (ohne eigene Wahl: an auf
+ * „Hoch“/„Ultra“). Ohne Spiegelung zeigt das Wasser nur die Himmelsfarben.
  */
 import { ShaderMaterial, Effect, MirrorTexture, Plane } from '../core/babylon.js';
 
@@ -52,6 +53,8 @@ uniform vec2 texScale, texOff;
 uniform vec3 camPos, sunDir, sunCol, skyZen, skyHor, ambient, fogColor, lampCol;
 uniform float fogDensity, time, alpha, mirrorOn, mirrorY, lampI, lampRange, sunVis, detail, linOut;
 
+// Mit Bildeffekten (Hoch/Ultra) erwartet die Nachbearbeitung lineare Farben wie von den Babylon-Materialien
+vec3 buf(vec3 c) { return linOut > 0.5 ? pow(max(c, vec3(0.0)), vec3(2.2)) : c; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -75,7 +78,7 @@ void main() {
   if (top) {
     float e = 0.12;
     float h0 = height(vW.xz);
-    float s = 0.32 * clamp(1.4 - d / 70.0, 0.15, 1.0); // in der Ferne ruhiger (kein Flimmern)
+    float s = (mirrorOn > 0.5 ? 0.2 : 0.32) * clamp(1.4 - d / 70.0, 0.15, 1.0); // in der Ferne ruhiger (kein Flimmern)
     N = normalize(vec3((h0 - height(vW.xz + vec2(e, 0.0))) / e * s, 1.0, (h0 - height(vW.xz + vec2(0.0, e))) / e * s));
     vec2 q = vW.xz * 0.45 + time * vec2(0.16, 0.09);
     float l0 = noise(q);
@@ -93,43 +96,54 @@ void main() {
   float a = alpha;
   if (top) {
     float ndv = max(dot(N, V), 0.0);
-    float fres = 0.03 + 0.97 * pow(1.0 - ndv, 4.0);
-    fres = clamp(fres, 0.0, 0.85);
+    float fres = clamp(0.03 + 0.97 * pow(1.0 - ndv, 4.0), 0.0, 0.85);
     vec3 R = reflect(-V, N);
     vec3 refl = mix(skyHor, skyZen, pow(clamp(R.y, 0.0, 1.0), 0.5));
+    float glint = 1.0;
     if (mirrorOn > 0.5 && abs(vW.y - mirrorY) < 0.3) {
       vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;
-      // nur sanft verzerren (Wellen), sonst zerfällt das Spiegelbild in Körner; zur Ferne hin noch weniger
-      suv += slow * 0.03 * clamp(1.2 - d / 60.0, 0.2, 1.0);
+      // Wellen verschieben das Spiegelbild nur leicht, vor allem in der Höhe (Schlieren wie auf einem stillen See)
+      float near = clamp(9.0 / (d + 6.0), 0.05, 1.0);
+      vec2 off = slow * vec2(0.022, 0.05) + N.xz * vec2(0.012, 0.03);
+      suv = clamp(suv + off * near, 0.002, 0.998);
       vec3 m = texture2D(mirrorTex, suv).rgb;
-      refl = mix(refl, m, 0.88);
+      if (linOut > 0.5) m = pow(m, vec3(1.0 / 2.2)); // gemischt wird in sichtbaren Farben, auf jeder Stufe gleich
+      // Spiegelanteil nach dem flachen Blickwinkel (ruhig), die Wellen heben und senken ihn nur wenig
+      float flatV = clamp(V.y, 0.0, 1.0);
+      fres = 0.32 + 0.6 * pow(1.0 - flatV, 2.0);
+      fres = clamp(fres + (ndv - flatV) * -0.35, 0.18, 0.92);
+      refl = m * vec3(0.9, 0.96, 0.98);
+      glint = 0.55;
     }
     col = mix(col, refl, fres);
     // Sonnenglanz auf den Wellen
     float sd = max(dot(R, sunDir), 0.0);
-    col += sunCol * (pow(sd, 420.0) * 5.0 + pow(sd, 48.0) * 0.25) * sunVis;
-    a = mix(alpha, 0.97, fres);
+    col += sunCol * (pow(sd, 420.0) * 5.0 + pow(sd, 48.0) * 0.25) * sunVis * glint;
+    a = mix(alpha, 0.98, fres);
   }
   float f = clamp(exp(-pow(d * fogDensity, 2.0)), 0.0, 1.0);
-  col = mix(fogColor, col, f);
-  // Mit Bildeffekten (Hoch/Ultra) erwartet die Nachbearbeitung lineare Farben wie von den Babylon-Materialien
-  if (linOut > 0.5) col = pow(max(col, vec3(0.0)), vec3(2.2));
-  gl_FragColor = vec4(col, a);
+  gl_FragColor = vec4(buf(mix(fogColor, col, f)), a);
 }`;
 
 /** Vereinfachtes Chunk-Material für die Spiegelung: nur über dem Wasserspiegel, ohne Punktlichter */
 const MIRROR_VS = `
 precision highp float;
 attribute vec3 position;
+attribute vec3 normal;
 attribute vec2 uv;
 attribute vec4 color;
 uniform mat4 world;
 uniform mat4 viewProjection;
+uniform vec3 hemiCol, groundCol, sunCol, sunDir;
 varying vec3 vW;
 varying vec2 vUV;
 varying float vShade;
+varying vec3 vLight;
 void main() {
   vec4 w = world * vec4(position, 1.0);
+  // Licht wie bei den echten Blöcken: Himmel/Boden nach Neigung der Fläche, dazu die Sonne
+  // (Unterseiten etwas heller als in echt, sonst wären Baumkronen im Wasser nur dunkle Flecken)
+  vLight = max(mix(groundCol, hemiCol, normal.y * 0.5 + 0.5), hemiCol * 0.8) + sunCol * max(dot(normal, sunDir), 0.18);
   vW = w.xyz;
   vUV = uv;
   vShade = color.r;
@@ -142,14 +156,19 @@ varying vec3 vW;
 varying vec2 vUV;
 varying float vShade;
 uniform sampler2D atlas;
-uniform vec3 ambient, fogColor, camPos;
-uniform float fogDensity, mirrorY;
+varying vec3 vLight;
+uniform vec3 fogColor, camPos;
+uniform float fogDensity, mirrorY, linOut;
 void main() {
   if (vW.y < mirrorY - 0.02) discard;
-  vec3 col = texture2D(atlas, vUV).rgb * vShade * ambient;
+  vec3 tex = texture2D(atlas, vUV).rgb;
+  tex = max(mix(vec3(dot(tex, vec3(0.333))), tex, 1.2), 0.0); // etwas satter: das Wasser nimmt Farbe weg
+  vec3 col = clamp(tex * mix(vShade, 1.0, 0.35) * vLight, 0.0, 1.0);
   float d = length(camPos - vW);
   float f = clamp(exp(-pow(d * fogDensity, 2.0)), 0.0, 1.0);
-  gl_FragColor = vec4(mix(fogColor, col, f), 1.0);
+  col = mix(fogColor, col, f);
+  if (linOut > 0.5) col = pow(col, vec3(2.2));
+  gl_FragColor = vec4(col, 1.0);
 }`;
 
 export function createWaterMaterial(scene, waterTex) {
@@ -173,6 +192,12 @@ export function createWaterMaterial(scene, waterTex) {
   return m;
 }
 
+/** Gehört nicht ins Spiegelbild (eigene Liste, Wasser selbst, Anzeigen, Wetterteilchen) */
+const SKIP = /^(chunk|water|sky$|stars|sunDisc|moonDisc|cloud|far|outline|crack|rain|ambP|particle|waypoint|p$)/;
+/** Reichweite: Chunks und Einzelteile (m) */
+const CHUNK_RANGE = 128,
+  ITEM_RANGE = 80;
+
 /**
  * Echte Spiegelung der Umgebung auf dem Wasserspiegel (Flüsse/Seen auf Meereshöhe).
  */
@@ -183,8 +208,8 @@ export class WaterReflection {
     Effect.ShadersStore.deepMirrorVertexShader = MIRROR_VS;
     Effect.ShadersStore.deepMirrorFragmentShader = MIRROR_FS;
     this.chunkMat = new ShaderMaterial('waterMirrorChunks', scene, 'deepMirror', {
-      attributes: ['position', 'uv', 'color'],
-      uniforms: ['world', 'viewProjection', 'ambient', 'fogColor', 'camPos', 'fogDensity', 'mirrorY'],
+      attributes: ['position', 'normal', 'uv', 'color'],
+      uniforms: ['world', 'viewProjection', 'hemiCol', 'groundCol', 'sunCol', 'sunDir', 'fogColor', 'camPos', 'fogDensity', 'mirrorY', 'linOut'],
       samplers: ['atlas'],
     });
     this.chunkMat.backFaceCulling = false;
@@ -195,25 +220,69 @@ export class WaterReflection {
     tex.refreshRate = 1;
     tex.renderList = [];
     this.list = tex.renderList;
+    /** Himmel und Ferne (immer dabei), Kandidaten der Umgebung, Wasserflächen in der Nähe */
+    this.fixed = [];
+    this.near = [];
+    this.water = [];
     this.active = false;
     this.marked = new WeakSet();
     waterMat.setTexture('mirrorTex', tex);
   }
 
-  /** Liste der gespiegelten Meshes erneuern (Himmel, Sonne, Mond, Wolken, nahe Chunks) */
-  refresh(fixed, chunkMeshes, cam) {
-    const L = this.list;
-    L.length = 0;
-    for (const m of fixed) if (m && !m.isDisposed()) L.push(m);
+  /** Kandidaten erneuern (alle paar Bilder): Himmel und Ferne, nahe Chunks, Tiere, Gebäude, Maschinen, Spieler */
+  refresh(fixed, chunkMeshes, waterMeshes, cam) {
+    this.water = waterMeshes;
+    this.fixed = waterMeshes.length ? fixed.filter((m) => m && !m.isDisposed()) : [];
+    const N = this.near;
+    N.length = 0;
+    if (!waterMeshes.length) return;
     for (const m of chunkMeshes) {
-      if (!m || m.isDisposed()) continue;
       const c = m.getBoundingInfo().boundingBox.centerWorld;
-      if (Math.abs(c.x - cam.x) > 128 || Math.abs(c.z - cam.z) > 128 || c.y < -20 || c.y > 70) continue;
+      if (Math.abs(c.x - cam.x) > CHUNK_RANGE || Math.abs(c.z - cam.z) > CHUNK_RANGE || c.y < -20 || c.y > 70) continue;
       if (!this.marked.has(m)) {
         this.tex.setMaterialForRendering(m, this.chunkMat);
         this.marked.add(m);
       }
-      L.push(m);
+      N.push(m);
+    }
+    const own = this.scene.activeCamera;
+    for (const m of this.scene.meshes) {
+      if (SKIP.test(m.name) || !m.material || !m.isEnabled()) continue;
+      const b = m.getBoundingInfo().boundingSphere,
+        c = b.centerWorld;
+      if (b.radiusWorld < 0.12 || c.y < -4 || Math.abs(c.x - cam.x) > ITEM_RANGE || Math.abs(c.z - cam.z) > ITEM_RANGE) continue;
+      if (own && m.isDescendantOf(own)) continue; // Werkzeug in der eigenen Hand
+      N.push(m);
+    }
+  }
+
+  /** Jedes Bild: nur rendern, wenn Wasser im Bild ist, und nur, was sich darin spiegeln kann */
+  update() {
+    const planes = this.scene.frustumPlanes;
+    if (!planes) return this.setActive(this.water.length > 0);
+    // Kugel im Blickfeld? (Rand: das Blickfeld stammt vom vorigen Bild)
+    const seen = (x, y, z, r) => {
+      for (const p of planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.d < -r) return false;
+      return true;
+    };
+    let wet = false;
+    for (const m of this.water) {
+      if (m.isDisposed()) continue;
+      const b = m.getBoundingInfo().boundingSphere;
+      if (seen(b.centerWorld.x, b.centerWorld.y, b.centerWorld.z, b.radiusWorld + 4)) {
+        wet = true;
+        break;
+      }
+    }
+    this.setActive(wet);
+    if (!wet) return;
+    const L = this.list;
+    L.length = 0;
+    for (const m of this.fixed) L.push(m);
+    for (const m of this.near) {
+      if (m.isDisposed()) continue;
+      const b = m.getBoundingInfo().boundingSphere;
+      if (seen(b.centerWorld.x, 2 * SEA_SURFACE - b.centerWorld.y, b.centerWorld.z, b.radiusWorld + 4)) L.push(m);
     }
   }
 
@@ -227,11 +296,17 @@ export class WaterReflection {
     this.waterMat.setFloat('mirrorOn', on ? 1 : 0);
   }
 
-  setEnv(ambient, fogColor, fogDensity, camPos) {
-    const m = this.chunkMat;
-    m.setColor3('ambient', ambient);
-    m.setColor3('fogColor', fogColor);
-    m.setFloat('fogDensity', fogDensity);
+  setEnv(sm, linear, camPos) {
+    const m = this.chunkMat,
+      { hemi, sun } = sm,
+      fog = this.scene;
+    m.setColor3('hemiCol', hemi.diffuse.scale(hemi.intensity));
+    m.setColor3('groundCol', hemi.groundColor.scale(hemi.intensity));
+    m.setColor3('sunCol', sun.diffuse.scale(sun.isEnabled() ? sun.intensity : 0));
+    m.setVector3('sunDir', sun.direction.normalizeToNew().scaleInPlace(-1));
+    m.setColor3('fogColor', fog.fogColor);
+    m.setFloat('fogDensity', fog.fogDensity);
+    m.setFloat('linOut', linear ? 1 : 0);
     m.setVector3('camPos', camPos);
   }
 

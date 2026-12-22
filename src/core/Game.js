@@ -356,7 +356,7 @@ export class Game extends Emitter {
     this.engine.setHardwareScalingLevel(q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale);
     if (this.weather) this.weather.density = q.precip;
     this.sceneManager.skyDetail = q.sky ?? 1;
-    this.chunks?.setWaterQuality(q.water ?? 2);
+    this.chunks?.setWaterQuality(q.water ?? 2, s.waterMirror ?? (q.water ?? 2) >= 2);
     if (this.gfx) {
       this.gfx.setQuality(q.water ?? 2);
     }

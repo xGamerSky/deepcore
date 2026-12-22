@@ -349,7 +349,8 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title">Grafik & Ton</div>
           <div class="setting"><div class="row"><span class="grow">Grafikqualität</span></div>
             <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(QUALITY).map(([k, q]) => `<button class="small ${(s.quality || 'high') === k ? 'primary' : ''}" style="flex:1" data-act="quality" data-arg="${k}">${q.name}</button>`).join('')}</div>
-            <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops. Hoch: Spiegelungen im Wasser und Kantenglättung. Ultra: zusätzlich Schatten von Sonne und Mond und leuchtende Lichter.</div></div>
+            <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops. Hoch: Spiegelungen im Wasser (unten einzeln schaltbar) und Kantenglättung. Ultra: zusätzlich Schatten von Sonne und Mond und leuchtende Lichter.</div></div>
+          <label class="setting toggle"><span class="grow">Spiegelungen im Wasser<span class="muted small-note" style="display:block">Bäume, Tiere, Gebäude und Himmel spiegeln sich in Flüssen und Seen. Aus: mehr FPS in Wassernähe.</span></span><input type="checkbox" data-act="waterMirror" ${(s.waterMirror ?? (QUALITY[s.quality] || QUALITY.high).water >= 2) ? 'checked' : ''}/><i class="sw"></i></label>
           <label class="setting toggle"><span class="grow">Bildrate (FPS) anzeigen</span><input type="checkbox" data-act="fps" ${s.fps ? 'checked' : ''}/><i class="sw"></i></label>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}
@@ -462,6 +463,7 @@ export function openPauseMenu(game, tab = 'game') {
         game.updateSettings({ lang: k });
       },
       fps: (_, el) => game.updateSettings({ fps: el.checked }),
+      waterMirror: (_, el) => game.updateSettings({ waterMirror: el.checked }),
       keysOpen: () => {
         keysOpen = !keysOpen;
         game.ui.refresh();

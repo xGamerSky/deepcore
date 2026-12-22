@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.10.1 – Spiegelungen im Wasser**
+
+- **Das Wasser spiegelt jetzt sichtbar die Umgebung:** Bäume, Ufer, Tiere, Gebäude, Maschinen, Mitspieler, ferne Hügel und Wolken – mit ruhigeren Wellen, tags wie nachts
+- **Neuer Schalter:** Einstellungen → Grafik & Ton → „Spiegelungen im Wasser“. Ohne eigene Wahl an auf Hoch und Ultra, aus auf Niedrig und Mittel – lässt sich auf jeder Stufe umstellen
+
 **Neu in 0.10.0 – Tiefe Schichten, Raumfahrt, Bauen und neue Tiere**
 
 *Tiefe Schichten bis 25.000 m*

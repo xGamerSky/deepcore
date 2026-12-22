@@ -522,24 +522,27 @@ export class ChunkRenderer {
     for (const e of this.meshes.values()) if (e.solid) yield e.solid;
   }
 
-  /** Wasserqualität: 0 einfach · 1 Wellen · 2 Spiegelung (halbe Bildrate) · 3 Spiegelung voll */
-  setWaterQuality(q) {
+  /**
+   * Wasserqualität: 0 einfach · ab 1 Wellen · 3 schärferes Spiegelbild.
+   * mirror: echte Spiegelung an/aus (Einstellungen; ohne eigene Wahl an ab Qualität 2)
+   */
+  setWaterQuality(q, mirror = q >= 2) {
     this.waterQuality = q;
     this.waterMat.setFloat('detail', q >= 1 ? 1 : 0);
     this.waterMat.setFloat('waveAmp', q >= 1 ? 0.035 : 0.015);
-    const ratio = q >= 3 ? 0.7 : 0.45;
-    if (this.reflection && (q < 2 || this.reflection.ratio !== ratio)) {
+    const ratio = q >= 3 ? 0.7 : q >= 2 ? 0.5 : 0.4;
+    if (this.reflection && (!mirror || this.reflection.ratio !== ratio)) {
       this.reflection.dispose();
       this.reflection = null;
       // Shader wieder auf den Platzhalter (eine entsorgte Textur macht das Wasser unsichtbar)
       this.waterMat.setTexture('mirrorTex', this.waterTex);
     }
-    if (q < 2) return;
+    if (!mirror) return;
     if (!this.reflection) {
       this.reflection = new WaterReflection(this.scene, this.waterMat, this.material.diffuseTexture, ratio);
       this.reflection.ratio = ratio;
     }
-    this.reflection.tex.refreshRate = q >= 3 ? 1 : 2;
+    this._reflTick = 0;
   }
 
   /**
@@ -570,21 +573,19 @@ export class ChunkRenderer {
     // Spiegelung nur an der Oberfläche und wenn Wasser auf Meereshöhe in der Nähe ist
     if (--this._reflTick <= 0) {
       this._reflTick = 20;
-      let near = false;
-      const solids = [];
-      const nearSurface = camPos.y > -6 && camPos.y < 90 && sm.sky.isVisible;
-      if (nearSurface)
-        for (const [k, e] of this.meshes) {
+      const solids = [],
+        water = [];
+      if (camPos.y > -6 && camPos.y < 90 && sm.sky.isVisible)
+        for (const e of this.meshes.values()) {
           if (e.solid) solids.push(e.solid);
-          if (!near && e.water) {
-            const c = e.water.getBoundingInfo().boundingBox.centerWorld;
-            near = c.y < 4 && c.y > -20 && Math.abs(c.x - camPos.x) < 72 && Math.abs(c.z - camPos.z) < 72;
-          }
+          if (!e.water) continue;
+          const c = e.water.getBoundingInfo().boundingBox.centerWorld;
+          if (c.y < 4 && c.y > -20 && Math.abs(c.x - camPos.x) < 96 && Math.abs(c.z - camPos.z) < 96) water.push(e.water);
         }
-      R.setActive(near);
-      if (near) R.refresh(fixedMirror, solids, camPos);
+      R.refresh([...fixedMirror, this.farTile, this.farTrunk, this.farCrown, this.farCone], solids, water, camPos);
     }
-    if (R.active) R.setEnv(amb.add(sun.diffuse.scale(sun.intensity * 0.6)), this.scene.fogColor, this.scene.fogDensity, camPos);
+    R.update();
+    if (R.active) R.setEnv(sm, this.scene.imageProcessingConfiguration.applyByPostProcess, camPos);
   }
 
   applyGeo(mesh, geo, name, material) {
