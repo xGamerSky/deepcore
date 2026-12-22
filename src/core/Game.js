@@ -296,6 +296,22 @@ export class Game extends Emitter {
     this.player.setPosition({ x, y, z: h.z, yaw: h.yaw, pitch: 0 });
   }
 
+  /** Befehl /tp: neben einen Mitspieler stellen; ist dort kein Platz, genau auf seine Stelle */
+  teleportBeside(t) {
+    const pl = this.player;
+    const dirs = [[0, 1], [1, 0], [-1, 0], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+    const spot = [2, 1.2]
+      .flatMap((d) => dirs.map(([dx, dz]) => ({ x: t.x + dx * d, y: t.y + 0.02, z: t.z + dz * d })))
+      .find((s) => !pl.collides(s.x, s.y, s.z) && pl.collides(s.x, s.y - 0.3, s.z));
+    // an der freien Stelle zum Mitspieler schauen
+    if (spot) pl.setPosition({ ...spot, yaw: Math.atan2(t.x - spot.x, t.z - spot.z), pitch: 0 });
+    else pl.setPosition({ x: t.x, y: t.y, z: t.z });
+    this.heat = 0;
+    this.recallT = -1;
+    document.getElementById('recall').classList.add('hidden');
+    this.sound.play('ui');
+  }
+
   /** Standorte der Basis-Gebäude haben sich geändert: Schutzzone und Darstellung erneuern */
   applyBase() {
     setBaseLayout(this.state.base);

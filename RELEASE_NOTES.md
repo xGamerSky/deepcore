@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Befehl `/tp <Spieler>`** teleportiert dich direkt neben einen Mitspieler auf demselben Planeten. Der Anfang des Namens genügt, die Konsole schlägt alle Mitspieler mit Entfernung vor
+
 **Neu in 0.10.4 – Lava-Schutz**
 
 - **Befehl `/lava`** schaltet den Lava-Schutz an oder aus: Du kannst durch Lava laufen und schwimmen, ohne zur Basis zurückgeschickt zu werden, und siehst darin weiter. Gilt nur für dich und bleibt gespeichert

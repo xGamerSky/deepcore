@@ -114,6 +114,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 |---|---|
 | `/planet <Name>` oder kurz `/terra`, `/ignis`, `/glacius`, `/nexaris` | Sofort zu einem anderen Planeten wechseln – ohne Rakete, Forschung und Kosten. Nur der Host; alle verbundenen Mitspieler kommen mit |
 | `/planeten` (`/planets`) | Alle Planeten auflisten |
+| `/tp <Spieler>` | Zu einem Mitspieler auf demselben Planeten teleportieren (für alle, der Anfang des Namens genügt) |
 | `/lava` (auch `/lava an`, `/lava aus`) | Lava-Schutz: Lava schickt dich nicht mehr zur Basis zurück. Gilt nur für dich und bleibt gespeichert |
 | `/home` | Zurück zum Startpunkt |
 | `/speichern` (`/save`) | Spiel speichern |

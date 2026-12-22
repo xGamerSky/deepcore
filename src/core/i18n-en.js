@@ -419,6 +419,15 @@ Alle Planeten auflisten|List all planets
 Spiel speichern|Save the game
 Alle Befehle anzeigen|Show all commands
 Ihr seid hier|You are here
+<Spieler>|<player>
+Zu einem Mitspieler teleportieren|Teleport to another player
+Außer dir ist gerade niemand in der Welt.|There is nobody else in this world right now.
+Zu welchem Spieler? Zur Auswahl stehen:|To which player? You can choose from:
+Der Name ist nicht eindeutig. Zur Auswahl stehen:|That name is not unique. You can choose from:
+Diesen Spieler gibt es hier nicht. Zur Auswahl stehen:|That player is not here. You can choose from:
+Dieser Spieler ist auf einem anderen Planeten:|That player is on another planet:
+Steig erst aus der Rakete aus.|Leave the rocket first.
+Teleportiert zu|Teleported to
 Lava-Schutz an- oder ausschalten (nur für dich)|Turn lava protection on or off (only for you)
 Lava-Schutz ist an: Lava macht dir nichts mehr aus.|Lava protection is on: lava no longer hurts you.
 Lava-Schutz ist aus: Lava ist wieder heiß.|Lava protection is off: lava is hot again.

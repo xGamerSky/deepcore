@@ -1,11 +1,11 @@
 /**
  * Konsole: Befehle im Chat-Eingabefeld, die mit „/“ beginnen (z. B. „/planet ignis“).
  *
- * Neuer Befehl: Eintrag in COMMANDS ergänzen (`en`: Name in der englischen Oberfläche, beide Namen gelten immer). `run(game, arg, chat)` führt ihn aus und meldet sich mit
+ * Neuer Befehl: Eintrag in COMMANDS ergänzen (`en`: Name in der englischen Oberfläche, `alias`: weitere Namen; alle gelten immer). `run(game, arg, chat)` führt ihn aus und meldet sich mit
  * chat.note(...). Mit `args(game)` schlägt die Liste Werte für den Teil hinter dem Leerzeichen vor.
  */
 import { language } from '../core/i18n.js';
-import { PLANETS } from '../progression/PlanetManager.js';
+import { PLANETS, planetByKey } from '../progression/PlanetManager.js';
 
 const norm = (s) => String(s || '').trim().toLowerCase();
 const currentPlanet = (game) => game.state.meta.planet || 'terra';
@@ -16,6 +16,36 @@ function findPlanet(arg) {
   if (!q) return null;
   const hit = PLANETS.filter((p) => p.key.startsWith(q) || norm(p.name).startsWith(q));
   return hit.length === 1 ? hit[0] : null;
+}
+
+/** Alle anderen Spieler: [{ label, info, pos }], gleiche Namen werden durchnummeriert; pos fehlt auf anderen Planeten */
+function otherPlayers(game) {
+  const rp = game.remotePlayers;
+  const seen = {};
+  return rp
+    .list()
+    .filter((i) => i.id !== game.net.localId)
+    .map((info) => {
+      const name = String(info.name || '?').replace(/\s+/g, ' ').trim();
+      const n = (seen[norm(name)] = (seen[norm(name)] || 0) + 1);
+      return { label: n > 1 ? `${name} (${n})` : name, info, pos: rp.avatars.get(info.id)?.target };
+    });
+}
+
+function teleport(game, arg, chat) {
+  const list = otherPlayers(game);
+  if (!list.length) return chat.note('Außer dir ist gerade niemand in der Welt.', 'warn');
+  const names = list.map((p) => `/tp ${p.label}`).join(' · ');
+  const q = norm(arg);
+  if (!q) return chat.note('Zu welchem Spieler? Zur Auswahl stehen:', 'warn', names);
+  const hit = list.filter((p) => norm(p.label) === q);
+  if (!hit.length) hit.push(...list.filter((p) => norm(p.label).startsWith(q)));
+  if (hit.length !== 1) return chat.note(hit.length ? 'Der Name ist nicht eindeutig. Zur Auswahl stehen:' : 'Diesen Spieler gibt es hier nicht. Zur Auswahl stehen:', 'warn', names);
+  const { label, info, pos } = hit[0];
+  if (!pos) return chat.note('Dieser Spieler ist auf einem anderen Planeten:', 'bad', `${planetByKey(info.planet).icon} ${planetByKey(info.planet).name}`);
+  if (game.rocket?.mySeat()) return chat.note('Steig erst aus der Rakete aus.', 'bad');
+  game.teleportBeside(pos);
+  chat.note('Teleportiert zu', 'good', label);
 }
 
 function gotoPlanet(game, p, chat) {
@@ -46,6 +76,18 @@ export const COMMANDS = [
     },
   },
   {
+    name: 'tp',
+    alias: ['teleport'],
+    usage: '<Spieler>',
+    desc: 'Zu einem Mitspieler teleportieren',
+    args: (game) =>
+      otherPlayers(game).map(({ label, info, pos }) => {
+        const p = game.player.pos;
+        return { value: label, label, desc: pos ? `${Math.round(Math.hypot(pos.x - p.x, pos.y - p.y, pos.z - p.z))} m entfernt` : `${planetByKey(info.planet).icon} ${planetByKey(info.planet).name}` };
+      }),
+    run: teleport,
+  },
+  {
     name: 'lava',
     icon: '🔥',
     desc: 'Lava-Schutz an- oder ausschalten (nur für dich)',
@@ -72,7 +114,7 @@ export const COMMANDS = [
   ...PLANETS.map((p) => ({ name: p.key, short: true, icon: p.icon, desc: `Reise nach ${p.name}`, run: (game, arg, chat) => gotoPlanet(game, p, chat) })),
 ];
 
-const byName = (name) => COMMANDS.find((c) => c.name === name || c.en === name);
+const byName = (name) => COMMANDS.find((c) => c.name === name || c.en === name || c.alias?.includes(name));
 const shown = (c) => (language() === 'en' && c.en) || c.name;
 
 export const isCommand = (text) => text.startsWith('/');
@@ -88,7 +130,7 @@ export function suggest(game, text) {
   if (m[2] !== undefined) {
     const c = byName(name);
     const q = norm(m[3]);
-    return (c?.args?.(game) || []).filter((a) => a.value.startsWith(q)).map((a) => ({ text: `/${c.name} ${a.value}`, label: a.label, icon: a.icon, desc: a.desc }));
+    return (c?.args?.(game) || []).filter((a) => norm(a.value).startsWith(q)).map((a) => ({ text: `/${c.name} ${a.value}`, label: a.label, icon: a.icon, desc: a.desc }));
   }
   return COMMANDS.filter((c) => (c.name.startsWith(name) || c.en?.startsWith(name)) && (!c.short || name)).map((c) => ({
     text: `/${shown(c)}`,
