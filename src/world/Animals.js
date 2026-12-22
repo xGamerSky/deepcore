@@ -51,6 +51,11 @@ function bodySize(sp) {
   return sp._size;
 }
 
+/** Ruheabstand der Begleiter zum Spieler (dazu kommt die halbe Körperlänge) */
+const PET_GAP = 1.8;
+/** Darunter stünde der Begleiter im Spieler */
+const PET_HIDE = 0.9;
+
 /** Begleiter kommen überall durch, wo der Spieler durchkommt (1 Block breit, 2 hoch) */
 function petSize(sp) {
   const s = bodySize(sp);
@@ -821,8 +826,8 @@ export class Animals {
    */
   cull(v, x, y, z) {
     const planes = this.scene.frustumPlanes;
-    let vis = true;
-    if (planes?.length) {
+    let vis = !v.hide;
+    if (vis && planes?.length) {
       for (const p of planes)
         if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.d < -3.5) {
           vis = false;
@@ -889,16 +894,40 @@ export class Animals {
   }
 
   /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */
-  petTo(a, p, size) {
-    const spot = this.ground.nearest(p.x, p.y, p.z, size, 2.5);
-    [a.x, a.y, a.z] = spot || [p.x, p.y, p.z];
-    a.base = a.y;
-    a.vy = 0;
-    a.markX = undefined;
-    a.stuckT = 0;
+  petTo(pet, p, yaw, rest, size) {
+    const a = pet.a,
+      G = this.ground;
+    const put = (x, y, z) => {
+      [a.x, a.y, a.z] = [x, y, z];
+      a.base = y;
+      a.vy = 0;
+      a.climb = false;
+      a.markX = undefined;
+      a.stuckT = a.tightT = 0;
+    };
+    /** Standhöhe an (x, z), wenn der Begleiter dort hinpasst */
+    const stand = (x, z, y) => {
+      const f = G.floor(x, z, y + 1);
+      return f !== undefined && Math.abs(f - y) <= 1.1 && !G.wet(x, z, f) && G.fits(x, z, f, size) ? f : null;
+    };
+    // rund um den Spieler, zuerst schräg hinter ihm; dazwischen darf keine Wand sein
+    for (const ang of [2.6, -2.6, 3.14, 1.9, -1.9, 1.2, -1.2, 0.5, -0.5]) {
+      const ux = Math.sin(yaw + ang),
+        uz = Math.cos(yaw + ang);
+      let f = null;
+      for (const k of [0.35, 0.7, 1]) if ((f = stand(p.x + ux * rest * k, p.z + uz * rest * k, p.y)) === null) break;
+      if (f !== null) return put(p.x + ux * rest, f, p.z + uz * rest);
+    }
+    // im Stollen: ein Stück zurück auf dem Weg des Spielers
+    for (let i = pet.trail.length - 1; i >= 0; i--) {
+      const [x, z, y] = pet.trail[i];
+      if (Math.hypot(x - p.x, z - p.z) < rest - 0.5 || Math.abs(y - p.y) > 4) continue;
+      const f = stand(x, z, y);
+      if (f !== null) return put(x, f, z);
+    }
+    // nirgends Platz (enger Schacht): beim Spieler, dort bleibt er unsichtbar, bis er Abstand halten kann
+    put(...(G.nearest(p.x, p.y, p.z, size, 2.5) || [p.x, p.y, p.z]));
   }
-
-  /** Haustiere: folgen ihrem Spieler (eigener Spieler und Mitspieler, Art aus dem Look) */
   updatePets(dt) {
     if (!this.world) return;
     const g = this.game;
@@ -922,48 +951,85 @@ export class Animals {
         a.view = this.buildAnimal(kind, sp);
         pet = { kind, a, trail: [] };
         this.pets.set(id, pet);
-        this.petTo(a, p, size);
+        this.petTo(pet, p, yaw, PET_GAP + bodyRadius(sp), size);
       }
       const a = pet.a;
-      // Platz neben/hinter dem Spieler
-      let sx = p.x - Math.sin(yaw) * 1.4 + Math.cos(yaw) * 0.9,
-        sz = p.z - Math.cos(yaw) * 1.4 - Math.sin(yaw) * 0.9;
+      // Ruheabstand zum Spieler; näher als inner kommt der Begleiter niemandem
+      const rest = PET_GAP + bodyRadius(sp),
+        inner = rest - 0.6,
+        dist = Math.hypot(p.x - a.x, p.z - a.z);
+      let near = null,
+        gap = Infinity;
+      for (const [, q] of owners) {
+        const k = Math.hypot(q.x - a.x, q.z - a.z);
+        if (Math.abs(q.y - a.y) < 2.2 && k < gap) [near, gap] = [q, k];
+      }
+      // Bewegung des Spielers (geglättet): der Begleiter weicht zur Seite aus statt vor ihm herzulaufen
+      const lp = (pet.last ??= [p.x, p.z]),
+        f = Math.min(1, dt * 8);
+      pet.vx = (pet.vx || 0) * (1 - f) + ((p.x - lp[0]) / Math.max(dt, 0.001)) * f;
+      pet.vz = (pet.vz || 0) * (1 - f) + ((p.z - lp[1]) / Math.max(dt, 0.001)) * f;
+      pet.last = [p.x, p.z];
       // Spur des Spielers: im engen Stollen und um Ecken läuft der Begleiter genau diesen Weg nach
       const trail = pet.trail,
         last = trail[trail.length - 1];
-      if (!last || Math.hypot(last[0] - p.x, last[1] - p.z) > 0.5) trail.push([p.x, p.z]);
+      if (!last || Math.hypot(last[0] - p.x, last[1] - p.z) > 0.5) trail.push([p.x, p.z, p.y]);
       if (trail.length > 40) trail.shift();
-      const fy = this.ground.floor(sx, sz, p.y + 1);
-      if ((a.stuckT || 0) > 0.3 || fy === undefined || Math.abs(fy - p.y) > 1.1 || !this.ground.fits(sx, sz, fy, size)) {
-        let near = 0,
-          best = Infinity;
-        trail.forEach(([tx, tz], i) => {
-          const q = Math.hypot(tx - a.x, tz - a.z);
-          if (q <= best) [best, near] = [q, i];
-        });
-        // nahe am Spieler (3 Spurpunkte) stehen bleiben, sonst den nächsten Punkt ansteuern
-        const to = near >= trail.length - 3 ? null : trail[near + (best < 0.4 ? 1 : 0)];
-        [sx, sz] = to || [a.x, a.z];
-      }
-      const dx = sx - a.x,
-        dz = sz - a.z,
-        d = Math.hypot(dx, dz);
-      let moving = false;
-      if (Math.hypot(p.x - a.x, p.z - a.z) > 16 || Math.abs(p.y - a.y) > 6) {
+
+      a.away = gap < (a.away ? rest - 0.15 : inner);
+      a.follow = !a.away && dist > (a.follow ? rest + 0.15 : rest + 1.2);
+      let dx = 0,
+        dz = 0,
+        v = 0,
+        moving = false;
+      if (dist > 16 || Math.abs(p.y - a.y) > 6) {
         // zu weit weg (Teleport, Schacht): direkt zum Spieler
-        this.petTo(a, p, size);
-      } else if (d > 0.25 && (d > 0.6 || a.speed) && !a.vy) {
-        // Rückstand zum Spieler bestimmt das Tempo (er soll auch beim Sprinten nachkommen)
-        const back = Math.hypot(p.x - a.x, p.z - a.z);
-        const v = back > 3 ? Math.max(sp.run, back * 1.8) : Math.min(sp.walk * 1.6, d * 3);
-        const step = Math.min(d, v * dt);
-        // Hindernis? -> seitlich vorbei; geht es gar nicht weiter, kommt der Begleiter kurz darauf direkt zum Spieler
-        a.speed = 0;
-        for (const ang of [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57]) {
-          const ux = (dx * Math.cos(ang) - dz * Math.sin(ang)) / d,
-            uz = (dx * Math.sin(ang) + dz * Math.cos(ang)) / d;
-          const nx = a.x + ux * step,
-            nz = a.z + uz * step;
+        this.petTo(pet, p, yaw, rest, size);
+      } else if (a.away) {
+        [dx, dz] = gap > 0.05 ? [(a.x - near.x) / gap, (a.z - near.z) / gap] : [Math.sin(yaw + 2.6), Math.cos(yaw + 2.6)];
+        const pv = Math.hypot(pet.vx, pet.vz);
+        if (near === p && pv > 1 && (dx * pet.vx + dz * pet.vz) / pv > 0.3) {
+          const side = dx * pet.vz - dz * pet.vx >= 0 ? 1 : -1;
+          dx = dx * 0.5 + (side * pet.vz) / pv;
+          dz = dz * 0.5 - (side * pet.vx) / pv;
+          const n = Math.hypot(dx, dz) || 1;
+          dx /= n;
+          dz /= n;
+        }
+        v = Math.min(10, Math.max(sp.walk * 1.6, (rest - gap) * 8));
+      } else if (a.follow) {
+        let sx = p.x + ((a.x - p.x) / dist) * rest,
+          sz = p.z + ((a.z - p.z) / dist) * rest;
+        const fy = this.ground.floor(sx, sz, p.y + 1);
+        if ((a.stuckT || 0) > 0.3 || fy === undefined || Math.abs(fy - p.y) > 1.1 || !this.ground.fits(sx, sz, fy, size)) {
+          let at = 0,
+            best = Infinity;
+          trail.forEach(([tx, tz], i) => {
+            const q = Math.hypot(tx - a.x, tz - a.z);
+            if (q <= best) [best, at] = [q, i];
+          });
+          const to = trail[Math.min(trail.length - 1, at + (best < 0.4 ? 1 : 0))];
+          [sx, sz] = Math.hypot(to[0] - p.x, to[1] - p.z) < inner ? [a.x, a.z] : to;
+        }
+        const d = Math.hypot(sx - a.x, sz - a.z);
+        if (d > 0.05) {
+          [dx, dz] = [(sx - a.x) / d, (sz - a.z) / d];
+          // Rückstand zum Spieler bestimmt das Tempo (er soll auch beim Sprinten nachkommen)
+          v = Math.min(d / Math.max(dt, 0.001), dist > rest + 1.6 ? Math.max(sp.run, dist * 1.8) : sp.walk * 1.6);
+        }
+      }
+      a.speed = 0;
+      if (v > 0 && !a.vy) {
+        // Hindernis? -> seitlich vorbei, aber nie näher an einen Spieler heran als inner
+        for (const ang of a.away ? [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57, 2.1, -2.1] : [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57]) {
+          const ux = dx * Math.cos(ang) - dz * Math.sin(ang),
+            uz = dx * Math.sin(ang) + dz * Math.cos(ang);
+          const nx = a.x + ux * v * dt,
+            nz = a.z + uz * v * dt;
+          if (near && gap < 6) {
+            const k = Math.hypot(near.x - nx, near.z - nz);
+            if (k < inner && k <= gap) continue;
+          }
           const to = this.ground.step(a, nx, nz, size);
           if (to === null) continue;
           this.ground.move(a, nx, nz, to, dt);
@@ -973,22 +1039,26 @@ export class Animals {
           a.yaw += ((((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) * Math.min(1, dt * 8);
           break;
         }
+      }
+      // Kommt er nicht hinterher oder kann nicht ausweichen (Sackgasse), sucht er sich einen Platz beim Spieler
+      if (a.follow) {
         // Fortschritt zählt, nicht Bewegung (sonst pendelt er vor einer Wand)
-        if (Math.hypot(a.x - a.markX, a.z - a.markZ) > 0.8 || a.markX === undefined) {
+        if (a.markX === undefined || Math.hypot(a.x - a.markX, a.z - a.markZ) > 0.8) {
           a.markX = a.x;
           a.markZ = a.z;
           a.stuckT = Math.max(0, (a.stuckT || 0) - 0.5);
-        } else if ((a.stuckT = (a.stuckT || 0) + dt) > 2.5) this.petTo(a, p, size);
-      } else {
-        a.speed = 0;
-        a.stuckT = 0;
-      }
+        } else if ((a.stuckT = (a.stuckT || 0) + dt) > 2.5) this.petTo(pet, p, yaw, rest, size);
+      } else a.stuckT = 0;
+      a.tightT = gap < 1.1 ? (a.tightT || 0) + dt : 0;
+      if (a.tightT > 0.25) this.petTo(pet, p, yaw, rest, size);
       a.state = moving ? 'walk' : 'idle';
       // Unter ihm geht es tief hinab (Spieler auf der Leiter, im Flug): auf Höhe des Spielers bleiben
       if (this.world) {
         const f = this.ground.floor(a.x, a.z, a.y);
         this.ground.settle(a, size, dt, f !== undefined && f < p.y - 5 ? p.y : -Infinity);
       }
+      // nie im Spieler stehen: ist wirklich kein Platz, bleibt er so lange unsichtbar
+      a.view.hide = owners.some(([, q]) => Math.hypot(q.x - a.x, q.z - a.z) < PET_HIDE && Math.abs(q.y - a.y) < 1.8);
       this.animate(a, sp, dt, moving);
     }
     for (const [id, pet] of this.pets)
