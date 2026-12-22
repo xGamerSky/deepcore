@@ -11,6 +11,10 @@ import { TerrainGenerator } from './TerrainGenerator.js';
 import { BLOCKS, SOLID, FLUID } from './BlockRegistry.js';
 import { CS, CS2, chunkKey, keyToChunk, localIndex, toChunk, toLocal } from './Chunk.js';
 
+/** So lange bzw. so viele Chunks bleiben für die Spiellogik im Speicher (je 4 KB) */
+const PIN_MS = 10 * 60 * 1000;
+const PIN_MAX = 1500;
+
 export class World extends Emitter {
   constructor(seed, planet = 'terra', opt = {}) {
     super();
@@ -24,6 +28,8 @@ export class World extends Emitter {
     /** @type {Map<number, Map<number, number>>} chunkKey -> (lokaler Index -> Block-ID) */
     this.mods = new Map();
     this.modCount = 0;
+    /** Von der Spiellogik direkt gebrauchte Chunks (ferne Maschinen, Förderbänder, Wasser): chunkKey -> Zeitpunkt */
+    this.pins = new Map();
     this._lastKey = -1;
     this._lastChunk = null;
   }
@@ -38,6 +44,7 @@ export class World extends Emitter {
       const m = this.mods.get(k);
       if (m) for (const [i, id] of m) data[i] = id;
       this.chunks.set(k, data);
+      this.pins.set(k, performance.now());
     }
     this._lastKey = k;
     this._lastChunk = data;
@@ -55,7 +62,11 @@ export class World extends Emitter {
   /** Rohdaten weit entfernter Chunks verwerfen (Speicher). Änderungen bleiben in `mods` erhalten. */
   evictFar(pcx, pcy, pcz, keep) {
     if (this.chunks.size < 3000) return;
+    // Was die Spiellogik weit weg vom Spieler braucht, bleibt eine Weile da – sonst entsteht es ständig neu (Ruckler)
+    const old = performance.now() - PIN_MS;
+    for (const [k, t] of this.pins) if (t < old || this.pins.size > PIN_MAX) this.pins.delete(k);
     for (const k of this.chunks.keys()) {
+      if (this.pins.has(k)) continue;
       const [cx, cy, cz] = keyToChunk(k);
       if (Math.abs(cx - pcx) > keep || Math.abs(cz - pcz) > keep || Math.abs(cy - pcy) > keep) this.chunks.delete(k);
     }

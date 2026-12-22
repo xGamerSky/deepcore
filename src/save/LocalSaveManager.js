@@ -10,6 +10,40 @@
  */
 const DB_VERSION = 1;
 
+/**
+ * Blockänderungen (terrain: { "cx,cy,cz": [Index, Block, …] }) liegen in der Datenbank als kompakte Uint16-Felder.
+ * Der Browser kopiert sie beim Speichern in einem Rutsch – mit normalen Listen stand das Bild in großen Welten
+ * bei jedem Speichern kurz still. Nach außen (Laden, Export, Mitspieler) bleiben es normale Listen,
+ * ältere Spielstände mit Listen werden unverändert gelesen.
+ */
+const mapTerrain = (t, fn) => {
+  const out = {};
+  for (const k in t) out[k] = fn(t[k]);
+  return out;
+};
+const packList = (a) => (Array.isArray(a) && a.every((v) => Number.isInteger(v) && v >= 0 && v < 65536) ? Uint16Array.from(a) : a);
+const unpackList = (a) => (a instanceof Uint16Array ? Array.from(a) : a);
+
+/** Terrain einer Welt samt aller Planeten umwandeln (flache Kopie, das Original bleibt unberührt) */
+function convertWorld(w, fn) {
+  if (!w || typeof w !== 'object') return w;
+  const out = { ...w };
+  if (w.terrain) out.terrain = mapTerrain(w.terrain, fn);
+  if (w.planetData) {
+    out.planetData = {};
+    for (const [k, p] of Object.entries(w.planetData)) out.planetData[k] = p?.terrain ? { ...p, terrain: mapTerrain(p.terrain, fn) } : p;
+  }
+  return out;
+}
+
+/** In welchem Feld eines Datensatzes die Welt steckt ('' = der Datensatz selbst) */
+const WORLD_FIELD = { worlds: '', recovery: 'world', backups: 'data' };
+function convert(store, rec, fn) {
+  const f = WORLD_FIELD[store];
+  if (f === undefined || !rec) return rec;
+  return f ? { ...rec, [f]: convertWorld(rec[f], fn) } : convertWorld(rec, fn);
+}
+
 export class LocalSaveManager {
   constructor(dbName = 'deepcore') {
     this.dbName = dbName;
@@ -50,19 +84,31 @@ export class LocalSaveManager {
     });
   }
 
-  get(store, key) {
+  async get(store, key) {
+    return convert(store, await this.getRaw(store, key), unpackList);
+  }
+  /** Wie gespeichert, ohne Umwandlung (schnell; nur für Metadaten und zum direkten Weiterspeichern) */
+  getRaw(store, key) {
     return this._tx(store, 'readonly', (s) => s.get(key));
   }
   put(store, value) {
-    return this._tx(store, 'readwrite', (s) => s.put(value));
+    const packed = convert(store, value, packList);
+    return this._tx(store, 'readwrite', (s) => s.put(packed));
   }
   delete(store, key) {
     return this._tx(store, 'readwrite', (s) => s.delete(key));
   }
-  getAll(store) {
+  async getAll(store) {
+    return (await this.getAllRaw(store)).map((r) => convert(store, r, unpackList));
+  }
+  getAllRaw(store) {
     return this._tx(store, 'readonly', (s) => s.getAll());
   }
-  getAllByIndex(store, index, value) {
-    return this._tx(store, 'readonly', (s) => s.index(index).getAll(value));
+  async getAllByIndex(store, index, value) {
+    return (await this._tx(store, 'readonly', (s) => s.index(index).getAll(value))).map((r) => convert(store, r, unpackList));
+  }
+  /** Nur die Schlüssel (aufsteigend), ohne die Datensätze zu laden */
+  getKeysByIndex(store, index, value) {
+    return this._tx(store, 'readonly', (s) => s.index(index).getAllKeys(value));
   }
 }

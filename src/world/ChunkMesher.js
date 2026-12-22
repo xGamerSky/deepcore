@@ -62,19 +62,13 @@ export function fillPad(world, cx, cy, cz) {
   // Inneres zeilenweise kopieren
   for (let y = 0; y < CS; y++)
     for (let z = 0; z < CS; z++) out.set(data.subarray(z * CS + y * CS2, z * CS + y * CS2 + CS), pIndex(0, y, z));
-  // Rand aus den Nachbarchunks
+  // Rand aus den Nachbarchunks (innere Zellen überspringen)
   for (let y = -1; y <= CS; y++)
-    for (let z = -1; z <= CS; z++)
-      for (let x = -1; x <= CS; x++) {
-        if (x >= 0 && y >= 0 && z >= 0 && x < CS && y < CS && z < CS) continue;
-        out[pIndex(x, y, z)] = world.getBlock(ox + x, oy + y, oz + z);
-      }
+    for (let z = -1; z <= CS; z++) {
+      const inner = y >= 0 && z >= 0 && y < CS && z < CS;
+      for (let x = -1; x <= CS; x += inner ? CS + 1 : 1) out[pIndex(x, y, z)] = world.getBlock(ox + x, oy + y, oz + z);
+    }
   return out;
-}
-
-export function buildChunkGeometry(world, cx, cy, cz, tiles) {
-  const p = fillPad(world, cx, cy, cz);
-  return p ? meshPad(p, cx * CS, cy * CS, cz * CS, tiles) : null;
 }
 
 /** Reine Geometrieberechnung aus dem Puffer – ohne Welt/Babylon, läuft auch im Worker */

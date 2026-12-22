@@ -44,8 +44,8 @@ export class SaveManager {
 
   // ------------------------------------------------------------ Welten
   async listWorlds() {
-    const all = await this.db.getAll('worlds');
-    const recoveries = await this.db.getAll('recovery');
+    const all = await this.db.getAllRaw('worlds');
+    const recoveries = await this.db.getAllRaw('recovery');
     return all
       .map((w) => {
         const rec = recoveries.find((r) => r.worldId === w.meta.worldId);
@@ -65,7 +65,7 @@ export class SaveManager {
   }
 
   async getWorldMeta(worldId) {
-    const w = await this.getWorld(worldId);
+    const w = await this.db.getRaw('worlds', worldId);
     return w ? w.meta : null;
   }
 
@@ -74,7 +74,7 @@ export class SaveManager {
    * Ein vorhandener NEUERER Stand wird nie stillschweigend überschrieben, sondern zuerst gesichert.
    */
   async saveWorld(data, { backup = false, reason = '' } = {}) {
-    const existing = await this.getWorld(data.meta.worldId);
+    const existing = await this.db.getRaw('worlds', data.meta.worldId);
     if (existing) {
       const older = existing.meta.rev > data.meta.rev;
       if (older || backup) await this.addBackup(existing, older ? 'vor Überschreiben durch älteren Stand' : reason || 'Sicherungspunkt');
@@ -86,7 +86,7 @@ export class SaveManager {
   async deleteWorld(worldId) {
     await this.db.delete('worlds', worldId);
     await this.db.delete('recovery', worldId);
-    for (const b of await this.listBackups(worldId)) await this.db.delete('backups', b.id);
+    for (const id of await this.db.getKeysByIndex('backups', 'worldId', worldId)) await this.db.delete('backups', id);
     const players = await this.db.getAll('players');
     for (const p of players) if (p.worldId === worldId) await this.db.delete('players', p.key);
   }
@@ -94,13 +94,9 @@ export class SaveManager {
   // ------------------------------------------------------------ Backups
   async addBackup(worldData, reason) {
     await this.db.put('backups', { worldId: worldData.meta.worldId, rev: worldData.meta.rev, at: Date.now(), reason, data: worldData });
-    const list = await this.listBackups(worldData.meta.worldId);
-    const excess = list.length - GameConfig.save.backupsPerWorld;
-    if (excess > 0) {
-      // Älteste zuerst löschen
-      const sorted = list.sort((a, b) => a.at - b.at);
-      for (let i = 0; i < excess; i++) await this.db.delete('backups', sorted[i].id);
-    }
+    // Älteste zuerst löschen (fortlaufende Schlüssel; die Backups selbst müssen dafür nicht geladen werden)
+    const ids = await this.db.getKeysByIndex('backups', 'worldId', worldData.meta.worldId);
+    for (const id of ids.slice(0, Math.max(0, ids.length - GameConfig.save.backupsPerWorld))) await this.db.delete('backups', id);
   }
 
   async listBackups(worldId) {

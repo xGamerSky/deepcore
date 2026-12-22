@@ -120,3 +120,11 @@ export const QUALITY = {
   high: { name: 'Hoch', surf: 6, deep: 3, scale: 'dpr', precip: 1, water: 2 },
   ultra: { name: 'Ultra', surf: 8, deep: 4, scale: 'dpr', precip: 1, water: 3 },
 };
+
+/** Sichtweite in Chunks (Oberfläche / unter Tage), unabhängig von der Grafikqualität; dahinter folgt die einfache Fernsicht */
+export const VIEW_RANGES = {
+  auto: { name: 'Automatisch' },
+  short: { name: 'Kurz', surf: 3, deep: 2 },
+  medium: { name: 'Mittel', surf: 5, deep: 3 },
+  far: { name: 'Weit', surf: 8, deep: 4 },
+};

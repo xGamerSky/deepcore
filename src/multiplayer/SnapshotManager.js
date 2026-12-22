@@ -98,6 +98,8 @@ export class SnapshotManager {
       this.dirty = false;
       this.status = { lastSavedAt: meta.savedAt, rev: meta.rev, snapshotId: meta.snapshotId, error: null, confirmed: true, reason };
       this.eventSaveT = -1;
+      // Gerade vollständig gesichert: der nächste Wiederherstellungspunkt hat Zeit (sonst wird beim Graben doppelt gespeichert)
+      this.recoveryT = (GameConfig.save.recoveryMs * 1.5) / 1000;
       g.emit?.('saved', this.status);
       return true;
     } catch (e) {

@@ -5,7 +5,7 @@ import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS, questsFor } from '../progression/Achievements.js';
 import { PLANETS, travelBlocker, planetByKey } from '../progression/PlanetManager.js';
-import { GameConfig, QUALITY, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
+import { GameConfig, QUALITY, VIEW_RANGES, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
@@ -351,6 +351,9 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="setting"><div class="row"><span class="grow">Grafikqualität</span></div>
             <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(QUALITY).map(([k, q]) => `<button class="small ${(s.quality || 'high') === k ? 'primary' : ''}" style="flex:1" data-act="quality" data-arg="${k}">${q.name}</button>`).join('')}</div>
             <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops. Hoch: Spiegelungen im Wasser (unten einzeln schaltbar) und Kantenglättung. Ultra: zusätzlich Schatten von Sonne und Mond und leuchtende Lichter.</div></div>
+          <div class="setting"><div class="row"><span class="grow">Sichtweite</span></div>
+            <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(VIEW_RANGES).map(([k, v]) => `<button class="small ${(s.view || 'auto') === k ? 'primary' : ''}" style="flex:1" data-act="view" data-arg="${k}">${v.name}</button>`).join('')}</div>
+            <div class="muted small-note" style="margin-top:6px">So weit werden einzelne Blöcke gezeigt, dahinter folgt eine einfache Fernsicht. Kurz bringt am meisten FPS. Automatisch richtet sich nach der Grafikqualität.</div></div>
           <label class="setting toggle"><span class="grow">Spiegelungen im Wasser<span class="muted small-note" style="display:block">Bäume, Tiere, Gebäude und Himmel spiegeln sich in Flüssen und Seen. Aus: mehr FPS in Wassernähe.</span></span><input type="checkbox" data-act="waterMirror" ${(s.waterMirror ?? (QUALITY[s.quality] || QUALITY.high).water >= 2) ? 'checked' : ''}/><i class="sw"></i></label>
           <label class="setting toggle"><span class="grow">Bildrate (FPS) anzeigen</span><input type="checkbox" data-act="fps" ${s.fps ? 'checked' : ''}/><i class="sw"></i></label>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
@@ -464,6 +467,7 @@ export function openPauseMenu(game, tab = 'game') {
         game.updateSettings({ lang: k });
       },
       fps: (_, el) => game.updateSettings({ fps: el.checked }),
+      view: (k) => game.updateSettings({ view: k }),
       waterMirror: (_, el) => game.updateSettings({ waterMirror: el.checked }),
       keysOpen: () => {
         keysOpen = !keysOpen;

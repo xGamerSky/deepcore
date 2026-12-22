@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Flüssiger beim Graben:** Höhlen, Schächte und Stollen hinter massivem Gestein werden nicht mehr gezeichnet, und die ferne Landschaft wird beim Graben nicht mehr ständig neu berechnet
+- **Kein Stocken beim Speichern:** Auch Welten mit sehr vielen abgebauten Blöcken speichern ohne sichtbare Pause. Vorhandene Spielstände bleiben erhalten
+- **Neue Einstellung „Sichtweite“** (Grafik): Automatisch, Kurz, Mittel oder Weit, unabhängig von der Grafikqualität
+
 **Neu in 0.10.6 – Verkaufen aus dem Lager und Korrekturen**
 
 - **Verkaufen aus dem Lager:** Das gemeinsame Lager hat wieder einen Reiter „Verkaufen“. Du wählst Rohstoffe und Mengen aus oder verkaufst nach einer Rückfrage alles auf einmal, ohne es zur Verkaufsstation zu tragen

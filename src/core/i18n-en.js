@@ -480,6 +480,9 @@ Hoch|High
 Ultra|Ultra
 Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops. Hoch: Spiegelungen im Wasser (unten einzeln schaltbar) und Kantenglättung. Ultra: zusätzlich Schatten von Sonne und Mond und leuchtende Lichter.|Low/Medium: shorter view distance and resolution – helps on weak laptops. High: water reflections (separate switch below) and anti-aliasing. Ultra: also sun and moon shadows and glowing lights.
 Spiegelungen im Wasser|Water reflections
+Sichtweite|View distance
+Weit|Far
+So weit werden einzelne Blöcke gezeigt, dahinter folgt eine einfache Fernsicht. Kurz bringt am meisten FPS. Automatisch richtet sich nach der Grafikqualität.|How far individual blocks are shown; beyond that comes a simple distant view. Short gives the most FPS. Automatic follows the graphics quality.
 Bäume, Tiere, Gebäude und Himmel spiegeln sich in Flüssen und Seen. Aus: mehr FPS in Wassernähe.|Trees, animals, buildings and the sky are mirrored in rivers and lakes. Off: more FPS near water.
 Bildrate (FPS) anzeigen|Show frame rate (FPS)
 Sichtfeld (FOV)|Field of view (FOV)

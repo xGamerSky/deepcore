@@ -539,10 +539,12 @@ export class Animals {
         if (!options.length) continue;
         const id = options[Math.floor(hash3(gx, 22, gz, this.seed) * options.length)];
         const sp = FISH[id];
+        let loading = false;
         for (let t = 0; t < 12; t++) {
           const x = gx * C + 2 + hash3(gx, 30 + t, gz, this.seed) * (C - 4),
             z = gz * C + 2 + hash3(gx, 50 + t, gz, this.seed) * (C - 4);
           const spot = this.waterSpot(x, z, sp.fluid, sp.radius[1]);
+          if (spot === undefined) loading = true;
           if (!spot) continue;
           const f = this.makeFlock(id, x, z, hash3(gx, 23, gz, this.seed));
           f.base = spot.y;
@@ -550,15 +552,27 @@ export class Animals {
           this.voxFlocks.set(k, f);
           break;
         }
+        // Gelände lädt noch: später noch einmal suchen
+        if (loading && !this.voxFlocks.has(k)) this.voxSeen.delete(k);
       }
   }
 
-  /** Stelle mit genug tiefer Flüssigkeit für einen Schwarm: Mitte und Kreis rundherum */
+  /** Sind alle Chunks im Umkreis r (Meter) zwischen y0 und y1 da? Sonst würde das Gelände im Hauptthread erzeugt (Ruckler) */
+  loadedAround(x, z, r, y0, y1) {
+    const w = this.world;
+    for (let y = y0; ; y = Math.min(y1, y + 16)) {
+      for (const [ox, oz] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!w.hasChunkAt(Math.floor(x + ox), y, Math.floor(z + oz))) return false;
+      if (y >= y1) return true;
+    }
+  }
+
+  /** Stelle mit genug tiefer Flüssigkeit für einen Schwarm: Mitte und Kreis rundherum (undefined: Gelände lädt noch) */
   waterSpot(x, z, fluid, rMax) {
     const w = this.world;
     const bx = Math.floor(x),
       bz = Math.floor(z);
     const top = w.gen.surfaceTop(bx, bz);
+    if (!this.loadedAround(x, z, Math.min(7.5, rMax + 1), top - 25, top + 6)) return undefined;
     let surf = null;
     for (let y = top + 6; y >= top - 12; y--)
       if (w.fluidAt(bx, y, bz) === fluid) {
@@ -601,7 +615,7 @@ export class Animals {
           const bx = Math.floor(x),
             bz = Math.floor(z);
           if (!w.gen.inBounds(bx, bz)) continue;
-          if (!w.hasChunkAt(bx, y, bz)) continue;
+          if (!this.loadedAround(x, z, 5, y - 1, y + 1)) continue;
           this.voxSeen.set(k, [x, z, y]);
           if (hash3(gx, gy * 7 + 4, gz, this.seed) > 0.45) continue;
           if (y > w.gen.surfaceTop(bx, bz) - 6) continue;

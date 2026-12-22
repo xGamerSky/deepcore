@@ -5,19 +5,24 @@
  *  - weiter entfernte Grundstücksflächen als günstige Bodenkacheln (ein Draw-Call, im Nebel),
  *  - baut nach Blockänderungen nur betroffene Chunks neu (inkl. Nachbarn an Rändern),
  *  - verteilt den Neuaufbau über mehrere Frames (Zeitbudget),
+ *  - zeichnet nur Chunks, die durch Öffnungen von der Kamera aus zu sehen sind (ChunkVisibility.js),
  *  - rechnet die Geometrie neu geladener Chunks in Web Workern (Blockänderungen sofort im Hauptthread).
  */
-import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Matrix, Vector2, Vector3 } from '../core/babylon.js';
+import { Mesh, VertexData, StandardMaterial, Color3, MeshBuilder, Vector2, Vector3 } from '../core/babylon.js';
 import { createWaterMaterial, WaterReflection } from './WaterMaterial.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { CS, chunkKey, keyToChunk, toChunk, toLocal } from './Chunk.js';
-import { buildChunkGeometry, fillPad } from './ChunkMesher.js';
+import { meshPad, fillPad } from './ChunkMesher.js';
+import { ChunkVisibility, chunkLinks, sameLinks, LINKS_OPEN } from './ChunkVisibility.js';
 import { B } from './BlockRegistry.js';
 import { blockTexture, blockTiles, repeatTexture } from './TextureAtlas.js';
 
 /** Ferne Bodenkacheln bis hierhin (Chunks), ferne Klotz-Bäume bis hierhin – danach Nebel */
 const FAR_RADIUS = 26;
 const FAR_TREE_RADIUS = 20;
+/** So viele Meter unter der Oberfläche verschluckt der Nebel die ferne Landschaft vollständig */
+const FAR_HIDE_DEPTH = 32;
+const NO_FLOATS = new Float32Array(0);
 /** Mittelpunkte der vier fernen Säulen eines Chunks (Relief) */
 const FAR_WATER = [0.27, 0.47, 0.78, 1];
 const FAR_SNOW = [0.93, 0.95, 0.98, 1];
@@ -55,6 +60,9 @@ const FAR_TREE = {
   fir: FT(13, 3, 0.15, '#245a3c', rgb('#3f2a17'), 1, { snow: true, cone: true }),
   eucalyptus: FT(12, 2.5, 0.7, '#7aa58e', rgb('#c9ccbd')),
 };
+
+/** Matrix eines skalierten, verschobenen Quaders anhängen */
+const pushBox = (out, sx, sy, sz, x, y, z) => out.push(sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, x, y, z, 1);
 
 export class ChunkRenderer {
   constructor(scene, world) {
@@ -106,6 +114,14 @@ export class ChunkRenderer {
     /** Chunks im aktuellen Sichtbereich */
     this.wanted = new Set();
     this.center = '';
+    /** Durchblick je Chunk (verbundene Seiten) und die daraus bestimmte Sichtbarkeit */
+    this.links = new Map();
+    this.vis = new ChunkVisibility();
+    this.visDirty = 2; // 0 aktuell · 1 bei Gelegenheit · 2 sofort
+    this.visT = 0;
+    this.camChunk = '';
+    this.farAt = '';
+    this.farHidden = false;
     /** Versionszähler je Chunk: veraltete Worker-Ergebnisse werden verworfen */
     this.ver = new Map();
     /** Chunks mit Blockänderung -> sofort synchron bauen (keine sichtbare Lücke beim Graben) */
@@ -230,6 +246,8 @@ export class ChunkRenderer {
     }
     /** chunk "cx,cz" -> [[x, y0, z, trunkW, trunkH, crownW, crownY0, crownH, trunkRGB, crownRGB], …] */
     this.farTreeCache = new Map();
+    /** fertige Instanzdaten je Chunk: beim Weitergehen kommen nur die neuen am Rand dazu */
+    this.farCache = new Map();
   }
 
   /** Bäume eines Chunks (für die Klotz-Darstellung in der Ferne) */
@@ -261,16 +279,71 @@ export class ChunkRenderer {
     return list;
   }
 
+  /** Instanzdaten (Matrizen, Farben) der fernen Darstellung eines Chunks: Boden, Stämme, Kronen, Kegel */
+  farChunk(cx, cz, trees) {
+    const key = cx * 65536 + cz;
+    let e = this.farCache.get(key);
+    if (!e) {
+      const mats = [],
+        cols = [];
+      if (this.world.gen.relief) {
+        // Relief: vier Säulen (8×8 m) je Chunk in Geländehöhe, Farbe nach Höhe (Wiese, Fels, Schnee)
+        for (const [dx, dz] of FAR_SUB) {
+          const x = cx * CS + dx,
+            z = cz * CS + dz;
+          const t = this.world.gen.surfaceTop(x, z),
+            water = t < -1 && this.world.gen.wetAt(x, z);
+          const top = (water ? 0 : t + 1) - 0.03,
+            bottom = Math.min(-8, top - 40);
+          pushBox(mats, CS / 2, top - bottom, CS / 2, x, (top + bottom) / 2, z);
+          const c = water ? FAR_WATER : this.farColor(cx * CS + CS / 2, cz * CS + CS / 2, top);
+          const f = 0.9 + Math.max(-0.12, Math.min(0.12, top / 400)); // höher = etwas heller (Luftperspektive)
+          cols.push(c[0] * f, c[1] * f, c[2] * f, 1);
+        }
+      } else {
+        // flache Welten: dünne Platte knapp unter 0 wie früher
+        pushBox(mats, CS, 0.06, CS, cx * CS + CS / 2, -0.06, cz * CS + CS / 2);
+        cols.push(...this.farColor(cx * CS + CS / 2, cz * CS + CS / 2));
+      }
+      this.farCache.set(key, (e = { cx, cz, ground: [new Float32Array(mats), new Float32Array(cols)], trees: null }));
+    }
+    if (trees && !e.trees) {
+      const tm = [],
+        tc = [],
+        cm = [],
+        cc = [],
+        km = [],
+        kc = [];
+      for (const [x, y0, z, tw, th, cw, cy0, ch, trunk, crown, bare, cone] of this.farTreesOf(cx, cz)) {
+        pushBox(tm, tw, th, tw, x, y0 + th / 2, z);
+        tc.push(trunk[0], trunk[1], trunk[2], 1);
+        if (bare) continue;
+        if (cone) {
+          pushBox(km, cw, ch, cw, x, y0 + cy0 + ch / 2, z);
+          kc.push(crown[0], crown[1], crown[2], 1);
+        } else {
+          // gestufte Krone (breiter Unterteil + schmalere Kuppe) statt eines einzelnen Quaders
+          const lo = ch * 0.7;
+          pushBox(cm, cw, lo, cw, x, y0 + cy0 + lo / 2, z);
+          pushBox(cm, cw * 0.6, ch * 0.4, cw * 0.6, x, y0 + cy0 + ch * 0.8, z);
+          cc.push(crown[0], crown[1], crown[2], 1, crown[0] * 1.08, crown[1] * 1.08, crown[2] * 1.08, 1);
+        }
+      }
+      e.trees = [tm, tc, cm, cc, km, kc].map((a) => (a.length ? new Float32Array(a) : NO_FLOATS));
+    }
+    return e;
+  }
+
   /** Kacheln für alle Spalten, deren Oberfläche gerade nicht als Mesh geladen ist */
   updateFarTiles(pcx, pcz, R) {
-    const mats = [];
-    const cols = [];
-    const tm = [],
-      tc = [],
-      cm = [],
-      cc = [],
-      km = [],
-      kc = [];
+    const at = `${pcx},${pcz},${R}`;
+    if (at === this.farAt) return; // nur höher oder tiefer: die ferne Landschaft bleibt gleich
+    this.farAt = at;
+    // Neue Chunks am äußersten Rand (im Dunst) kommen über die nächsten Bilder dazu, der Rest ist fertig
+    const first = !this.farCache.size;
+    this.farTodo = [];
+    // Boden, Stämme, Kronen, Kegel – je [Matrizen, Farben]
+    const parts = Array.from({ length: 8 }, () => []);
     // Nur bis an den Nebel (die Welt selbst ist viele Kilometer groß)
     const FR = FAR_RADIUS,
       TR = FAR_TREE_RADIUS;
@@ -278,53 +351,44 @@ export class ChunkRenderer {
       for (let cz = Math.max(this.czMin, pcz - FR); cz <= Math.min(this.czMax, pcz + FR); cz++) {
         const d2 = (cx - pcx) ** 2 + (cz - pcz) ** 2;
         if (d2 <= R * R || d2 > FR * FR) continue;
-        if (this.world.gen.relief) {
-          // Relief: vier Säulen (8×8 m) je Chunk in Geländehöhe, Farbe nach Höhe (Wiese, Fels, Schnee)
-          for (const [dx, dz] of FAR_SUB) {
-            const x = cx * CS + dx,
-              z = cz * CS + dz;
-            const t = this.world.gen.surfaceTop(x, z),
-              water = t < -1 && this.world.gen.wetAt(x, z);
-            const top = (water ? 0 : t + 1) - 0.03,
-              bottom = Math.min(-8, top - 40);
-            mats.push(Matrix.Scaling(CS / 2, top - bottom, CS / 2).multiply(Matrix.Translation(x, (top + bottom) / 2, z)));
-            const c = water ? FAR_WATER : this.farColor(cx * CS + CS / 2, cz * CS + CS / 2, top);
-            const f = 0.9 + Math.max(-0.12, Math.min(0.12, top / 400)); // höher = etwas heller (Luftperspektive)
-            cols.push(c[0] * f, c[1] * f, c[2] * f, 1);
-          }
-        } else {
-          // flache Welten: dünne Platte knapp unter 0 wie früher
-          mats.push(Matrix.Scaling(CS, 0.06, CS).multiply(Matrix.Translation(cx * CS + CS / 2, -0.06, cz * CS + CS / 2)));
-          cols.push(...this.farColor(cx * CS + CS / 2, cz * CS + CS / 2));
+        const near = d2 <= TR * TR;
+        const have = this.farCache.get(cx * 65536 + cz);
+        if (!first && !(have && (have.trees || !near))) {
+          this.farTodo.push([cx, cz, near]);
+          if (!have) continue;
         }
-        if (d2 > TR * TR) continue;
-        for (const [x, y0, z, tw, th, cw, cy0, ch, trunk, crown, bare, cone] of this.farTreesOf(cx, cz)) {
-          tm.push(Matrix.Scaling(tw, th, tw).multiply(Matrix.Translation(x, y0 + th / 2, z)));
-          tc.push(trunk[0], trunk[1], trunk[2], 1);
-          if (bare) continue;
-          if (cone) {
-            km.push(Matrix.Scaling(cw, ch, cw).multiply(Matrix.Translation(x, y0 + cy0 + ch / 2, z)));
-            kc.push(crown[0], crown[1], crown[2], 1);
-          } else {
-            // gestufte Krone (breiter Unterteil + schmalere Kuppe) statt eines einzelnen Quaders
-            const lo = ch * 0.7;
-            cm.push(Matrix.Scaling(cw, lo, cw).multiply(Matrix.Translation(x, y0 + cy0 + lo / 2, z)));
-            cm.push(Matrix.Scaling(cw * 0.6, ch * 0.4, cw * 0.6).multiply(Matrix.Translation(x, y0 + cy0 + ch * 0.8, z)));
-            cc.push(crown[0], crown[1], crown[2], 1, crown[0] * 1.08, crown[1] * 1.08, crown[2] * 1.08, 1);
-          }
-        }
+        const e = first ? this.farChunk(cx, cz, near) : have;
+        parts[0].push(e.ground[0]);
+        parts[1].push(e.ground[1]);
+        if (near && e.trees) for (let i = 0; i < 6; i++) if (e.trees[i].length) parts[i + 2].push(e.trees[i]);
       }
-    const put = (mesh, list, colors) => {
-      const buf = new Float32Array(list.length * 16);
-      list.forEach((mm, i) => mm.copyToArray(buf, i * 16));
-      mesh.thinInstanceSetBuffer('matrix', buf, 16, true);
-      mesh.thinInstanceSetBuffer('color', new Float32Array(colors), 4, true);
-      mesh.isVisible = list.length > 0;
+    const join = (list) => {
+      const out = new Float32Array(list.reduce((n, a) => n + a.length, 0));
+      let o = 0;
+      for (const a of list) {
+        out.set(a, o);
+        o += a.length;
+      }
+      return out;
     };
-    put(this.farTile, mats, cols);
-    put(this.farTrunk, tm, tc);
-    put(this.farCrown, cm, cc);
-    put(this.farCone, km, kc);
+    [this.farTile, this.farTrunk, this.farCrown, this.farCone].forEach((mesh, i) => {
+      const m = join(parts[i * 2]);
+      mesh.thinInstanceSetBuffer('matrix', m, 16, true);
+      mesh.thinInstanceSetBuffer('color', join(parts[i * 2 + 1]), 4, true);
+      mesh.isVisible = m.length > 0;
+    });
+    if (this.farCache.size > 6000) for (const [k, e] of this.farCache) if (Math.abs(e.cx - pcx) > FR + 4 || Math.abs(e.cz - pcz) > FR + 4) this.farCache.delete(k);
+  }
+
+  /** Fehlende ferne Chunks nach und nach berechnen (höchstens ~2 ms je Bild), dann einmal übernehmen */
+  stepFar() {
+    if (!this.farTodo?.length || this.farHidden) return;
+    const t0 = performance.now();
+    while (this.farTodo.length && performance.now() - t0 < 2) this.farChunk(...this.farTodo.pop());
+    if (this.farTodo.length) return;
+    const [x, z, R] = this.farAt.split(',').map(Number);
+    this.farAt = '';
+    this.updateFarTiles(x, z, R);
   }
 
   /** Bodenfarbe einer fernen Kachel (Terra: Biom, sonst Bodenblock des Planeten; altes Grundstück alter Welten bleibt grün; Berge: Fels und Schnee) */
@@ -352,6 +416,7 @@ export class ChunkRenderer {
       cy = toChunk(y),
       cz = toChunk(z);
     this.farTreeCache?.delete(cx + ',' + cz);
+    this.farCache.delete(cx * 65536 + cz);
     this.markDirty(cx, cy, cz, true);
     // Nachbarchunks bei Randblöcken (Flächen + AO)
     const lx = toLocal(x),
@@ -378,10 +443,10 @@ export class ChunkRenderer {
     const pcx = toChunk(Math.floor(playerPos.x)),
       pcy = toChunk(Math.floor(playerPos.y)),
       pcz = toChunk(Math.floor(playerPos.z));
-    const center = `${pcx},${pcy},${pcz}`;
+    const R = GameConfig.render;
+    const center = `${pcx},${pcy},${pcz},${R.surfaceRadius},${R.deepRadius}`;
     if (center === this.center) return;
     this.center = center;
-    const R = GameConfig.render;
     const g = this.world.gen;
     // an der Oberfläche weiter sehen; unter Tage reicht ein kleiner Radius (Nebel, Dunkelheit)
     const under = g.surfaceTop(Math.floor(playerPos.x), Math.floor(playerPos.z)) - playerPos.y;
@@ -397,7 +462,9 @@ export class ChunkRenderer {
         // … und rund um den Spieler auch darunter/darüber (Höhlen, Schächte)
         if (d2 <= R.deepRadius * R.deepRadius) for (let cy = pcy - R.chunksBelow; cy <= pcy + R.chunksAbove; cy++) next.add(chunkKey(cx, cy, cz));
       }
-    this.updateFarTiles(pcx, pcz, surfR);
+    this.showFar(under < FAR_HIDE_DEPTH);
+    if (this.farHidden) this.farAt = '';
+    else this.updateFarTiles(pcx, pcz, surfR);
     // Speicher: weit entfernte, ungeänderte Chunk-Rohdaten verwerfen (werden bei Bedarf neu erzeugt)
     this.world.evictFar?.(pcx, pcy, pcz, Math.max(R.surfaceRadius, R.deepRadius) + 4);
     // Entladen
@@ -406,6 +473,7 @@ export class ChunkRenderer {
         this.disposeEntry(k);
         this.dirty.delete(k);
         this.urgent.delete(k);
+        this.links.delete(k);
         this.bump(k);
       }
     }
@@ -416,6 +484,50 @@ export class ChunkRenderer {
         this.bump(k);
       }
     this.wanted = next;
+    // Bereich für die Sichtprüfung: an der Oberfläche alle geladenen Ebenen, tief unter Tage nur rund um den Spieler
+    this.visR = surfR;
+    this.visY = [pcy - R.chunksBelow, pcy + R.chunksAbove];
+    if (under < FAR_HIDE_DEPTH + CS * 2)
+      for (const k of next) {
+        const cy = keyToChunk(k)[1];
+        if (cy < this.visY[0]) this.visY[0] = cy;
+        else if (cy > this.visY[1]) this.visY[1] = cy;
+      }
+    this.visDirty = 2;
+  }
+
+  /** Ferne Landschaft (Kacheln und Klotz-Bäume) ein- oder ausblenden */
+  showFar(on) {
+    if (on === !this.farHidden) return;
+    this.farHidden = !on;
+    for (const m of [this.farTile, this.farTrunk, this.farCrown, this.farCone]) m.setEnabled(on);
+  }
+
+  /** Verdeckte Chunks ausblenden (jedes Bild; gerechnet wird nur, wenn sich etwas geändert hat) */
+  updateVisibility(camPos, dt = 0) {
+    this.stepFar();
+    if (!this.visY) return;
+    const c = [toChunk(Math.floor(camPos.x)), toChunk(Math.floor(camPos.y)), toChunk(Math.floor(camPos.z))];
+    const at = c.join();
+    this.visT -= dt;
+    if (at === this.camChunk && (!this.visDirty || (this.visDirty === 1 && this.visT > 0))) return;
+    this.camChunk = at;
+    this.visDirty = 0;
+    this.visT = 0.25;
+    this.vis.compute(c, this.visR, this.visY[0], this.visY[1], this.links);
+    for (const [k, e] of this.meshes) this.showEntry(e, this.vis.has(...keyToChunk(k)));
+  }
+
+  showEntry(e, on) {
+    e.on = on;
+    for (const m of [e.solid, e.glass, e.water, e.lava]) if (m && m.isEnabled(false) !== on) m.setEnabled(on);
+  }
+
+  /** Durchblick eines Chunks merken; nach einer Blockänderung sofort neu prüfen (sonst fehlt kurz ein Stück Höhle) */
+  setLinks(k, links, now) {
+    if (sameLinks(this.links.get(k), links)) return;
+    this.links.set(k, links);
+    this.visDirty = now ? 2 : Math.max(1, this.visDirty);
   }
 
   disposeEntry(k) {
@@ -478,8 +590,10 @@ export class ChunkRenderer {
         if (this.inFlight >= maxFlight) continue; // Worker ausgelastet – nur noch dringende Chunks
         if (!this.ensureGenerated(it.cx, it.cy, it.cz)) continue; // bleibt dirty, bis die Daten da sind
         const pad = fillPad(this.world, it.cx, it.cy, it.cz);
-        if (!pad) this.disposeEntry(k);
-        else {
+        if (!pad) {
+          this.disposeEntry(k);
+          this.setLinks(k, LINKS_OPEN, false);
+        } else {
           const w = this.workers[this._wi++ % this.workers.length];
           this.inFlight++;
           w.postMessage({ id: ++this._jobId, k, v: this.ver.get(k), pad, ox: it.cx * CS, oy: it.cy * CS, oz: it.cz * CS }, [pad.buffer]);
@@ -496,10 +610,13 @@ export class ChunkRenderer {
     if (this.ver.get(m.k) !== m.v || !this.wanted.has(m.k)) return;
     const [cx, cy, cz] = keyToChunk(m.k);
     this.applyEntry(m.k, cx, cy, cz, m.geo);
+    this.setLinks(m.k, m.links, false);
   }
 
   rebuild(k, cx, cy, cz) {
-    this.applyEntry(k, cx, cy, cz, buildChunkGeometry(this.world, cx, cy, cz, this.tiles));
+    const pad = fillPad(this.world, cx, cy, cz);
+    this.applyEntry(k, cx, cy, cz, pad && meshPad(pad, cx * CS, cy * CS, cz * CS, this.tiles));
+    this.setLinks(k, pad ? chunkLinks(pad) : LINKS_OPEN, true);
   }
 
   applyEntry(k, cx, cy, cz, geo) {
@@ -508,11 +625,12 @@ export class ChunkRenderer {
       return;
     }
     let e = this.meshes.get(k);
-    if (!e) this.meshes.set(k, (e = { solid: null, glass: null, water: null, lava: null }));
+    if (!e) this.meshes.set(k, (e = { solid: null, glass: null, water: null, lava: null, on: true }));
     e.solid = this.applyGeo(e.solid, geo.solid, `chunk_${cx}_${cy}_${cz}`, this.material);
     e.glass = this.applyGeo(e.glass, geo.glass, `glass_${cx}_${cy}_${cz}`, this.glassMat);
     e.water = this.applyGeo(e.water, geo.water, `water_${cx}_${cy}_${cz}`, this.waterMat);
     e.lava = this.applyGeo(e.lava, geo.lava, `lava_${cx}_${cy}_${cz}`, this.lavaMat);
+    if (!e.on) this.showEntry(e, false); // neu entstandene Teile eines verdeckten Chunks
     if (geo.lavaLights.length) this.lavaLights.set(k, geo.lavaLights);
     else this.lavaLights.delete(k);
   }

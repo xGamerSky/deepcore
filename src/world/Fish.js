@@ -157,10 +157,12 @@ export class Fish {
       this.scanT = 1;
       if (!deep) this.scan(cam);
     }
+    if (deep) return;
     const px = cam.x,
       pz = cam.z;
     for (const s of this.schools.values()) {
       for (const f of s.fish) {
+        if (!w.hasChunkAt(Math.floor(f.x), Math.floor(f.y), Math.floor(f.z))) continue; // Gelände (noch) nicht da
         // vor Spielern flüchten
         const dx = f.x - px,
           dz = f.z - pz,

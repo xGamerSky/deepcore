@@ -15,7 +15,7 @@ import { GraphicsFx } from './GraphicsFx.js';
 import { SoundScape } from './SoundScape.js';
 import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
-import { GameConfig, QUALITY, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
+import { GameConfig, QUALITY, VIEW_RANGES, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
 import { Emitter, clamp, escapeHtml } from './util.js';
 import { setBaseLayout, loadBase, STATIONS, STATION_KEYS } from '../world/BaseZone.js';
 import { Environment } from '../world/Environment.js';
@@ -368,8 +368,10 @@ export class Game extends Emitter {
     this.music?.setChoice(s.soundtrack ?? 'auto');
     // Grafikqualität
     const q = QUALITY[s.quality] || QUALITY.high;
-    GameConfig.render.surfaceRadius = q.surf;
-    GameConfig.render.deepRadius = q.deep;
+    // Sichtweite: eigene Wahl oder passend zur Grafikqualität
+    const view = VIEW_RANGES[s.view];
+    GameConfig.render.surfaceRadius = view?.surf || q.surf;
+    GameConfig.render.deepRadius = view?.deep || q.deep;
     this.engine.setHardwareScalingLevel(q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale);
     if (this.weather) this.weather.density = q.precip;
     this.sceneManager.skyDetail = q.sky ?? 1;
@@ -498,6 +500,7 @@ export class Game extends Emitter {
     }
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
+    this.chunks.updateVisibility(this.sceneManager.camera.position, dt);
     this.sceneManager.moonCycle = ((((this.state.meta.day || 0) + this.day.p) % 8) + 8) % 8 / 8;
     this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day, this.playerState.lavaproof);
     const sm = this.sceneManager;
