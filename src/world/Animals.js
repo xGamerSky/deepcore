@@ -74,7 +74,7 @@ const FOREST = ['forest', 'birch_forest', 'autumn_forest', 'dark_forest', 'cherr
 export const SPECIES = {
   deer: {
     name: 'Reh',
-    biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'cherry_grove', 'mediterranean'],
+    biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'cherry_grove', 'mediterranean', 'flower_meadow'],
     herd: [2, 5], walk: 1.4, run: 6.5, flee: 13,
     headPivot: [0, 1.1, -0.45], tailPivot: [0, 1.05, 0.55],
     parts: [
@@ -91,7 +91,7 @@ export const SPECIES = {
   },
   boar: {
     name: 'Wildschwein',
-    biomes: ['forest', 'autumn_forest', 'dark_forest', 'taiga', 'swamp'],
+    biomes: ['forest', 'autumn_forest', 'dark_forest', 'taiga', 'swamp', 'mediterranean'],
     herd: [2, 4], walk: 1.1, run: 5, flee: 9,
     headPivot: [0, 0.7, -0.55], tailPivot: [0, 0.85, 0.58],
     parts: [
@@ -107,7 +107,7 @@ export const SPECIES = {
   },
   fox: {
     name: 'Fuchs',
-    biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'taiga', 'snowy_plains', 'snowy_taiga'],
+    biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'taiga', 'snowy_plains', 'snowy_taiga', 'tundra', 'alpine', 'flower_meadow'],
     herd: [1, 2], walk: 1.6, run: 7, flee: 11,
     headPivot: [0, 0.55, -0.38], tailPivot: [0, 0.55, 0.38],
     parts: [
@@ -124,7 +124,7 @@ export const SPECIES = {
   },
   rabbit: {
     name: 'Hase',
-    biomes: ['plains', 'cherry_grove', 'birch_forest', 'savanna', 'mediterranean'],
+    biomes: ['plains', 'cherry_grove', 'birch_forest', 'savanna', 'mediterranean', 'flower_meadow'],
     herd: [2, 5], walk: 1.2, run: 5.5, flee: 8, hop: true,
     headPivot: [0, 0.38, -0.18], tailPivot: [0, 0.33, 0.2],
     parts: [
@@ -139,7 +139,7 @@ export const SPECIES = {
   },
   snowhare: {
     name: 'Schneehase',
-    biomes: ['snowy_plains', 'snowy_taiga'],
+    biomes: ['snowy_plains', 'snowy_taiga', 'tundra'],
     herd: [2, 4], walk: 1.2, run: 5.5, flee: 8, hop: true,
     headPivot: [0, 0.38, -0.18], tailPivot: [0, 0.33, 0.2],
     parts: [
@@ -168,7 +168,7 @@ export const SPECIES = {
   },
   moose: {
     name: 'Elch',
-    biomes: ['taiga', 'snowy_taiga', 'redwood_forest', 'snowy_plains'],
+    biomes: ['taiga', 'snowy_taiga', 'redwood_forest', 'snowy_plains', 'tundra'],
     herd: [1, 3], walk: 1.1, run: 4.5, flee: 11,
     headPivot: [0, 1.55, -0.7], tailPivot: [0, 1.6, 0.75],
     parts: [
@@ -201,7 +201,7 @@ export const SPECIES = {
   },
   giraffe: {
     name: 'Giraffe',
-    biomes: ['savanna', 'mediterranean'],
+    biomes: ['savanna'],
     herd: [2, 4], walk: 1.0, run: 4.5, flee: 13,
     headPivot: [0, 1.95, -0.55], tailPivot: [0, 1.95, 0.7],
     parts: [
@@ -233,7 +233,7 @@ export const SPECIES = {
   },
   meerkat: {
     name: 'Erdmännchen',
-    biomes: ['savanna', 'desert'],
+    biomes: ['savanna', 'desert', 'badlands'],
     herd: [3, 6], walk: 1.0, run: 4, flee: 7, upright: true,
     headPivot: [0, 0.65, 0], tailPivot: [0, 0.25, 0.12],
     parts: [
@@ -260,7 +260,7 @@ export const SPECIES = {
   },
   wolf: {
     name: 'Wolf',
-    biomes: ['taiga', 'snowy_taiga', 'dark_forest', 'redwood_forest', 'alpine'],
+    biomes: ['taiga', 'snowy_taiga', 'dark_forest', 'redwood_forest', 'alpine', 'tundra'],
     herd: [3, 5], walk: 1.7, run: 7.5, flee: 0,
     headPivot: [0, 0.8, -0.45], tailPivot: [0, 0.78, 0.5],
     parts: [
@@ -277,7 +277,7 @@ export const SPECIES = {
   },
   bear: {
     name: 'Braunbär',
-    biomes: ['forest', 'taiga', 'dark_forest', 'redwood_forest', 'autumn_forest'],
+    biomes: ['forest', 'taiga', 'dark_forest', 'redwood_forest', 'autumn_forest', 'alpine'],
     herd: [1, 2], walk: 0.9, run: 4.5, flee: 0,
     headPivot: [0, 1.15, -0.7], tailPivot: [0, 1.05, 0.75],
     parts: [
@@ -311,7 +311,7 @@ export const SPECIES = {
   },
   penguin: {
     name: 'Pinguin',
-    biomes: ['snowy_plains', 'ice_sheet'],
+    biomes: ['snowy_plains', 'ice_sheet', 'glacier'],
     herd: [4, 8], walk: 0.55, run: 1.6, flee: 0, waddle: true, upright: true,
     headPivot: [0, 0.95, 0], tailPivot: [0, 0.2, 0.22],
     parts: [
@@ -635,7 +635,7 @@ Object.assign(SPECIES, {
 export const BIRDS = {
   songbird: {
     name: 'Singvogel',
-    biomes: [...FOREST, 'plains', 'savanna', 'tropical', 'mediterranean'],
+    biomes: [...FOREST, 'plains', 'savanna', 'tropical', 'mediterranean', 'flower_meadow'],
     flock: [6, 12], speed: 7, alt: [12, 22], radius: [18, 32], flap: 18, day: true, sound: 'chirp',
     parts: [
       ['body', 0.25, 0.22, 0.4, 0, 0, 0, '#43B9E8'],
@@ -648,7 +648,7 @@ export const BIRDS = {
   },
   goose: {
     name: 'Wildgans',
-    biomes: ['plains', 'snowy_plains', 'swamp', 'mangrove_swamp', 'palm_coast'],
+    biomes: ['plains', 'snowy_plains', 'swamp', 'mangrove_swamp', 'palm_coast', 'tundra'],
     flock: [5, 9], speed: 6, alt: [20, 30], radius: [40, 70], flap: 7, day: true, formation: 'v', sound: 'honk',
     parts: [
       ['body', 0.4, 0.36, 0.75, 0, 0, 0, '#E6E0D2'],
@@ -711,7 +711,7 @@ export const BIRDS = {
   },
   eagle: {
     name: 'Adler',
-    biomes: ['alpine', 'badlands', 'savanna', 'tundra'],
+    biomes: ['alpine', 'badlands', 'savanna', 'tundra', 'desert'],
     flock: [1, 2], speed: 9, alt: [30, 45], radius: [35, 60], flap: 4, day: true, bank: 0.35, bob: 3,
     parts: [
       ['body', 0.4, 0.36, 0.8, 0, 0, 0, '#5a3e28'],
@@ -848,12 +848,12 @@ export const CAVE = {
 };
 for (const sp of Object.values(CAVE)) Object.assign(sp, { always: true, bank: 0.15, bob: 0.4, alt: [0, 0], cave: true, spread: [1.6, 0.8], jit: 0.5 });
 
-/** Neue Biome (seit 0.9) bekommen die Tiere ähnlicher Biome */
+/**
+ * Neue Biome der anderen Planeten bekommen die Tiere ähnlicher Biome.
+ * Terra-Biome (Tundra, Hochgebirge, Blumenwiese, Tafelland …) stehen direkt in den Listen der Arten,
+ * damit kein Tier in einem unpassenden Biom auftaucht.
+ */
 const BIOME_ALIKE = {
-  tundra: ['snowy_plains', 'taiga'],
-  alpine: ['taiga'],
-  flower_meadow: ['plains', 'cherry_grove'],
-  badlands: ['desert'],
   sulfur_flats: ['ashlands'],
   obsidian_fields: ['cinder_fields'],
   glacier: ['ice_sheet'],
