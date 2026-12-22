@@ -37,6 +37,11 @@ export function iconUrl(name) {
   cache.set(name, url);
   return url;
 }
+/** Icon direkt auf eine Zeichenfläche malen (mittig bei x, y) */
+export function drawIcon(ctx, name, x, y, size) {
+  const pos = SHEET.icons[name];
+  if (pos && image) ctx.drawImage(image, pos[0], pos[1], SHEET.px, SHEET.px, x - size / 2, y - size / 2, size, size);
+}
 /** Icon als <img> (leer, wenn es fehlt) */
 export const iconImg = (name, cls = '') => {
   const src = iconUrl(name);

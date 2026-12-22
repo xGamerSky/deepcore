@@ -71,6 +71,11 @@ const SHEETS = {
     cols: 4,
     names: ['rocket_fuel rocket_engine rocket_tank rocket_capsule'],
   },
+  // Karten-Icons (Variante B, Miniaturen mit heller Kontur)
+  'icons-9': {
+    cols: 8,
+    names: ['map_home map_shop map_sell map_machine map_power map_rocket map_player map_you'],
+  },
   'tools-hand-2': {
     cols: 6,
     hand: true,

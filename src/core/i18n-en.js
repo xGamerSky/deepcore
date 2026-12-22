@@ -4,6 +4,19 @@
  */
 
 const PAIRS = `
+Du (Blickrichtung)|You (view direction)
+Mitspieler|Teammates
+Zuhause|Home
+Verkauf|Selling
+Maschine läuft|Machine running
+Maschine: Problem|Machine: problem
+Legende|Legend
+Hier setzen|Set here
+Zu mir|Back to me
+Näher heran|Zoom in
+Weiter weg|Zoom out
+Auf der Karte zeigen|Show on map
+Klick auf die Karte setzt einen Wegpunkt für alle. Ziehen verschiebt, Mausrad zoomt.|Click the map to set a waypoint for everyone. Drag to move, scroll to zoom.
 Tuffstein|Tuff
 Bambuswald|Bamboo forest
 Bambus|Bamboo

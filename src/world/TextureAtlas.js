@@ -186,6 +186,31 @@ export function repeatTexture(scene, name, tileName, color = null) {
   return tex;
 }
 
+/** Oberseite (side: Seitenfläche) eines Blocks als px × px Farbpunkte für die Karte (RGBA) – oder null */
+const swatches = new Map();
+export function blockSwatch(id, px, side = false) {
+  const k = id * 2 + (side ? 1 : 0);
+  if (swatches.has(k)) return swatches.get(k);
+  const b = BLOCKS[id];
+  let out = null;
+  if (b?.solid && image) {
+    const r = RECTS[blockFaces(b)[side ? 1 : 0]];
+    const c = document.createElement('canvas');
+    c.width = c.height = px;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(image, r.u * image.width, r.v * image.height, r.du * image.width, r.dv * image.height, 0, 0, px, px);
+    out = ctx.getImageData(0, 0, px, px).data;
+    for (let i = 0; i < out.length; i += 4) {
+      out[i] = Math.min(255, out[i] * r.r);
+      out[i + 1] = Math.min(255, out[i + 1] * r.g);
+      out[i + 2] = Math.min(255, out[i + 2] * r.b);
+    }
+  }
+  swatches.set(k, out);
+  return out;
+}
+
 /** Isometrisches Inventar-Icon eines Blocks (Data-URL) */
 export function blockIconUrl(key) {
   const b = BLOCK_BY_KEY[key];

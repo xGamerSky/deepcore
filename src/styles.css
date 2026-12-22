@@ -2068,69 +2068,47 @@ div.islot.empty {
   font-size: 15px;
   filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
 }
-.panel.map-panel {
-  width: min(900px, 96vw);
-}
-.map-wrap {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-.map-side {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.map-side .seg {
-  display: flex;
-  gap: 6px;
-}
-.map-side .seg button {
-  flex: 1;
-}
+.panel.map-panel { width: min(1180px, 96vw); }
+.map-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 16px; }
+.map-stage { position: relative; height: min(600px, 68vh); }
 .map-canvas {
-  width: min(480px, 60vh);
-  height: min(480px, 60vh);
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px var(--d-edge), 0 0 0 5px #11151d;
   cursor: crosshair;
-  image-rendering: pixelated;
-  flex-shrink: 0;
+  touch-action: none;
 }
-.wp-add {
-  display: flex;
-  gap: 6px;
-}
-.wp-add input {
-  flex: 1;
-  min-width: 0;
-}
-.wp-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 260px;
-  overflow-y: auto;
-}
-.wp-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-}
-.wp-row.active {
-  background: rgba(var(--accent-rgb), 0.12);
-}
-.wp-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  border: 1px solid #000;
+.map-modes { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
+.map-zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 6px; }
+.map-zoom button { width: 42px; height: 42px; padding: 0; font-size: 22px; font-weight: 900; line-height: 1; box-shadow: 0 0 0 2px #11151d; }
+.map-modes button { box-shadow: 0 0 0 2px #11151d; }
+.map-side { min-width: 0; max-height: min(600px, 68vh); display: flex; flex-direction: column; gap: 12px; }
+.map-card { display: flex; flex-direction: column; min-height: 0; padding: 10px 12px 12px; background: #171b24; border: 1px solid var(--d-edge); border-radius: 14px; }
+.map-card:first-child { flex: 1 1 auto; }
+.map-card:nth-child(2) { flex-shrink: 0; }
+.map-card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; color: #fff; }
+.lg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.lg-row { display: flex; align-items: center; gap: 7px; font-size: 12.5px; line-height: 1.15; min-width: 0; }
+.lg-ico { position: relative; width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; }
+.lg-ico img { width: 34px; height: 34px; }
+.lg-ico img.sm { width: 27px; height: 27px; }
+.lg-ico i { position: absolute; right: 0; top: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #10141c; }
+.wp-add { display: flex; gap: 6px; margin-top: 8px; }
+.wp-add input { flex: 1; min-width: 0; }
+.wp-list { flex: 1 1 auto; min-height: 44px; display: flex; flex-direction: column; overflow-y: auto; }
+.panel.d .wp-row { display: flex; align-items: center; gap: 7px; padding: 5px 2px; background: none; border: none; border-bottom: 1px solid var(--d-line); border-radius: 0; }
+.panel.d .wp-row.active { background: rgba(var(--accent-rgb), 0.14); }
+.panel.d .wp-row button.wp-name { flex: 1; min-width: 0; padding: 2px 0; text-align: left; font-weight: 700; font-size: 13.5px; color: inherit; background: none !important; border: none; box-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-row button.small { padding: 3px 7px; }
+.wp-pin { width: 16px; height: 22px; flex-shrink: 0; }
+.wp-dist { font-size: 12.5px; color: #cfd6e2; white-space: nowrap; }
+@media (max-width: 860px) {
+  .map-wrap { grid-template-columns: 1fr; }
+  .map-stage { height: 52vh; }
+  .map-side { max-height: none; }
 }
 
 /* ---------------------------------------------------------------- Tastenbelegung */
@@ -2926,8 +2904,7 @@ div.islot.empty {
 .panel.d .eq:not(.on),
 .panel.d .idetail,
 .panel.d .gslot,
-.panel.d .lb-row:not(.me),
-.panel.d .wp-row:not(.active) {
+.panel.d .lb-row:not(.me) {
   background: #171b24;
   border: 1px solid var(--d-line);
   border-radius: 13px;

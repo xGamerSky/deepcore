@@ -1,26 +1,29 @@
 /**
- * Karte [M]: Draufsicht auf die Umgebung – wahlweise die Oberfläche oder die Schicht,
- * in der man gerade steht (Tunnel & Höhlen). Erze werden nicht verraten (nur Gestein).
+ * Karte [M]: gemaltes Relief der Umgebung (MapRelief.js) – wahlweise die Oberfläche oder die Schicht,
+ * in der man gerade steht (Tunnel & Höhlen). Ziehen verschiebt, Mausrad zoomt, Klick setzt einen Wegpunkt.
  * Wegpunkte gehören der ganzen Welt (alle Mitspieler sehen sie) und erscheinen im Kompass.
  */
-import { STATIONS, STATION_KEYS } from '../world/BaseZone.js';
-import { BLOCKS, FLUID, SOLID } from '../world/BlockRegistry.js';
+import { STATION_KEYS } from '../world/BaseZone.js';
+import { SOLID } from '../world/BlockRegistry.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { cableEdges, powerNetworks, machinePower } from '../machines/Power.js';
 import { GameConfig } from '../core/GameConfig.js';
+import { blockIconUrl } from '../world/TextureAtlas.js';
+import { drawIcon, iconImg } from './Icons.js';
+import { MapRelief } from './MapRelief.js';
+import { language } from '../core/i18n.js';
 import { escapeHtml, fmt } from '../core/util.js';
 
 export const WP_COLORS = ['#ffd23f', '#4fc3f7', '#f06292', '#9ccc65', '#ff7043', '#ba68c8'];
-const ZOOMS = [24, 48, 96];
-const SIZE = 480;
+/** Bildpunkte je Block */
+const ZOOMS = [2, 3, 5, 8, 12, 18];
+const STATION_ICON = { shop: 'map_shop', sell: 'map_sell' };
+const OK = '#3dff6e',
+  BAD = '#ff8a2a',
+  IDLE = '#9aa0a8';
 
-const view = { mode: 'surface', zoom: 1, cache: null, navName: '' };
-
-const hexRgb = (h) => {
-  const n = parseInt(h.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-};
-const COLS = BLOCKS.map((b) => (b ? hexRgb(b.color || '#000000') : [0, 0, 0]));
+/** x/z = Kartenmitte, wenn die Karte verschoben wurde (sonst null = folgt dem Spieler) */
+const view = { mode: 'surface', zoom: 2, x: null, z: null, navName: '', relief: null, drop: 0 };
 
 /** Aktiver Wegpunkt des lokalen Spielers (Kompass zeigt Richtung & Entfernung) */
 export function activeWaypoint(game) {
@@ -28,265 +31,346 @@ export function activeWaypoint(game) {
   return id ? (game.state.waypoints || []).find((w) => w.id === id) || null : null;
 }
 
-function terrain(game, cx, cz, cy, R, mode) {
-  const world = game.state.world;
-  const gen = world.gen;
-  const env = game.env;
-  const n = R * 2 + 1;
-  const img = new ImageData(n, n);
-  const d = img.data;
-  for (let j = 0; j < n; j++)
-    for (let i = 0; i < n; i++) {
-      const x = cx - R + i,
-        z = cz - R + j;
-      let c;
-      if (mode === 'layer') {
-        if (!gen.inBounds(x, z)) c = [40, 44, 52];
-        else {
-          const id = world.getBlock(x, cy, z);
-          const up = world.getBlock(x, cy + 1, z);
-          if (FLUID[id] === 2 || FLUID[up] === 2) c = [255, 110, 20];
-          else if (FLUID[id] === 1 || FLUID[up] === 1) c = [60, 120, 220];
-          else if (!SOLID[id] && !SOLID[up]) c = [214, 196, 160];
-          else {
-            const k = SOLID[id] ? id : up;
-            const b = COLS[k];
-            c = [b[0] * 0.55, b[1] * 0.55, b[2] * 0.55];
-          }
-        }
-      } else if (!gen.inBounds(x, z)) {
-        // Umland: Biomfarbe, Gebäude/Bäume dunkler
-        const b = env.biomeAt(x + 0.5, z + 0.5);
-        c = hexRgb(b?.ground || '#6db644');
-        if (env.columnBuilt(x, z)) c = c.map((v) => v * 0.6);
-      } else {
-        let found = null;
-        let y = 24; // Baumkronen sichtbar
-        for (; y >= -40; y--) {
-          const id = world.getBlock(x, y, z);
-          if (id) {
-            found = id;
-            break;
-          }
-        }
-        if (found === null) c = [20, 18, 16];
-        else {
-          const b = FLUID[found] === 1 ? [60, 120, 220] : FLUID[found] === 2 ? [255, 110, 20] : COLS[found];
-          // Höhe schattieren: Gruben dunkler
-          const f = Math.max(0.35, Math.min(1.15, 1 + (y + 1) * 0.035));
-          c = [b[0] * f, b[1] * f, b[2] * f];
-        }
-      }
-      const o = (j * n + i) * 4;
-      d[o] = c[0];
-      d[o + 1] = c[1];
-      d[o + 2] = c[2];
-      d[o + 3] = 255;
-    }
-  return img;
+let chest = null;
+/** Lager: die gemalte Kiste aus dem Inventar */
+function chestImage() {
+  if (!chest) {
+    const src = blockIconUrl('chest');
+    if (!src) return null;
+    chest = new Image();
+    chest.src = src;
+  }
+  return chest.complete && chest.naturalWidth ? chest : null;
 }
 
-function draw(game, canvas) {
-  const ctx = canvas.getContext('2d');
-  const R = ZOOMS[view.zoom];
-  const p = game.player.pos;
-  const cx = Math.floor(p.x),
-    cz = Math.floor(p.z),
-    cy = Math.floor(p.y + 0.05);
-  // Gelände nur neu berechnen, wenn man sich deutlich bewegt hat
-  const c = view.cache;
-  if (!c || c.mode !== view.mode || c.R !== R || Math.abs(c.cx - cx) > R / 4 || Math.abs(c.cz - cz) > R / 4 || (view.mode === 'layer' && c.cy !== cy) || game.state.meta.rev - c.rev > 40) {
-    const img = terrain(game, cx, cz, cy, R, view.mode);
-    const off = document.createElement('canvas');
-    off.width = off.height = img.width;
-    off.getContext('2d').putImageData(img, 0, 0);
-    view.cache = { mode: view.mode, R, cx, cz, cy, off, rev: game.state.meta.rev };
+const center = (game) => (view.x === null ? [game.player.pos.x, game.player.pos.z] : [view.x, view.z]);
+
+function text(ctx, x, y, str, col = '#fff', size = 12, align = 'center') {
+  ctx.font = `700 ${size}px system-ui, sans-serif`;
+  ctx.textAlign = align;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(8,12,18,0.85)';
+  ctx.strokeText(str, x, y);
+  ctx.fillStyle = col;
+  ctx.fillText(str, x, y);
+}
+
+/** Stecknadel; die Spitze zeigt auf (x, y) */
+function pin(ctx, x, y, col, active) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.bezierCurveTo(x - 3, y - 7, x - 9, y - 10, x - 9, y - 17);
+  ctx.arc(x, y - 17, 9, Math.PI, 0);
+  ctx.bezierCurveTo(x + 9, y - 10, x + 3, y - 7, x, y);
+  ctx.closePath();
+  ctx.lineWidth = active ? 5 : 3.5;
+  ctx.strokeStyle = active ? '#fff' : '#10141c';
+  ctx.stroke();
+  ctx.fillStyle = col;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y - 17, 3.6, 0, Math.PI * 2);
+  ctx.fillStyle = '#10141c';
+  ctx.fill();
+}
+
+/** Windrose oben links */
+function rose(ctx, x, y) {
+  for (let k = 0; k < 8; k++) {
+    const main = k % 2 === 0;
+    const a = (k * Math.PI) / 4,
+      r = main ? 21 : 11;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r);
+      ctx.lineTo(x + Math.sin(a + (side * Math.PI) / 4) * 6, y - Math.cos(a + (side * Math.PI) / 4) * 6);
+      ctx.closePath();
+      ctx.fillStyle = side < 0 ? '#fff0c4' : '#c08a3c';
+      ctx.strokeStyle = '#1a1510';
+      ctx.lineWidth = 1;
+      ctx.fill();
+      ctx.stroke();
+    }
   }
-  const k = view.cache;
-  const s = SIZE / (R * 2 + 1); // Pixel pro Block
-  // Karte so verschieben, dass der Spieler in der Mitte ist; Norden (-z) oben
-  const toScreen = (x, z) => [SIZE / 2 + (x - p.x) * s, SIZE / 2 + (z - p.z) * s];
-  ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = '#15171c';
-  ctx.fillRect(0, 0, SIZE, SIZE);
-  const [ox, oy] = toScreen(k.cx - k.R, k.cz - k.R);
-  ctx.drawImage(k.off, ox, oy, k.off.width * s, k.off.height * s);
+  text(ctx, x, y - 26, 'N', '#ffe9b0', 13);
+  text(ctx, x, y + 36, 'S', '#fff', 12);
+  text(ctx, x - 30, y + 4, 'W', '#fff', 12);
+  text(ctx, x + 30, y + 4, language() === 'en' ? 'E' : 'O', '#fff', 12);
+}
+
+/** Maßstab unten links */
+function scaleBar(ctx, x, y, s) {
+  const m = [5, 10, 20, 25, 50, 100, 200].filter((v) => v * s <= 170).pop() || 5;
+  const w = m * s;
+  ctx.fillStyle = 'rgba(8,12,18,0.85)';
+  ctx.fillRect(x - 2, y - 7, w + 4, 11);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x, y - 1, w, 3);
+  for (const f of [0, 0.5, 1]) ctx.fillRect(x + Math.min(w - 2, w * f), y - 5, 2, 7);
+  text(ctx, x, y - 12, '0', '#fff', 11, 'left');
+  text(ctx, x + w, y - 12, `${m} m`, '#fff', 11);
+}
+
+/** Karte malen; Rückgabe: Zahl der noch fehlenden Kacheln */
+function draw(game, canvas) {
+  const W = canvas.clientWidth,
+    H = canvas.clientHeight;
+  if (!W || !H) return 0;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  const ctx = canvas.getContext('2d');
+  const s = ZOOMS[view.zoom];
+  const p = game.player.pos;
+  const [cx, cz] = center(game);
+  // Norden (-z) oben
+  const at = (x, z) => [W / 2 + (x - cx) * s, H / 2 + (z - cz) * s];
+  const inside = (x, y, m = 30) => x > -m && y > -m && x < W + m && y < H + m;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#12161e';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const left = view.relief.draw(ctx, canvas.width, canvas.height, cx, cz, s * dpr, view.mode, Math.floor(p.y + 0.05));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
 
   // Weltgrenze (Ende der abbaubaren Welt)
-  const W = GameConfig.world;
-  const [bx0, bz0] = toScreen(W.minX, W.minZ);
-  const [bx1, bz1] = toScreen(W.maxX + 1, W.maxZ + 1);
-  ctx.strokeStyle = 'rgba(255,210,63,0.6)';
-  ctx.setLineDash([6, 4]);
-  ctx.lineWidth = 1.5;
+  const B = GameConfig.world;
+  const [bx0, bz0] = at(B.minX, B.minZ);
+  const [bx1, bz1] = at(B.maxX + 1, B.maxZ + 1);
+  ctx.strokeStyle = 'rgba(255,210,63,0.8)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 5]);
   ctx.strokeRect(bx0, bz0, bx1 - bx0, bz1 - bz0);
   ctx.setLineDash([]);
 
-  const label = (x, y, text, col = '#fff') => {
-    ctx.font = '600 12px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = col;
-    ctx.fillText(text, x, y);
-  };
-
   // Stromkabel
   const machines = game.state.machines;
-  ctx.strokeStyle = 'rgba(255,214,90,0.85)';
-  ctx.lineWidth = 1.5;
+  const mid = (m) => at(m.x + (MACHINES[m.type]?.size || 1) / 2, m.z + (MACHINES[m.type]?.size || 1) / 2);
+  const cables = new Path2D();
   for (const [ia, ib] of cableEdges(machines)) {
     const a = machines.get(ia),
       b = machines.get(ib);
     if (!a || !b) continue;
-    const sa = MACHINES[a.type].size / 2,
-      sb = MACHINES[b.type].size / 2;
-    const [x0, y0] = toScreen(a.x + sa, a.z + sa);
-    const [x1, y1] = toScreen(b.x + sb, b.z + sb);
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
+    cables.moveTo(...mid(a));
+    cables.lineTo(...mid(b));
   }
-  // Maschinen (Rahmenfarbe = Status: grün läuft, orange Problem, grau fertig)
+  ctx.strokeStyle = 'rgba(10,12,16,0.7)';
+  ctx.lineWidth = 3.5;
+  ctx.stroke(cables);
+  ctx.strokeStyle = '#ffd65a';
+  ctx.lineWidth = 1.6;
+  ctx.stroke(cables);
+
+  // Maschinen: Grundfläche mit Rahmen in Statusfarbe, darüber ein Zahnrad (dicht stehende zusammengefasst)
   const nets = powerNetworks(machines);
+  const groups = [],
+    rockets = [];
   for (const m of machines.values()) {
     const def = MACHINES[m.type];
     if (!def) continue;
-    const [x, y] = toScreen(m.x, m.z);
-    const w = Math.max(def.kind === 'pole' ? 3 : 4, (def.size || 1) * s);
-    const pw = machinePower(machines, m, nets);
-    const bad = m.status === 'blocked' || (m.status === 'active' && pw.speed <= 0);
+    const [x, y] = at(m.x, m.z);
+    const w = Math.max(def.kind === 'pole' ? 3 : 5, (def.size || 1) * s);
+    if (!inside(x + w / 2, y + w / 2, w)) continue;
+    const pole = def.kind === 'pole';
+    const bad = !pole && (m.status === 'blocked' || (m.status === 'active' && machinePower(machines, m, nets).speed <= 0));
+    const col = bad ? BAD : m.status === 'active' ? OK : IDLE;
     ctx.fillStyle = def.color || '#aaa';
-    ctx.strokeStyle = def.kind === 'pole' ? '#000' : bad ? '#ff8a2a' : m.status === 'active' ? '#3dff6e' : '#9aa0a8';
-    ctx.lineWidth = def.kind === 'pole' ? 1 : 2;
     ctx.fillRect(x, y, w, w);
+    ctx.strokeStyle = '#10141c';
+    ctx.lineWidth = pole ? 1 : 4;
     ctx.strokeRect(x, y, w, w);
-    if (m.ug && def.kind !== 'pole') label(x + w / 2, y - 3, '🔋');
+    if (pole) continue;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, w);
+    const mx = x + w / 2,
+      my = y + w / 2;
+    if (m.type === 'launchpad') {
+      rockets.push([mx, my]);
+      continue;
+    }
+    const g = groups.find((o) => Math.abs(o.x - mx) < 30 && Math.abs(o.y - my) < 30);
+    if (g) {
+      g.n++;
+      g.bad ||= bad;
+      g.on ||= m.status === 'active' && !bad;
+      g.ug ||= !!m.ug;
+    } else groups.push({ x: mx, y: my, n: 1, bad, on: m.status === 'active' && !bad, ug: !!m.ug });
   }
+  for (const g of groups) {
+    drawIcon(ctx, 'map_machine', g.x, g.y, 30);
+    if (g.ug) drawIcon(ctx, 'map_power', g.x - 12, g.y - 11, 18);
+    ctx.beginPath();
+    ctx.arc(g.x + 11, g.y - 11, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = g.bad ? BAD : g.on ? OK : IDLE;
+    ctx.fill();
+    ctx.strokeStyle = '#10141c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (g.n > 1) text(ctx, g.x + 13, g.y + 15, `×${g.n}`, '#fff', 11);
+  }
+  for (const [x, y] of rockets) drawIcon(ctx, 'map_rocket', x, y, 44);
 
-  // Basis
+  // Basis: Startpunkt und Gebäude (was sich überdecken würde, fällt weg)
+  const placed = [];
+  const place = (x, z, size, paint) => {
+    const [X, Y] = at(x, z);
+    if (!inside(X, Y) || placed.some(([a, b]) => Math.hypot(a - X, b - Y) < 26)) return;
+    placed.push([X, Y]);
+    paint(X, Y, size);
+  };
+  const home = game.state.base.home;
+  place(home.x, home.z, 38, (x, y, k) => drawIcon(ctx, 'map_home', x, y, k));
   for (const k of STATION_KEYS) {
     const r = game.env.stationRects[k];
     if (!r) continue;
-    const [x0, y0] = toScreen(r.x0, r.z0);
-    const [x1, y1] = toScreen(r.x1, r.z1);
-    ctx.fillStyle = STATIONS[k].color;
-    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    ctx.lineWidth = 1.5;
-    ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
-    if (x1 - x0 >= 14) {
-      ctx.font = '13px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fff';
-      ctx.fillText(STATIONS[k].icon, (x0 + x1) / 2, (y0 + y1) / 2 + 5);
-    }
+    place((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, 36, (x, y, size) => {
+      if (STATION_ICON[k]) return drawIcon(ctx, STATION_ICON[k], x, y, size);
+      const img = chestImage();
+      if (img) ctx.drawImage(img, x - 15, y - 15, 30, 30);
+    });
   }
-  const sp = game.state.base.home;
-  const [hx, hy] = toScreen(sp.x, sp.z);
-  ctx.font = '18px system-ui';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#fff';
-  ctx.fillText('🏠', hx, hy + 6);
 
-  // Wegpunkte
-  const act = game.navTarget;
+  // Wegpunkte (außerhalb des Ausschnitts am Rand)
   for (const w of game.state.waypoints || []) {
-    const [x, y] = toScreen(w.x + 0.5, w.z + 0.5);
-    const cx2 = Math.max(10, Math.min(SIZE - 10, x)),
-      cy2 = Math.max(14, Math.min(SIZE - 4, y));
-    ctx.fillStyle = w.c;
-    ctx.strokeStyle = w.id === act ? '#fff' : '#000';
-    ctx.lineWidth = w.id === act ? 2.5 : 1.5;
-    ctx.beginPath();
-    ctx.moveTo(cx2, cy2);
-    ctx.arc(cx2, cy2 - 10, 6, Math.PI * 0.8, Math.PI * 2.2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    label(cx2, cy2 - 20, w.n + (w.y < -1 ? ` (${-w.y} m)` : ''), w.c);
+    const [x, y] = at(w.x + 0.5, w.z + 0.5);
+    const X = Math.max(14, Math.min(W - 14, x)),
+      Y = Math.max(46, Math.min(H - 8, y));
+    ctx.globalAlpha = X === x && Y === y ? 1 : 0.75;
+    pin(ctx, X, Y, w.c, w.id === game.navTarget);
+    text(ctx, X, Y - 32, w.n + (w.y < -1 ? ` (${-w.y} m)` : ''));
+    ctx.globalAlpha = 1;
   }
 
   // Mitspieler
   for (const info of game.remotePlayers.info.values()) {
-    const av = game.remotePlayers.avatars.get(info.id);
-    const t = av?.target;
+    const t = game.remotePlayers.avatars.get(info.id)?.target;
     if (!t) continue;
-    const [x, y] = toScreen(t.x, t.z);
-    ctx.fillStyle = info.color || '#fff';
-    ctx.strokeStyle = '#000';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    label(x, y - 9, info.name || 'Spieler', info.color);
+    const [x, y] = at(t.x, t.z);
+    if (!inside(x, y)) continue;
+    drawIcon(ctx, 'map_player', x, y, 30);
+    text(ctx, x, y - 18, info.name || 'Spieler', info.color || '#fff');
   }
 
-  // Spieler (Pfeil in Blickrichtung)
-  const yaw = game.player.yaw;
-  ctx.save();
-  ctx.translate(SIZE / 2, SIZE / 2);
-  ctx.rotate(-yaw + Math.PI);
-  ctx.fillStyle = game.remotePlayers.info.get(game.net.localId)?.color || '#ffb347';
-  ctx.strokeStyle = '#000';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(0, -9);
-  ctx.lineTo(6, 7);
-  ctx.lineTo(0, 3);
-  ctx.lineTo(-6, 7);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
+  // Du: Sichtkegel und Pfeil in Blickrichtung
+  const [px, py] = at(p.x, p.z);
+  if (inside(px, py, 70)) {
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(-game.player.yaw + Math.PI);
+    const cone = ctx.createRadialGradient(0, 0, 6, 0, 0, 66);
+    cone.addColorStop(0, 'rgba(63,230,218,0.75)');
+    cone.addColorStop(1, 'rgba(63,230,218,0.12)');
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 66, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5);
+    ctx.closePath();
+    ctx.fillStyle = cone;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(150,255,248,0.55)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -15);
+    ctx.lineTo(11, 11);
+    ctx.lineTo(0, 5);
+    ctx.lineTo(-11, 11);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0b1218';
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#26d9ce';
+    ctx.fill();
+    ctx.restore();
+  }
 
-  // Nordpfeil
-  label(SIZE - 16, 20, 'N ▲', '#ffd23f');
+  rose(ctx, 48, 50);
+  scaleBar(ctx, 18, H - 16, s);
+  return left;
 }
 
+const LEGEND = [
+  ['map_you', 'Du (Blickrichtung)'],
+  ['map_player', 'Mitspieler'],
+  ['map_home', 'Zuhause'],
+  ['map_shop', 'Shop'],
+  ['map_sell', 'Verkauf'],
+  ['chest', 'Lager'],
+  ['map_rocket', 'Startrampe'],
+  ['map_power', 'Akkubetrieb'],
+  ['map_machine', 'Maschine läuft', OK],
+  ['map_machine', 'Maschine: Problem', BAD],
+];
+const legendRow = ([icon, name, dot]) =>
+  `<div class="lg-row"><span class="lg-ico">${icon === 'chest' ? `<img class="sm" src="${blockIconUrl('chest') || ''}" alt="">` : iconImg(icon)}${dot ? `<i style="background:${dot}"></i>` : ''}</span><span>${name}</span></div>`;
+
+const pinSvg = (c) =>
+  `<svg class="wp-pin" viewBox="0 0 22 30"><path d="M11 28C8 20 2 17 2 11a9 9 0 0 1 18 0c0 6-6 9-9 17z" fill="${c}" stroke="#10141c" stroke-width="2"/><circle cx="11" cy="11" r="3.6" fill="#10141c"/></svg>`;
+
 export function openMap(game) {
-  let timer = null;
+  let raf = 0;
   const wps = () => game.state.waypoints || [];
   const send = (msg) => game.net.sendToHost({ t: 'waypoint', ...msg });
+  const zoomBy = (d) => (view.zoom = Math.max(0, Math.min(ZOOMS.length - 1, view.zoom + d)));
+  clearTimeout(view.drop);
+  if (view.relief?.world !== game.state.world) {
+    view.relief?.dispose();
+    view.relief = new MapRelief(game);
+  }
+  view.x = view.z = null;
   game.ui.openPanel({
     key: 'map',
     title: '🗺 Karte',
     cls: 'map-panel',
+    live: true, // neue Wegpunkte erscheinen sofort in der Liste (auch beim Host)
     render: () => {
-      const p = game.player.pos;
-      const list = wps();
       const act = game.navTarget;
-      const rows = list
-        .map((w) => {
-          const dist = Math.round(Math.hypot(w.x + 0.5 - p.x, w.z + 0.5 - p.z));
-          const dy = Math.round(w.y - p.y);
-          return `<div class="wp-row ${w.id === act ? 'active' : ''}">
-            <i class="wp-dot" style="background:${w.c}"></i>
-            <span class="grow"><b>${escapeHtml(w.n)}</b><br><span class="muted small-note">${dist} m entfernt${dy ? ` · ${dy > 0 ? '+' : ''}${dy} m Höhe` : ''}${w.by ? ` · von ${escapeHtml(w.by)}` : ''}</span></span>
+      const rows = wps()
+        .map(
+          (w) => `<div class="wp-row ${w.id === act ? 'active' : ''}"${w.by ? ` title="von ${escapeHtml(w.by)}"` : ''}>
+            ${pinSvg(w.c)}
+            <button class="wp-name" data-act="show" data-arg="${w.id}" title="Auf der Karte zeigen">${escapeHtml(w.n)}</button>
+            <span class="wp-dist" data-dist="${w.id}"></span>
             <button class="small ${w.id === act ? 'primary' : ''}" data-act="nav" data-arg="${w.id}" title="Im Kompass anzeigen">🧭</button>
             <button class="small" data-act="del" data-arg="${w.id}" title="Löschen">✕</button>
-          </div>`;
-        })
+          </div>`
+        )
         .join('');
       return `<div class="map-wrap">
-        <div class="map-side">
-          <div class="seg">
+        <div class="map-stage">
+          <canvas class="map-canvas"></canvas>
+          <div class="map-modes">
             <button class="small ${view.mode === 'surface' ? 'primary' : ''}" data-act="mode" data-arg="surface">Oberfläche</button>
             <button class="small ${view.mode === 'layer' ? 'primary' : ''}" data-act="mode" data-arg="layer">Meine Schicht</button>
           </div>
-          <div class="seg">
-            ${ZOOMS.map((z, i) => `<button class="small ${view.zoom === i ? 'primary' : ''}" data-act="zoom" data-arg="${i}">${z * 2} m</button>`).join('')}
+          <div class="map-zoom">
+            <button data-act="center" title="Zu mir">◎</button>
+            <button data-act="zoom" data-arg="1" title="Näher heran">+</button>
+            <button data-act="zoom" data-arg="-1" title="Weiter weg">−</button>
           </div>
-          <div class="section-title">Wegpunkte</div>
-          <div class="wp-add"><input type="text" maxlength="24" placeholder="Name (z. B. Goldader)" data-wpname value="${escapeHtml(view.navName)}"/><button class="small primary" data-act="addHere">📍 Hier setzen</button></div>
-          <div class="muted small-note">Maschinen: grüner Rahmen läuft, oranger hat ein Problem. Gelbe Linien sind Stromkabel, 🔋 = Akkubetrieb unter Tage.</div>
-          <div class="muted small-note">Tipp: Klick auf die Karte setzt dort einen Wegpunkt. Wegpunkte sehen alle Mitspieler; 🧭 zeigt ihn im Kompass${game.playerState.gear?.compass ? '' : ' (Kompass im Shop kaufen)'}.</div>
-          <div class="wp-list">${rows || '<div class="muted small-note">Noch keine Wegpunkte.</div>'}</div>
         </div>
-        <canvas class="map-canvas" width="${SIZE}" height="${SIZE}"></canvas>
+        <div class="map-side">
+          <div class="map-card">
+            <h3>Wegpunkte</h3>
+            <div class="wp-list">${rows || '<div class="muted small-note">Noch keine Wegpunkte.</div>'}</div>
+            <div class="wp-add"><input type="text" maxlength="24" placeholder="Name (z. B. Goldader)" data-wpname value="${escapeHtml(view.navName)}"/><button class="small primary" data-act="addHere">Hier setzen</button></div>
+          </div>
+          <div class="map-card">
+            <h3>Legende</h3>
+            <div class="lg">${LEGEND.map(legendRow).join('')}</div>
+          </div>
+          <div class="muted small-note">Klick auf die Karte setzt einen Wegpunkt für alle. Ziehen verschiebt, Mausrad zoomt.</div>
+        </div>
       </div>`;
     },
     actions: {
@@ -294,9 +378,11 @@ export function openMap(game) {
         view.mode = m;
         game.ui.refresh();
       },
-      zoom: (i) => {
-        view.zoom = +i;
-        game.ui.refresh();
+      zoom: (d) => zoomBy(+d),
+      center: () => (view.x = view.z = null),
+      show: (id) => {
+        const w = wps().find((o) => o.id === id);
+        if (w) [view.x, view.z] = [w.x + 0.5, w.z + 0.5];
       },
       addHere: () => {
         const p = game.player.pos;
@@ -319,31 +405,108 @@ export function openMap(game) {
       // Tasten im Eingabefeld nicht ans Spiel weitergeben (außer Esc)
       input?.addEventListener('keydown', (e) => e.key !== 'Escape' && e.stopPropagation());
       if (!canvas) return;
-      canvas.addEventListener('click', (e) => {
+      /** Weltkoordinate unter dem Mauszeiger */
+      const under = (e) => {
         const r = canvas.getBoundingClientRect();
-        const R = ZOOMS[view.zoom];
-        const s = (SIZE / (R * 2 + 1)) * (r.width / SIZE);
-        const p = game.player.pos;
-        const x = Math.floor(p.x + (e.clientX - r.left - r.width / 2) / s);
-        const z = Math.floor(p.z + (e.clientY - r.top - r.height / 2) / s);
-        const y = view.mode === 'layer' ? Math.floor(p.y + 0.05) : surfaceY(game, x, z);
+        // Fenster kann über die UI-Größe skaliert sein
+        const k = canvas.clientWidth / r.width;
+        const [cx, cz] = center(game);
+        const s = ZOOMS[view.zoom];
+        const dx = ((e.clientX - r.left - r.width / 2) * k) / s,
+          dz = ((e.clientY - r.top - r.height / 2) * k) / s;
+        return { x: cx + dx, z: cz + dz, dx, dz, k: k / s };
+      };
+      let drag = null;
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        const [x, z] = center(game);
+        drag = { px: e.clientX, py: e.clientY, x, z, moved: false };
+        canvas.setPointerCapture?.(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = e.clientX - drag.px,
+          dy = e.clientY - drag.py;
+        if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+        drag.moved = true;
+        const { k } = under(e);
+        view.x = drag.x - dx * k;
+        view.z = drag.z - dy * k;
+      });
+      canvas.addEventListener('pointercancel', () => (drag = null));
+      canvas.addEventListener('pointerup', (e) => {
+        const click = drag && !drag.moved;
+        drag = null;
+        if (!click) return;
+        const u = under(e);
+        const x = Math.floor(u.x),
+          z = Math.floor(u.z);
+        const y = view.mode === 'layer' ? Math.floor(game.player.pos.y + 0.05) : surfaceY(game, x, z);
         send({ op: 'add', n: view.navName || `Punkt ${wps().length + 1}`, x, y, z });
         view.navName = '';
       });
-      draw(game, canvas);
-      clearInterval(timer);
-      timer = setInterval(() => {
-        if (!canvas.isConnected) return clearInterval(timer);
-        draw(game, canvas);
-      }, 200);
+      let wheel = 0;
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          // Touchpads schicken viele kleine Schritte
+          wheel += e.deltaY;
+          if (Math.abs(wheel) < 40) return;
+          const u = under(e);
+          const old = view.zoom;
+          zoomBy(wheel > 0 ? -1 : 1);
+          wheel = 0;
+          if (view.zoom === old) return;
+          // Die Stelle unter dem Mauszeiger bleibt stehen
+          const f = ZOOMS[old] / ZOOMS[view.zoom];
+          view.x = u.x - u.dx * f;
+          view.z = u.z - u.dz * f;
+        },
+        { passive: false }
+      );
+      let last = 0,
+        left = 1,
+        key = '';
+      const tick = (now) => {
+        if (!canvas.isConnected) return;
+        raf = requestAnimationFrame(tick);
+        // Flüssig beim Ziehen und solange Kacheln fehlen, sonst zehnmal je Sekunde
+        const k = `${view.x},${view.z},${view.zoom},${view.mode}`;
+        if (!left && k === key && now - last < 100) return;
+        if (now - last >= 100 || !last) {
+          const p = game.player.pos;
+          for (const el of root.querySelectorAll('[data-dist]')) {
+            const w = wps().find((o) => o.id === el.dataset.dist);
+            const str = w ? `${fmt(Math.round(Math.hypot(w.x + 0.5 - p.x, w.y - p.y, w.z + 0.5 - p.z)))} m` : '';
+            if (el.textContent !== str) el.textContent = str;
+          }
+        }
+        key = k;
+        last = now;
+        left = draw(game, canvas);
+      };
+      cancelAnimationFrame(raf);
+      tick(performance.now());
     },
-    onClose: () => clearInterval(timer),
+    onClose: () => {
+      cancelAnimationFrame(raf);
+      // Kacheln noch kurz behalten (schnelles Wiederöffnen), dann Speicher freigeben
+      clearTimeout(view.drop);
+      view.drop = setTimeout(() => {
+        view.relief?.dispose();
+        view.relief = null;
+      }, 30000);
+    },
   });
 }
 
 function surfaceY(game, x, z) {
+  const g = game.state.world.gen;
+  if (!g.inBounds(x, z)) return 0;
   const w = game.state.world;
-  if (!w.gen.inBounds(x, z)) return 0;
-  for (let y = 6; y >= -40; y--) if (SOLID[w.getBlock(x, y, z)]) return y + 1;
-  return -40;
+  const top = g.surfaceTop(x, z);
+  if (!w.hasChunkAt(x, top, z)) return Math.max(top + 1, 0);
+  for (let y = top + 6; y >= top - 40; y--) if (SOLID[w.getBlock(x, y, z)]) return y + 1;
+  return top - 40;
 }

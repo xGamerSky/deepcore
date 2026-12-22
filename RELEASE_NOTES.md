@@ -52,6 +52,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 *Fenster*
 - **Einheitliches Fensterdesign:** Shop, Inventar, Maschinen, Karte, Einstellungen, Verkauf und alle Abfragen haben jetzt denselben Look – dunkel mit türkisem Rand, großem Symbol über dem Rand, breiten Reitern und roter Schließen-Taste. Gold steht nur noch für Geld und Belohnungen
+- **Neue Karte [M]:** gemaltes Relief mit Klippen, Schatten, Baumkronen und Wassertiefe. Ziehen verschiebt, Mausrad zoomt in sechs Stufen, dazu Windrose, Maßstab und eine Legende mit neuen Icons. Maschinen zeigen mit einem farbigen Punkt, ob sie laufen, und neue Wegpunkte erscheinen sofort in der Liste
 - Der Shop startet im einheitlichen Design. Die drei bisherigen Shop-Stile bleiben unter Einstellungen → Shop-Design wählbar („Wächst mit“ nimmt immer die neueste freigeschaltete Stufe)
 
 *Natur*
