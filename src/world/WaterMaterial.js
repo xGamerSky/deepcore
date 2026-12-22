@@ -50,7 +50,7 @@ uniform sampler2D waterTex;
 uniform sampler2D mirrorTex;
 uniform vec2 texScale, texOff;
 uniform vec3 camPos, sunDir, sunCol, skyZen, skyHor, ambient, fogColor, lampCol;
-uniform float fogDensity, time, alpha, mirrorOn, mirrorY, lampI, lampRange, sunVis, detail;
+uniform float fogDensity, time, alpha, mirrorOn, mirrorY, lampI, lampRange, sunVis, detail, linOut;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -71,11 +71,15 @@ void main() {
   float d = length(camPos - vW);
   bool top = vN.y > 0.5 && V.y > 0.0;
   vec3 N = normalize(vN);
+  vec2 slow = vec2(0.0); // nur die großen, ruhigen Wellen – verzerren das Spiegelbild, ohne es zu zerkörnen
   if (top) {
     float e = 0.12;
     float h0 = height(vW.xz);
     float s = 0.32 * clamp(1.4 - d / 70.0, 0.15, 1.0); // in der Ferne ruhiger (kein Flimmern)
     N = normalize(vec3((h0 - height(vW.xz + vec2(e, 0.0))) / e * s, 1.0, (h0 - height(vW.xz + vec2(0.0, e))) / e * s));
+    vec2 q = vW.xz * 0.45 + time * vec2(0.16, 0.09);
+    float l0 = noise(q);
+    slow = vec2(l0 - noise(q + vec2(0.35, 0.0)), l0 - noise(q + vec2(0.0, 0.35)));
   }
   // Licht: Himmel + Sonne + Stirnlampe
   vec3 light = ambient + sunCol * max(dot(normalize(vN), sunDir), 0.0) * 0.6;
@@ -85,7 +89,7 @@ void main() {
   }
   // Wasserkörper: tiefes Blaugrün statt der hellen Kachel, die Kachel bleibt als leichte Struktur
   vec3 body = mix(vec3(0.07, 0.24, 0.33), vec3(0.12, 0.42, 0.5), clamp(base.g * 1.2, 0.0, 1.0));
-  vec3 col = mix(body, base * 0.8, 0.25) * light;
+  vec3 col = mix(body, base * 0.8, 0.12) * light;
   float a = alpha;
   if (top) {
     float ndv = max(dot(N, V), 0.0);
@@ -96,7 +100,7 @@ void main() {
     if (mirrorOn > 0.5 && abs(vW.y - mirrorY) < 0.3) {
       vec2 suv = vClip.xy / vClip.w * 0.5 + 0.5;
       // nur sanft verzerren (Wellen), sonst zerfällt das Spiegelbild in Körner; zur Ferne hin noch weniger
-      suv += (N.xz) * 0.012 * clamp(1.2 - d / 60.0, 0.2, 1.0);
+      suv += slow * 0.03 * clamp(1.2 - d / 60.0, 0.2, 1.0);
       vec3 m = texture2D(mirrorTex, suv).rgb;
       refl = mix(refl, m, 0.88);
     }
@@ -108,6 +112,8 @@ void main() {
   }
   float f = clamp(exp(-pow(d * fogDensity, 2.0)), 0.0, 1.0);
   col = mix(fogColor, col, f);
+  // Mit Bildeffekten (Hoch/Ultra) erwartet die Nachbearbeitung lineare Farben wie von den Babylon-Materialien
+  if (linOut > 0.5) col = pow(max(col, vec3(0.0)), vec3(2.2));
   gl_FragColor = vec4(col, a);
 }`;
 
@@ -151,7 +157,7 @@ export function createWaterMaterial(scene, waterTex) {
   Effect.ShadersStore.deepWaterFragmentShader = WATER_FS;
   const m = new ShaderMaterial('waterMat', scene, 'deepWater', {
     attributes: ['position', 'normal', 'uv', 'color'],
-    uniforms: ['world', 'viewProjection', 'time', 'waveAmp', 'texScale', 'texOff', 'camPos', 'sunDir', 'sunCol', 'skyZen', 'skyHor', 'ambient', 'fogColor', 'lampCol', 'fogDensity', 'alpha', 'mirrorOn', 'mirrorY', 'lampI', 'lampRange', 'sunVis', 'detail'],
+    uniforms: ['world', 'viewProjection', 'time', 'waveAmp', 'texScale', 'texOff', 'camPos', 'sunDir', 'sunCol', 'skyZen', 'skyHor', 'ambient', 'fogColor', 'lampCol', 'fogDensity', 'alpha', 'mirrorOn', 'mirrorY', 'lampI', 'lampRange', 'sunVis', 'detail', 'linOut'],
     samplers: ['waterTex', 'mirrorTex'],
     needAlphaBlending: true,
   });
@@ -163,6 +169,7 @@ export function createWaterMaterial(scene, waterTex) {
   m.setFloat('mirrorY', SEA_SURFACE);
   m.setFloat('waveAmp', 0.035);
   m.setFloat('detail', 1);
+  m.setFloat('linOut', 0);
   return m;
 }
 

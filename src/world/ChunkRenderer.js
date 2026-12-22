@@ -558,6 +558,7 @@ export class ChunkRenderer {
     m.setFloat('fogDensity', this.scene.fogDensity);
     m.setColor3('lampCol', lamp.diffuse);
     m.setFloat('lampI', lamp.intensity);
+    m.setFloat('linOut', this.scene.imageProcessingConfiguration.applyByPostProcess ? 1 : 0);
     m.setFloat('lampRange', lamp.range);
     m.setFloat('sunVis', sm.sunVis ?? 1);
     const R = this.reflection;

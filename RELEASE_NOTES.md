@@ -51,6 +51,10 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Haustiere:** Im Charakter-Editor einen Begleiter wählen – Hund, Katze, Fuchs, Pinguin oder Roboter. Er folgt dir überall hin
 - **Bambuswald** (nur neue Welten): hohe Bambushaine in warmen, feuchten Gegenden, mit Pandas
 
+*Wasser und Licht*
+- **Wasser in der richtigen Helligkeit:** Auf Grafik „Hoch“ und „Ultra“ wurde das Wasser bisher von der Bildbearbeitung ein zweites Mal aufgehellt – tagsüber wirkte es blass, in der Dämmerung leuchtete es hellblau. Jetzt ist es satt blaugrün und wird abends dunkel wie die Umgebung
+- **Klarere Spiegelungen:** Ufer, Bäume und Wolken spiegeln sich ruhig und deutlich; nur die großen, langsamen Wellen verzerren das Spiegelbild, statt es in Körner zu zerlegen
+
 *Leistung*
 - **Mehr FPS bei gleicher Grafik:** Kantenglättung und Farbabstimmung laufen jetzt in einem einzigen Durchgang statt in zwei über einen doppelt so großen Bildpuffer – das Bild bleibt gleich, auf hochauflösenden Bildschirmen gibt es rund 15 % mehr FPS und weniger Grafikspeicher
 - **Tiere kosten kaum noch Rechenzeit:** Tiere außerhalb des Blickfelds werden komplett übersprungen (auch ihre Animation), Augen und Gesichtsdetails gibt es nur aus der Nähe. Halb so viele Zeichenaufrufe, die Rechenzeit pro Bild sinkt um rund 40 %
