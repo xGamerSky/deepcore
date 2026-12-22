@@ -11,6 +11,9 @@ import { SOLID } from './BlockRegistry.js';
 import { weatherDef, updateWind, windSpeed, windDir, setDaylight, windFactor } from './WeatherState.js';
 import { DAY_LEN } from '../core/DayCycle.js';
 
+/** Farbstich der Wolken je Niederschlagsart (multipliziert mit Licht und Planetenfarbe) */
+const CLOUD_TINT = { rain: [1, 1, 1], snow: [1.04, 1.06, 1.1], none: [1, 1, 1], ash: [0.78, 0.68, 0.6], sand: [1.05, 0.92, 0.72], xeno: [0.85, 0.68, 1.05] };
+
 /** Biome mit Sand statt Regen bei Sturm */
 const SANDY = new Set(['desert', 'savanna', 'badlands', 'palm_coast']);
 /** Aussehen des Niederschlags: Farbe, Deckkraft, Fallgeschwindigkeit, Flocke?, wie stark der Wind treibt */
@@ -141,7 +144,11 @@ export class Weather {
 
     // Wolken / Licht im SceneManager
     this.flash = Math.max(0, this.flash - dt * 4);
-    g.sceneManager.weather = { cloud: this.cloud, rain: this.rain, flash: this.flash, fog: this.fog, fogCol: this.fogCol || FOG.fog, flashCol: def.xeno ? FOG.xeno : null };
+    // Wolken passen sich dem Wetter an: Gewitter dunkel und hoch aufgetürmt, Asche bräunlich, Xeno violett, Sand gelblich
+    this.storm = approach(this.storm || 0, def.thunder ? 1 : def.gale ? 0.45 : 0, dt / 12);
+    const ct = CLOUD_TINT[def.xeno ? 'xeno' : this.precip] || CLOUD_TINT.rain;
+    this.cloudTint = (this.cloudTint || ct.slice()).map((v, i) => approach(v, ct[i], dt / 10));
+    g.sceneManager.weather = { cloud: this.cloud, rain: this.rain, flash: this.flash, fog: this.fog, fogCol: this.fogCol || FOG.fog, flashCol: def.xeno ? FOG.xeno : null, storm: this.storm, cloudTint: this.cloudTint, wind: ws };
     this._updateAurora(dt, cam, depth);
 
     // Niederschlag

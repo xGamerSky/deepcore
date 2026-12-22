@@ -252,7 +252,7 @@ export class Environment {
 
   /** Wolkenschicht mit Shader (seit 0.10; vorher flache Klötzchen). Stil zum Vergleichen: localStorage „cloudStyle“ 0–2 */
   buildClouds() {
-    let style = 1;
+    let style = 0;
     try {
       const v = localStorage.getItem('cloudStyle');
       if (v !== null && v !== '') style = Math.max(0, Math.min(2, Number(v) || 0));
