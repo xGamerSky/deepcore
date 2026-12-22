@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.10.9 – Härte-Pfad mit Beschichtungen und klar getrennte Biome**
 
 - **Ein klarer Weg durchs Spiel, auch in bestehenden Welten:** Jede Schicht ist jetzt genau eine Härtestufe härter als die davor – Terra 1–15, Ignis 16–25, Glacius 26–36, Nexaris 37–44. Die Härte steht oben rechts neben der Schicht
 - **Neu: Beschichtungen (Shop → Werkzeuge):** 30 Stufen führen den Rutil-Fusionsbohrer und voll ausgebaute Abbaumaschinen vom Xeno-Kern bis zur letzten Schicht auf Nexaris. Bezahlt wird vor allem mit den Erzen der Schicht, die ihr gerade erreicht habt; jede Beschichtung gilt für die ganze Welt
