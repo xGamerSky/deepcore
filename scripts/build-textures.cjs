@@ -1,6 +1,6 @@
 /**
  * Baut aus den gemalten Texturblättern (6×6 Kacheln) den fertigen Block-Atlas.
- *   npm run textures     liest  art/textures/blatt-1…7.jpeg (6: tiefe Gesteine, 7: tiefe Erze)
+ *   npm run textures     liest  art/textures/blatt-1…8.jpeg (6: tiefe Gesteine, 7: tiefe Erze, 8: tiefe Gesteine der anderen Planeten)
  *                        schreibt public/assets/textures/blocks.webp, blocks-low.webp (halbe Größe)
  *                        und src/world/blockTiles.json (Name -> Lage und Größe)
  *
@@ -43,10 +43,17 @@ const RECIPE = Object.fromEntries([
   T('gneiss', 6, 0, 0, 'wall', { flat: 1 }), T('pegmatite', 6, 0, 1, 'wall', { flat: 1 }), T('granulite', 6, 0, 2, 'wall', { flat: 1 }),
   T('blueground', 6, 1, 0, 'wall', { flat: 1 }), T('peridotite', 6, 1, 1, 'wall', { flat: 1 }), T('eclogite', 6, 1, 2, 'wall', { flat: 1 }),
   T('glowrock', 6, 2, 0, 'wall', { flat: 1 }),
+  // Tiefe Gesteine von Ignis und Glacius aus der Reserve von Blatt 6, die übrigen von Blatt 8
+  T('tuff', 6, 2, 1, 'wall', { flat: 1 }), T('saltrock', 6, 2, 2, 'wall', { flat: 1 }),
+  T('magmatite', 8, 0, 0, 'wall', { flat: 1 }), T('embermantle', 8, 0, 1, 'wall', { flat: 1 }), T('plasmarock', 8, 0, 2, 'wall', { flat: 1 }),
+  T('blueice', 8, 1, 0, 'wall', { flat: 1 }), T('cryoslate', 8, 1, 1, 'wall', { flat: 1 }), T('hpice', 8, 1, 2, 'wall', { flat: 1 }),
+  T('lumenrock', 8, 2, 0, 'wall', { flat: 1 }), T('mycelrock', 8, 2, 1, 'wall', { flat: 1 }), T('resonite', 8, 2, 2, 'wall', { flat: 1 }),
   // Blatt 7: tiefe Erze (Reihe 3 ab Spalte 2 und Reihe 4: Reserve für Ignis, Glacius, Nexaris)
   ...list('wolfram graphite emerald tantalum nickel molybdenum', 7, 0, 'ore'),
   ...list('diamond chromite peridot garnet rutile iridium', 7, 1, 'ore'),
   T('osmium', 7, 2, 0, 'ore'),
+  ...list('- fireopal manganese methane potash borax', 7, 2, 'ore'),
+  ...list('aquamarine glowcrystal sporecap resocrystal plasmavein meteoriron', 7, 3, 'ore'),
   // Blatt 1: Gestein und Erze
   ...list('copper iron tin silver platinum titanium', 1, 1, 'ore'),
   T('uranium', 1, 2, 1, 'ore'), T('rareearth', 1, 2, 2, 'ore'), T('xenite', 1, 2, 4, 'ore'), T('corecrystal', 1, 2, 5, 'ore'),
@@ -90,6 +97,7 @@ const HOST = {};
 for (const [host, ores] of Object.entries({
   stone: 'coal copper', deepstone: 'iron tin', granite: 'silver gold', basalt: 'platinum titanium cobalt sapphire', abyssite: 'uranium rareearth plasmaore', xenostone: 'xenite corecrystal',
   gneiss: 'wolfram graphite', pegmatite: 'emerald tantalum', granulite: 'nickel molybdenum', blueground: 'diamond', peridotite: 'chromite peridot', eclogite: 'garnet rutile', glowrock: 'iridium osmium',
+  tuff: 'fireopal', magmatite: 'manganese', blueice: 'methane', saltrock: 'potash borax', cryoslate: 'aquamarine', lumenrock: 'glowcrystal', mycelrock: 'sporecap', resonite: 'resocrystal meteoriron', plasmarock: 'plasmavein',
   dirt: 'flint amber', clay: 'quartz', limestone: 'fossil', scoria: 'sulfur', magmarock: 'ruby', permafrost: 'frostcrystal lithium', voidstone: 'nexium',
 }))
   for (const o of ores.split(' ')) HOST[o] = host;
@@ -117,7 +125,7 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
   /** Vorlage aus dem Blatt holen (mit Abstand zur dunklen Fuge) */
   const sample = ([sheet, row, col], w = PX, h = PX) => {
     const img = imgs[sheet],
-      big = sheet === 4 || sheet === 5 || sheet === 6, // Blatt 4–6: 3×3 große Flächen, sonst 6×6 Kacheln
+      big = sheet >= 4 && sheet <= 6 || sheet === 8, // Blatt 4–6 und 8: 3×3 große Flächen, sonst 6×6 Kacheln
       cs = img.width / (big ? 3 : 6),
       m = big ? 13 : cs * 0.03;
     const x = mk(w, h).getContext('2d', { willReadFrequently: true });
@@ -566,7 +574,7 @@ app.whenReady().then(async () => {
     const grass = { grass: BLOCK_BY_KEY.grass.color };
     for (const [, biome, color] of BIOME_GRASS) grass['grass_' + biome] = color;
     const sheets = {};
-    for (const n of [1, 2, 3, 4, 5, 6, 7].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
     if (fs.existsSync(path.join(SRC, 'door.png'))) sheets.door = `data:image/png;base64,${fs.readFileSync(path.join(SRC, 'door.png')).toString('base64')}`;
     const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
     await win.loadURL('about:blank');

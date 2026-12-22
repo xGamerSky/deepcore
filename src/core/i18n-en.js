@@ -4,6 +4,35 @@
  */
 
 const PAIRS = `
+Tuffstein|Tuff
+Salzgestein|Rock salt
+Magmatit|Magmatite
+Glutmantel|Ember mantle
+Plasmagestein|Plasma rock
+Blaueis|Blue ice
+Kryo-Schiefer|Cryo slate
+Hochdruckeis|High-pressure ice
+Leuchtkristallgestein|Glow crystal rock
+Myzelgestein|Mycelium rock
+Resonanzstein|Resonance stone
+Feueropal|Fire opal
+Manganerz|Manganese ore
+Mangan|Manganese
+Methanhydrat|Methane hydrate
+Kalisalz|Potash
+Borax|Borax
+Aquamarin|Aquamarine
+Leuchtkristall|Glow crystal
+Sporenkapsel|Spore capsule
+Resonanzkristall|Resonance crystal
+Meteoreisen|Meteoric iron
+Plasmaader|Plasma vein
+Tuff & Feueropal|Tuff & fire opal
+Schmelzzone|Melt zone
+Salzstock|Salt dome
+Unterirdischer Ozean|Underground ocean
+Leuchtkristall-Höhlen|Glow crystal caves
+Plasma-Adern|Plasma veins
 Maschine abbauen / Basis versetzen|Remove machine / move base
 versetzen|move
 🏗 Basis versetzen?|🏗 Move the base?
