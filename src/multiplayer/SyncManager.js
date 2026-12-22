@@ -5,6 +5,7 @@
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
 import { loadBase } from '../world/BaseZone.js';
+import { planetByKey } from '../progression/PlanetManager.js';
 import { WEATHERS, setWeatherKind } from '../world/WeatherState.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { resourceName, isPlaceable } from '../world/BlockRegistry.js';
@@ -53,10 +54,12 @@ export class SyncManager {
       case 'plook':
         g.remotePlayers.setLook(msg.id, msg.look);
         break;
-      case 'playerJoin':
+      case 'playerJoin': {
         g.remotePlayers.add(msg.player);
-        g.ui.toast(`${msg.player.name} ist beigetreten.`, 'info');
+        const there = msg.player.planet && msg.player.planet !== g.state.meta.planet ? planetByKey(msg.player.planet) : null;
+        g.ui.toast(there ? `${msg.player.name} ist beigetreten (auf ${there.name}).` : `${msg.player.name} ist beigetreten.`, 'info');
         break;
+      }
       case 'playerLeave':
         g.remotePlayers.remove(msg.id);
         g.ui.toast(`${msg.name} hat die Welt verlassen.`, 'info');
@@ -212,6 +215,10 @@ export class SyncManager {
         break;
       case 'travel':
         g.onTravel(msg.planet, msg);
+        break;
+      case 'pdata':
+        // Stand eines anderen Planeten (dort spielen gerade andere) – für die eigene Weltkopie
+        if (!this.net.isHost && msg.planet && msg.planet !== g.state.meta.planet && msg.data) g.state.planetData[msg.planet] = msg.data;
         break;
       case 'kicked':
         g.net._clientLost('Der Host hat dich aus der Welt entfernt.');

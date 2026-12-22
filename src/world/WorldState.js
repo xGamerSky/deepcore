@@ -16,8 +16,24 @@ import { uid } from '../core/util.js';
 import { World } from './World.js';
 import { loadBase } from './BaseZone.js';
 
-/** Diese Teile des Spielstands hat jeder Planet für sich */
-const PLANET_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'terrain', 'base'];
+/** Diese Teile des Spielstands hat jeder Planet für sich (lebende Objekte) */
+const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'world', 'base'];
+
+/** Speicherform der Planetenteile (aus lebenden Objekten wie in LIVE_FIELDS) */
+function serializeFields(o) {
+  return {
+    waypoints: o.waypoints.map((w) => ({ ...w })),
+    machines: [...o.machines.values()].map((m) => ({ ...m })),
+    drops: [...o.drops.values()].map((d) => ({ ...d })),
+    ladders: [...o.ladders.values()].map((l) => ({ ...l })),
+    torches: [...o.torches.values()].map((t) => ({ ...t })),
+    chests: [...o.chests].map(([k, c]) => ({ k, items: { ...c.items }, by: c.by })),
+    placed: [...o.placed],
+    sorters: [...o.sorters].map(([k, f]) => ({ k, f })),
+    terrain: o.world.serializeMods(),
+    base: JSON.parse(JSON.stringify(o.base)),
+  };
+}
 
 export class WorldState {
   constructor(data) {
@@ -30,6 +46,11 @@ export class WorldState {
     this.team = data.team || {};
     /** Gespeicherte Grundstücke der Planeten, auf denen ihr gerade NICHT seid: { key: {machines, terrain, …} } */
     this.planetData = data.planetData || {};
+    /**
+     * Nur beim Host: weitere gerade geladene Planeten (dort sind Mitspieler, während der Host woanders ist).
+     * key -> { …LIVE_FIELDS, weather }
+     */
+    this.live = {};
     this.meta.planet = this.meta.planet || 'terra';
     this._loadPlanet(data);
   }
@@ -66,14 +87,54 @@ export class WorldState {
   switchPlanet(target) {
     const cur = this.meta.planet;
     if (target === cur) return;
-    const snap = this.serialize();
-    this.planetData[cur] = Object.fromEntries(PLANET_FIELDS.map((k) => [k, snap[k]]));
-    const next = this.planetData[target] || {};
-    delete this.planetData[target];
+    this.planetData[cur] = serializeFields(this);
     this.meta.planet = target;
     this.planets.current = target;
     if (!this.planets.unlocked.includes(target)) this.planets.unlocked.push(target);
-    this._loadPlanet(next);
+    if (this.live[target]) {
+      this._unpack(this.live[target]);
+      delete this.live[target];
+    } else {
+      const next = this.planetData[target] || {};
+      delete this.planetData[target];
+      this._loadPlanet(next);
+    }
+  }
+
+  /**
+   * Host: kurz auf einen anderen geladenen Planeten umschalten (Mitspieler dort), ohne etwas einzupacken.
+   * Nur synchron benutzen und danach zurückschalten (siehe HostManager.withPlanet).
+   */
+  use(target) {
+    const cur = this.meta.planet;
+    if (target === cur) return;
+    this.live[cur] = this._pack();
+    this.meta.planet = target;
+    if (this.live[target]) {
+      this._unpack(this.live[target]);
+      delete this.live[target];
+    } else {
+      const next = this.planetData[target] || {};
+      delete this.planetData[target];
+      this._loadPlanet(next);
+      this.meta.weather = null;
+    }
+  }
+
+  /** Ist ein Planet gerade (beim Host) geladen? */
+  isLoaded(key) {
+    return key === this.meta.planet || !!this.live[key];
+  }
+
+  _pack() {
+    const o = { weather: this.meta.weather };
+    for (const k of LIVE_FIELDS) o[k] = this[k];
+    return o;
+  }
+
+  _unpack(o) {
+    for (const k of LIVE_FIELDS) this[k] = o[k];
+    this.meta.weather = o.weather;
   }
 
   static create({ name, seed, hostName }) {
@@ -107,25 +168,25 @@ export class WorldState {
 
   /** Vollständiger, JSON-fähiger Snapshot des Weltzustands */
   serialize() {
+    const planetData = JSON.parse(JSON.stringify(this.planetData));
+    for (const [k, o] of Object.entries(this.live)) planetData[k] = serializeFields(o);
     return {
       meta: { ...this.meta },
       economy: JSON.parse(JSON.stringify(this.economy)),
       research: { ...this.research },
-      waypoints: this.waypoints.map((w) => ({ ...w })),
       planets: JSON.parse(JSON.stringify(this.planets)),
       stats: { ...this.stats },
       team: JSON.parse(JSON.stringify(this.team || {})),
-      machines: [...this.machines.values()].map((m) => ({ ...m })),
-      drops: [...this.drops.values()].map((d) => ({ ...d })),
-      ladders: [...this.ladders.values()].map((l) => ({ ...l })),
-      torches: [...this.torches.values()].map((t) => ({ ...t })),
-      chests: [...this.chests].map(([k, c]) => ({ k, items: { ...c.items }, by: c.by })),
-      placed: [...this.placed],
-      sorters: [...this.sorters].map(([k, f]) => ({ k, f })),
-      terrain: this.world.serializeMods(),
-      base: JSON.parse(JSON.stringify(this.base)),
-      planetData: JSON.parse(JSON.stringify(this.planetData)),
+      ...serializeFields(this),
+      planetData,
     };
+  }
+
+  /** Speicherform eines Planeten (aktuell, geladen oder gespeichert) */
+  serializePlanet(key) {
+    if (key === this.meta.planet) return serializeFields(this);
+    if (this.live[key]) return serializeFields(this.live[key]);
+    return this.planetData[key] ? JSON.parse(JSON.stringify(this.planetData[key])) : null;
   }
 
   /** Kurzinfo für Listen / Versionsvergleich */

@@ -166,6 +166,11 @@ export class MultiplayerManager extends Emitter {
   }
 
   /** Nachricht an alle verbundenen Clients (optional inkl. lokalem Spieler) */
+  /** Host: Nachricht nur an das eigene Spiel zustellen (wie includeLocal) */
+  deliverLocal(msg) {
+    queueMicrotask(() => this.emit('hostMessage', msg));
+  }
+
   broadcast(msg, { includeLocal = false, except = null, unreliable = false } = {}) {
     if (includeLocal && except !== this.localId) queueMicrotask(() => this.emit('hostMessage', msg));
     if (!this.peers.size) return;

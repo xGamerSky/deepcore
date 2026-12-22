@@ -1347,7 +1347,6 @@ Erst die Rakete fertig bauen.|Finish building the rocket first.
 Die Rakete ist noch nicht fertig.|The rocket isn't finished yet.
 Erst einsteigen.|Board first.
 Erst ein Ziel wählen.|Choose a destination first.
-Der Host muss mitfliegen.|The host has to fly along.
 Der Tank ist schon voll.|The tank is already full.
 Die Rakete ist zu weit weg.|The rocket is too far away.
 Der Countdown läuft schon.|The countdown is already running.
@@ -1355,7 +1354,7 @@ Es startet gerade schon eine Rakete.|A rocket is already launching.
 Auf dem Landeplatz wird keine Rakete gebaut.|Rockets aren't built on the landing pad.
 Kein Raketentreibstoff im Lager oder Rucksack (Treibstoff-Raffinerie).|No rocket fuel in storage or backpack (fuel refinery).
 Hier steht gerade keine Rakete. Raketen landen automatisch auf freien Landeplätzen.|No rocket here right now. Rockets land automatically on free landing pads.
-Nur wer in der Kapsel sitzt, fliegt mit. Solange noch nicht mehrere Planeten gleichzeitig laufen, muss der Host mitfliegen – Mitspieler ohne Platz kommen dann trotzdem mit und landen an der Basis.|Only those seated in the capsule fly along. Until several planets can run at once, the host has to fly along – players without a seat still come along and land at the base.
+Nur wer in der Kapsel sitzt, fliegt mit – alle anderen bleiben auf diesem Planeten und spielen hier weiter.|Only those seated in the capsule fly along – everyone else stays on this planet and keeps playing here.
 Reisen geht nur noch mit einer Rakete: Startrampe im Shop → Maschinen → Raumfahrt.|Travel now only works by rocket: launch pad in Shop → Machines → Space travel.
 Verflüssigt Kohle zu Raketentreibstoff (4 Kohle → 1 Treibstoff). Läuft mit Strom. Eine volle Tankfüllung der Rakete reicht für Hin- und Rückflug.|Liquefies coal into rocket fuel (4 coal → 1 fuel). Runs on power. A full rocket tank lasts for the outbound and return flight.
 Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu vier Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.|Launch tower with gantry for a rocket. Build the rocket here in three stages (engine, tank, capsule), fill it with rocket fuel and board – up to four players fly along. Several launch pads = several rockets.

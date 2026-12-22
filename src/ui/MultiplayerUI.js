@@ -4,7 +4,7 @@
 import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS, questsFor } from '../progression/Achievements.js';
-import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
+import { PLANETS, travelBlocker, planetByKey } from '../progression/PlanetManager.js';
 import { GameConfig, QUALITY, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
@@ -26,6 +26,9 @@ function soundtrackHtml(game) {
 
 /** Ergebnis des letzten Verbindungstests (bleibt beim Neuzeichnen erhalten) */
 let netTestResult = null;
+
+/** Hinweis, wenn ein Spieler gerade auf einem anderen Planeten ist */
+const elsewhereOf = (game) => (p) => (p.planet && p.planet !== game.state.meta.planet ? ` <span class="muted">· ${planetByKey(p.planet).icon} ${escapeHtml(planetByKey(p.planet).name)}</span>` : '');
 
 export const CONTROLS = [
   ['W A S D', 'Bewegen'],
@@ -226,6 +229,7 @@ export function achievementsHtml(game) {
 
 export function openPauseMenu(game, tab = 'game') {
   const net = game.net;
+  const elsewhere = elsewhereOf(game);
   game.ui.openPanel({
     key: 'pause',
     side: true,
@@ -289,7 +293,7 @@ export function openPauseMenu(game, tab = 'game') {
                 const peer = net.peers.get(p.id);
                 const ack = acks.get(p.id);
                 const cur = ack && ack.snapshotId === game.snapshots.status.snapshotId;
-                return `<tr><td><span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${local ? ' (Host, du)' : ''}</td>
+                return `<tr><td><span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${local ? ' (Host, du)' : ''}${elsewhere(p)}</td>
                   <td>${local ? '–' : peer ? (peer.mode === 'relay' ? '<span class="warn">Relay</span>' : 'direkt (WebRTC)') : '?'}</td>
                   <td class="num">${local ? `rev ${game.state.meta.rev}` : ack ? `<span class="${cur ? 'good' : 'warn'}">${cur ? '✓ aktuell' : 'älter'}</span> <span class="muted">rev ${ack.rev}</span>` : '<span class="muted">noch keine</span>'}</td>
                   <td class="num">${local ? '' : `<button class="small danger" data-act="kick" data-arg="${escapeHtml(p.id)}" title="Aus dieser Sitzung entfernen">Entfernen</button>`}</td></tr>`;
@@ -305,7 +309,7 @@ export function openPauseMenu(game, tab = 'game') {
           <div class="section-title" style="margin-top:8px">Spieler</div>
           ${game.remotePlayers
             .list()
-            .map((p) => `<div><span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${p.id === net.localId ? ' (du)' : ''}</div>`)
+            .map((p) => `<div><span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${p.id === net.localId ? ' (du)' : ''}${elsewhere(p)}</div>`)
             .join('')}
         </div>`;
       }

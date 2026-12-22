@@ -92,6 +92,7 @@ export class SnapshotManager {
       await this.save.saveWorld(data, { backup: backup || (reason === 'Autosave' && this.count % 5 === 0), reason });
       await this.savePlayer();
       this.acks.clear();
+      g.host?.syncPlanets?.();
       g.net.broadcast({ t: 'snapshot', snapshotId: meta.snapshotId, rev: meta.rev, savedAt: meta.savedAt, lastHost: meta.lastHost });
       g.net.reportRev(meta.worldId, meta.rev, meta.snapshotId, g.profile.name);
       this.dirty = false;

@@ -137,6 +137,7 @@ export class Game extends Emitter {
     this.footsteps = new Footsteps(this);
     this.remotePlayers = new RemotePlayers(this.scene);
     this.remotePlayers.setLocalId(net.localId);
+    this.remotePlayers.planet = this.state.meta.planet || 'terra';
     this.machines = new MachineManager(this.scene, () => this.state);
     this.mining = new MiningSystem(this);
     this.build = new BuildSystem(this);
@@ -940,16 +941,17 @@ export class Game extends Emitter {
     this.exiting = true;
     const p = planetByKey(key);
     const code = this.net.code;
+    // Wer in der Kapsel sitzt, landet am Ziel; alle anderen bleiben, wo sie sind (der Host fliegt allein weiter)
     const seated = msg.pad && (msg.seats || []).includes(this.net.localId);
-    this.player.setPosition(seated ? { ...msg.pad } : { ...loadBase(this.state.planetData?.[key]?.base).home, pitch: 0 });
+    if (seated) this.player.setPosition({ ...msg.pad });
     await this.snapshots.savePlayer();
     this.dispose();
     for (let attempt = 1; attempt <= 8; attempt++) {
-      setLoading(`🚀 Reise nach ${p.name}… (Landung ${attempt}/8)`);
+      setLoading(seated ? `🚀 Reise nach ${p.name}… (Landung ${attempt}/8)` : `🚀 Der Host fliegt nach ${p.name} – du bleibst hier. Verbindung wird neu aufgebaut… (${attempt}/8)`);
       await new Promise((r) => setTimeout(r, 2000));
       if (await this.app.joinGame(code, { quiet: true, force: true })) {
         setLoading(null);
-        this.app.ui.toast(`${p.icon} Willkommen auf ${p.name}!`, 'good', 6000);
+        if (seated) this.app.ui.toast(`${p.icon} Willkommen auf ${p.name}!`, 'good', 6000);
         return;
       }
     }

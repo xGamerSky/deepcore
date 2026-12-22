@@ -133,6 +133,8 @@ export class RemotePlayers {
     }
     this.remove(info.id);
     this.info.set(info.id, info);
+    // Mitspieler auf einem anderen Planeten: nur in Listen, keine Figur
+    if (info.planet && this.planet && info.planet !== this.planet) return;
     this.avatars.set(info.id, new Avatar(this.scene, info));
   }
 

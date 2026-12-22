@@ -30,7 +30,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Einsteigen und Abheben:** Bis zu vier Spieler nehmen in der Kapsel Platz, wählen das Ziel und starten. Nach 10 Sekunden Countdown mit Piepen hebt die Rakete mit Flammen und Rauch ab und landet am Ziel
 - **Landeplatz:** Auf dem Zielplanet setzt die Rakete auf einem Landeplatz auf. Gibt es noch keinen, sucht sie sich einen ebenen Platz neben der Basis und baut ihn selbst. Von dort geht es mit dem Rest im Tank wieder zurück
 - Die erste Reise zu einem Planeten kostet wie bisher die Freischaltung; danach kostet jede Reise nur Treibstoff. Das alte Reisen übers Menü gibt es nicht mehr
-- Noch gilt: Der Host muss mitfliegen, und die Mitspieler reisen mit ihm zum neuen Planeten (ohne Platz in der Kapsel landen sie an der Basis)
+- **Nur wer in der Kapsel sitzt, fliegt mit.** Alle anderen bleiben auf ihrem Planeten und spielen dort weiter – auch der Host. Mitspieler können ohne den Host zu einem anderen Planeten fliegen; die Maschinen laufen auf jedem Planeten, auf dem gerade jemand spielt. In der Spielerliste steht, wer auf welchem Planeten ist
 
 *Bauen*
 - **Glas aus dem Schmelzofen** (2 Sand + 1 Kohle = 2 Glas) – durchsichtig, man sieht durch Fenster nach draußen

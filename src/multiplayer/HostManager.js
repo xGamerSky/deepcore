@@ -25,7 +25,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { baseProtected, BASE_MSG, STATIONS, updateGate, homeInFrontOf, setBaseLayout } from '../world/BaseZone.js';
+import { baseProtected, BASE_MSG, STATIONS, updateGate, homeInFrontOf, setBaseLayout, stationRect } from '../world/BaseZone.js';
 import { checkStation, levelSite } from '../machines/StationPlacement.js';
 import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 
@@ -45,6 +45,11 @@ import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, rocketRea
 const DROP_LIMIT = 400;
 const DROP_DESPAWN_S = 20 * 60;
 
+/** Laufzeitdaten des Hosts, die jeder geladene Planet für sich hat (siehe withPlanet) */
+const PLANET_RUNTIME = ['events', 'changedMachines', 'falling', 'fallChecks', 'blasts', 'production', 'fluids', 'rocketLaunch', 'beltSync', '_growT', 'timeSync'];
+/** Ereignisse, die die ganze Welt betreffen (gehen an alle Spieler, egal auf welchem Planeten) */
+const GLOBAL_EVENTS = new Set(['eco', 'st', 'pause', 'rs']);
+
 export class HostManager {
   constructor(game) {
     this.game = game;
@@ -63,14 +68,19 @@ export class HostManager {
     this.econDirty = false;
     this.statsDirty = false;
     this.posTimer = 0;
-    // Raketen: abgebrochener Countdown (Neustart, Absturz) und alte Sitzplätze aus dem Spielstand entfernen
-    for (const m of this.state.machines.values())
-      if (MACHINES[m.type]?.kind === 'rocket') {
-        m.launchAt = 0;
-        m.seats = [];
-      }
+    /** Planet, auf dem der Host selbst spielt (sein Spiel zeigt ihn); andere Planeten laufen über withPlanet */
+    this.home = this.state.meta.planet || 'terra';
+    /** Planet, dessen Daten gerade in this.state und den Laufzeitfeldern stehen */
+    this.cur = this.home;
+    /** Laufzeitdaten der übrigen geladenen Planeten: key -> { …PLANET_RUNTIME } */
+    this.pctx = {};
+    /** Ereignisse für alle Planeten (Wirtschaft, Statistik …) */
+    this.globalEvents = [];
+    /** Änderungszähler je Planet – für das Nachsenden an Mitspieler auf anderen Planeten (syncPlanets) */
+    this.planetRev = {};
+    this.resetRockets();
 
-    this.production = new ProductionManager(this.state, {
+    this.hooks = {
       setBlock: (x, y, z, id) => this.setBlock(x, y, z, id),
       addOutput: (items, block, m) => this.addMachineOutput(items, block, m),
       machineChanged: (m) => this.changedMachines.add(m.id),
@@ -78,7 +88,8 @@ export class HostManager {
       outputBlocked: (m) => this.outputBlocked(m),
       econChanged: () => (this.econDirty = true),
       retireMachine: (m) => this.retireMachine(m),
-    });
+    };
+    this.production = new ProductionManager(this.state, this.hooks);
     this.retireKits();
     this.state.economy.autoSell = false; // Auto-Verkauf gibt es nicht mehr – verkauft wird nur an der Verkaufsstation
 
@@ -95,6 +106,104 @@ export class HostManager {
 
   dispose() {
     for (const off of this._offs) off();
+  }
+
+  // ------------------------------------------------------------------ Mehrere Planeten
+
+  /** Raketen: abgebrochener Countdown (Neustart, Absturz) und alte Sitzplätze aus dem Spielstand entfernen */
+  resetRockets() {
+    for (const m of this.state.machines.values())
+      if (MACHINES[m.type]?.kind === 'rocket') {
+        m.launchAt = 0;
+        m.seats = [];
+      }
+  }
+
+  /** Planet eines Spielers */
+  planetOf(pl) {
+    return pl?.planet || this.home;
+  }
+
+  /** Spieler auf einem Planeten */
+  playersOn(key) {
+    return [...this.players.values()].filter((pl) => this.planetOf(pl) === key);
+  }
+
+  /** Planeten, auf denen gerade Mitspieler sind, außer dem des Hosts */
+  otherPlanets() {
+    const out = new Set();
+    for (const pl of this.players.values()) if (this.planetOf(pl) !== this.home) out.add(this.planetOf(pl));
+    return [...out];
+  }
+
+  /**
+   * fn mit den Daten eines anderen Planeten ausführen (Mitspieler dort, der Host ist woanders).
+   * Weltstand und Laufzeitdaten werden nur umgehängt – synchron, danach wieder zurück.
+   */
+  withPlanet(key, fn) {
+    if (!key || key === this.cur) return fn();
+    const prev = this.cur;
+    this._switchTo(key);
+    try {
+      return fn();
+    } finally {
+      this._switchTo(prev);
+    }
+  }
+
+  _switchTo(key) {
+    const keep = {};
+    for (const f of PLANET_RUNTIME) keep[f] = this[f];
+    this.pctx[this.cur] = keep;
+    this.state.use(key);
+    const fresh = !this.pctx[key];
+    const c = this.pctx[key] || { events: [], changedMachines: new Set(), falling: [], fallChecks: [], blasts: [], rocketLaunch: null, beltSync: 0, _growT: 10, timeSync: 0 };
+    delete this.pctx[key];
+    for (const f of PLANET_RUNTIME) this[f] = c[f];
+    this.cur = key;
+    if (fresh) {
+      this.production = new ProductionManager(this.state, this.hooks);
+      this.fluids = new FluidSim(this);
+      this.resetRockets();
+    }
+    setBaseLayout(this.state.base);
+    const wx = this.state.meta.weather;
+    setWeatherKind(wx && WEATHERS[wx.k] ? wx.k : 'clear');
+  }
+
+  /** Nachricht an alle Spieler auf dem aktuellen Planeten (lokal: der Host, wenn er hier ist) */
+  bcast(msg, { includeLocal = false, except = null, unreliable = false } = {}) {
+    if (includeLocal && this.cur === this.home && except !== this.net.localId) this.net.deliverLocal(msg);
+    for (const pl of this.players.values()) {
+      if (pl.id === this.net.localId || pl.id === except || this.planetOf(pl) !== this.cur) continue;
+      this.net.sendTo(pl.id, msg, unreliable);
+    }
+  }
+
+  /** Abstand zu einer Station der Basis des aktuellen Planeten (wie Environment.stationDist) */
+  stationDist(key, x, z, y = null) {
+    const p = this.state.base?.[key];
+    if (!p) return Infinity;
+    const r = stationRect(key, p);
+    if (y !== null && (y < r.y0 - 1.5 || y > r.y0 + r.h + 4)) return Infinity;
+    return Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
+  }
+
+  /**
+   * Vor jedem Snapshot: Mitspielern auf anderen Planeten den aktuellen Stand der übrigen Planeten schicken,
+   * damit auch ihre Weltkopie vollständig ist (jeder kann später hosten).
+   */
+  syncPlanets() {
+    for (const pl of this.players.values()) {
+      if (pl.id === this.net.localId) continue;
+      const mine = this.planetOf(pl);
+      pl.pdSent ||= {};
+      for (const [key, rev] of Object.entries(this.planetRev)) {
+        if (key === mine || pl.pdSent[key] === rev) continue;
+        pl.pdSent[key] = rev;
+        this.net.sendTo(pl.id, { t: 'pdata', planet: key, data: this.state.serializePlanet(key) });
+      }
+    }
   }
 
   // ------------------------------------------------------------------ Spieler
@@ -177,7 +286,7 @@ export class HostManager {
   }
 
   publicPlayer(pl) {
-    return { id: pl.id, name: pl.name, color: pl.color, look: pl.look, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl) };
+    return { id: pl.id, name: pl.name, color: pl.color, look: pl.look, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl), planet: this.planetOf(pl) };
   }
 
   /** Host entfernt einen Mitspieler aus der Sitzung */
@@ -197,12 +306,14 @@ export class HostManager {
     if (!pl) return;
     this.players.delete(id);
     // aus der Raketenkapsel nehmen
-    for (const m of this.state.machines.values())
-      if (m.seats?.includes(id)) {
-        m.seats = m.seats.filter((x) => x !== id);
-        this.production.hooks.machineChanged(m);
-        if (m.launchAt && !m.seats.includes(this.net.localId)) this.abortLaunch(m, `${pl.name} hat das Spiel verlassen – Start abgebrochen.`);
-      }
+    this.withPlanet(this.planetOf(pl), () => {
+      for (const m of this.state.machines.values())
+        if (m.seats?.includes(id)) {
+          m.seats = m.seats.filter((x) => x !== id);
+          this.production.hooks.machineChanged(m);
+          if (m.launchAt && !m.seats.length) this.abortLaunch(m, `${pl.name} hat das Spiel verlassen – Start abgebrochen.`);
+        }
+    });
     this.net.broadcast({ t: 'playerLeave', id, name: pl.name }, { includeLocal: true });
     this.broadcastSuccession();
     this.game.snapshots?.forgetAck(id);
@@ -416,7 +527,7 @@ export class HostManager {
       const fluid = FLUID[id] === 1 ? 'water' : 'lava';
       this.setBlock(x, y, z, 0);
       this.reply(pl.id, { t: 'bucket', fluid });
-      this.net.broadcast({ t: 'fx', k: 'bucket', x, y, z, fluid }, { includeLocal: true });
+      this.bcast({ t: 'fx', k: 'bucket', x, y, z, fluid }, { includeLocal: true });
     } else {
       const fluid = msg.fluid === 'lava' ? 'lava' : 'water';
       if (SOLID[id] || (FLUID[id] && FLUID_LEVEL[id] === 0) || this.isMachineCell(x, y, z)) return this.fail(pl.id, 'Hier lässt sich nichts ausgießen.');
@@ -424,7 +535,7 @@ export class HostManager {
       if (this.state.torches.has(k)) this.dropTorch(k);
       this.setBlock(x, y, z, fluidId(fluid, 0));
       this.reply(pl.id, { t: 'bucket', fluid: null, poured: fluid });
-      this.net.broadcast({ t: 'fx', k: 'bucket', x, y, z, fluid }, { includeLocal: true });
+      this.bcast({ t: 'fx', k: 'bucket', x, y, z, fluid }, { includeLocal: true });
     }
   }
 
@@ -441,7 +552,7 @@ export class HostManager {
     const id = uid('x');
     this.blasts.push({ id, pl: pl.id, t: DYNAMITE.fuse, land, room: Math.max(0, msg.room | 0) });
     this.reply(pl.id, { t: 'dynamiteThrown' });
-    this.net.broadcast({ t: 'fx', k: 'dyn', id, p, v, by: pl.id }, { includeLocal: true });
+    this.bcast({ t: 'fx', k: 'dyn', id, p, v, by: pl.id }, { includeLocal: true });
   }
 
   explode(b) {
@@ -498,7 +609,7 @@ export class HostManager {
       tm.deepest = Math.max(tm.deepest, deepest);
     }
     if (pl) this.reply(pl.id, { t: 'reward', items: given, n, cores, found, blast: n, depth: deepest, dropped: itemsCount(given) < itemsCount(items) });
-    this.net.broadcast({ t: 'fx', k: 'boom', id: b.id, x: lx, y: ly, z: lz, n }, { includeLocal: true });
+    this.bcast({ t: 'fx', k: 'boom', id: b.id, x: lx, y: ly, z: lz, n }, { includeLocal: true });
   }
 
   /** Client konnte Items nicht aufnehmen (Rucksack voll) -> vor ihm ablegen */
@@ -567,21 +678,35 @@ export class HostManager {
       this.changedMachines.clear();
     }
     if (this.econDirty) {
-      this.events.push(['eco', this.state.economy]);
+      this.globalEvents.push(['eco', this.state.economy]);
       this.econDirty = false;
     }
     if (this.statsDirty) {
-      this.events.push(['st', this.state.stats]);
+      this.globalEvents.push(['st', this.state.stats]);
       this.statsDirty = false;
     }
-    if (!this.events.length) return;
-    // Terrain/Items geändert -> wenige Sekunden später sichern (entprellt)
-    if (this.events.some((e) => e[0] === 'b' || e[0] === 'd+' || e[0] === 'd-' || e[0] === 'l+' || e[0] === 'l-' || e[0] === 'tc+' || e[0] === 'tc-')) this.game.snapshots?.requestSave('Abbau', 30); // Abbau: gebündelt alle 30 s (Absturzschutz zusätzlich über den Wiederherstellungspunkt)
-    this.state.meta.rev++;
-    const msg = { t: 'ev', rev: this.state.meta.rev, e: this.events };
-    this.events = [];
-    this.net.broadcast(msg);
-    this.game.snapshots?.markDirty();
+    // Welt-Ereignisse aus der Planeten-Liste herausnehmen (gehen an alle)
+    if (this.events.some((e) => GLOBAL_EVENTS.has(e[0]))) {
+      this.globalEvents.push(...this.events.filter((e) => GLOBAL_EVENTS.has(e[0])));
+      this.events = this.events.filter((e) => !GLOBAL_EVENTS.has(e[0]));
+    }
+    if (this.events.length) {
+      // Terrain/Items geändert -> wenige Sekunden später sichern (entprellt)
+      if (this.events.some((e) => e[0] === 'b' || e[0] === 'd+' || e[0] === 'd-' || e[0] === 'l+' || e[0] === 'l-' || e[0] === 'tc+' || e[0] === 'tc-')) this.game.snapshots?.requestSave('Abbau', 30); // Abbau: gebündelt alle 30 s (Absturzschutz zusätzlich über den Wiederherstellungspunkt)
+      this.state.meta.rev++;
+      this.planetRev[this.cur] = this.state.meta.rev;
+      const msg = { t: 'ev', rev: this.state.meta.rev, e: this.events };
+      this.events = [];
+      this.bcast(msg);
+      this.game.snapshots?.markDirty();
+    }
+    if (this.globalEvents.length) {
+      this.state.meta.rev++;
+      const msg = { t: 'ev', rev: this.state.meta.rev, e: this.globalEvents };
+      this.globalEvents = [];
+      this.net.broadcast(msg);
+      this.game.snapshots?.markDirty();
+    }
   }
 
   // ------------------------------------------------------------------ Förderbänder
@@ -741,7 +866,7 @@ export class HostManager {
     }
     // Stationsgebäude: Lager bzw. Verkauf
     {
-      const env = this.game.env;
+      const env = this;
       if (env.stationDist('storage', x + 0.5, z + 0.5, y) < 0.6) {
         this.toStorage({ [d.k]: d.n });
         return remove();
@@ -773,7 +898,7 @@ export class HostManager {
       const fid = ++this.fallSeq;
       this.falling.push({ fid, id, x, z, y, vy: 0 });
       this.events.push(['fb', fid, x, y, z, id]);
-      this.game.falling?.start(fid, x, y, z, id);
+      if (this.cur === this.home) this.game.falling?.start(fid, x, y, z, id);
       this.setBlock(x, y, z, 0); // stößt die Prüfung der Nachbarn (Säule darüber) an
     }
   }
@@ -807,10 +932,10 @@ export class HostManager {
     const w = this.state.world;
     while (SOLID[w.getBlock(f.x, y, f.z)]) y++;
     this.events.push(['fl', f.fid, y]);
-    this.game.falling?.land(f.fid, y);
+    if (this.cur === this.home) this.game.falling?.land(f.fid, y);
     const block = BLOCKS[f.id];
     // Spieler oder Maschine im Weg -> zerfällt zu einem Item (niemand wird eingeschlossen)
-    const hitsPlayer = [...this.players.values()].some((pl) => pl.p && Math.abs(pl.p[0] - (f.x + 0.5)) < 0.8 && Math.abs(pl.p[2] - (f.z + 0.5)) < 0.8 && pl.p[1] < y + 1 && pl.p[1] + 1.8 > y);
+    const hitsPlayer = this.playersOn(this.cur).some((pl) => pl.p && Math.abs(pl.p[0] - (f.x + 0.5)) < 0.8 && Math.abs(pl.p[2] - (f.z + 0.5)) < 0.8 && pl.p[1] < y + 1 && pl.p[1] + 1.8 > y);
     if (hitsPlayer || this.isMachineCell(f.x, y, f.z)) {
       this.spawnDrop(block.drop, 1, f.x, y, f.z);
       return;
@@ -831,10 +956,9 @@ export class HostManager {
   update(dt) {
     // Maschinen arbeiten nur, solange jemand aktiv spielt (keine Offline-/AFK-Produktion)
     const active = this.anyoneActive();
-    if (active) this.production.tick(dt);
     if (!active !== !!this.state.paused) {
       this.state.paused = !active;
-      this.events.push(['pause', !active]);
+      this.globalEvents.push(['pause', !active]);
       this.notice(active ? '▶ Maschinen laufen wieder.' : '⏸ Maschinen pausiert – niemand spielt gerade aktiv.');
     }
     for (const pl of this.players.values()) {
@@ -848,25 +972,46 @@ export class HostManager {
       this.broadcastTeam();
       this.teamDirty = false;
     }
-    this.updateFalling(dt);
-    this.updateBelts(dt);
-    // Tag-/Nacht-Zyklus (Host ist die Uhr)
+    // Tag-/Nacht-Zyklus (Host ist die Uhr, gilt auf allen Planeten)
     const meta = this.state.meta;
     const prevTime = Number.isFinite(meta.dayTime) ? meta.dayTime : DAY_START;
     meta.dayTime = (prevTime + dt) % DAY_LEN;
     if (meta.dayTime < prevTime) meta.day = (meta.day || 0) + 1;
     this.ensureContracts();
-    // Wetter: der Host würfelt, alle anderen bekommen nur die Art
+    // Planet des Hosts, dann die Planeten, auf denen gerade Mitspieler sind
+    this.updatePlanet(dt, active);
+    for (const key of this.otherPlanets()) this.withPlanet(key, () => this.updatePlanet(dt, active));
+    this.flush();
+    // Spielerpositionen verteilen (jeder sieht nur die Spieler auf seinem Planeten)
+    this.posTimer -= dt;
+    if (this.posTimer <= 0 && this.net.peers.size) {
+      this.posTimer = 1 / GameConfig.net.posRate;
+      const lists = {};
+      for (const p of this.players.values()) (lists[this.planetOf(p)] ||= []).push([p.id, +p.p[0].toFixed(2), +p.p[1].toFixed(2), +p.p[2].toFixed(2), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.m, this.toolCode(p)]);
+      for (const p of this.players.values()) if (p.id !== this.net.localId) this.net.sendTo(p.id, { t: 'players', l: lists[this.planetOf(p)] || [] }, true);
+      // auch die eigene Ansicht des Hosts aktualisieren (Avatare der Mitspieler)
+      this.game.remotePlayers.applyList(lists[this.home] || [], this.net.localId);
+    }
+  }
+
+  /** Simulation eines Planeten (this.state zeigt auf ihn) */
+  updatePlanet(dt, active) {
+    if (active) this.production.tick(dt);
+    this.updateFalling(dt);
+    this.updateBelts(dt);
+    // Wetter: der Host würfelt je Planet, alle anderen bekommen nur die Art
+    const meta = this.state.meta;
+    const planet = this.cur;
     let wx = meta.weather;
     // unbekannte Art oder Wetter eines anderen Planeten (nach einer Reise) -> klar
-    if (!wx || !WEATHERS[wx.k] || (WEATHERS[wx.k].planet && WEATHERS[wx.k].planet !== (meta.planet || 'terra'))) {
+    if (!wx || !WEATHERS[wx.k] || (WEATHERS[wx.k].planet && WEATHERS[wx.k].planet !== planet)) {
       wx = meta.weather = { k: 'clear', t: weatherDuration('clear') };
       setWeatherKind('clear');
     }
     wx.t -= dt;
     let wxChanged = false;
     if (wx.t <= 0) {
-      const k = nextWeather(wx.k, Math.random, meta.planet || 'terra');
+      const k = nextWeather(wx.k, Math.random, planet);
       meta.weather = { k, t: weatherDuration(k) };
       setWeatherKind(k);
       wxChanged = true;
@@ -874,7 +1019,7 @@ export class HostManager {
     this.timeSync = (this.timeSync || 0) - dt;
     if ((this.timeSync <= 0 || wxChanged) && this.net.peers.size) {
       this.timeSync = 10;
-      this.net.broadcast({ t: 'time', v: +meta.dayTime.toFixed(2), w: meta.weather.k });
+      this.bcast({ t: 'time', v: +meta.dayTime.toFixed(2), w: meta.weather.k });
     }
     this.fluids.update(dt);
     this.growSaplings(dt);
@@ -897,15 +1042,6 @@ export class HostManager {
       }
     }
     this.flush();
-    // Spielerpositionen verteilen
-    this.posTimer -= dt;
-    if (this.posTimer <= 0 && this.net.peers.size) {
-      this.posTimer = 1 / GameConfig.net.posRate;
-      const l = [...this.players.values()].map((p) => [p.id, +p.p[0].toFixed(2), +p.p[1].toFixed(2), +p.p[2].toFixed(2), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.m, this.toolCode(p)]);
-      this.net.broadcast({ t: 'players', l }, { unreliable: true });
-      // auch die eigene Ansicht des Hosts aktualisieren (Avatare der Mitspieler)
-      this.game.remotePlayers.applyList(l, this.net.localId);
-    }
   }
 
   // ------------------------------------------------------------------ Nachrichten
@@ -928,6 +1064,10 @@ export class HostManager {
     // Sitzung wird beendet: Endstand ist (bzw. wird gerade) gespeichert -> keine Änderungen mehr annehmen
     if (this.game.exiting && msg.t !== 'snapAck' && msg.t !== 'bye' && msg.t !== 'pos') return;
     if (!PASSIVE_MSGS.has(msg.t)) pl.lastActive = performance.now();
+    return this.withPlanet(this.planetOf(pl), () => this.handle(id, msg, pl));
+  }
+
+  handle(id, msg, pl) {
     try {
       switch (msg.t) {
         case 'pos':
@@ -1077,12 +1217,23 @@ export class HostManager {
       }
     }
     this.flush();
-    const pl = this.addPlayer(id, msg);
+    // Auf welchem Planeten ist der Spieler zuletzt gewesen? (Mitspieler können woanders sein als der Host)
+    const where = this.state.planets.players?.[msg.profileId];
+    const planet = id !== this.net.localId && where && PLANET_BY_KEY[where] && this.state.planets.unlocked.includes(where) ? where : this.home;
+    const welcome = this.withPlanet(planet, () => {
+      const pl = this.addPlayer(id, msg);
+      pl.planet = planet;
+      return { pl, world: this.state.serialize() };
+    });
+    const pl = welcome.pl;
+    if (msg.profileId) (this.state.planets.players ||= {})[msg.profileId] = planet;
+    // was der Spieler schon hat, nicht noch einmal nachsenden
+    pl.pdSent = { ...this.planetRev };
     this.reply(id, {
       t: 'welcome',
       you: id,
       color: pl.color,
-      world: this.state.serialize(),
+      world: welcome.world,
       players: [...this.players.values()].map((p) => this.publicPlayer(p)),
       hostName: this.game.profile.name,
     });
@@ -1187,7 +1338,7 @@ export class HostManager {
     }
     if (found.includes('duck')) this.notice(`🦆 ${pl.name} hat das Quietscheentchen gefunden! Quack!`, pl.id);
     this.reply(pl.id, { t: 'reward', items: given, n, cores, found, block: block.key, depth: -1 - y, dropped: Object.keys(given).length < Object.keys(items).length || itemsCount(given) < itemsCount(items) });
-    this.net.broadcast({ t: 'fx', k: 'break', x, y, z, id, n, by: pl.id }, { includeLocal: true });
+    this.bcast({ t: 'fx', k: 'break', x, y, z, id, n, by: pl.id }, { includeLocal: true });
   }
 
   /** Belohnungen (Credits für die gemeinsame Kasse) – pro Spieler & Sitzung nur einmal */
@@ -1225,7 +1376,7 @@ export class HostManager {
 
   nearStation(pl, key, extra = 2.5) {
     // Gebäude-Grundfläche (+2 m) plus Toleranz für Positions-Verzögerung
-    return this.game.env.stationDist(key, pl.p[0], pl.p[2], pl.p[1]) <= 2 + extra;
+    return this.stationDist(key, pl.p[0], pl.p[2], pl.p[1]) <= 2 + extra;
   }
 
   sanitizeItems(items) {
@@ -1450,7 +1601,7 @@ export class HostManager {
     if (pl.id !== this.net.localId) return this.fail(pl.id, 'Nur der Host kann die Basis versetzen.');
     const key = String(msg.k || '');
     const p = { x: msg.x | 0, y: msg.y | 0, z: msg.z | 0, r: (msg.r | 0) & 3 };
-    const err = checkStation(this.state, key, p, [...this.players.values()].map((q) => q.p), pl.p);
+    const err = checkStation(this.state, key, p, this.playersOn(this.cur).map((q) => q.p), pl.p);
     if (err) return this.fail(pl.id, err);
     const base = this.state.base;
     levelSite(this.state, key, p, (x, y, z, id) => this.setBlock(x, y, z, id));
@@ -1464,7 +1615,7 @@ export class HostManager {
   /** Standorte an alle melden, eigene Darstellung und Schutzzone anpassen */
   baseChanged() {
     this.events.push(['base', JSON.parse(JSON.stringify(this.state.base))]);
-    this.game.applyBase();
+    if (this.cur === this.home) this.game.applyBase();
     this.game.snapshots?.requestSave('Basis versetzt');
   }
 
@@ -1506,7 +1657,7 @@ export class HostManager {
       if (SOLID[w.getBlock(x, y + 1, z)] || this.state.torches.has(k2) || this.state.ladders.has(k2) || this.isMachineCell(x, y + 1, z) || baseProtected(x, y + 1, z)) return no('Über der Tür muss ein Feld frei sein.');
     }
     const h = door ? 2 : 1;
-    for (const p of this.players.values()) {
+    for (const p of this.playersOn(this.cur)) {
       if (block.shape === 'sapling') break;
       if (p.p && Math.abs(p.p[0] - (x + 0.5)) < 0.8 && Math.abs(p.p[2] - (z + 0.5)) < 0.8 && p.p[1] < y + h && p.p[1] + 1.8 > y) return no('Da steht jemand.');
     }
@@ -1588,8 +1739,8 @@ export class HostManager {
         }
       } else if (i >= 0) {
         m.seats.splice(i, 1);
-        // ohne Host (oder leer) kein Start
-        if (m.launchAt && (!m.seats.length || !m.seats.includes(this.net.localId))) this.abortLaunch(m, `${pl.name} ist ausgestiegen – Start abgebrochen.`);
+        // leere Kapsel startet nicht
+        if (m.launchAt && !m.seats.length) this.abortLaunch(m, `${pl.name} ist ausgestiegen – Start abgebrochen.`);
       }
       changed();
       return;
@@ -1609,8 +1760,6 @@ export class HostManager {
       if (!p) return this.fail(pl.id, 'Erst ein Ziel wählen.');
       const why = travelBlocker(p, st);
       if (why) return this.fail(pl.id, why);
-      // Bis mehrere Planeten gleichzeitig laufen, reist die ganze Sitzung mit dem Host
-      if (!m.seats.includes(this.net.localId)) return this.fail(pl.id, 'Der Host muss mitfliegen.');
       if (this.rocketLaunch) return this.fail(pl.id, 'Es startet gerade schon eine Rakete.');
       if (!st.planets.unlocked.includes(p.key) && p.unlock) {
         const missing = missingFor(st.economy, p.unlock);
@@ -1622,7 +1771,7 @@ export class HostManager {
       this.rocketLaunch = { id: m.id, dest: p.key, at: m.launchAt + ASCENT * 1000 };
       changed();
       this.notice(`🚀 Countdown! ${pl.name} startet die Rakete nach ${p.name}.`);
-      this.net.broadcast({ t: 'fx', k: 'rlaunch', id: m.id, at: m.launchAt, now: Date.now() }, { includeLocal: true });
+      this.bcast({ t: 'fx', k: 'rlaunch', id: m.id, at: m.launchAt, now: Date.now() }, { includeLocal: true });
     }
   }
 
@@ -1630,7 +1779,7 @@ export class HostManager {
     m.launchAt = 0;
     if (this.rocketLaunch?.id === m.id) this.rocketLaunch = null;
     this.production.hooks.machineChanged(m);
-    this.net.broadcast({ t: 'fx', k: 'rabort', id: m.id }, { includeLocal: true });
+    this.bcast({ t: 'fx', k: 'rabort', id: m.id }, { includeLocal: true });
     if (why) this.notice('🚀 ' + why);
   }
 
@@ -1648,7 +1797,26 @@ export class HostManager {
     m.launchAt = 0;
     m.dest = null;
     this.production.hooks.machineChanged(m);
-    this.game.travelTo(r.dest, { rocket });
+    const P = (this.state.planets.players ||= {});
+    // Der Host fliegt mit: sein Spiel wechselt den Planeten, alle anderen bleiben, wo sie sind
+    if (rocket.seats.includes(this.net.localId)) {
+      for (const pl of this.players.values()) if (pl.profileId) P[pl.profileId] = rocket.seats.includes(pl.id) ? r.dest : this.planetOf(pl);
+      this.game.travelTo(r.dest, { rocket });
+      return;
+    }
+    // Nur Mitspieler fliegen: Landung auf dem Zielplanet, die Crew verbindet sich dort neu
+    if (!this.state.planets.unlocked.includes(r.dest)) this.state.planets.unlocked.push(r.dest);
+    const pad = this.withPlanet(r.dest, () => this.landRocket(rocket));
+    const spot = { x: pad.x - 1.5, y: pad.baseY + 1, z: pad.z + 2.5, yaw: Math.PI / 2, pitch: 0 };
+    for (const id of rocket.seats) {
+      const pl = this.players.get(id);
+      if (!pl) continue;
+      pl.planet = r.dest;
+      if (pl.profileId) P[pl.profileId] = r.dest;
+      this.reply(id, { t: 'travel', planet: r.dest, pad: spot, seats: rocket.seats });
+    }
+    this.notice(`🚀 Die Rakete ist unterwegs nach ${planetByKey(r.dest).name}.`);
+    this.game.snapshots?.requestSave('Reise');
   }
 
   /**
@@ -1699,12 +1867,14 @@ export class HostManager {
       if (!best) best = { x: Math.round(home.x) + 14, z: Math.round(home.z), y: gen.surfaceTop(Math.round(home.x) + 16, Math.round(home.z) + 2) };
       pad = { id: uid('m').slice(0, 11), type: 'landingpad', x: best.x, z: best.z, baseY: best.y, headY: best.y, level: 0, progress: 0, mined: 0, status: 'active', reason: '', placedBy: 'Raketen-Crew', placedAt: Date.now(), ug: false, slots: {}, out: {} };
       st.machines.set(pad.id, pad);
+      this.events.push(['m+', { ...pad }]);
     }
     pad.stage = ROCKET_STAGES.length;
     pad.fuel = rocket.fuel;
     pad.seats = [];
     pad.dest = rocket.from;
     pad.launchAt = 0;
+    this.production.hooks.machineChanged(pad);
     st.meta.arrival = { id: pad.id, at: Date.now(), seats: rocket.seats };
     return pad;
   }
@@ -1753,7 +1923,7 @@ export class HostManager {
     this.setBlock(x, y, z, BLOCK_BY_KEY[`door_${b.dir}${open}`].id);
     this.setBlock(x, y + 1, z, BLOCK_BY_KEY[`door_top_${b.dir}${open}`].id);
     [`${x},${y},${z}`, `${x},${y + 1},${z}`].forEach((k, i) => keep[i] && placed.add(k));
-    this.net.broadcast({ t: 'fx', k: 'door', x, y, z, open: !!open }, { includeLocal: true });
+    this.bcast({ t: 'fx', k: 'door', x, y, z, open: !!open }, { includeLocal: true });
   }
 
   chestNear(pl, k) {

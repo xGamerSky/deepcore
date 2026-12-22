@@ -555,7 +555,7 @@ function rocketHtml(game, m) {
   }
   html += '</div>';
   html += `<div class="section-title">Crew (${names.length}/${SEATS})</div><p>${names.join(', ') || '<span class="muted">noch niemand eingestiegen</span>'}</p>
-    <p class="muted small-note">Nur wer in der Kapsel sitzt, fliegt mit. Solange noch nicht mehrere Planeten gleichzeitig laufen, muss der Host mitfliegen – Mitspieler ohne Platz kommen dann trotzdem mit und landen an der Basis.</p>`;
+    <p class="muted small-note">Nur wer in der Kapsel sitzt, fliegt mit – alle anderen bleiben auf diesem Planeten und spielen hier weiter.</p>`;
   if (left !== null) html += `<p class="good" style="font-size:20px">🚀 Countdown: ${Math.max(0, Math.ceil(left))}</p>`;
   else
     html += `<div class="row" style="gap:8px">${seated ? '<button data-act="rseat" data-arg="0">Aussteigen</button>' : `<button class="primary" data-act="rseat" data-arg="1" ${(m.seats || []).length >= SEATS ? 'disabled' : ''}>Einsteigen</button>`}
