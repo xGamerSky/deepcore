@@ -455,6 +455,7 @@ export class Game extends Emitter {
     if (!this.host) this.state.meta.dayTime = (this.state.meta.dayTime + dt) % DAY_LEN;
     this.day = dayInfo(this.state.meta.dayTime);
     this.machines.update(dt);
+    this.rocket.place();
     // Mitspieler: Brennstoff-Timer der Generatoren lokal weiterlaufen lassen (der Host korrigiert bei jeder neuen Kohle)
     // … ebenso Akkustand unter Tage und Ladefortschritt der Wallboxen
     if (!this.host) this.clientMachineTimers(dt);

@@ -63,12 +63,13 @@ export class MachineManager {
       let v = this.views.get(id);
       if (!v) {
         this.views.set(id, (v = createMachineView(this.scene, m, this.getState().world)));
-        // gerade mit der Rakete angekommen: Landung zeigen
-        const arr = this.getState().meta?.arrival;
-        if (arr && arr.id === id && !arr.played && Date.now() - arr.at < 180000) {
-          arr.played = true;
-          v.landing = { t: 0 };
-        }
+      }
+      // gerade mit der Rakete angekommen: Landung zeigen, sobald die neue Welt sichtbar ist
+      // (nicht im letzten Bild des alten Spiels und nicht hinter dem Ladebildschirm)
+      const arr = this.getState().meta?.arrival;
+      if (arr && arr.id === id && !arr.played && Date.now() - arr.at < 180000 && document.getElementById('loading')?.classList.contains('hidden') !== false) {
+        arr.played = true;
+        v.landing = { t: 0, arr };
       }
       const p = machinePower(machines, m, nets);
       // pausiert (niemand spielt aktiv) -> Maschinen stehen sichtbar still

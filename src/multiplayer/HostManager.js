@@ -1834,15 +1834,26 @@ export class HostManager {
       const gen = st.world.gen;
       const home = st.base.home;
       setBaseLayout(st.base);
-      // Ring um die Basis absuchen: eben, außerhalb der Gebäude, Abstand zu Maschinen
+      // Ring um die Basis absuchen: eben, außerhalb der Gebäude, Abstand zu Maschinen. Geprüft wird die
+      // echte Welt (nicht nur das erzeugte Gelände), damit kein Landeplatz in Gebautes oder Bäume gerät.
+      const w = st.world;
+      const taken = (x, y, z) => {
+        const id = w.getBlock(x, y, z),
+          k = x + ',' + y + ',' + z;
+        return SOLID[id] || FLUID[id] || st.placed.has(k) || st.torches.has(k) || st.ladders.has(k);
+      };
       const fits = (x, z) => {
         let lo = Infinity,
           hi = -Infinity;
         for (let dx = -1; dx <= 5; dx++)
           for (let dz = -1; dz <= 5; dz++) {
-            if (!gen.inBounds(x + dx, z + dz) || gen.isBorder(x + dx, z + dz)) return null;
-            const t = gen.surfaceTop(x + dx, z + dz);
-            for (let h = 0; h <= 8; h++) if (baseProtected(x + dx, t + h, z + dz)) return null;
+            const cx = x + dx,
+              cz = z + dz;
+            if (!gen.inBounds(cx, cz) || gen.isBorder(cx, cz)) return null;
+            const t = gen.surfaceTop(cx, cz);
+            // vom Spieler aufgestockt oder abgetragen: Gebautes, kein freies Gelände
+            if (!w.isSolid(cx, t, cz) || st.placed.has(cx + ',' + t + ',' + cz)) return null;
+            for (let h = 0; h <= 9; h++) if (baseProtected(cx, t + h, cz) || (h > 0 && taken(cx, t + h, cz))) return null;
             if (dx >= 0 && dx < 5 && dz >= 0 && dz < 5) {
               lo = Math.min(lo, t);
               hi = Math.max(hi, t);
@@ -1856,9 +1867,9 @@ export class HostManager {
         return hi;
       };
       let best = null;
-      for (let r = 12; r <= 60 && !best; r += 4)
-        for (let i = 0; i < 16 && !best; i++) {
-          const a = (i / 16) * Math.PI * 2;
+      for (let r = 12; r <= 120 && !best; r += 4)
+        for (let i = 0, n = r > 60 ? 32 : 16; i < n && !best; i++) {
+          const a = (i / n) * Math.PI * 2;
           const x = Math.round(home.x + Math.cos(a) * r) - 2,
             z = Math.round(home.z + Math.sin(a) * r) - 2;
           const y = fits(x, z);
@@ -1875,7 +1886,9 @@ export class HostManager {
     pad.dest = rocket.from;
     pad.launchAt = 0;
     this.production.hooks.machineChanged(pad);
-    st.meta.arrival = { id: pad.id, at: Date.now(), seats: rocket.seats };
+    // Crew als Profil-IDs: Mitspieler bekommen nach der Reise neue Verbindungs-IDs
+    const prof = (id) => (id === this.net.localId ? this.game.profile?.profileId : this.players.get(id)?.profileId);
+    st.meta.arrival = { id: pad.id, at: Date.now(), seats: rocket.seats, profiles: rocket.seats.map(prof).filter(Boolean) };
     return pad;
   }
 

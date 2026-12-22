@@ -27,7 +27,9 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 *Raumfahrt*
 - **Startrampe mit begehbarer Rakete:** Die Rakete entsteht in drei Etappen – Triebwerk, Treibstofftank, Kapsel. Mehrere Startrampen = mehrere Raketen
 - **Treibstoff-Raffinerie:** macht aus 4 Kohle 1 Raketentreibstoff. Ein voller Tank (20) reicht für Hin- und Rückflug (je 10)
-- **Einsteigen und Abheben:** Bis zu vier Spieler nehmen in der Kapsel Platz, wählen das Ziel und starten. Nach 10 Sekunden Countdown mit Piepen hebt die Rakete mit Flammen und Rauch ab und landet am Ziel
+- **Einsteigen und Abheben:** Bis zu vier Spieler nehmen in der Kabine Platz – jeder auf seinem eigenen Sitz mit Fenster und Armaturenbrett, in der Ich-Sicht. Nach 10 Sekunden Countdown mit Piepen rüttelt die Rakete, hebt mit blauer Triebwerksflamme ab und steigt durch die Wolken
+- **Flug durchs All:** Durch die Fenster sieht man den Heimatplanet kleiner werden, Sterne vorbeiziehen und den Zielplanet immer größer werden. Bei der Ankunft landet die Crew aus der Kabine heraus – erst Weltall, dann der Durchflug durch die Wolken bis zum Aufsetzen
+- **Neues Aussehen:** Rakete, Startrampe, Landeplatz und Raffinerie in Weiß-Grau mit blau leuchtenden Streifen; die Raffinerie hat ein eigenes Modell mit Treibstofftanks, deren Füllstand man sieht
 - **Landeplatz:** Auf dem Zielplanet setzt die Rakete auf einem Landeplatz auf. Gibt es noch keinen, sucht sie sich einen ebenen Platz neben der Basis und baut ihn selbst. Von dort geht es mit dem Rest im Tank wieder zurück
 - Die erste Reise zu einem Planeten kostet wie bisher die Freischaltung; danach kostet jede Reise nur Treibstoff. Das alte Reisen übers Menü gibt es nicht mehr
 - **Nur wer in der Kapsel sitzt, fliegt mit.** Alle anderen bleiben auf ihrem Planeten und spielen dort weiter – auch der Host. Mitspieler können ohne den Host zu einem anderen Planeten fliegen; die Maschinen laufen auf jedem Planeten, auf dem gerade jemand spielt. In der Spielerliste steht, wer auf welchem Planeten ist

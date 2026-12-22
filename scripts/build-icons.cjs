@@ -62,7 +62,7 @@ const SHEETS = {
     cols: 3,
     names: ['m_sawmill door sapling', 'stairs_planks stairs_planks_dark stairs_stonebrick'],
   },
-  // Raumfahrt (Variante B, gelb-anthrazit): Rakete, Startrampe, Raffinerie, Landeplatz
+  // Raumfahrt (Variante C, weiß-grau mit blauem Leuchten): Rakete, Startrampe, Raffinerie, Landeplatz; Raketenteile
   'icons-7': {
     cols: 4,
     names: ['rocket m_launchpad m_refinery m_landingpad'],

@@ -17,16 +17,29 @@ export const ROCKET_STAGES = [
 export const FUEL_CAP = 20;
 export const FUEL_TRIP = FUEL_CAP / 2;
 export const SEATS = 4;
-/** Countdown und Steigflug (Sekunden) */
+/** Countdown und Flug (Sekunden): nach ASCENT Sekunden ist die Crew am Ziel */
 export const COUNTDOWN = 10;
-export const ASCENT = 5;
+export const ASCENT = 16;
+/** ab hier sieht die Crew durch die Fenster das Weltall statt des Planeten */
+export const SPACE_AT = 5.5;
+/** Kabinenboden über dem Fuß der Rakete; Rakete auf dem Landeplatz sitzt etwas tiefer */
+export const CABIN_FLOOR = 7.55;
+export const rocketBase = (pad) => (pad === 'landing' ? -0.5 : 0);
 
 export const rocketReady = (m) => (m?.stage || 0) >= ROCKET_STAGES.length;
 
-/** Sitzplatz i in der Kapsel (relativ zur Mitte der Rampe, Füße) */
-export function seatOffset(i) {
-  const a = (i / SEATS) * Math.PI * 2 + Math.PI / 4;
-  return [Math.cos(a) * 0.45, 6.1, Math.sin(a) * 0.45];
+/** Blickrichtung von Sitz i: nach außen zum eigenen Fenster */
+export const seatAngle = (i) => (i / SEATS) * Math.PI * 2 + Math.PI / 4;
+
+/** Sitzplatz i in der Kabine (relativ zur Mitte der Rampe, Füße) */
+export function seatOffset(i, pad = 'launch') {
+  const a = seatAngle(i);
+  return [Math.cos(a) * 0.5, CABIN_FLOOR + rocketBase(pad), Math.sin(a) * 0.5];
+}
+/** Kamera-Gierwinkel, der aus Sitz i durch dessen Fenster schaut */
+export function seatYaw(i) {
+  const a = seatAngle(i);
+  return Math.atan2(Math.cos(a), Math.sin(a));
 }
 
 /** Höhe der Rakete über der Rampe während des Starts (m), aus der Startzeit */
