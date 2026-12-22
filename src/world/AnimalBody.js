@@ -1,0 +1,184 @@
+/**
+ * Körper der Bodentiere und Begleiter: Boden unter den Füßen, Schwerkraft, Stufen und Wände.
+ *
+ * Alles wird von der jetzigen Höhe des Tiers aus geprüft (nicht von der ursprünglichen Geländehöhe).
+ * So stimmen auch gegrabene Löcher, Stollen, Brücken und Dächer. Ist das Gelände noch nicht geladen,
+ * bleibt das Tier stehen – es wird nie etwas im Hauptthread erzeugt.
+ *
+ * Felder am Tier: x, y, z · base (Höhe, auf der es zuletzt stand) · vy (Fallgeschwindigkeit)
+ */
+import { SOLID, SOFT } from './BlockRegistry.js';
+
+/** Prüfpunkte rund um den Körper (Richtungen, mit dem Radius skaliert) */
+export const RING = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [0.7, 0.7],
+  [-0.7, 0.7],
+  [0.7, -0.7],
+  [-0.7, -0.7],
+];
+const POINTS = [[0, 0], ...RING];
+const GRAVITY = 22;
+const CLIMB = 5; // m/s beim Hochsteigen einer Stufe
+const DROP_SCAN = 48; // so weit wird nach unten nach Boden gesucht
+const EPS = 0.01;
+
+export class AnimalBody {
+  constructor(game) {
+    this.game = game;
+    this.boxes = [];
+  }
+
+  /** Einmal je Bild: Maschinen als Hindernisse */
+  begin() {
+    this.world = this.game.chunks?.world || null;
+    this.env = this.game.env;
+    this.boxes = this.game.machines?.colliders() || [];
+  }
+
+  /** 1 fest · 0 frei · -1 noch nicht geladen */
+  cell(x, y, z) {
+    const w = this.world;
+    if (!w.gen.inBounds(x, z)) return 1;
+    if (!w.hasChunkAt(x, y, z)) return -1;
+    const id = w.getBlock(x, y, z);
+    return (SOLID[id] === 1 && !SOFT[id]) || this.env?.isSolid(x, y, z) ? 1 : 0;
+  }
+
+  /** Höchster Boden an (x, z), der nicht über y liegt (undefined: Gelände lädt noch) */
+  floor(x, z, y) {
+    const bx = Math.floor(x),
+      bz = Math.floor(z);
+    const from = Math.ceil(y - EPS) - 1;
+    for (let by = from; by > from - DROP_SCAN; by--) {
+      const c = this.cell(bx, by, bz);
+      if (c < 0) return undefined;
+      if (c) return by + 1;
+      if (this.world.fluidAt(bx, by, bz)) return by + 0.35; // schwimmt
+    }
+    return from - DROP_SCAN;
+  }
+
+  /** Boden unter der ganzen Standfläche: der höchste Punkt trägt */
+  support(x, z, y, r) {
+    let best = -Infinity;
+    for (const [ox, oz] of POINTS) {
+      const f = this.floor(x + ox * r, z + oz * r, y);
+      if (f === undefined) return undefined;
+      if (f > best) best = f;
+    }
+    return best;
+  }
+
+  /** Ist der Raum von y bis y + h im Umkreis r frei (Blöcke, Gebäude, Maschinen)? */
+  clear(x, z, y, r, h) {
+    const y0 = Math.floor(y + EPS),
+      y1 = Math.floor(y + h - EPS);
+    for (const [ox, oz] of POINTS) for (let by = y0; by <= y1; by++) if (this.cell(Math.floor(x + ox * r), by, Math.floor(z + oz * r)) !== 0) return false;
+    for (const b of this.boxes) if (x + r > b.min[0] && x - r < b.max[0] && z + r > b.min[2] && z - r < b.max[2] && y + h > b.min[1] && y + EPS < b.max[1]) return false;
+    return true;
+  }
+
+  /** Körper passt hierhin: Füße frei, Rumpf darüber frei (an einer Stufe darf die Nase über die Kante ragen) */
+  fits(x, z, y, s) {
+    return this.clear(x, z, y, s.foot, s.h) && (s.h < 2 || this.clear(x, z, y + 1, s.r, s.h - 1));
+  }
+
+  wet(x, z, y) {
+    const bx = Math.floor(x),
+      by = Math.floor(y + EPS),
+      bz = Math.floor(z);
+    return this.world.hasChunkAt(bx, by, bz) && !!this.world.fluidAt(bx, by, bz);
+  }
+
+  /**
+   * Schritt nach (x, z): höchstens eine Stufe hinauf, eine hinunter, nicht ins Wasser.
+   * Liefert die neue Standhöhe oder null (Weg versperrt).
+   */
+  step(a, x, z, s) {
+    const y = a.base ?? a.y;
+    const mid = this.floor(x, z, y + 1);
+    if (mid === undefined || mid < y - 1 - EPS) return null;
+    if (this.wet(x, z, mid) && !this.wet(a.x, a.z, a.y)) return null;
+    const to = this.support(x, z, y + 1, s.foot);
+    if (to === undefined || !this.fits(x, z, to, s)) return null;
+    return to;
+  }
+
+  /** Einen Schritt ausführen. Vor einer Stufe steigt das Tier zuerst hoch, damit es nicht durch die Kante läuft */
+  move(a, x, z, to, dt) {
+    a.climb = to > a.y + EPS;
+    if (a.climb) {
+      a.y = Math.min(to, a.y + CLIMB * dt);
+      a.vy = 0;
+      if (a.y < to - EPS) return;
+      a.base = to;
+      a.climb = false;
+    }
+    a.x = x;
+    a.z = z;
+  }
+
+  /** Schwerkraft und Boden (jedes Bild, nach der Bewegung). hold: tiefer fällt das Tier nicht (Begleiter am Schacht) */
+  settle(a, s, dt, hold = -Infinity) {
+    if (a.climb) {
+      a.climb = false;
+      return;
+    }
+    // Stehende Tiere nur ein paar Mal je Sekunde prüfen
+    a.restT = (a.restT ?? 0) - dt;
+    if (a.restT > 0 && a.lastX === a.x && a.lastZ === a.z && !a.vy) return;
+    a.restT = 0.15;
+    a.lastX = a.x;
+    a.lastZ = a.z;
+    if (!this.freeUp(a, s)) return;
+    let sup = this.support(a.x, a.z, a.y, s.foot);
+    if (sup === undefined) return;
+    sup = Math.max(sup, Math.min(hold, a.y));
+    if (a.y > sup + EPS) {
+      a.vy = Math.max(-30, (a.vy || 0) - GRAVITY * dt);
+      a.y = Math.max(sup, a.y + a.vy * dt);
+    }
+    if (a.y <= sup + EPS) {
+      a.y = sup;
+      a.vy = 0;
+      a.base = sup;
+    } else a.base = a.y;
+  }
+
+  /** Steckt das Tier in einem Block (zugebaut, Sand nachgerutscht)? Dann an den nächsten freien Platz */
+  freeUp(a, s) {
+    const core = s.foot * 0.6;
+    let inside = false;
+    const by = Math.floor(a.y + EPS + 0.05);
+    for (const [ox, oz] of POINTS) {
+      const c = this.cell(Math.floor(a.x + ox * core), by, Math.floor(a.z + oz * core));
+      if (c < 0) return false;
+      if (c) inside = true;
+    }
+    if (!inside) return true;
+    const spot = this.nearest(a.x, a.y, a.z, s);
+    if (!spot) return false;
+    [a.x, a.y, a.z] = spot;
+    a.base = a.y;
+    a.vy = 0;
+    return true;
+  }
+
+  /** Nächster freier Platz mit Boden im Umkreis (Meter), sonst null */
+  nearest(x, y, z, s, reach = 7) {
+    const by = Math.floor(y + EPS);
+    for (let d = 0; d <= reach; d += 0.5)
+      for (const dy of [0, 1, -1, 2, -2, 3])
+        for (const [ox, oz] of d ? RING : [[0, 0]]) {
+          const nx = x + ox * d,
+            nz = z + oz * d,
+            ny = by + dy;
+          if (this.cell(Math.floor(nx), ny - 1, Math.floor(nz)) === 1 && !this.wet(nx, nz, ny) && this.fits(nx, nz, ny, s)) return [nx, ny, nz];
+        }
+    return null;
+  }
+}

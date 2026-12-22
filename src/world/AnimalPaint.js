@@ -640,6 +640,13 @@ export function modelRadius(m) {
   return Math.min(1.4, r * 0.85);
 }
 
+/** Höhe des Modells ohne Geweih (m) – so viel Platz braucht das Tier nach oben */
+export function modelHeight(m) {
+  let h = 0.4;
+  for (const g of [m.body, m.head?.parts]) for (const p of g || []) h = Math.max(h, p[4] + p[1] / 2);
+  return h;
+}
+
 /** Fertige Netze einer Tierart: gemaltes Blatt, Materialien und je Körpergruppe ein Quell-Netz */
 export class PaintedAnimal {
   constructor(scene, id, model, emis = 0) {

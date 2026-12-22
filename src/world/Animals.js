@@ -16,7 +16,8 @@ import { treeRng } from './Trees.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { BLOCKS, SOLID, SOFT } from './BlockRegistry.js';
 import { MODELS } from './AnimalModels.js';
-import { PaintedAnimal, modelRadius } from './AnimalPaint.js';
+import { PaintedAnimal, modelRadius, modelHeight } from './AnimalPaint.js';
+import { AnimalBody, RING } from './AnimalBody.js';
 /** fest und im Weg (Pflanzen und Setzlinge zählen nicht) */
 const blocks = (w, x, y, z) => {
   const id = w.getBlock(x, y, z);
@@ -33,22 +34,27 @@ const VOX_CELL = 30,
 // Tierarten
 // Modelle: AnimalModels.js, gemalt und gebaut in AnimalPaint.js
 // ---------------------------------------------------------------------------
-/** Prüfpunkte rund um den Körper (Richtungen, mit dem Körperradius skaliert) */
-const RING = [
-  [1, 0],
-  [-1, 0],
-  [0, 1],
-  [0, -1],
-  [0.7, 0.7],
-  [-0.7, 0.7],
-  [0.7, -0.7],
-  [-0.7, -0.7],
-];
 /** Halbe Körperlänge einer Art (aus dem Modell, zwischengespeichert) */
 function bodyRadius(sp) {
   if (!sp) return 0.4;
   if (sp._r === undefined) sp._r = sp.model ? modelRadius(sp.model) : 0.4;
   return sp._r;
+}
+
+/** Platzbedarf einer Art: Rumpfradius r, Standfläche foot, Höhe h in Blöcken */
+function bodySize(sp) {
+  if (!sp._size) {
+    const r = bodyRadius(sp);
+    const h = sp.model ? Math.max(1, Math.min(4, Math.ceil(modelHeight(sp.model) - 0.3))) : 1;
+    sp._size = { r, h, foot: Math.max(0.2, r * (h < 2 ? 0.9 : 0.7)) };
+  }
+  return sp._size;
+}
+
+/** Begleiter kommen überall durch, wo der Spieler durchkommt (1 Block breit, 2 hoch) */
+function petSize(sp) {
+  const s = bodySize(sp);
+  return { r: Math.min(0.42, s.r), foot: Math.min(0.3, s.foot), h: Math.min(1, s.h) };
 }
 
 const FOREST = ['forest', 'birch_forest', 'autumn_forest', 'dark_forest', 'cherry_grove', 'redwood_forest'];
@@ -388,6 +394,8 @@ export class Animals {
     this.t = 0;
     /** Haustiere je Spieler-ID: { kind, a } */
     this.pets = new Map();
+    this.ground = new AnimalBody(game);
+    this.ground.begin();
     this.spawn();
   }
 
@@ -422,30 +430,29 @@ export class Animals {
   }
 
   /**
-   * Darf ein Tier hier stehen? Prüft nicht nur den Mittelpunkt, sondern den ganzen Körper
-   * (Radius je Art), damit kein Tier halb durch einen Baumstamm läuft.
-   * Voxel-Welt: max. 1 Block Stufe zur bisherigen Höhe.
+   * Guter Platz an der Oberfläche (zum Erscheinen und als Reviermitte)? Prüft den ganzen Körper
+   * (Radius je Art). Beim Laufen zählt dagegen der Boden unter den Füßen, siehe AnimalBody.js.
    */
-  canStand(h, x, z, fromY = null) {
+  canStand(h, x, z) {
     const r = bodyRadius(h.sp);
     if (!h.vox) {
       if (!this.free(x, z)) return false;
       for (const [ox, oz] of RING) if (this.env.isSolid(Math.floor(x + ox * r), 0, Math.floor(z + oz * r)) || this.env.isSolid(Math.floor(x + ox * r), 1, Math.floor(z + oz * r))) return false;
       return true;
     }
-    const w = this.world;
-    if (!w || w.gen.noTreeAt(Math.floor(x), Math.floor(z))) return false;
-    // Tiere verlassen die Biome ihrer Art nicht
-    if (h.sp.biomes?.length && !h.sp.biomes.includes(w.gen.biomes.at(Math.floor(x), Math.floor(z)).id)) return false;
+    if (!this.inRange(h, x, z)) return false;
     const gy = this.voxGround(x, z);
     if (gy === null || gy === undefined) return false;
-    if (fromY !== null && Math.abs(gy + 1 - fromY) > 1.01) return false;
-    for (const [ox, oz] of RING) {
-      const bx = Math.floor(x + ox * r),
-        bz = Math.floor(z + oz * r);
-      if (blocks(w, bx, gy + 1, bz) || blocks(w, bx, gy + 2, bz)) return false;
-    }
-    return true;
+    return this.ground.fits(x, z, gy + 1, bodySize(h.sp));
+  }
+
+  /** Gehört die Stelle zum Lebensraum der Art (ihre Biome, nicht der Basisplatz)? */
+  inRange(h, x, z) {
+    const w = this.world;
+    const bx = Math.floor(x),
+      bz = Math.floor(z);
+    if (!w || w.gen.noTreeAt(bx, bz)) return false;
+    return !h.sp.biomes?.length || h.sp.biomes.includes(w.gen.biomes.at(bx, bz).id);
   }
 
   /** Reviere der Voxel-Welt um den Spieler anlegen bzw. entfernen (etwa 1× pro Sekunde) */
@@ -692,8 +699,8 @@ export class Animals {
           break;
         }
       }
-      const gy = vox ? this.voxGround(ax, az) : null;
-      animals.push({ x: ax, y: gy === null || gy === undefined ? 0 : gy + 1, z: az, yaw: R() * Math.PI * 2, state: 'idle', timer: R() * 4, tx: ax, tz: az, phase: R() * 10, horns: i % 3 === 0, graze: 0, speed: 0, view: null });
+      const gy = vox ? (this.voxGround(ax, az) ?? this.voxGround(x, z)) : null;
+      animals.push({ x: ax, y: (gy ?? -1) + 1, z: az, yaw: R() * Math.PI * 2, state: 'idle', timer: R() * 4, tx: ax, tz: az, phase: R() * 10, horns: i % 3 === 0, graze: 0, speed: 0, view: null });
     }
     return { id, sp, hx: x, hz: z, home: [x, z], animals, flee: 0, R, active: false, vox };
   }
@@ -834,6 +841,7 @@ export class Animals {
     if (!cam) return;
     this.cam = cam;
     dt = Math.min(dt, 0.1);
+    this.ground.begin();
     this.t += dt;
     this.built = 0;
     const day = (this.day ?? (night ? 0 : 1)) + (night ? -dt : dt) / 8;
@@ -880,8 +888,19 @@ export class Animals {
     this.updatePets(dt);
   }
 
+  /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */
+  petTo(a, p, size) {
+    const spot = this.ground.nearest(p.x, p.y, p.z, size, 2.5);
+    [a.x, a.y, a.z] = spot || [p.x, p.y, p.z];
+    a.base = a.y;
+    a.vy = 0;
+    a.markX = undefined;
+    a.stuckT = 0;
+  }
+
   /** Haustiere: folgen ihrem Spieler (eigener Spieler und Mitspieler, Art aus dem Look) */
   updatePets(dt) {
+    if (!this.world) return;
     const g = this.game;
     const owners = [];
     if (g.player?.pos) owners.push(['me', g.player.pos, g.profile?.look?.pt | 0, g.player.yaw || 0]);
@@ -896,50 +915,80 @@ export class Animals {
         this.disposeView(pet.a.view);
         pet = null;
       }
-      const sp = SPECIES[kind];
+      const sp = SPECIES[kind],
+        size = petSize(sp);
       if (!pet) {
-        const a = { x: p.x + 1.2, y: p.y, z: p.z + 1.2, yaw, state: 'idle', timer: 0, phase: 0, graze: 0, speed: 0, view: null };
+        const a = { x: p.x, y: p.y, z: p.z, yaw, state: 'idle', timer: 0, phase: 0, graze: 0, speed: 0, view: null };
         a.view = this.buildAnimal(kind, sp);
-        pet = { kind, a };
+        pet = { kind, a, trail: [] };
         this.pets.set(id, pet);
+        this.petTo(a, p, size);
       }
       const a = pet.a;
       // Platz neben/hinter dem Spieler
-      const sx = p.x - Math.sin(yaw) * 1.4 + Math.cos(yaw) * 0.9,
+      let sx = p.x - Math.sin(yaw) * 1.4 + Math.cos(yaw) * 0.9,
         sz = p.z - Math.cos(yaw) * 1.4 - Math.sin(yaw) * 0.9;
+      // Spur des Spielers: im engen Stollen und um Ecken läuft der Begleiter genau diesen Weg nach
+      const trail = pet.trail,
+        last = trail[trail.length - 1];
+      if (!last || Math.hypot(last[0] - p.x, last[1] - p.z) > 0.5) trail.push([p.x, p.z]);
+      if (trail.length > 40) trail.shift();
+      const fy = this.ground.floor(sx, sz, p.y + 1);
+      if ((a.stuckT || 0) > 0.3 || fy === undefined || Math.abs(fy - p.y) > 1.1 || !this.ground.fits(sx, sz, fy, size)) {
+        let near = 0,
+          best = Infinity;
+        trail.forEach(([tx, tz], i) => {
+          const q = Math.hypot(tx - a.x, tz - a.z);
+          if (q <= best) [best, near] = [q, i];
+        });
+        // nahe am Spieler (3 Spurpunkte) stehen bleiben, sonst den nächsten Punkt ansteuern
+        const to = near >= trail.length - 3 ? null : trail[near + (best < 0.4 ? 1 : 0)];
+        [sx, sz] = to || [a.x, a.z];
+      }
       const dx = sx - a.x,
         dz = sz - a.z,
         d = Math.hypot(dx, dz);
       let moving = false;
-      if (d > 16 || Math.abs(p.y - a.y) > 6) {
+      if (Math.hypot(p.x - a.x, p.z - a.z) > 16 || Math.abs(p.y - a.y) > 6) {
         // zu weit weg (Teleport, Schacht): direkt zum Spieler
-        a.x = sx;
-        a.z = sz;
-        a.y = p.y;
-      } else if (d > 0.6) {
-        const v = Math.min(d > 4 ? sp.run : sp.walk * 1.6, d * 3);
+        this.petTo(a, p, size);
+      } else if (d > 0.25 && (d > 0.6 || a.speed) && !a.vy) {
+        // Rückstand zum Spieler bestimmt das Tempo (er soll auch beim Sprinten nachkommen)
+        const back = Math.hypot(p.x - a.x, p.z - a.z);
+        const v = back > 3 ? Math.max(sp.run, back * 1.8) : Math.min(sp.walk * 1.6, d * 3);
         const step = Math.min(d, v * dt);
-        a.x += (dx / d) * step;
-        a.z += (dz / d) * step;
-        a.speed = v;
-        moving = true;
-        const want = Math.atan2(-dx, -dz);
-        a.yaw += ((((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) * Math.min(1, dt * 8);
-      } else a.speed = 0;
-      a.state = moving ? 'walk' : 'idle';
-      // Boden suchen: von Spielerhöhe aus nach unten
-      const w = this.world;
-      let gy = p.y;
-      if (w) {
-        const bx = Math.floor(a.x),
-          bz = Math.floor(a.z);
-        for (let y = Math.floor(p.y) + 1; y >= Math.floor(p.y) - 4; y--)
-          if (blocks(w, bx, y - 1, bz) && !blocks(w, bx, y, bz)) {
-            gy = y;
-            break;
-          }
+        // Hindernis? -> seitlich vorbei; geht es gar nicht weiter, kommt der Begleiter kurz darauf direkt zum Spieler
+        a.speed = 0;
+        for (const ang of [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57]) {
+          const ux = (dx * Math.cos(ang) - dz * Math.sin(ang)) / d,
+            uz = (dx * Math.sin(ang) + dz * Math.cos(ang)) / d;
+          const nx = a.x + ux * step,
+            nz = a.z + uz * step;
+          const to = this.ground.step(a, nx, nz, size);
+          if (to === null) continue;
+          this.ground.move(a, nx, nz, to, dt);
+          a.speed = v;
+          moving = true;
+          const want = Math.atan2(-ux, -uz);
+          a.yaw += ((((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) * Math.min(1, dt * 8);
+          break;
+        }
+        // Fortschritt zählt, nicht Bewegung (sonst pendelt er vor einer Wand)
+        if (Math.hypot(a.x - a.markX, a.z - a.markZ) > 0.8 || a.markX === undefined) {
+          a.markX = a.x;
+          a.markZ = a.z;
+          a.stuckT = Math.max(0, (a.stuckT || 0) - 0.5);
+        } else if ((a.stuckT = (a.stuckT || 0) + dt) > 2.5) this.petTo(a, p, size);
+      } else {
+        a.speed = 0;
+        a.stuckT = 0;
       }
-      a.y += (gy - a.y) * Math.min(1, dt * 10);
+      a.state = moving ? 'walk' : 'idle';
+      // Unter ihm geht es tief hinab (Spieler auf der Leiter, im Flug): auf Höhe des Spielers bleiben
+      if (this.world) {
+        const f = this.ground.floor(a.x, a.z, a.y);
+        this.ground.settle(a, size, dt, f !== undefined && f < p.y - 5 ? p.y : -Infinity);
+      }
       this.animate(a, sp, dt, moving);
     }
     for (const [id, pet] of this.pets)
@@ -983,7 +1032,10 @@ export class Animals {
         }
       }
       let moving = false;
-      if (a.state === 'walk' || a.state === 'flee') {
+      const roam = h.vox && this.inRange(h, a.x, a.z); // wer hinausgeraten ist, darf zurücklaufen
+      if (a.vy) {
+        // fällt gerade: erst landen
+      } else if (a.state === 'walk' || a.state === 'flee') {
         const dx = a.tx - a.x,
           dz = a.tz - a.z,
           l = Math.hypot(dx, dz);
@@ -996,13 +1048,17 @@ export class Animals {
           // Hindernis (Baum, Fels)? -> seitlich ausweichen statt stehen zu bleiben
           let ux = dx / l,
             uz = dz / l,
+            to = null,
             ok = false;
           for (const ang of [0, 0.7, -0.7, 1.4, -1.4]) {
             const c = Math.cos(ang),
               s = Math.sin(ang);
             const vx = ux * c - uz * s,
               vz = ux * s + uz * c;
-            if (this.canStand(h, a.x + vx * step, a.z + vz * step, h.vox ? a.y : null)) {
+            const nx = a.x + vx * step,
+              nz = a.z + vz * step;
+            if (h.vox) to = roam && !this.inRange(h, nx, nz) ? null : this.ground.step(a, nx, nz, bodySize(sp));
+            if (h.vox ? to !== null : this.canStand(h, nx, nz)) {
               ux = vx;
               uz = vz;
               ok = true;
@@ -1010,9 +1066,11 @@ export class Animals {
             }
           }
           if (ok) {
-            a.x += ux * step;
-            a.z += uz * step;
-            if (h.vox) a.gy = this.voxGround(a.x, a.z);
+            if (h.vox) this.ground.move(a, a.x + ux * step, a.z + uz * step, to, dt);
+            else {
+              a.x += ux * step;
+              a.z += uz * step;
+            }
             moving = true;
             const want = Math.atan2(-ux, -uz);
             let diff = ((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
@@ -1024,12 +1082,7 @@ export class Animals {
         }
         a.speed = moving ? sp0 : 0;
       } else a.speed = 0;
-      if (h.vox) {
-        // Höhe weich nachführen (Stufen, abgebauter Boden)
-        if (a.gy === undefined || !moving) a.gy = this.voxGround(a.x, a.z);
-        const want = a.gy === null || a.gy === undefined ? a.y : a.gy + 1;
-        a.y += (want - a.y) * Math.min(1, dt * 10);
-      }
+      if (h.vox) this.ground.settle(a, bodySize(sp), dt);
       this.animate(a, sp, dt, moving);
     }
   }

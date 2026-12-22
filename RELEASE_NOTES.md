@@ -4,6 +4,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 - **Flüssiger beim Graben:** Höhlen, Schächte und Stollen hinter massivem Gestein werden nicht mehr gezeichnet, und die ferne Landschaft wird beim Graben nicht mehr ständig neu berechnet
 - **Kein Stocken beim Speichern:** Auch Welten mit sehr vielen abgebauten Blöcken speichern ohne sichtbare Pause. Vorhandene Spielstände bleiben erhalten
+- **Tiere fallen nicht mehr durch Blöcke:** Sie stehen jetzt immer auf dem Boden unter ihren Füßen, fallen in gegrabene Löcher und landen dort, laufen nicht durch Wände und weichen aus, wenn du sie zubaust. Begleiter folgen dir im Stollen auf deinem Weg statt durch das Gestein
 - **Neue Einstellung „Sichtweite“** (Grafik): Automatisch, Kurz, Mittel oder Weit, unabhängig von der Grafikqualität
 
 **Neu in 0.10.6 – Verkaufen aus dem Lager und Korrekturen**
