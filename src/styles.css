@@ -357,6 +357,9 @@ input:focus {
 #chat-log .note {
   border-left: 3px solid var(--accent);
 }
+#chat-log .note.good {
+  border-color: var(--good);
+}
 #chat-log .note.warn {
   border-color: var(--warn);
 }
@@ -1623,6 +1626,9 @@ input[type='range'] {
 }
 #fluid-overlay.lava {
   background-color: rgba(255, 100, 10, 0.55);
+}
+#fluid-overlay.lava.safe {
+  background-color: rgba(255, 100, 10, 0.2);
 }
 
 /* Hotbar im Minecraft-Stil */

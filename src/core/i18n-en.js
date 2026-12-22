@@ -419,6 +419,9 @@ Alle Planeten auflisten|List all planets
 Spiel speichern|Save the game
 Alle Befehle anzeigen|Show all commands
 Ihr seid hier|You are here
+Lava-Schutz an- oder ausschalten (nur für dich)|Turn lava protection on or off (only for you)
+Lava-Schutz ist an: Lava macht dir nichts mehr aus.|Lava protection is on: lava no longer hurts you.
+Lava-Schutz ist aus: Lava ist wieder heiß.|Lava protection is off: lava is hot again.
 Nur der Host kann den Planeten per Befehl wechseln.|Only the host can switch planets with a command.
 Es startet gerade eine Rakete – warte, bis sie weg ist.|A rocket is launching right now – wait until it is gone.
 Diesen Planeten gibt es nicht. Zur Auswahl stehen:|This planet does not exist. You can choose from:

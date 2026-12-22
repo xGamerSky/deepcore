@@ -45,6 +45,19 @@ export const COMMANDS = [
       for (const p of PLANETS) chat.note(p.key === currentPlanet(game) ? 'Ihr seid hier' : p.desc, 'info', `${p.icon} ${p.name}`, true);
     },
   },
+  {
+    name: 'lava',
+    icon: '🔥',
+    desc: 'Lava-Schutz an- oder ausschalten (nur für dich)',
+    run: (game, arg, chat) => {
+      const q = norm(arg);
+      const ps = game.playerState;
+      ps.lavaproof = ['an', 'on'].includes(q) || (!['aus', 'off'].includes(q) && !ps.lavaproof);
+      game.snapshots?.savePlayer();
+      if (ps.lavaproof) chat.note('Lava-Schutz ist an: Lava macht dir nichts mehr aus.', 'good');
+      else chat.note('Lava-Schutz ist aus: Lava ist wieder heiß.', 'warn');
+    },
+  },
   { name: 'home', desc: 'Zurück zum Startpunkt', run: (game) => game.startRecall() },
   { name: 'speichern', en: 'save', desc: 'Spiel speichern', run: (game) => game.manualSave() },
   {

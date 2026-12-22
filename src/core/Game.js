@@ -482,7 +482,7 @@ export class Game extends Emitter {
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
     this.sceneManager.moonCycle = ((((this.state.meta.day || 0) + this.day.p) % 8) + 8) % 8 / 8;
-    this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day);
+    this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day, this.playerState.lavaproof);
     const sm = this.sceneManager;
     this.chunks.setWaterEnv(sm, sm.camera.position, [sm.sky, sm.sunMesh, sm.moonMesh, sm.stars, ...(this.env?.cloudTiles || [])]);
     this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid, this.chunks.solids());
@@ -535,7 +535,9 @@ export class Game extends Emitter {
         this.fluidSoundT = 0.7;
       }
     }
-    if (pl.inFluid === 2) this.heat += dt;
+    // Befehl /lava: keine Hitze, keine Rettung zur Basis, klarere Sicht
+    const safe = !!this.playerState.lavaproof;
+    if (pl.inFluid === 2 && !safe) this.heat += dt;
     else this.heat = Math.max(0, this.heat - dt * 0.7);
     if (this.heat >= 2.2) {
       this.heat = 0;
@@ -546,7 +548,7 @@ export class Game extends Emitter {
       this.achievements.unlock('hot_feet');
     }
     const el = this.fluidOverlay;
-    const cls = pl.eyeFluid === 1 ? 'water' : pl.eyeFluid === 2 ? 'lava' : '';
+    const cls = pl.eyeFluid === 1 ? 'water' : pl.eyeFluid === 2 ? (safe ? 'lava safe' : 'lava') : '';
     if (el.dataset.k !== cls) {
       el.dataset.k = cls;
       el.className = cls;

@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Befehl `/lava`** schaltet den Lava-Schutz an oder aus: Du kannst durch Lava laufen und schwimmen, ohne zur Basis zurückgeschickt zu werden, und siehst darin weiter. Gilt nur für dich und bleibt gespeichert
+
 **Neu in 0.10.3 – Charakter-Editor und Konsole**
 
 *Charakter-Editor*

@@ -266,7 +266,7 @@ export class SceneManager {
   }
 
   /** Atmosphäre abhängig von Tiefe, Tageszeit und Flüssigkeit vor den Augen */
-  updateAtmosphere(depth, camPos, dt, eyeFluid = 0, lamp = 0, day = this.day) {
+  updateAtmosphere(depth, camPos, dt, eyeFluid = 0, lamp = 0, day = this.day, lavaproof = false) {
     this.day = day;
     const t = clamp((depth - 3) / 25, 0, 1);
     const L = day.light,
@@ -305,7 +305,7 @@ export class SceneManager {
       density = 0.11;
     } else if (eyeFluid === 2) {
       fc = new Color3(0.95, 0.35, 0.05);
-      density = 0.55;
+      density = lavaproof ? 0.14 : 0.55; // mit Lava-Schutz sieht man weiter
     }
     this.scene.fogColor = fc;
     this.scene.clearColor.set(fc.r, fc.g, fc.b, 1);
