@@ -13,7 +13,7 @@
 import { MeshBuilder, TransformNode, StandardMaterial, Color3, Vector4 } from '../core/babylon.js';
 import { repeatTexture } from '../world/TextureAtlas.js';
 import { MACHINES } from './MachineRegistry.js';
-import { rocketLift, countdownLeft, seatAngle, SEATS } from './Rocket.js';
+import { rocketLift, countdownLeft, seatAngle, SEATS, SEAT_R, CABIN_FLOOR, CABIN_R, CABIN_H, ENGINE_TOP, ROCKET_TOP } from './Rocket.js';
 import { batCap } from './Power.js';
 import { batteryCap } from './MachineRegistry.js';
 import { windFactor } from '../world/WeatherState.js';
@@ -935,103 +935,146 @@ const faceOut = (a) => Math.atan2(Math.cos(a), Math.sin(a));
 /** Rakete in drei Etappen an einen Knoten bauen; liefert die Teile zum Ein-/Ausblenden */
 function buildRocket(v, parent) {
   const M = v.M,
-    sc = v.scene;
+    sc = v.scene,
+    F = CABIN_FLOOR;
   const white = plateMat(sc, PAL.white);
   const parts = { engine: v.node('rEngine', 0, 0, 0, parent), tank: v.node('rTank', 0, 0, 0, parent), capsule: v.node('rCapsule', 0, 0, 0, parent), outside: [] };
-  // Triebwerk: Düse mit blauem Glühen, Block mit Leuchtband, vier weiße Flossen mit Leuchtkante
+  // Triebwerk: große Düse mit blauem Glühen, Block mit Leuchtband, vier gestufte Flossen mit Leuchtkante
   const E = parts.engine;
-  v.cyl('nozzle', 0.85, 1.0, M.dark, 0, 0.75, 0, E, { rt: 0.55, rb: 0.85, tess: 14 });
-  v.cyl('nozzleGlow', 0.62, 0.04, M.cyan, 0, 0.24, 0, E, { tess: 14 });
-  v.cyl('engBody', 1.1, 1.6, M.steel, 0, 2.05, 0, E, { tess: 14 });
-  v.cyl('engBand', 1.12, 0.12, M.cyan, 0, 1.55, 0, E, { tess: 14 });
-  v.cyl('engCollar', 1.14, 0.22, M.anth, 0, 2.8, 0, E, { tess: 14 });
+  v.cyl('nozzle', 1.35, 1.2, M.dark, 0, 0.85, 0, E, { rt: 0.85, rb: 1.35, tess: 16 });
+  v.cyl('nozzleGlow', 1.05, 0.04, M.cyan, 0, 0.24, 0, E, { tess: 16 });
+  v.cyl('engBody', 1.7, 2.5, M.steel, 0, 2.7, 0, E, { tess: 16 });
+  v.cyl('engBand', 1.73, 0.16, M.cyan, 0, 1.9, 0, E, { tess: 16 });
+  v.cyl('engRing', 1.76, 0.2, M.anth, 0, 2.6, 0, E, { tess: 16 });
+  v.cyl('engCollar', 1.95, 0.35, M.anth, 0, ENGINE_TOP - 0.17, 0, E, { rt: 2.05, rb: 1.75, tess: 16 });
   for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    const fin = v.box('fin', 1.1, 2.3, 0.16, white, Math.cos(a) * 1.35, 1.65, Math.sin(a) * 1.35, E);
-    fin.rotation.y = -a;
-    const edge = v.box('finGlow', 0.07, 1.7, 0.18, M.cyan, Math.cos(a) * 1.92, 1.55, Math.sin(a) * 1.92, E);
-    edge.rotation.y = -a;
+    const a = (i / 4) * Math.PI * 2,
+      c = Math.cos(a),
+      n = Math.sin(a);
+    for (const [w, h, r, y] of [[0.8, 2.4, 2.02, 1.65], [0.5, 1.5, 1.87, 3.5]]) v.box('fin', w, h, 0.22, white, c * r, y, n * r, E).rotation.y = -a;
+    v.box('finGlow', 0.07, 1.9, 0.24, M.cyan, c * 2.42, 1.6, n * 2.42, E).rotation.y = -a;
   }
-  // Tank: weiß mit anthrazitfarbenen Ringen und zwei blauen Leuchtbändern
+  // Tank: weiß mit anthrazitfarbenen Ringen, Leuchtbändern und Leitungen außen
   const T = parts.tank;
-  v.cyl('tank', 1.05, 4.4, white, 0, 5.1, 0, T, { tess: 14 });
-  for (const y of [3.05, 7.15]) v.cyl('tankRing', 1.09, 0.25, M.anth, 0, y, 0, T, { tess: 14 });
-  v.cyl('tankMid', 1.08, 0.18, M.steel, 0, 5.1, 0, T, { tess: 14 });
-  for (const y of [4.1, 6.1]) v.cyl('tankGlow', 1.07, 0.1, M.cyan, 0, y, 0, T, { tess: 14 });
-  v.box('tankPipe', 0.12, 3.8, 0.12, M.steel, 1.1, 5.1, 0, T);
-  // Kapsel: Kabine mit vier Fenstern, Luke, Kegel mit Leuchtring und Spitze
-  const C = parts.capsule;
-  v.cyl('cabBase', 1.29, 0.25, M.anth, 0, 7.42, 0, C, { tess: 16 });
-  v.cyl('cabin', 1.25, 2.5, white, 0, 8.8, 0, C, { tess: 16 });
-  v.cyl('cabTop', 1.28, 0.16, M.anth, 0, 10.06, 0, C, { tess: 16 });
-  v.cyl('coneGlow', 1.22, 0.08, M.cyan, 0, 10.2, 0, C, { tess: 16 });
-  v.cyl('cone', 1.25, 2.1, white, 0, 11.2, 0, C, { rt: 0.35, rb: 1.25, tess: 16 });
-  v.cyl('tip', 0.35, 0.6, M.anth, 0, 12.55, 0, C, { rt: 0.06, rb: 0.35, tess: 12 });
-  v.box('beacon', 0.1, 0.16, 0.1, M.cyan, 0, 12.92, 0, C);
-  for (let i = 0; i < SEATS; i++) {
-    const a = seatAngle(i);
-    const fr = v.box('winFrame', 0.92, 0.82, 0.06, M.anth, Math.cos(a) * 1.25, 8.88, Math.sin(a) * 1.25, C);
-    const gl = v.box('window', 0.76, 0.66, 0.06, M.cyan, Math.cos(a) * 1.28, 8.88, Math.sin(a) * 1.28, C);
+  const tankH = F - 0.6 - ENGINE_TOP,
+    tankY = ENGINE_TOP + tankH / 2;
+  v.cyl('tank', 2.05, tankH, white, 0, tankY, 0, T, { tess: 16 });
+  for (const k of [0.03, 0.5, 0.97]) v.cyl('tankRing', 2.1, 0.3, M.anth, 0, ENGINE_TOP + tankH * k, 0, T, { tess: 16 });
+  for (const k of [0.25, 0.75]) v.cyl('tankGlow', 2.08, 0.13, M.cyan, 0, ENGINE_TOP + tankH * k, 0, T, { tess: 16 });
+  for (const a of [0, Math.PI]) {
+    v.box('tankPipe', 0.16, tankH - 0.5, 0.3, M.steel, Math.cos(a) * 2.1, tankY, 0, T);
+    v.box('tankPipeCap', 0.22, 0.3, 0.42, M.anth, Math.cos(a) * 2.1, tankY, 0, T);
+  }
+  // Kapsel: begehbare Kabine mit sechs Fenstern und Luke, Kegel mit Leuchtring und Spitze
+  const C = parts.capsule,
+    R = 2.45;
+  v.cyl('cabBase', R, 0.6, M.anth, 0, F - 0.35, 0, C, { rt: R + 0.03, rb: 2.08, tess: 16 });
+  v.cyl('cabin', R, CABIN_H + 0.2, white, 0, F + CABIN_H / 2 + 0.02, 0, C, { tess: 16 });
+  v.cyl('cabTop', R + 0.03, 0.2, M.anth, 0, F + CABIN_H + 0.2, 0, C, { tess: 16 });
+  v.cyl('coneGlow', R - 0.05, 0.1, M.cyan, 0, F + CABIN_H + 0.35, 0, C, { tess: 16 });
+  v.cyl('cone', R, 2.6, white, 0, F + CABIN_H + 1.7, 0, C, { rt: 1.25, rb: R - 0.02, tess: 16 });
+  v.cyl('coneRing', 1.28, 0.14, M.anth, 0, F + CABIN_H + 3.0, 0, C, { tess: 16 });
+  v.cyl('cone2', 1.25, 1.5, white, 0, F + CABIN_H + 3.8, 0, C, { rt: 0.4, rb: 1.25, tess: 16 });
+  v.cyl('tip', 0.4, 0.7, M.anth, 0, F + CABIN_H + 4.9, 0, C, { rt: 0.07, rb: 0.4, tess: 12 });
+  v.box('beacon', 0.13, 0.2, 0.13, M.cyan, 0, ROCKET_TOP - 0.1, 0, C);
+  for (let k = 0; k < 8; k++) {
+    if (!cabinWindow(k)) continue;
+    const a = (k / 8) * Math.PI * 2;
+    const fr = v.box('winFrame', 1.3, 1.25, 0.1, M.anth, Math.cos(a) * 2.4, F + 1.55, Math.sin(a) * 2.4, C);
+    const gl = v.box('window', 1.1, 1.05, 0.1, M.cyan, Math.cos(a) * 2.43, F + 1.55, Math.sin(a) * 2.43, C);
     fr.rotation.y = gl.rotation.y = faceOut(a);
     parts.outside.push(fr, gl);
   }
-  v.box('hatch', 0.7, 1.4, 0.06, M.steel, 0, 8.45, 1.27, C);
-  v.box('hatchGlow', 0.76, 0.05, 0.07, M.cyan, 0, 9.17, 1.27, C);
-  parts.inside = buildCabin(v, C, white);
+  v.box('hatch', 1.1, 2.1, 0.1, M.steel, 0, F + 1.1, 2.42, C);
+  v.box('hatchGlow', 1.2, 0.07, 0.12, M.cyan, 0, F + 2.2, 2.42, C);
+  v.box('hatchGrip', 0.3, 0.07, 0.08, M.anth, 0.3, F + 1.1, 2.5, C);
+  parts.inside = buildCabin(v, C);
   return parts;
 }
+
+/** Wand k der achteckigen Kabine (Winkel k·45°): 2 = Luke (+z), 6 = Steuerpult (−z), sonst Fenster */
+const cabinWindow = (k) => k !== 2 && k !== 6;
 
 /** Innenraum der Kabine: nur für die eigene Crew sichtbar (auch im Weltall, Ebene SPACE_LAYER) */
 function buildCabin(v, parent) {
   const M = v.M,
-    sc = v.scene;
+    sc = v.scene,
+    F = CABIN_FLOOR;
   const I = v.node('cabin', 0, 0, 0, parent);
   const wall = plateMat(sc, '#cfd7de');
   const glass = cabinGlass(sc);
-  v.cyl('floor', 1.12, 0.08, M.dark, 0, 7.51, 0, I, { tess: 16 });
-  v.cyl('ceiling', 1.12, 0.08, M.anth, 0, 10.0, 0, I, { tess: 16 });
-  v.torus('ceilLight', 0.45, 0.04, M.cyan, 0, 9.93, 0, I);
-  const R = 1.08,
-    W = 0.92;
+  v.cyl('floor', R0, 0.08, M.dark, 0, F - 0.04, 0, I, { tess: 16 });
+  v.cyl('floorMat', 0.95, 0.02, M.steel, 0, F + 0.005, 0, I, { tess: 16 });
+  v.torus('floorRing', 0.98, 0.025, M.cyan, 0, F + 0.005, 0, I);
+  v.cyl('ceiling', R0, 0.08, flatMat(sc, 'cabCeil', '#7f8b96', { emissive: 0.6 }), 0, F + CABIN_H + 0.04, 0, I, { tess: 16 });
+  for (let k = 0; k < 4; k++) v.box('ceilBeam', 2 * R0 - 0.2, 0.06, 0.1, M.anth, 0, F + CABIN_H - 0.02, 0, I).rotation.y = (k * Math.PI) / 4 + Math.PI / 8;
+  v.torus('ceilLight', 1.0, 0.05, M.cyan, 0, F + CABIN_H - 0.03, 0, I);
+  v.cyl('ceilLamp', 0.4, 0.05, glowMat(sc, '#eaf7ff'), 0, F + CABIN_H - 0.02, 0, I, { tess: 16 });
+  const W = 2 * CABIN_R * Math.tan(Math.PI / 8) + 0.03;
   for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2 + Math.PI / 4;
-    const x = Math.cos(a) * R,
-      z = Math.sin(a) * R,
-      ry = faceOut(a);
-    const parts = [];
-    if (k % 2 === 0) {
-      // Fensterwand (Sitzrichtung): Brüstung, Sturz, Pfosten, Glas
-      parts.push(v.box('wallLow', W, 0.95, 0.05, wall, x, 8.03, z, I));
-      parts.push(v.box('wallHigh', W, 0.7, 0.05, wall, x, 9.62, z, I));
-      parts.push(v.box('winGlass', W - 0.1, 0.76, 0.02, glass, x * 1.01, 8.88, z * 1.01, I));
-      parts.push(v.box('winRim', W, 0.04, 0.08, M.cyan, x * 0.99, 9.27, z * 0.99, I));
-      // Armaturenbrett unter dem Fenster
-      const d = v.box('dash', 0.62, 0.3, 0.26, M.anth, Math.cos(a) * 0.9, 8.25, Math.sin(a) * 0.9, I);
-      const s = v.box('dashScreen', 0.5, 0.2, 0.02, panelMat(sc), Math.cos(a) * 0.77, 8.36, Math.sin(a) * 0.77, I);
-      s.rotation.x = -0.5;
-      parts.push(d, s);
-    } else {
-      parts.push(v.box('wall', W, 2.45, 0.05, wall, x, 8.77, z, I));
-      parts.push(v.box('wallStrip', 0.06, 2.0, 0.07, M.cyan, x * 0.99, 8.77, z * 0.99, I));
-      parts.push(v.box('locker', 0.5, 0.9, 0.06, M.steel, x * 0.97, 9.1, z * 0.97, I));
-    }
-    for (const p of parts) p.rotation.y = ry;
-  }
-  // vier Sitze mit Lehne zur Mitte
-  for (let i = 0; i < SEATS; i++) {
-    const a = seatAngle(i),
+    const a = (k / 8) * Math.PI * 2,
       c = Math.cos(a),
       s = Math.sin(a),
       ry = faceOut(a);
-    v.box('seatLeg', 0.12, 0.35, 0.12, M.dark, c * 0.55, 7.72, s * 0.55, I);
-    const seat = v.box('seat', 0.46, 0.1, 0.42, M.anth, c * 0.56, 7.92, s * 0.56, I);
-    const back = v.box('seatBack', 0.46, 0.55, 0.08, M.anth, c * 0.33, 8.2, s * 0.33, I);
-    const trim = v.box('seatTrim', 0.48, 0.04, 0.09, M.cyan, c * 0.33, 8.47, s * 0.33, I);
-    seat.rotation.y = back.rotation.y = trim.rotation.y = ry;
+    // Teil an der Wand: Maße, Höhe über dem Boden, Abstand zur Mitte, seitlicher Versatz
+    const at = (name, w, h, d, mat, y, r = CABIN_R, side = 0) => {
+      const b = v.box(name, w, h, d, mat, c * r + s * side, F + y, s * r - c * side, I);
+      b.rotation.y = ry;
+      return b;
+    };
+    if (cabinWindow(k)) {
+      at('wallLow', W, 0.9, 0.06, wall, 0.45);
+      at('wallHigh', W, 0.7, 0.06, wall, 2.55);
+      for (const o of [-1, 1]) at('wallPost', 0.16, 1.3, 0.1, M.anth, 1.55, CABIN_R - 0.01, o * (W / 2 - 0.06));
+      at('winGlass', W - 0.2, 1.3, 0.02, glass, 1.55, CABIN_R + 0.02);
+      at('winRim', W, 0.05, 0.1, M.cyan, 2.2, CABIN_R - 0.02);
+      at('winSill', W - 0.1, 0.07, 0.24, M.anth, 0.92, CABIN_R - 0.12);
+      // Eckfenster: Anzeigen vor dem Sitz; Seitenfenster: Haltestange zum Hinausschauen
+      if (k % 2) at('dashScreen', 0.9, 0.34, 0.05, panelMat(sc), 0.68, CABIN_R - 0.16).rotation.x = -0.25;
+      else at('rail', 1.2, 0.06, 0.06, M.cyan, 1.05, CABIN_R - 0.26);
+    } else {
+      at('wall', W, CABIN_H, 0.06, wall, CABIN_H / 2);
+      for (const o of [-1, 1]) at('wallStrip', 0.06, CABIN_H - 0.3, 0.09, M.cyan, CABIN_H / 2, CABIN_R - 0.02, o * (W / 2 - 0.1));
+    }
+  }
+  // Luke (+z)
+  const z = CABIN_R - 0.05;
+  v.box('doorFrame', 1.2, 2.25, 0.08, M.anth, 0, F + 1.12, z, I);
+  v.box('door', 1.0, 2.1, 0.1, M.steel, 0, F + 1.07, z - 0.02, I);
+  v.box('doorBand', 1.0, 0.1, 0.12, hazardMat(sc), 0, F + 0.7, z - 0.02, I);
+  v.box('doorGrip', 0.34, 0.08, 0.1, M.cyan, 0.26, F + 1.15, z - 0.1, I);
+  v.box('doorSign', 0.7, 0.1, 0.04, M.cyan, 0, F + 2.4, z, I);
+  // Steuerpult (−z) mit Bildschirmwand
+  v.box('desk', 1.6, 0.85, 0.5, M.anth, 0, F + 0.43, -CABIN_R + 0.32, I);
+  v.box('deskEdge', 1.62, 0.05, 0.52, M.cyan, 0, F + 0.87, -CABIN_R + 0.32, I);
+  v.box('deskTop', 1.45, 0.04, 0.42, panelMat(sc), 0, F + 0.93, -CABIN_R + 0.36, I).rotation.x = -0.18;
+  v.box('screenFrame', 1.45, 0.85, 0.08, M.anth, 0, F + 1.75, -CABIN_R + 0.08, I);
+  v.box('screen', 1.3, 0.7, 0.06, panelMat(sc), 0, F + 1.75, -CABIN_R + 0.12, I);
+  // vier Sitze vor den Eckfenstern, Lehne zur Mitte
+  for (let i = 0; i < SEATS; i++) {
+    const a = seatAngle(i),
+      c = Math.cos(a),
+      s = Math.sin(a);
+    for (const [name, w, h, d, mat, r, y] of [
+      ['seatLeg', 0.16, 0.4, 0.16, M.dark, SEAT_R, 0.2],
+      ['seat', 0.56, 0.12, 0.52, M.anth, SEAT_R, 0.44],
+      ['seatBack', 0.56, 0.75, 0.1, M.anth, SEAT_R - 0.27, 0.85],
+      ['seatTrim', 0.58, 0.05, 0.12, M.cyan, SEAT_R - 0.27, 1.23],
+    ])
+      v.box(name, w, h, d, mat, c * r, F + y, s * r, I).rotation.y = faceOut(a);
   }
   for (const m of I.getChildMeshes()) m.layerMask = 0xffffffff;
   I.setEnabled(false);
   return I;
+}
+/** Radius von Boden und Decke der Kabine: bis in die Ecken des Achtecks */
+const R0 = CABIN_R / Math.cos(Math.PI / 8);
+
+/** fester Teil der Rakete je Bauetappe (Spieler stoßen an); solidGrew: wer jetzt darin steht, wird danebengestellt */
+function rocketSolid(v, stage, pad) {
+  const y1 = [pad, ENGINE_TOP, CABIN_FLOOR - 0.6, ROCKET_TOP][stage];
+  if (y1 > v.solid.y1) v.solidGrew = true;
+  v.solid.y1 = y1;
 }
 
 /** Innensicht für die eigene Crew an/aus: Kabine zeigen, Außenfenster ausblenden */
@@ -1048,56 +1091,56 @@ export class LaunchPadView extends View {
     super(scene, data, world);
     const M = this.M;
     const white = plateMat(scene, PAL.white);
-    this.height = 14;
-    this.solid = { h: 0.8, y0: 0, y1: 12 };
+    this.height = ROCKET_TOP + 0.5;
+    this.solid = { h: 1.6, y0: 0, y1: 0.3 };
     this.attachY = 1;
+    const F = CABIN_FLOOR;
     this.box('slab', 5, 0.3, 5, M.concrete, 0, 0.15, 0);
     for (const [w, d, x, z] of [[5, 0.25, 0, 2.37], [5, 0.25, 0, -2.37], [0.25, 4.5, 2.37, 0], [0.25, 4.5, -2.37, 0]]) this.box('edge', w, 0.08, d, M.steel, x, 0.34, z);
     for (const [w, d, x, z] of [[4.4, 0.06, 0, 2.2], [4.4, 0.06, 0, -2.2], [0.06, 4.4, 2.2, 0], [0.06, 4.4, -2.2, 0]]) this.box('edgeGlow', w, 0.04, d, M.cyan, x, 0.32, z);
-    this.box('pit', 2.4, 0.06, 2.4, M.grille, 0, 0.32, 0);
-    this.torus('pitGlow', 1.45, 0.05, M.cyan, 0, 0.33, 0);
-    for (const [x, z] of [[-1.3, 0], [1.3, 0], [0, -1.3], [0, 1.3]]) this.box('clamp', 0.3, 0.7, 0.3, M.anth, x, 0.65, z);
-    // Startturm hinten rechts (Gitter aus Pfosten und Streben)
-    const tx = 1.9,
-      tz = -1.9;
-    for (const [dx, dz] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) this.box('towerPost', 0.14, 13, 0.14, white, tx + dx, 6.8, tz + dz);
-    for (let y = 1; y < 13.2; y += 1.4) {
-      this.box('towerRing', 0.8, 0.09, 0.09, M.steel, tx, y, tz - 0.35);
-      this.box('towerRing', 0.8, 0.09, 0.09, M.steel, tx, y, tz + 0.35);
-      this.box('towerRing', 0.09, 0.09, 0.8, M.steel, tx - 0.35, y, tz);
-      this.box('towerRing', 0.09, 0.09, 0.8, M.steel, tx + 0.35, y, tz);
-      const b = this.box('brace', 0.06, 1.5, 0.06, M.beamDark, tx, y + 0.7, tz + 0.36);
-      b.rotation.z = 0.5;
+    this.box('pit', 3.2, 0.06, 3.2, M.grille, 0, 0.32, 0);
+    this.torus('pitGlow', 1.75, 0.05, M.cyan, 0, 0.33, 0);
+    for (const [x, z] of [[-1.35, -1.35], [1.35, -1.35], [-1.35, 1.35], [1.35, 1.35]]) this.box('clamp', 0.4, 1.2, 0.4, M.anth, x, 0.9, z).rotation.y = Math.PI / 4;
+    // Startturm vorne rechts (Gitter aus Pfosten und Streben), von dort führt die Brücke zur Luke
+    const tx = 2.2,
+      tz = 2.2,
+      top = F + 3.4;
+    for (const [dx, dz] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) this.box('towerPost', 0.12, top - 0.3, 0.12, white, tx + dx, (top + 0.3) / 2, tz + dz);
+    for (let y = 1; y < top; y += 1.45) {
+      for (const o of [-0.22, 0.22]) {
+        this.box('towerRing', 0.52, 0.09, 0.08, M.steel, tx, y, tz + o);
+        this.box('towerRing', 0.08, 0.09, 0.52, M.steel, tx + o, y, tz);
+      }
+      if (y + 1.45 < top) this.box('brace', 0.06, 1.45, 0.06, M.beamDark, tx, y + 0.72, tz + 0.23).rotation.z = 0.3;
     }
-    for (const y of [4.5, 9.1]) this.box('towerGlow', 0.82, 0.06, 0.06, M.cyan, tx - 0.36, y, tz);
-    this.box('towerTop', 1.0, 0.14, 1.0, M.anth, tx, 13.35, tz);
-    this.box('towerBeacon', 0.16, 0.25, 0.16, M.cyan, tx, 13.55, tz);
-    this.lamp(tx + 0.3, 13.5, tz + 0.3, 0.07, 0.1);
-    // Zugangsbrücke zur Kabine (schwenkt beim Start weg)
-    this.arm = this.node('arm', tx - 0.35, 8.1, tz + 0.35);
-    const arm = this.box('armBeam', 1.1, 0.14, 0.7, M.anth, -0.45, 0, 0.45, this.arm);
-    arm.rotation.y = Math.PI / 4;
-    const rail = this.box('armRail', 1.1, 0.05, 0.05, M.cyan, -0.2, 0.45, 0.7, this.arm);
-    rail.rotation.y = Math.PI / 4;
-    this.box('armHose', 0.07, 0.7, 0.07, M.dark, -0.6, -0.4, 0.6, this.arm);
+    for (const y of [4.5, 8.7, F + 2.6]) this.box('towerGlow', 0.54, 0.08, 0.06, M.cyan, tx, y, tz + 0.27);
+    this.box('towerTop', 0.75, 0.16, 0.75, M.anth, tx, top, tz);
+    this.box('towerBeacon', 0.16, 0.25, 0.16, M.cyan, tx, top + 0.2, tz);
+    this.lamp(tx + 0.25, top + 0.16, tz + 0.25, 0.07, 0.1);
+    // Zugangsbrücke vom Turm zur Luke (schwenkt beim Start weg)
+    this.arm = this.node('arm', tx, F, tz + 0.3);
+    this.box('armBeam', 2.75, 0.14, 0.62, M.anth, -1.35, -0.1, 0.34, this.arm);
+    this.box('armGrid', 2.7, 0.03, 0.5, M.grille, -1.35, -0.01, 0.34, this.arm);
+    for (const y of [0.5, 1.0]) this.box('armRail', 2.75, 0.05, 0.05, y > 0.8 ? M.cyan : M.steel, -1.35, y, 0.63, this.arm);
+    for (const x of [-0.1, -1.35, -2.68]) this.box('armPost', 0.07, 1.05, 0.07, white, x, 0.5, 0.63, this.arm);
+    this.box('armHose', 0.09, 1.4, 0.09, M.dark, -0.5, -0.8, 0.3, this.arm);
     // Bedienpult vorne links
-    this.box('desk', 0.6, 0.7, 0.4, M.anth, -1.9, 0.65, 1.9);
-    this.box('deskPanel', 0.5, 0.3, 0.05, panelMat(scene), -1.9, 1.05, 2.12);
-    this.box('deskGlow', 0.5, 0.04, 0.06, M.cyan, -1.9, 1.24, 2.12);
+    this.box('desk', 0.6, 0.7, 0.4, M.anth, -2.05, 0.65, 2.05);
+    this.box('deskPanel', 0.5, 0.3, 0.05, panelMat(scene), -2.05, 1.05, 2.27);
+    this.box('deskGlow', 0.5, 0.04, 0.06, M.cyan, -2.05, 1.24, 2.27);
     // Rakete
     this.rocket = this.node('rocket', 0, 0, 0);
     this.parts = buildRocket(this, this.rocket);
     this.addFlames();
-    this.smoke(10, 0, 0.5, 0, { period: 2.2, rise: 1.6, size: 1.2, hex: '#d6dde2' });
-    this.fitHeight();
+    this.smoke(12, 0, 0.5, 0, { period: 2.2, rise: 2, size: 1.9, hex: '#d6dde2' });
     this.setData(data);
   }
   /** blaue Triebwerksflamme mit hellem Kern */
   addFlames() {
     this.flame = this.ownGlow('#4fc3ff');
     this.flames = this.node('flames', 0, 0, 0, this.rocket);
-    this.cyl('flame', 0.75, 2.6, this.flame, 0, -1.05, 0, this.flames, { rt: 0.75, rb: 0.1, tess: 10 });
-    this.cyl('flameCore', 0.42, 1.6, this.ownGlow('#e8fbff'), 0, -0.6, 0, this.flames, { rt: 0.42, rb: 0.06, tess: 10 });
+    this.cyl('flame', 1.2, 4.4, this.flame, 0, -1.95, 0, this.flames, { rt: 1.2, rb: 0.15, tess: 12 });
+    this.cyl('flameCore', 0.7, 2.7, this.ownGlow('#e8fbff'), 0, -1.1, 0, this.flames, { rt: 0.7, rb: 0.1, tess: 12 });
     for (const m of this.flames.getChildMeshes()) m.layerMask = 0xffffffff;
     this.flames.setEnabled(false);
   }
@@ -1107,6 +1150,7 @@ export class LaunchPadView extends View {
     this.parts.engine.setEnabled(s >= 1);
     this.parts.tank.setEnabled(s >= 2);
     this.parts.capsule.setEnabled(s >= 3);
+    rocketSolid(this, Math.min(3, s), 0.3);
   }
   setInside(on) {
     setCabinView(this, on);
@@ -1122,12 +1166,12 @@ export class LandingPadView extends View {
   constructor(scene, data, world) {
     super(scene, data, world);
     const M = this.M;
-    this.height = 14;
-    this.solid = { h: 0.8, y0: 0, y1: 0.4 };
+    this.height = ROCKET_TOP;
+    this.solid = { h: 1.6, y0: 0, y1: 0.4 };
     this.attachY = 0.6;
     this.box('deck', 5, 0.4, 5, M.anth, 0, 0.2, 0);
     this.box('deckTop', 4.6, 0.02, 4.6, M.steel, 0, 0.41, 0);
-    this.torus('ring', 1.7, 0.07, M.cyan, 0, 0.43, 0);
+    this.torus('ring', 1.95, 0.07, M.cyan, 0, 0.43, 0);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const d = this.box('dash', 0.4, 0.03, 0.1, M.cyan, Math.cos(a) * 1.15, 0.43, Math.sin(a) * 1.15);
@@ -1144,14 +1188,14 @@ export class LandingPadView extends View {
     this.rocket = this.node('rocket', 0, -0.5, 0);
     this.parts = buildRocket(this, this.rocket);
     LaunchPadView.prototype.addFlames.call(this);
-    this.smoke(8, 0, 0.6, 0, { period: 2.2, rise: 1.6, size: 1.2, hex: '#d6dde2' });
-    this.fitHeight();
+    this.smoke(10, 0, 0.6, 0, { period: 2.2, rise: 2, size: 1.9, hex: '#d6dde2' });
     this.setData(data);
   }
   setData(data) {
     super.setData(data);
     const on = (data.stage || 0) >= 3;
     this.rocket.setEnabled(on);
+    rocketSolid(this, on ? 3 : 0, 0.4);
   }
   setInside(on) {
     setCabinView(this, on);

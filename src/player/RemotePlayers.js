@@ -60,6 +60,7 @@ class Avatar {
     this.av.root.parent = this.root;
     this.head = this.av.head;
     this.armR = this.av.armR;
+    this.space = false;
     if (this.toolTier) this.av.setToolColor(toolByCode(this.toolTier).color);
   }
 
@@ -75,19 +76,41 @@ class Avatar {
     this.av.setToolColor(toolByCode(tier).color);
   }
 
-  setTarget(x, y, z, yaw, pitch, mining) {
-    this.target = { x, y, z, yaw, pitch };
+  /** im Weltall sieht die Kamera nur die Raketenkabine: Figuren der eigenen Crew auf allen Ebenen zeigen */
+  setSpace(on) {
+    if (this.space === on) return;
+    this.space = on;
+    for (const m of this.root.getChildMeshes()) m.layerMask = on ? 0xffffffff : 0x0fffffff;
+  }
+
+  /** cabin: [Rampe, x, y, z, Sitz + 1] – Platz in einer Raketenkabine, sonst undefined */
+  setTarget(x, y, z, yaw, pitch, mining, cabin) {
+    this.target = { x, y, z, yaw, pitch, cabin };
     this.mining = !!mining;
   }
 
-  update(dt) {
+  update(dt, rocket) {
     const r = this.root.position,
       t = this.target;
     const k = Math.min(1, dt * 12);
-    const dx = t.x - r.x,
+    let dx = t.x - r.x,
       dz = t.z - r.z;
-    if (Math.abs(dx) > 8 || Math.abs(t.y - r.y) > 8 || Math.abs(dz) > 8) r.set(t.x, t.y, t.z);
-    else {
+    // In der Rakete gilt der Platz in der Kabine: die Figur fährt mit dem Modell mit, statt der gemeldeten
+    // Weltposition hinterherzulaufen (beim Steigflug fiele sie sonst durch den Boden)
+    const c = t.cabin,
+      floor = c && rocket?.cabinFloor(c[0]);
+    this.setSpace(!!floor && rocket.seat?.id === c[0]);
+    if (floor) {
+      const l = this.local?.id === c[0] ? this.local : (this.local = { id: c[0], x: c[1], y: c[2], z: c[3] });
+      dx = c[1] - l.x;
+      dz = c[3] - l.z;
+      l.x += dx * k;
+      l.y += (c[2] - l.y) * k;
+      l.z += dz * k;
+      r.set(floor[0] + l.x, floor[1] + l.y, floor[2] + l.z);
+    } else this.local = null;
+    if (!floor && (Math.abs(dx) > 8 || Math.abs(t.y - r.y) > 8 || Math.abs(dz) > 8)) r.set(t.x, t.y, t.z);
+    else if (!floor) {
       r.x += dx * k;
       r.y += (t.y - r.y) * k;
       r.z += dz * k;
@@ -103,6 +126,7 @@ class Avatar {
     if (this.mining) this.swing += dt * 14;
     else this.swing *= 0.85;
     animateAvatar(this.av, this.walk, sw, -0.6 + (this.mining ? Math.sin(this.swing) * 0.7 : 0) + t.pitch * 0.5, t.pitch * 0.8);
+    if (floor && c[4]) this.av.legL.rotation.x = this.av.legR.rotation.x = -1.5; // sitzt
   }
 
   dispose() {
@@ -146,11 +170,11 @@ export class RemotePlayers {
 
   /** Positionsliste vom Host: [[id,x,y,z,yaw,pitch,mining], ...] */
   applyList(list, localId) {
-    for (const [id, x, y, z, yaw, pitch, m, tool] of list) {
+    for (const [id, x, y, z, yaw, pitch, m, tool, cabin] of list) {
       if (id === localId) continue;
       const a = this.avatars.get(id);
       if (a) {
-        a.setTarget(x, y, z, yaw, pitch, m);
+        a.setTarget(x, y, z, yaw, pitch, m, cabin || undefined);
         if (tool) a.setTool(tool);
       }
       const inf = this.info.get(id);
@@ -177,9 +201,9 @@ export class RemotePlayers {
   }
 
   /** day: 0 (Nacht) bis 1 (Tag) – Grundhelle der Figuren an der Oberfläche, wie bei den Tieren */
-  update(dt, day = 1) {
+  update(dt, day = 1, rocket = null) {
     for (const a of this.avatars.values()) {
-      a.update(dt);
+      a.update(dt, rocket);
       a.av.light(a.root.position.y > -3 ? day : 0);
     }
   }

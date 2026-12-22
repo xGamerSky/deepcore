@@ -23,6 +23,7 @@ export class Footsteps {
     const x = Math.floor(p.x),
       y = Math.floor(p.y - 0.05),
       z = Math.floor(p.z);
+    if (g.player.seatPos) return { key: 'iron' }; // Raketenkabine
     const w = g.state.world;
     if (w.gen.inBounds(x, z)) {
       const b = BLOCKS[w.getBlock(x, y, z)];

@@ -143,7 +143,7 @@ export class RocketFlight {
     }
     for (const s of this.streaks) {
       const a = R() * Math.PI * 2,
-        r = 3 + R() * 45;
+        r = 4.5 + R() * 45;
       s.position.set(Math.cos(a) * r, -60 + R() * 120, Math.sin(a) * r);
     }
     for (const m of this.root.getChildMeshes(false)) {
@@ -199,7 +199,7 @@ export class RocketFlight {
 
   /**
    * Ein Bild des Flugs. mode 'up': t = Sekunden seit dem Abheben (from → to), dauert bis total.
-   * mode 'down': t = Sekunden seit Beginn der Landung auf 'to'. look: Blickrichtung des Sitzes (Gierwinkel).
+   * mode 'down': t = Sekunden seit Beginn der Landung auf 'to'. look: Richtung des Zielplaneten (Gierwinkel), eye: Mitte der Kabine.
    */
   update(mode, t, { from, to, total, spaceAt, look, eye }) {
     let veil = 0,
@@ -229,7 +229,7 @@ export class RocketFlight {
       s.scaling.y = 1 + Math.abs(speed) * 0.05;
     }
     if (mode === 'up') {
-      // Heimatplanet unten wird kleiner, der Zielplanet vor dem eigenen Fenster wächst
+      // Heimatplanet unten wird kleiner, der Zielplanet vor dem Seitenfenster wächst
       const home = this.planet(from);
       home.setEnabled(true);
       home.scaling.setAll(380);

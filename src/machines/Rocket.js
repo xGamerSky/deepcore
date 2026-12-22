@@ -4,7 +4,7 @@
  * Daten an der Rampe (Maschine, kind 'rocket'):
  *  - stage   0 = leere Rampe … 3 = Rakete fertig (Landeplatz: 3, sobald eine Rakete darauf steht)
  *  - fuel    Treibstoff im Tank (FUEL_CAP = Hin- und Rückflug)
- *  - seats   Spieler-IDs in der Kapsel (max. SEATS)
+ *  - seats   Spieler-IDs an Bord (max. SEATS), bewegen sich frei in der Kabine (Cabin.js)
  *  - dest    Zielplanet
  *  - launchAt  Startzeit (Date.now()), solange der Countdown läuft
  */
@@ -22,25 +22,21 @@ export const COUNTDOWN = 10;
 export const ASCENT = 16;
 /** ab hier sieht die Crew durch die Fenster das Weltall statt des Planeten */
 export const SPACE_AT = 5.5;
-/** Kabinenboden über dem Fuß der Rakete; Rakete auf dem Landeplatz sitzt etwas tiefer */
-export const CABIN_FLOOR = 7.55;
+/** Maße der Rakete über der Rampe: Oberkante Triebwerk, Kabinenboden (begehbar), Gesamthöhe */
+export const ENGINE_TOP = 4.2;
+export const CABIN_FLOOR = 12.6;
+export const ROCKET_TOP = 21;
+/** Innenraum: Abstand der acht Wände zur Mitte und Raumhöhe */
+export const CABIN_R = 2.25;
+export const CABIN_H = 2.9;
+/** die Rakete auf dem Landeplatz sitzt etwas tiefer */
 export const rocketBase = (pad) => (pad === 'landing' ? -0.5 : 0);
 
 export const rocketReady = (m) => (m?.stage || 0) >= ROCKET_STAGES.length;
 
-/** Blickrichtung von Sitz i: nach außen zum eigenen Fenster */
+/** Winkel von Sitz i: jeder Sitz schaut nach außen durch ein Eckfenster */
 export const seatAngle = (i) => (i / SEATS) * Math.PI * 2 + Math.PI / 4;
-
-/** Sitzplatz i in der Kabine (relativ zur Mitte der Rampe, Füße) */
-export function seatOffset(i, pad = 'launch') {
-  const a = seatAngle(i);
-  return [Math.cos(a) * 0.5, CABIN_FLOOR + rocketBase(pad), Math.sin(a) * 0.5];
-}
-/** Kamera-Gierwinkel, der aus Sitz i durch dessen Fenster schaut */
-export function seatYaw(i) {
-  const a = seatAngle(i);
-  return Math.atan2(Math.cos(a), Math.sin(a));
-}
+export const SEAT_R = 1.45;
 
 /** Höhe der Rakete über der Rampe während des Starts (m), aus der Startzeit */
 /** Startzeit in der Uhr dieses Rechners (launchLocal gleicht eine abweichende Uhr des Hosts aus) */

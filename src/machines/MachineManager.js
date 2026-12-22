@@ -40,6 +40,19 @@ function attachY(m) {
   return Math.min(3.4, 1.8 + d.size * 0.3);
 }
 
+/** Zeitpunkt der zuletzt gezeigten Raketenlandung (je Profil auf diesem Rechner) lesen bzw. merken */
+let lastLanding = null;
+function landed(at) {
+  const key = 'deepcore-landung' + location.search;
+  try {
+    if (at) localStorage.setItem(key, String(at));
+    lastLanding = at || (lastLanding ?? (+localStorage.getItem(key) || 0));
+  } catch {
+    lastLanding = at || lastLanding || 0;
+  }
+  return lastLanding;
+}
+
 export class MachineManager {
   constructor(scene, getState) {
     this.scene = scene;
@@ -64,12 +77,12 @@ export class MachineManager {
       if (!v) {
         this.views.set(id, (v = createMachineView(this.scene, m, this.getState().world)));
       }
-      // gerade mit der Rakete angekommen: Landung zeigen, sobald die neue Welt sichtbar ist
-      // (nicht im letzten Bild des alten Spiels und nicht hinter dem Ladebildschirm)
+      // gerade mit der Rakete angekommen: Landung zeigen (sie läuft erst los, wenn der Ladebildschirm weg ist).
+      // Gemerkt wird auf diesem Rechner, nicht im Weltstand: sonst verpasst sie, wer nach dem Host ankommt.
       const arr = this.getState().meta?.arrival;
-      if (arr && arr.id === id && !arr.played && Date.now() - arr.at < 180000 && document.getElementById('loading')?.classList.contains('hidden') !== false) {
-        arr.played = true;
-        v.landing = { t: 0, arr };
+      if (arr && arr.id === id) {
+        if (!v.landing && landed() !== arr.at && Date.now() - arr.at < 180000) v.landing = { t: 0, arr };
+        if (v.landing?.t > 0 && landed() !== arr.at) landed(arr.at);
       }
       const p = machinePower(machines, m, nets);
       // pausiert (niemand spielt aktiv) -> Maschinen stehen sichtbar still

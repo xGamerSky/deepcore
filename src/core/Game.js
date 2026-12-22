@@ -340,6 +340,7 @@ export class Game extends Emitter {
 
   /** Zurück zum Startpunkt (wie [H]) */
   startRecall() {
+    if (this.rocket.seat) return this.ui.toast('Steig erst aus der Rakete aus.', 'bad');
     if (this.recallT < 0) this.recallT = 0;
   }
 
@@ -348,7 +349,8 @@ export class Game extends Emitter {
   }
   syncPlayerStateFromController() {
     if (!this.player) return;
-    const p = this.player.pos;
+    // in der Rakete: gespeichert wird der Platz neben der Rampe (sonst stünde man beim Laden in der Luft)
+    const p = (this.player.seatPos && this.rocket?.exitSpot()) || this.player.pos;
     if (Number.isFinite(p.x + p.y + p.z)) this.playerState.position = { x: p.x, y: p.y, z: p.z, yaw: this.player.yaw, pitch: this.player.pitch };
     this.playerState.name = this.profile.name;
   }
@@ -393,6 +395,7 @@ export class Game extends Emitter {
 
   /** Nächstgelegene Station / Maschine für [E] */
   computeInteraction() {
+    if (this.rocket.seat) return this.rocket.interaction();
     const p = this.player.pos;
     const mt = this.mining.machineTarget;
     if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
@@ -467,7 +470,7 @@ export class Game extends Emitter {
     if (this.posT <= 0) {
       this.posT = 1 / GameConfig.net.posRate;
       const p = this.player.pos;
-      this.net.sendToHost({ t: 'pos', p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], yaw: +this.player.yaw.toFixed(3), pitch: +this.player.pitch.toFixed(3), m: this.mining.active ? 1 : 0 }, true);
+      this.net.sendToHost({ t: 'pos', p: [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2)], yaw: +this.player.yaw.toFixed(3), pitch: +this.player.pitch.toFixed(3), m: this.mining.active ? 1 : 0, c: this.rocket.cabinPos() }, true);
     }
 
     this.host?.update(dt);
@@ -481,7 +484,7 @@ export class Game extends Emitter {
     if (!this.host) this.clientMachineTimers(dt);
     this.drops.update(dt);
     this.falling.update(dt);
-    this.remotePlayers.update(dt, this.animals?.day);
+    this.remotePlayers.update(dt, this.animals?.day, this.rocket);
     this.effects.update(dt, this.sceneManager.camera.position);
     this.worldFx.update(dt);
     this.ambience.update(dt);
@@ -648,12 +651,15 @@ export class Game extends Emitter {
       else this.input.requestLock();
       return;
     }
+    // in der Raketenkabine: nicht graben, bauen oder zurückkehren
+    if (this.rocket.seat && ['KeyR', 'KeyG', 'KeyB', 'KeyF', 'KeyX', 'KeyH', 'KeyC'].includes(code)) return;
     switch (code) {
       case 'KeyE': {
         const it = this.interaction;
-        if (!it) break;
+        if (!it || it.kind === 'info') break;
         this.sound.play('ui');
         if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
+        else if (it.kind === 'cabin') this.rocket.interact(it.act);
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);
@@ -957,6 +963,7 @@ export class Game extends Emitter {
     const pad = rocket ? this.host.landRocket(rocket) : null;
     const padSpot = pad ? { x: pad.x - 1.5, y: pad.baseY + 1, z: pad.z + 2.5, yaw: Math.PI / 2, pitch: 0 } : null;
     this.player.setPosition(padSpot && rocket.seats.includes(this.net.localId) ? padSpot : { ...this.state.base.home, pitch: 0 });
+    this.player.seatPos = null;
     this.state.meta.rev++;
     while (this.snapshots.saving) await new Promise((r) => setTimeout(r, 50));
     await this.snapshots.snapshot('Reise');
@@ -978,6 +985,7 @@ export class Game extends Emitter {
     // Wer in der Kapsel sitzt, landet am Ziel; alle anderen bleiben, wo sie sind (der Host fliegt allein weiter)
     const seated = msg.pad && (msg.seats || []).includes(this.net.localId);
     if (seated) this.player.setPosition({ ...msg.pad });
+    if (seated) this.player.seatPos = null;
     await this.snapshots.savePlayer();
     this.dispose();
     for (let attempt = 1; attempt <= 8; attempt++) {

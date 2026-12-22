@@ -1,14 +1,24 @@
 /**
- * Raumfahrt auf jedem Rechner: Sitzplatz in der Kabine (Ich-Sicht nach draußen), Countdown-Anzeige,
- * Aussteigen (Leertaste), Flug durchs All und Landung aus der Kabine (RocketFlight).
+ * Raumfahrt auf jedem Rechner: Aufenthalt in der begehbaren Kabine (Ich-Sicht, Bewegung in Cabin.js),
+ * Countdown-Anzeige, Aussteigen an der Luke, Flug durchs All und Landung aus der Kabine (RocketFlight).
  * Die Entscheidungen (Start, Reise) trifft der Host (HostManager.onRocket).
  */
 import { MACHINES } from './MachineRegistry.js';
-import { seatOffset, seatYaw, rocketLift, countdownLeft, ASCENT, SPACE_AT, rocketBase } from './Rocket.js';
+import { CABIN_FLOOR, CABIN_R, SEATS, countdownLeft, ASCENT, SPACE_AT, rocketBase, rocketReady } from './Rocket.js';
+import { enterCabin, moveInCabin, sitDown, standUp, seatSpot, seatYaw } from './Cabin.js';
 import { RocketFlight } from './RocketFlight.js';
+import { openMachine } from '../ui/MachineUI.js';
 
-/** Augenhöhe im Sitz über dem Kabinenboden */
-const EYE = 1.15;
+const EYE = 1.62;
+const EYE_SIT = 1.45;
+/** in dieser Richtung taucht der Zielplanet auf (Seitenfenster +x), für die ganze Crew gleich */
+const PLANET_YAW = Math.PI / 2;
+/** so lange wartet die Kabine auf die Antwort des Hosts (nach der Landung bzw. am Ende des Steigflugs) */
+const HOLD_LANDED = 4;
+const HOLD_GONE = 30;
+
+/** Platz in der Kabine über die Reise hinweg (auf dem neuen Planeten startet das Spiel neu) */
+let carry = null;
 
 export class RocketClient {
   constructor(game) {
@@ -16,10 +26,12 @@ export class RocketClient {
     this.el = null;
     this.lastBeep = null;
     this.flight = new RocketFlight(game);
-    this.seat = null; // { id, view, i, data, mode }
+    /** an Bord: { id, view, data, mode, t, hold }; mode: up (Rampe/Start), gone (Flug vorbei, Reise läuft), down (Landung), landed */
+    this.seat = null;
+    this.cab = null; // Platz in der Kabine, siehe Cabin.js
   }
 
-  /** Rampe, auf der ich sitze (oder null) */
+  /** Rampe, in deren Rakete ich bin (oder null) */
   mySeat() {
     const me = this.game.net.localId;
     for (const m of this.game.state.machines.values()) if (MACHINES[m.type]?.kind === 'rocket' && m.seats?.includes(me)) return m;
@@ -41,70 +53,189 @@ export class RocketClient {
     const p = g.player;
     const m = this.mySeat();
     const land = m ? null : this.myLanding();
-    if (m || land) {
-      const v = m ? g.machines?.views.get(m.id) : land.v;
-      const data = m || land.v.data;
-      const i = m ? Math.max(0, m.seats.indexOf(g.net.localId)) : land.i;
-      if (!this.seat || this.seat.id !== data.id) {
-        this.leave();
-        p.yaw = seatYaw(i);
-        p.pitch = 0;
-      }
-      this.seat = { id: data.id, view: v, i, data, mode: m ? 'up' : 'down' };
-      v?.setInside?.(true);
+    if (m || land) this.board(m || land.v.data, m ? 'up' : 'down', m ? g.machines?.views.get(m.id) : land.v, m ? m.seats.indexOf(g.net.localId) : land.i);
+    else if (this.seat) this.wait(dt);
+    if (this.seat) {
+      moveInCabin(this.cab, input, p.yaw, dt);
       this.place();
-      // Aussteigen mit der Leertaste (nicht mehr nach dem Start)
-      if (m && input?.wasPressed?.('Space') && !(countdownLeft(m) < 0)) g.net.sendToHost({ t: 'rseat', id: m.id, on: false });
-    } else if (this.seat) {
-      // ausgestiegen oder gelandet: links neben die Rampe stellen
-      const d = this.seat.data,
-        size = MACHINES[d.type]?.size || 5;
-      this.leave();
-      p.setPosition({ x: d.x - 1.2, y: (d.baseY ?? 0) + 1.05, z: d.z + size / 2, yaw: p.yaw, pitch: 0 });
-    }
+    } else this.clearPads();
     g.mining?.vm?.setEnabled(!p.seatPos);
     this.overlay(m);
   }
 
-  /** Sitzplatz und Kamera aus der aktuellen Höhe der Rakete (nach dem Bewegen der Maschinen erneut aufgerufen) */
+  /** an Bord sein (jedes Bild); beim ersten Mal hinter die Luke stellen bzw. an den Platz vom Abflug */
+  board(data, mode, view, i) {
+    const p = this.game.player;
+    if (this.seat?.id !== data.id) {
+      this.leave();
+      const c = mode === 'down' && carry && Date.now() - carry.at < 300000 ? carry : null;
+      this.cab = c ? { ...c.cab, vx: 0, vy: 0, vz: 0 } : enterCabin(Math.max(0, i));
+      p.yaw = c ? c.yaw : Math.PI;
+      p.pitch = c ? c.pitch : 0;
+      carry = null;
+      if (this.game.build?.active) this.game.build.stop();
+    }
+    const left = mode === 'up' ? countdownLeft(data) : null;
+    // t: Sekunden seit dem Abheben (negativ im Countdown), null ohne Start
+    this.seat = { id: data.id, view, data, mode, t: left === null ? null : -left, hold: 0 };
+    view?.setInside?.(true);
+  }
+
+  /** Der Host führt mich nicht (mehr) an Bord: Flug vorbei, gelandet oder ausgestiegen */
+  wait(dt) {
+    const s = this.seat,
+      g = this.game;
+    if (s.mode === 'up' && s.t > 0) {
+      // Steigflug geschafft, die Reise wird vorbereitet: bis zum Ladebildschirm an Bord bleiben
+      s.mode = 'gone';
+    } else if (s.mode === 'down') {
+      // Gelandet: an Bord bleiben, bis man selbst durch die Luke geht
+      s.mode = 'landed';
+      g.net.sendToHost({ t: 'rseat', id: s.id, on: true });
+    }
+    s.hold += dt;
+    s.t = s.mode === 'gone' ? s.t + dt : s.t;
+    if (s.mode === 'gone' ? s.hold < HOLD_GONE : s.mode === 'landed' && s.hold < HOLD_LANDED && rocketReady(g.state.machines.get(s.id))) return;
+    const spot = this.exitSpot();
+    this.leave();
+    g.player.setPosition(spot);
+  }
+
+  /** freier Platz neben der Rampe: vor der Luke, sonst an einer anderen Seite */
+  exitSpot(d = this.seat?.data) {
+    if (!d) return null;
+    const g = this.game,
+      size = MACHINES[d.type]?.size || 5,
+      y = (d.baseY ?? 0) + 1;
+    const mid = size / 2,
+      out = 1.2;
+    const spots = [[mid, size + out, 0], [-out, mid, -Math.PI / 2], [size + out, mid, Math.PI / 2], [mid, -out, Math.PI]];
+    const free = ([x, z]) => {
+      const at = (h) => g.env.isSolid(Math.floor(d.x + x), Math.floor(y + h), Math.floor(d.z + z)) || g.state.world.isSolid(Math.floor(d.x + x), Math.floor(y + h), Math.floor(d.z + z));
+      return !at(0) && !at(1) && (at(-1) || at(-2));
+    };
+    const [x, z, yaw] = spots.find(free) || spots[1];
+    return { x: d.x + x, y: y + 0.05, z: d.z + z, yaw, pitch: 0 };
+  }
+
+  /** Rakete frisch gebaut oder gelandet, wo ich gerade stehe: neben die Rampe stellen */
+  clearPads() {
+    const g = this.game,
+      p = g.player.pos;
+    for (const v of g.machines?.views.values() || []) {
+      if (!v.solidGrew) continue;
+      v.solidGrew = false;
+      const { min, max } = v.collider,
+        r = 0.3;
+      if (p.x > min[0] - r && p.x < max[0] + r && p.z > min[2] - r && p.z < max[2] + r && p.y + 1.8 > min[1] && p.y < max[1] - 0.05) g.player.setPosition(this.exitSpot(v.data));
+    }
+  }
+
+  /** Mitte des Kabinenbodens der Rakete auf Rampe id (Welt) – aus der Ansicht, damit alles darin genau mitfährt */
+  cabinFloor(id) {
+    const v = this.game.machines?.views.get(id);
+    if (!v?.rocket || !(v.data.stage >= 3)) return null;
+    const d = v.data,
+      half = (MACHINES[d.type]?.size || 5) / 2;
+    return [d.x + half, d.baseY + 1 + CABIN_FLOOR + v.rocket.position.y, d.z + half];
+  }
+
+  /** mein Platz in der Kabine für die Mitspieler: [Rampe, x, y, z, Sitz + 1] */
+  cabinPos() {
+    const c = this.cab;
+    return this.seat && c ? [this.seat.id, +c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2), c.sit + 1] : undefined;
+  }
+
+  /** Spieler und Kamera an die aktuelle Höhe der Rakete setzen (nach dem Bewegen der Maschinen erneut aufgerufen) */
   place() {
-    const s = this.seat;
+    const s = this.seat,
+      c = this.cab;
     if (!s) return;
     const g = this.game,
       p = g.player,
-      d = s.data,
-      def = MACHINES[d.type],
-      size = def?.size || 5;
-    const [ox, oy, oz] = seatOffset(s.i, def?.pad);
-    // Höhe der Rakete: beim Start aus der Startzeit, bei der Landung aus der Ansicht
-    let lift = 0;
-    if (s.mode === 'up') lift = rocketLift(d);
-    else if (s.view?.rocket) lift = s.view.rocket.position.y - rocketBase(def?.pad);
-    const fx = d.x + size / 2 + ox,
-      fy = d.baseY + 1 + oy + lift,
-      fz = d.z + size / 2 + oz;
-    p.seatPos = [fx, fy, fz];
-    // leichtes Rütteln kurz vor und nach dem Abheben
-    const left = s.mode === 'up' ? countdownLeft(d) : null;
-    const t = left === null ? (s.mode === 'down' ? s.view?.landing?.t ?? 9 : null) : -left;
-    const shake = t !== null && ((s.mode === 'up' && t > -2.5 && t < SPACE_AT) || (s.mode === 'down' && t > 1.2 && t < 5)) ? 0.035 : 0;
-    // Augen etwas zur Kabinenmitte versetzt (an die Lehne gelehnt), damit Fenster und Armaturen ins Bild passen
-    const ex = fx - ox * 0.3,
-      ez = fz - oz * 0.3;
-    p.seatEye = [ex + (Math.random() - 0.5) * shake, fy + EYE + (Math.random() - 0.5) * shake, ez + (Math.random() - 0.5) * shake];
+      d = s.data;
+    // am Ende des Steigflugs ist die Rakete auf der Rampe schon weg: an der letzten Stelle bleiben
+    const floor = (s.mode !== 'gone' && this.cabinFloor(s.id)) || this.floor || [d.x + 2.5, d.baseY + 1 + CABIN_FLOOR + rocketBase(MACHINES[d.type]?.pad), d.z + 2.5];
+    this.floor = floor;
+    p.seatPos = [floor[0] + c.x, floor[1] + c.y, floor[2] + c.z];
+    p.seatVel = [c.vx, c.vy, c.vz];
+    p.seatAir = c.y > 0;
+    // leichtes Rütteln kurz vor und nach dem Abheben und bei der Landung
+    const t = s.mode === 'down' ? s.view?.landing?.t ?? 9 : s.t;
+    const shake = t !== null && ((s.mode === 'up' && t > -2.5 && t < SPACE_AT) || (s.mode === 'down' && t > 1.2 && t < 5)) ? 0.03 : 0;
+    const jit = () => (Math.random() - 0.5) * shake;
+    p.seatEye = [p.seatPos[0] + jit(), p.seatPos[1] + (c.sit >= 0 ? EYE_SIT : EYE) + jit(), p.seatPos[2] + jit()];
     const cam = p.camera;
     cam.position.set(...p.seatEye);
     cam.rotation.set(p.pitch, p.yaw, 0);
     // Flug durchs All (nur für die Crew)
-    if (s.mode === 'up' && t !== null && t > 0) this.flight.update('up', t, { from: g.state.meta.planet || 'terra', to: d.dest || 'terra', total: ASCENT, spaceAt: SPACE_AT, look: seatYaw(s.i), eye: p.seatEye });
-    else if (s.mode === 'down' && t !== null) this.flight.update('down', t, { from: null, to: g.state.meta.planet || 'terra', look: seatYaw(s.i), eye: p.seatEye });
+    const eye = [floor[0], floor[1] + EYE, floor[2]],
+      here = g.state.meta.planet || 'terra';
+    if ((s.mode === 'up' || s.mode === 'gone') && t > 0) {
+      s.dest ??= d.dest || this.dest || 'terra';
+      this.dest = s.dest;
+      if (t > ASCENT - 2) carry = { cab: { ...c }, yaw: p.yaw, pitch: p.pitch, at: Date.now() };
+      this.flight.update('up', t, { from: here, to: s.dest, total: ASCENT, spaceAt: SPACE_AT, look: PLANET_YAW, eye });
+    } else if (s.mode === 'down') this.flight.update('down', t, { from: null, to: here, look: PLANET_YAW, eye });
     else this.flight.stop();
+  }
+
+  /** [E] in der Kabine: Steuerpult, Luke oder Sitz, je nachdem, wohin man schaut */
+  interaction() {
+    const s = this.seat,
+      c = this.cab,
+      key = '<span class="key">E</span>';
+    if (!s || (s.mode !== 'up' && s.mode !== 'down')) return null;
+    if (c.sit >= 0) return { kind: 'cabin', act: 'stand', label: key + 'Aufstehen' };
+    const yaw = this.game.player.yaw,
+      fx = Math.sin(yaw),
+      fz = Math.cos(yaw);
+    const flying = s.mode === 'down' || s.t > 0;
+    const list = [
+      { x: 0, z: -CABIN_R, kind: flying ? 'info' : 'cabin', act: 'console', label: flying ? 'Autopilot fliegt' : key + 'Steuerpult: Ziel, Tank und Start' },
+      { x: 0, z: CABIN_R, kind: flying ? 'info' : 'cabin', act: 'exit', label: flying ? 'Luke während des Flugs verriegelt' : key + 'Aussteigen' },
+    ];
+    const taken = new Set();
+    for (const a of this.game.remotePlayers.avatars.values()) if (a.target.cabin?.[0] === s.id && a.target.cabin[4]) taken.add(a.target.cabin[4] - 1);
+    for (let i = 0; i < SEATS; i++) {
+      const [x, z] = seatSpot(i);
+      if (!taken.has(i)) list.push({ x, z, kind: 'cabin', act: 'sit' + i, label: key + 'Hinsetzen' });
+    }
+    let best = null,
+      score = 0.75;
+    for (const o of list) {
+      const dx = o.x - c.x,
+        dz = o.z - c.z,
+        dist = Math.hypot(dx, dz) || 1e-3;
+      const dot = (dx * fx + dz * fz) / dist;
+      if (dist < 2.1 && dot > score) {
+        best = o;
+        score = dot;
+      }
+    }
+    return best;
+  }
+
+  interact(act) {
+    const g = this.game;
+    if (act === 'stand') standUp(this.cab);
+    else if (act === 'console') openMachine(g, this.seat.id);
+    else if (act === 'exit') g.net.sendToHost({ t: 'rseat', id: this.seat.id, on: false });
+    else if (act.startsWith('sit')) {
+      const i = +act.slice(3);
+      sitDown(this.cab, i);
+      g.player.yaw = seatYaw(i);
+      g.player.pitch = 0;
+    }
   }
 
   leave() {
     const p = this.game.player;
     this.seat?.view?.setInside?.(false);
     this.seat = null;
+    this.cab = null;
+    this.floor = null;
+    this.dest = null;
     p.seatPos = null;
     p.seatEye = null;
     this.flight.stop();

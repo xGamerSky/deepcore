@@ -39,7 +39,7 @@ import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
 import { RESEARCH_BY_ID, researchBlocker, setResearch } from '../progression/Research.js';
 import { RECIPE_BY_KEY, recipesFor } from '../machines/Smelting.js';
-import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, rocketReady } from '../machines/Rocket.js';
+import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, rocketReady, ROCKET_TOP } from '../machines/Rocket.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
@@ -1001,7 +1001,7 @@ export class HostManager {
     if (this.posTimer <= 0 && this.net.peers.size) {
       this.posTimer = 1 / GameConfig.net.posRate;
       const lists = {};
-      for (const p of this.players.values()) (lists[this.planetOf(p)] ||= []).push([p.id, +p.p[0].toFixed(2), +p.p[1].toFixed(2), +p.p[2].toFixed(2), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.m, this.toolCode(p)]);
+      for (const p of this.players.values()) (lists[this.planetOf(p)] ||= []).push([p.id, +p.p[0].toFixed(2), +p.p[1].toFixed(2), +p.p[2].toFixed(2), +p.yaw.toFixed(3), +p.pitch.toFixed(3), p.m, this.toolCode(p), p.c]);
       for (const p of this.players.values()) if (p.id !== this.net.localId) this.net.sendTo(p.id, { t: 'players', l: lists[this.planetOf(p)] || [] }, true);
       // auch die eigene Ansicht des Hosts aktualisieren (Avatare der Mitspieler)
       this.game.remotePlayers.applyList(lists[this.home] || [], this.net.localId);
@@ -1093,6 +1093,8 @@ export class HostManager {
           pl.yaw = +msg.yaw || 0;
           pl.pitch = +msg.pitch || 0;
           pl.m = msg.m ? 1 : 0;
+          // in einer Rakete: Platz in der Kabine [Rampe, x, y, z, Sitz], damit die Figur auch beim Flug genau dort steht
+          pl.c = Array.isArray(msg.c) && typeof msg.c[0] === 'string' && msg.c.length === 5 && msg.c.slice(1).every((v) => Number.isFinite(v) && Math.abs(v) < 5) ? msg.c : undefined;
           break;
         case 'loadout':
           // Werkzeug-Stufen bestimmt der Host (Käufe); vom Client übernommen werden nur Auswahl & Upgrades
@@ -1780,6 +1782,8 @@ export class HostManager {
       return;
     }
     if (msg.t === 'rseat') {
+      // nach dem Abheben steigt niemand mehr ein oder aus
+      if (m.launchAt && Date.now() >= m.launchAt) return this.fail(pl.id, 'Die Rakete ist schon gestartet.');
       const i = m.seats.indexOf(pl.id);
       if (msg.on) {
         if (!rocketReady(m)) return this.fail(pl.id, 'Die Rakete ist noch nicht fertig.');
@@ -1904,7 +1908,7 @@ export class HostManager {
           k = x + ',' + y + ',' + z;
         return SOLID[id] || FLUID[id] || st.placed.has(k) || st.torches.has(k) || st.ladders.has(k);
       };
-      const fits = (x, z) => {
+      const fits = (x, z, air) => {
         let lo = Infinity,
           hi = -Infinity;
         for (let dx = -1; dx <= 5; dx++)
@@ -1915,7 +1919,7 @@ export class HostManager {
             const t = gen.surfaceTop(cx, cz);
             // vom Spieler aufgestockt oder abgetragen: Gebautes, kein freies Gelände
             if (!w.isSolid(cx, t, cz) || st.placed.has(cx + ',' + t + ',' + cz)) return null;
-            for (let h = 0; h <= 9; h++) if (baseProtected(cx, t + h, cz) || (h > 0 && taken(cx, t + h, cz))) return null;
+            for (let h = 0; h <= air; h++) if (baseProtected(cx, t + h, cz) || (h > 0 && taken(cx, t + h, cz))) return null;
             if (dx >= 0 && dx < 5 && dz >= 0 && dz < 5) {
               lo = Math.min(lo, t);
               hi = Math.max(hi, t);
@@ -1929,14 +1933,16 @@ export class HostManager {
         return hi;
       };
       let best = null;
-      for (let r = 12; r <= 120 && !best; r += 4)
-        for (let i = 0, n = r > 60 ? 32 : 16; i < n && !best; i++) {
-          const a = (i / n) * Math.PI * 2;
-          const x = Math.round(home.x + Math.cos(a) * r) - 2,
-            z = Math.round(home.z + Math.sin(a) * r) - 2;
-          const y = fits(x, z);
-          if (y !== null) best = { x, z, y };
-        }
+      // möglichst mit freiem Himmel über der ganzen Rakete, sonst wenigstens ein ebener Platz
+      for (const air of [ROCKET_TOP, 9])
+        for (let r = 12; r <= 120 && !best; r += 4)
+          for (let i = 0, n = r > 60 ? 32 : 16; i < n && !best; i++) {
+            const a = (i / n) * Math.PI * 2;
+            const x = Math.round(home.x + Math.cos(a) * r) - 2,
+              z = Math.round(home.z + Math.sin(a) * r) - 2;
+            const y = fits(x, z, air);
+            if (y !== null) best = { x, z, y };
+          }
       if (!best) best = { x: Math.round(home.x) + 14, z: Math.round(home.z), y: gen.surfaceTop(Math.round(home.x) + 16, Math.round(home.z) + 2) };
       pad = { id: uid('m').slice(0, 11), type: 'landingpad', x: best.x, z: best.z, baseY: best.y, headY: best.y, level: 0, progress: 0, mined: 0, status: 'active', reason: '', placedBy: 'Raketen-Crew', placedAt: Date.now(), ug: false, slots: {}, out: {} };
       st.machines.set(pad.id, pad);

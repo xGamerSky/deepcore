@@ -281,7 +281,8 @@ export class HUD {
     const g = this.game;
     const m = g.mining;
     let html = '';
-    if (g.build.active) {
+    if (g.player.seatPos) html = '';
+    else if (g.build.active) {
       const p = g.build.placement;
       html = p ? (p.err ? `<span class="bad">${escapeHtml(p.err)}</span>` : `<span class="good">[Linksklick] platzieren</span>${g.build.station ? '' : powerHint(g.build.type, p.power)}`) : '';
       if (g.build.station) html += `${html ? '<br>' : ''}<span class="muted">[R] drehen · [B] später aufstellen</span>`;

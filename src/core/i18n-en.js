@@ -1641,7 +1641,13 @@ Es startet gerade schon eine Rakete.|A rocket is already launching.
 Auf dem Landeplatz wird keine Rakete gebaut.|Rockets aren't built on the landing pad.
 Kein Raketentreibstoff im Lager oder Rucksack (Treibstoff-Raffinerie).|No rocket fuel in storage or backpack (fuel refinery).
 Hier steht gerade keine Rakete. Raketen landen automatisch auf freien Landeplätzen.|No rocket here right now. Rockets land automatically on free landing pads.
-Nur wer in der Kapsel sitzt, fliegt mit – alle anderen bleiben auf diesem Planeten und spielen hier weiter.|Only those seated in the capsule fly along – everyone else stays on this planet and keeps playing here.
+Nur wer an Bord ist, fliegt mit – alle anderen bleiben auf diesem Planeten und spielen hier weiter. In der Kabine könnt ihr herumlaufen; hinaus geht es an der Luke mit [E].|Only those on board fly along – everyone else stays on this planet and keeps playing here. You can walk around in the cabin; leave through the hatch with [E].
+Aufstehen|Stand up
+Hinsetzen|Sit down
+Autopilot fliegt|Autopilot is flying
+Luke während des Flugs verriegelt|Hatch locked during flight
+Steuerpult: Ziel, Tank und Start|Control console: destination, tank and launch
+Die Rakete ist schon gestartet.|The rocket has already launched.
 Reisen geht nur noch mit einer Rakete: Startrampe im Shop → Maschinen → Raumfahrt.|Travel now only works by rocket: launch pad in Shop → Machines → Space travel.
 Verflüssigt Kohle zu Raketentreibstoff (4 Kohle → 1 Treibstoff). Läuft mit Strom. Eine volle Tankfüllung der Rakete reicht für Hin- und Rückflug.|Liquefies coal into rocket fuel (4 coal → 1 fuel). Runs on power. A full rocket tank lasts for the outbound and return flight.
 Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu vier Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.|Launch tower with gantry for a rocket. Build the rocket here in three stages (engine, tank, capsule), fill it with rocket fuel and board – up to four players fly along. Several launch pads = several rockets.

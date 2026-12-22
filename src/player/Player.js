@@ -212,10 +212,10 @@ export class Player {
   update(dt, input) {
     const cfg = this.cfg;
     if (this.seatPos) {
-      // in der Raketenkabine: Ich-Sicht vom Sitz, Maus schaut umher (RocketClient.place setzt die Kamera)
+      // in der Raketenkabine: bewegt wird in der Kabine selbst (Cabin.js), RocketClient.place setzt Ort und Kamera
       this.pos.set(...this.seatPos);
-      this.vel.setAll(0);
-      this.onGround = true;
+      this.vel.set(...this.seatVel);
+      this.onGround = !this.seatAir;
       if (this.seatEye) this.camera.position.set(...this.seatEye);
       this.camera.rotation.set(this.pitch, this.yaw, 0);
       return;

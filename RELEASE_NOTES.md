@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Mitspieler fallen nicht mehr aus der Rakete:** Die ganze Crew bleibt vom Start bis nach der Landung an Bord und sieht sich auch im Weltall. Vorher sackten Figuren beim Steigflug durch den Boden, die Leertaste warf einen hinaus, und wer nach dem Host ankam, verpasste die Landung
+- **Größere Rakete:** 21 statt 13 m hoch und fast doppelt so breit, mit neuem Startturm und Zugangsbrücke zur Luke. Vorhandene Startrampen und Landeplätze werden automatisch umgestellt
+- **Begehbare Kabine:** Lauft und springt während des Flugs herum, schaut aus sechs Fenstern, setzt euch auf einen der vier Sitze und startet am Steuerpult. Ausgestiegen wird an der Luke mit [E], auch nach der Landung
+
 **Neu in 0.10.7 – Steinmetz, flüssigeres Graben und Tiere mit Bodenhaftung**
 
 - **Flüssiger beim Graben:** Höhlen, Schächte und Stollen hinter massivem Gestein werden nicht mehr gezeichnet, und die ferne Landschaft wird beim Graben nicht mehr ständig neu berechnet
