@@ -22,12 +22,14 @@ export const LOOK_OPTIONS = {
   outfit: ['Latzhose', 'Arbeitsjacke', 'Warnweste', 'Raumanzug'],
   color2: ['#e9e4d8', '#4a6fa5', '#6d4c41', '#2e7d32', '#37474f', '#b23a48', '#f2b134', '#212121'],
   pack: ['Ohne', 'Rucksack', 'Sauerstoff'],
+  /** Begleiter, der dem Spieler folgt (Modelle in Animals.js, PET_SPECIES) */
+  pet: ['Ohne', 'Hund', 'Katze', 'Fuchs', 'Pinguin', 'Roboter'],
 };
 
 /** Reihenfolge und Kurzschlüssel der Felder im gespeicherten/übertragenen Look */
-export const LOOK_KEYS = { build: 'b', skin: 'sk', hair: 'h', hairColor: 'hc', beard: 'bd', eyes: 'ey', head: 'hg', headColor: 'gc', glasses: 'gl', outfit: 'of', color2: 'c2', pack: 'bp' };
+export const LOOK_KEYS = { build: 'b', skin: 'sk', hair: 'h', hairColor: 'hc', beard: 'bd', eyes: 'ey', head: 'hg', headColor: 'gc', glasses: 'gl', outfit: 'of', color2: 'c2', pack: 'bp', pet: 'pt' };
 
-export const DEFAULT_LOOK = { b: 0, sk: 1, h: 1, hc: 2, bd: 0, ey: 0, hg: 0, gc: 0, gl: 0, of: 0, c2: 0, bp: 0 };
+export const DEFAULT_LOOK = { b: 0, sk: 1, h: 1, hc: 2, bd: 0, ey: 0, hg: 0, gc: 0, gl: 0, of: 0, c2: 0, bp: 0, pt: 0 };
 
 /** Look aus fremden Daten (Netz, Profil) bereinigen: nur bekannte Felder, Indizes im gültigen Bereich */
 export function sanitizeLook(raw) {
@@ -46,6 +48,7 @@ export function randomLook(rand = Math.random) {
   for (const [name, k] of Object.entries(LOOK_KEYS)) out[k] = Math.floor(rand() * LOOK_OPTIONS[name].length);
   // Ausgefallene Haarfarben und Glatzen seltener
   if (out.hc >= 8 && rand() < 0.6) out.hc = Math.floor(rand() * 6);
+  out.pt = 0; // Haustier sucht man sich selbst aus
   return out;
 }
 

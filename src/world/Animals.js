@@ -250,7 +250,107 @@ export const SPECIES = {
       ...pair('head', 0.1, 0.1, 0.08, 0.16, 0.94, -0.55, '#76523D'),
     ],
   },
+  wolf: {
+    name: 'Wolf',
+    biomes: ['taiga', 'snowy_taiga', 'dark_forest', 'redwood_forest', 'alpine'],
+    herd: [3, 5], walk: 1.7, run: 7.5, flee: 0,
+    headPivot: [0, 0.8, -0.45], tailPivot: [0, 0.78, 0.5],
+    parts: [
+      ...legs(0.12, 0.45, 0.14, 0.32, '#5d5f63'),
+      ['body', 0.44, 0.44, 0.95, 0, 0.66, 0, '#7d8087'],
+      ['body', 0.48, 0.5, 0.36, 0, 0.72, -0.3, '#8b8e95'],
+      ['body', 0.32, 0.08, 0.7, 0, 0.42, 0.02, '#c9cbcf'],
+      ['head', 0.38, 0.36, 0.38, 0, 0.86, -0.62, '#7d8087', { eyes: true }],
+      ['head', 0.2, 0.16, 0.26, 0, 0.78, -0.9, '#b9bcc1'],
+      ['head', 0.08, 0.07, 0.05, 0, 0.83, -1.04, '#1e1e1e'],
+      ...pair('head', 0.1, 0.16, 0.07, 0.12, 1.1, -0.58, '#5d5f63'),
+      ['tail', 0.14, 0.14, 0.5, 0, 0.66, 0.68, '#6b6e74'],
+    ],
+  },
+  bear: {
+    name: 'Braunbär',
+    biomes: ['forest', 'taiga', 'dark_forest', 'redwood_forest', 'autumn_forest'],
+    herd: [1, 2], walk: 0.9, run: 4.5, flee: 0,
+    headPivot: [0, 1.15, -0.7], tailPivot: [0, 1.05, 0.75],
+    parts: [
+      ...legs(0.28, 0.55, 0.28, 0.5, '#4a3222'),
+      ['body', 0.95, 0.85, 1.45, 0, 1.0, 0, '#6a4630'],
+      ['body', 0.8, 0.25, 0.5, 0, 1.5, -0.35, '#5e3e2a'],
+      ['head', 0.6, 0.55, 0.52, 0, 1.15, -0.95, '#6a4630', { eyes: true }],
+      ['head', 0.3, 0.24, 0.24, 0, 1.03, -1.3, '#a77f5c'],
+      ['head', 0.12, 0.09, 0.05, 0, 1.1, -1.43, '#1e1e1e'],
+      ...pair('head', 0.16, 0.16, 0.1, 0.22, 1.5, -0.88, '#4a3222'),
+      ['tail', 0.18, 0.16, 0.14, 0, 1.15, 0.78, '#5e3e2a'],
+    ],
+  },
+  penguin: {
+    name: 'Pinguin',
+    biomes: ['snowy_plains', 'ice_sheet'],
+    herd: [4, 8], walk: 0.55, run: 1.6, flee: 0, waddle: true, upright: true,
+    headPivot: [0, 0.95, 0], tailPivot: [0, 0.2, 0.22],
+    parts: [
+      ...pair('leg', 0.14, 0.06, 0.2, 0.1, 0.03, -0.06, '#f0a028'),
+      ['body', 0.46, 0.75, 0.42, 0, 0.45, 0, '#23262b'],
+      ['body', 0.36, 0.6, 0.05, 0, 0.42, -0.21, '#f4f4f0'],
+      ...pair('body', 0.07, 0.42, 0.22, 0.26, 0.55, 0, '#23262b'),
+      ['head', 0.36, 0.32, 0.34, 0, 0.98, -0.02, '#23262b', { eyes: true }],
+      ['head', 0.26, 0.12, 0.04, 0, 1.0, -0.2, '#f4f4f0'],
+      ['head', 0.1, 0.07, 0.14, 0, 0.94, -0.25, '#f0a028'],
+      ['tail', 0.2, 0.06, 0.12, 0, 0.12, 0.24, '#23262b'],
+    ],
+  },
+  crocodile: {
+    name: 'Krokodil',
+    biomes: ['swamp', 'mangrove_swamp', 'tropical'],
+    herd: [1, 2], walk: 0.5, run: 3, flee: 0,
+    headPivot: [0, 0.32, -0.8], tailPivot: [0, 0.3, 0.8],
+    parts: [
+      ...legs(0.16, 0.2, 0.36, 0.5, '#3f4f26'),
+      ['body', 0.62, 0.3, 1.6, 0, 0.32, 0, '#4f6230'],
+      ['body', 0.1, 0.08, 1.4, -0.14, 0.5, 0, '#3f4f26'],
+      ['body', 0.1, 0.08, 1.4, 0.14, 0.5, 0, '#3f4f26'],
+      ['body', 0.52, 0.06, 1.3, 0, 0.17, 0, '#b4b27a'],
+      ['head', 0.46, 0.24, 0.45, 0, 0.36, -1.0, '#4f6230', { eyes: true }],
+      ['head', 0.36, 0.14, 0.55, 0, 0.29, -1.45, '#4f6230'],
+      ...pair('head', 0.03, 0.05, 0.4, 0.15, 0.22, -1.45, '#ecebd8'),
+      ['tail', 0.36, 0.22, 0.8, 0, 0.3, 1.18, '#4f6230'],
+      ['tail', 0.2, 0.14, 0.6, 0, 0.27, 1.85, '#3f4f26'],
+    ],
+  },
   // --- andere Planeten ---------------------------------------------------------
+  lavabeetle: {
+    name: 'Lavakäfer',
+    biomes: ['ashlands', 'cinder_fields'],
+    herd: [2, 4], walk: 0.9, run: 3, flee: 0,
+    headPivot: [0, 0.35, -0.45], tailPivot: [0, 0.35, 0.5],
+    parts: [
+      ...legs(0.07, 0.25, 0.36, 0.32, '#2a2423'),
+      ...pair('leg', 0.07, 0.25, 0.07, 0.38, 0.125, 0, '#2a2423'),
+      ['body', 0.68, 0.3, 0.95, 0, 0.4, 0.05, '#2f2a29'],
+      ['body', 0.06, 0.08, 0.9, 0, 0.58, 0.05, '#ff7a24', { glow: true }],
+      ...pair('body', 0.05, 0.07, 0.6, 0.2, 0.56, 0.1, '#ff9a3a', { glow: true }),
+      ['head', 0.4, 0.26, 0.3, 0, 0.38, -0.55, '#3a3230', { eyes: true }],
+      ...pair('head', 0.06, 0.06, 0.22, 0.12, 0.32, -0.78, '#ffd35a', { glow: true }),
+      ['tail', 0.3, 0.15, 0.12, 0, 0.36, 0.55, '#ff7a24', { glow: true }],
+    ],
+  },
+  yeti: {
+    name: 'Eis-Yeti',
+    biomes: ['ice_sheet'],
+    planetOnly: true,
+    herd: [1, 1], walk: 0.8, run: 3, flee: 0, upright: true,
+    headPivot: [0, 2.0, 0], tailPivot: [0, 1.0, 0.35],
+    parts: [
+      ...pair('leg', 0.32, 0.75, 0.36, 0.24, 0.375, 0, '#dfe9ee'),
+      ['body', 1.0, 1.05, 0.7, 0, 1.25, 0, '#f2f7fa'],
+      ...pair('body', 0.26, 0.95, 0.3, 0.63, 1.15, -0.05, '#e3edf2'),
+      ...pair('body', 0.28, 0.2, 0.32, 0.63, 0.6, -0.05, '#8fb6cc'),
+      ['head', 0.62, 0.58, 0.58, 0, 2.05, -0.05, '#f2f7fa'],
+      ['head', 0.42, 0.34, 0.06, 0, 2.0, -0.35, '#8fb6cc', { eyes: true }],
+      ...pair('head', 0.08, 0.2, 0.08, 0.34, 2.38, -0.05, '#c6dbe6'),
+      ['tail', 0.2, 0.2, 0.1, 0, 1.0, 0.38, '#e3edf2'],
+    ],
+  },
   emberrunner: {
     name: 'Glutläufer',
     biomes: ['ashlands', 'cinder_fields'],
@@ -328,6 +428,57 @@ export const SPECIES = {
   },
 };
 
+/** Haustiere (Charakter-Editor, look.pt): Index → Art; Hund, Katze und Roboter gibt es nur als Begleiter */
+export const PET_SPECIES = [null, 'dog', 'cat', 'fox', 'penguin', 'robot'];
+Object.assign(SPECIES, {
+  dog: {
+    name: 'Hund', biomes: [], pet: true,
+    herd: [1, 1], walk: 1.6, run: 6.5, flee: 0,
+    headPivot: [0, 0.6, -0.35], tailPivot: [0, 0.6, 0.35],
+    parts: [
+      ...legs(0.11, 0.32, 0.13, 0.25, '#b9814a'),
+      ['body', 0.36, 0.34, 0.72, 0, 0.5, 0, '#c9925a'],
+      ['body', 0.3, 0.06, 0.5, 0, 0.32, 0, '#efe2cf'],
+      ['head', 0.34, 0.32, 0.32, 0, 0.7, -0.48, '#c9925a', { eyes: true }],
+      ['head', 0.2, 0.15, 0.2, 0, 0.62, -0.72, '#efe2cf'],
+      ['head', 0.08, 0.07, 0.05, 0, 0.67, -0.83, '#1e1e1e'],
+      ...pair('head', 0.08, 0.2, 0.1, 0.19, 0.68, -0.44, '#8a5a30'),
+      ['body', 0.38, 0.06, 0.08, 0, 0.6, -0.33, '#d6403a'],
+      ['tail', 0.08, 0.08, 0.36, 0, 0.66, 0.5, '#c9925a'],
+    ],
+  },
+  cat: {
+    name: 'Katze', biomes: [], pet: true,
+    herd: [1, 1], walk: 1.4, run: 6, flee: 0,
+    headPivot: [0, 0.45, -0.3], tailPivot: [0, 0.48, 0.3],
+    parts: [
+      ...legs(0.08, 0.26, 0.09, 0.22, '#4a4a52'),
+      ['body', 0.26, 0.26, 0.6, 0, 0.38, 0, '#5c5c66'],
+      ['body', 0.27, 0.05, 0.12, 0, 0.46, 0.05, '#3e3e46'],
+      ['head', 0.3, 0.26, 0.26, 0, 0.55, -0.38, '#5c5c66', { eyes: true }],
+      ['head', 0.14, 0.08, 0.06, 0, 0.5, -0.52, '#e8e2da'],
+      ...pair('head', 0.08, 0.1, 0.05, 0.09, 0.72, -0.38, '#4a4a52'),
+      ['tail', 0.07, 0.07, 0.5, 0, 0.6, 0.48, '#5c5c66'],
+    ],
+  },
+  robot: {
+    name: 'Roboter', biomes: [], pet: true,
+    herd: [1, 1], walk: 1.6, run: 6.5, flee: 0, waddle: true, upright: true,
+    headPivot: [0, 0.75, 0], tailPivot: [0, 0.45, 0.2],
+    parts: [
+      ...pair('leg', 0.12, 0.22, 0.16, 0.12, 0.11, 0, '#4a5058'),
+      ['body', 0.44, 0.4, 0.36, 0, 0.42, 0, '#f2b134'],
+      ['body', 0.3, 0.06, 0.37, 0, 0.42, 0, '#2c3036'],
+      ['body', 0.18, 0.12, 0.04, 0, 0.5, -0.19, '#43dccb', { glow: true }],
+      ['head', 0.36, 0.26, 0.3, 0, 0.78, 0, '#cfd5db'],
+      ['head', 0.28, 0.1, 0.04, 0, 0.8, -0.16, '#43dccb', { glow: true }],
+      ['head', 0.04, 0.18, 0.04, 0, 1.0, 0, '#4a5058'],
+      ['head', 0.08, 0.08, 0.08, 0, 1.12, 0, '#ff5a3a', { glow: true }],
+      ['tail', 0.16, 0.16, 0.08, 0, 0.45, 0.22, '#4a5058'],
+    ],
+  },
+});
+
 /** Vögel: fliegen als Schwarm. Modell in Flughaltung, Flügel klappen um ihre Innenkante */
 export const BIRDS = {
   songbird: {
@@ -370,6 +521,21 @@ export const BIRDS = {
       ['wingR', 0.36, 0.04, 0.26, 0.3, 0.05, 0, '#2874C7'],
     ],
   },
+  jellyfish: {
+    name: 'Xeno-Qualle',
+    biomes: ['alien_grove', 'crystal_plains'],
+    flock: [3, 6], speed: 1.1, alt: [3, 7], radius: [6, 12], flap: 1.6, always: true, bank: 0, bob: 0.8,
+    parts: [
+      ['body', 0.8, 0.4, 0.8, 0, 0, 0, '#b76cf0', { glow: true }],
+      ['body', 0.55, 0.2, 0.55, 0, 0.26, 0, '#d6a4ff', { glow: true }],
+      ['body', 0.3, 0.2, 0.3, 0, -0.05, 0, '#43dccb', { glow: true }],
+      ...pair('body', 0.05, 0.7, 0.05, 0.22, -0.55, -0.18, '#9a5ad8'),
+      ...pair('body', 0.05, 0.9, 0.05, 0.18, -0.65, 0.2, '#9a5ad8'),
+      ['body', 0.05, 1.0, 0.05, 0, -0.7, 0, '#43dccb', { glow: true }],
+      ['wingL', 0.2, 0.04, 0.6, -0.48, -0.15, 0, '#9a5ad8'],
+      ['wingR', 0.2, 0.04, 0.6, 0.48, -0.15, 0, '#9a5ad8'],
+    ],
+  },
   owl: {
     name: 'Eule',
     biomes: ['dark_forest', 'taiga', 'redwood_forest', 'birch_forest', 'autumn_forest', 'snowy_taiga'],
@@ -385,6 +551,116 @@ export const BIRDS = {
     ],
   },
 };
+
+/**
+ * Wassertiere: schwimmen als Schwarm im Kreis durch Seen und Flüsse (fluid 1 = Wasser, 2 = Lava).
+ * Gruppe 'tail' schlägt seitlich, 'wingL'/'wingR' sind Flossen.
+ */
+export const FISH = {
+  trout: {
+    name: 'Forelle',
+    biomes: [...FOREST, 'plains', 'taiga', 'snowy_taiga', 'alpine', 'mediterranean', 'flower_meadow', 'tundra', 'snowy_plains'],
+    flock: [3, 6], speed: 1.6, radius: [2.5, 5], flap: 9, fluid: 1,
+    parts: [
+      ['body', 0.16, 0.24, 0.5, 0, 0, 0, '#8a9a6a', { eyes: true }],
+      ['body', 0.17, 0.06, 0.4, 0, -0.02, 0.02, '#d98a8a'],
+      ['body', 0.04, 0.1, 0.18, 0, 0.16, 0.02, '#6b7a52'],
+      ['tail', 0.04, 0.22, 0.18, 0, 0, 0.32, '#6b7a52'],
+      ['wingL', 0.1, 0.02, 0.1, -0.12, -0.08, -0.1, '#b0b98f'],
+      ['wingR', 0.1, 0.02, 0.1, 0.12, -0.08, -0.1, '#b0b98f'],
+    ],
+  },
+  carp: {
+    name: 'Karpfen',
+    biomes: ['swamp', 'cherry_grove', 'savanna', 'badlands', 'desert'],
+    flock: [2, 4], speed: 1.0, radius: [2, 4], flap: 6, fluid: 1,
+    parts: [
+      ['body', 0.2, 0.3, 0.55, 0, 0, 0, '#c9a24a', { eyes: true }],
+      ['body', 0.04, 0.12, 0.25, 0, 0.2, 0, '#a07a30'],
+      ['tail', 0.04, 0.28, 0.2, 0, 0, 0.36, '#a07a30'],
+      ['wingL', 0.12, 0.02, 0.12, -0.14, -0.1, -0.08, '#d9b45c'],
+      ['wingR', 0.12, 0.02, 0.12, 0.14, -0.1, -0.08, '#d9b45c'],
+    ],
+  },
+  tropicalfish: {
+    name: 'Tropenfisch',
+    biomes: ['tropical', 'palm_coast', 'mangrove_swamp'],
+    flock: [5, 9], speed: 2.0, radius: [2, 4], flap: 12, fluid: 1,
+    parts: [
+      ['body', 0.1, 0.24, 0.3, 0, 0, 0, '#ff8a1e', { eyes: true }],
+      ['body', 0.11, 0.25, 0.05, 0, 0, -0.04, '#f8f8f8'],
+      ['body', 0.11, 0.25, 0.05, 0, 0, 0.08, '#f8f8f8'],
+      ['tail', 0.03, 0.18, 0.12, 0, 0, 0.2, '#ff8a1e'],
+      ['wingL', 0.06, 0.02, 0.08, -0.07, -0.06, -0.04, '#222'],
+      ['wingR', 0.06, 0.02, 0.08, 0.07, -0.06, -0.04, '#222'],
+    ],
+  },
+  magmafish: {
+    name: 'Magmafisch',
+    biomes: ['ashlands', 'cinder_fields'],
+    flock: [2, 4], speed: 1.2, radius: [2, 4], flap: 7, fluid: 2,
+    parts: [
+      ['body', 0.18, 0.24, 0.55, 0, 0, 0, '#3a2a26', { eyes: true }],
+      ['body', 0.19, 0.08, 0.45, 0, 0.02, 0, '#ff8a2a', { glow: true }],
+      ['tail', 0.04, 0.24, 0.2, 0, 0, 0.36, '#ff6a1a', { glow: true }],
+      ['wingL', 0.1, 0.02, 0.12, -0.12, -0.08, -0.08, '#ff6a1a', { glow: true }],
+      ['wingR', 0.1, 0.02, 0.12, 0.12, -0.08, -0.08, '#ff6a1a', { glow: true }],
+    ],
+  },
+  icefish: {
+    name: 'Eisfisch',
+    biomes: ['ice_sheet', 'glacier', 'frozen_tundra'],
+    flock: [3, 6], speed: 1.3, radius: [2.5, 5], flap: 8, fluid: 1,
+    parts: [
+      ['body', 0.14, 0.2, 0.55, 0, 0, 0, '#cfe8f2', { eyes: true }],
+      ['body', 0.15, 0.05, 0.45, 0, 0.08, 0, '#8dc8e8'],
+      ['tail', 0.04, 0.2, 0.18, 0, 0, 0.35, '#8dc8e8'],
+      ['wingL', 0.12, 0.02, 0.1, -0.12, -0.06, -0.1, '#e9f6fb'],
+      ['wingR', 0.12, 0.02, 0.1, 0.12, -0.06, -0.1, '#e9f6fb'],
+    ],
+  },
+  glowfish: {
+    name: 'Leuchtfisch',
+    biomes: ['alien_grove', 'crystal_plains', 'mushroom_forest'],
+    flock: [4, 7], speed: 1.5, radius: [2.5, 4.5], flap: 10, fluid: 1,
+    parts: [
+      ['body', 0.14, 0.2, 0.42, 0, 0, 0, '#2a5560', { eyes: true }],
+      ['body', 0.15, 0.06, 0.36, 0, 0.06, 0, '#43dccb', { glow: true }],
+      ['tail', 0.04, 0.2, 0.16, 0, 0, 0.28, '#b76cf0', { glow: true }],
+      ['wingL', 0.1, 0.02, 0.1, -0.1, -0.06, -0.06, '#43dccb', { glow: true }],
+      ['wingR', 0.1, 0.02, 0.1, 0.1, -0.06, -0.06, '#43dccb', { glow: true }],
+    ],
+  },
+};
+for (const sp of Object.values(FISH)) {
+  sp.parts = sp.parts.map((p) => (p[8]?.glow ? p : [...p.slice(0, 8), { ...(p[8] || {}), emis: 0.9 }]));
+}
+for (const sp of Object.values(FISH)) Object.assign(sp, { always: true, bank: 0, bob: 0.2, alt: [0, 0], spread: [1.6, 0.4], jit: 0.3 });
+
+/** Höhlentiere: kleine Schwärme in größeren Hohlräumen unter Tage (alle Planeten) */
+export const CAVE = {
+  bat: {
+    name: 'Fledermaus',
+    flock: [3, 7], speed: 4.5, radius: [2.5, 4.5], flap: 16, sound: null,
+    parts: [
+      ['body', 0.16, 0.16, 0.26, 0, 0, 0, '#3b3036'],
+      ['body', 0.16, 0.14, 0.14, 0, 0.04, -0.18, '#3b3036', { eyes: true }],
+      ...pair('body', 0.04, 0.08, 0.03, 0.06, 0.14, -0.18, '#2a2226'),
+      ['wingL', 0.36, 0.02, 0.22, -0.26, 0.02, 0, '#241c20'],
+      ['wingR', 0.36, 0.02, 0.22, 0.26, 0.02, 0, '#241c20'],
+    ],
+  },
+  glowmoth: {
+    name: 'Leuchtfalter',
+    flock: [4, 8], speed: 1.4, radius: [1.5, 3], flap: 11, sound: null,
+    parts: [
+      ['body', 0.06, 0.06, 0.16, 0, 0, 0, '#d8ff7a', { glow: true }],
+      ['wingL', 0.16, 0.02, 0.14, -0.1, 0, 0, '#9ee05a', { glow: true }],
+      ['wingR', 0.16, 0.02, 0.14, 0.1, 0, 0, '#9ee05a', { glow: true }],
+    ],
+  },
+};
+for (const sp of Object.values(CAVE)) Object.assign(sp, { always: true, bank: 0.15, bob: 0.4, alt: [0, 0], cave: true, spread: [1.6, 0.8], jit: 0.5 });
 
 /** Neue Biome (seit 0.9) bekommen die Tiere ähnlicher Biome */
 const BIOME_ALIKE = {
@@ -466,6 +742,8 @@ export class Animals {
     this.voxSeen = new Map();
     this.voxT = 0;
     this.t = 0;
+    /** Haustiere je Spieler-ID: { kind, a } */
+    this.pets = new Map();
     this.spawn();
   }
 
@@ -536,11 +814,11 @@ export class Animals {
         this.voxHerds.delete(k);
       }
     for (const [k, f] of this.voxFlocks)
-      if (!near(f.x, f.z, VOX_DROP + f.radius)) {
+      if (!near(f.x, f.z, VOX_DROP + f.radius) || (f.sp.cave && Math.abs(f.base - cam.y) > 80)) {
         for (const b of f.birds) this.disposeView(b.view);
         this.voxFlocks.delete(k);
       }
-    for (const [k, [x, z]] of this.voxSeen) if (!near(x, z, VOX_DROP)) this.voxSeen.delete(k);
+    for (const [k, [x, z, y]] of this.voxSeen) if (!near(x, z, VOX_DROP) || (y !== undefined && Math.abs(y - cam.y) > 80)) this.voxSeen.delete(k);
     const groundIds = Object.keys(SPECIES);
     const C = VOX_CELL;
     for (let gx = Math.floor((cam.x - VOX_SPAWN) / C); gx <= Math.floor((cam.x + VOX_SPAWN) / C); gx++)
@@ -584,6 +862,115 @@ export class Animals {
         f.base = w.gen.surfaceTop(bx, bz) + 1;
         this.voxFlocks.set(k, f);
       }
+    this.spawnFish(cam, near);
+    this.spawnCave(cam);
+  }
+
+  /** Fischschwärme: Raster 40 m, je Zelle eine Stelle mit mindestens 2 Blöcken tiefem Wasser (bzw. Lava) */
+  spawnFish(cam, near) {
+    const w = this.world;
+    const ids = Object.keys(FISH);
+    const C = 40;
+    for (let gx = Math.floor((cam.x - VOX_SPAWN) / C); gx <= Math.floor((cam.x + VOX_SPAWN) / C); gx++)
+      for (let gz = Math.floor((cam.z - VOX_SPAWN) / C); gz <= Math.floor((cam.z + VOX_SPAWN) / C); gz++) {
+        const k = 'w' + gx + ',' + gz;
+        if (this.voxSeen.has(k) || this.voxFlocks.has(k)) continue;
+        const cx = gx * C + C / 2,
+          cz = gz * C + C / 2;
+        if (!near(cx, cz, VOX_SPAWN)) continue;
+        const bx = Math.floor(cx),
+          bz = Math.floor(cz);
+        if (!w.gen.inBounds(bx, bz)) {
+          this.voxSeen.set(k, [cx, cz]);
+          continue;
+        }
+        const top = w.gen.surfaceTop(bx, bz);
+        if (!w.hasChunkAt(bx, top - 12, bz) || !w.hasChunkAt(bx, top + 6, bz)) continue;
+        this.voxSeen.set(k, [cx, cz]);
+        if (hash3(gx, 21, gz, this.seed) > 0.75) continue;
+        const biome = w.gen.biomes.at(bx, bz).id;
+        const options = ids.filter((id) => FISH[id].biomes.includes(biome));
+        if (!options.length) continue;
+        const id = options[Math.floor(hash3(gx, 22, gz, this.seed) * options.length)];
+        const sp = FISH[id];
+        for (let t = 0; t < 12; t++) {
+          const x = gx * C + 2 + hash3(gx, 30 + t, gz, this.seed) * (C - 4),
+            z = gz * C + 2 + hash3(gx, 50 + t, gz, this.seed) * (C - 4);
+          const spot = this.waterSpot(x, z, sp.fluid, sp.radius[1]);
+          if (!spot) continue;
+          const f = this.makeFlock(id, x, z, hash3(gx, 23, gz, this.seed));
+          f.base = spot.y;
+          f.radius = spot.r;
+          this.voxFlocks.set(k, f);
+          break;
+        }
+      }
+  }
+
+  /** Stelle mit genug tiefer Flüssigkeit für einen Schwarm: Mitte und Kreis rundherum */
+  waterSpot(x, z, fluid, rMax) {
+    const w = this.world;
+    const bx = Math.floor(x),
+      bz = Math.floor(z);
+    const top = w.gen.surfaceTop(bx, bz);
+    let surf = null;
+    for (let y = top + 6; y >= top - 12; y--)
+      if (w.fluidAt(bx, y, bz) === fluid) {
+        surf = y;
+        break;
+      } else if (w.isSolid(bx, y, bz)) return null;
+    if (surf === null) return null;
+    let bottom = surf;
+    while (bottom > surf - 12 && w.fluidAt(bx, bottom - 1, bz) === fluid) bottom--;
+    if (surf - bottom < 1) return null;
+    // dicht unter der Oberfläche, damit man die Fische durch das Wasser sieht
+    const y = surf + 0.3;
+    const yi = surf;
+    for (let r = rMax; r >= 1.5; r -= 1) {
+      let ok = true;
+      for (const [ox, oz] of RING) if (w.fluidAt(Math.floor(x + ox * (r + 1)), yi, Math.floor(z + oz * (r + 1))) !== fluid) ok = false;
+      if (ok) return { y, r };
+    }
+    return null;
+  }
+
+  /** Höhlentiere: nur unter Tage, in Hohlräumen nahe dem Spieler (Raster 20 × 12 × 20 m) */
+  spawnCave(cam) {
+    const w = this.world;
+    const cbx = Math.floor(cam.x),
+      cbz = Math.floor(cam.z);
+    if (!w.gen.inBounds(cbx, cbz) || cam.y > w.gen.surfaceTop(cbx, cbz) - 8) return;
+    const ids = Object.keys(CAVE);
+    const C = 20,
+      CY = 12,
+      R = 40;
+    for (let gx = Math.floor((cam.x - R) / C); gx <= Math.floor((cam.x + R) / C); gx++)
+      for (let gy = Math.floor((cam.y - R) / CY); gy <= Math.floor((cam.y + R) / CY); gy++)
+        for (let gz = Math.floor((cam.z - R) / C); gz <= Math.floor((cam.z + R) / C); gz++) {
+          const k = 'c' + gx + ',' + gy + ',' + gz;
+          if (this.voxSeen.has(k) || this.voxFlocks.has(k)) continue;
+          const x = gx * C + 3 + hash3(gx, gy * 7 + 1, gz, this.seed) * (C - 6),
+            y = gy * CY + 2 + Math.floor(hash3(gx, gy * 7 + 2, gz, this.seed) * (CY - 4)),
+            z = gz * C + 3 + hash3(gx, gy * 7 + 3, gz, this.seed) * (C - 6);
+          const bx = Math.floor(x),
+            bz = Math.floor(z);
+          if (!w.gen.inBounds(bx, bz)) continue;
+          if (!w.hasChunkAt(bx, y, bz)) continue;
+          this.voxSeen.set(k, [x, z, y]);
+          if (hash3(gx, gy * 7 + 4, gz, this.seed) > 0.45) continue;
+          if (y > w.gen.surfaceTop(bx, bz) - 6) continue;
+          // Hohlraum: Mitte, darüber/darunter und ein Kreis rundherum frei
+          const free = (a, b, c) => !w.getBlock(Math.floor(a), b, Math.floor(c));
+          if (!free(x, y, z) || !free(x, y + 1, z) || !free(x, y - 1, z)) continue;
+          let r = 0;
+          for (let rr = 4; rr >= 1.5 && !r; rr -= 1) if (RING.every(([ox, oz]) => free(x + ox * (rr + 0.8), y, z + oz * (rr + 0.8)))) r = rr;
+          if (!r) continue;
+          const id = ids[Math.floor(hash3(gx, gy * 7 + 5, gz, this.seed) * ids.length)];
+          const f = this.makeFlock(id, x, z, hash3(gx, gy * 7 + 6, gz, this.seed));
+          f.base = y + 0.5;
+          f.radius = r;
+          this.voxFlocks.set(k, f);
+        }
   }
 
   // --- Reviere festlegen (deterministisch aus dem Seed) -----------------------
@@ -652,13 +1039,14 @@ export class Animals {
   }
 
   makeFlock(id, x, z, r) {
-    const sp = BIRDS[id];
+    const sp = BIRDS[id] || FISH[id] || CAVE[id];
+    const [sxz, sy] = sp.spread || [7, 3];
     const R = treeRng(Math.floor(r * 1e9) + 7);
     const n = sp.flock[0] + Math.floor(R() * (sp.flock[1] - sp.flock[0] + 1));
     const birds = [];
     for (let i = 0; i < n; i++) {
       // V-Formation: abwechselnd links/rechts hinter dem Leitvogel
-      const off = sp.formation === 'v' ? [(i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.6, 0, Math.ceil(i / 2) * 1.4] : [(R() - 0.5) * 7, (R() - 0.5) * 3, (R() - 0.5) * 7];
+      const off = sp.formation === 'v' ? [(i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.6, 0, Math.ceil(i / 2) * 1.4] : [(R() - 0.5) * sxz, (R() - 0.5) * sy, (R() - 0.5) * sxz];
       birds.push({ off, phase: R() * 10, view: null });
     }
     return {
@@ -685,7 +1073,7 @@ export class Animals {
 
   // --- Modelle ---------------------------------------------------------------
   material(hex, opt = {}) {
-    const key = hex + (opt.tex || '') + (opt.glow ? 'g' : '');
+    const key = hex + (opt.tex || '') + (opt.glow ? 'g' : '') + (opt.emis ? 'e' + opt.emis : '');
     let m = this.mats.get(key);
     if (!m) {
       m = new StandardMaterial('animalMat_' + key, this.scene);
@@ -696,7 +1084,7 @@ export class Animals {
         m.emissiveColor = Color3.FromHexString(hex);
         m.disableLighting = true;
         if (!opt.tex) m.diffuseTexture = null;
-      }
+      } else if (opt.emis) m.emissiveColor = Color3.FromHexString(hex).scale(opt.emis); // leuchtet etwas durch das Wasser
       this.mats.set(key, m);
     }
     return m;
@@ -765,11 +1153,18 @@ export class Animals {
   }
   buildBird(id, sp) {
     const root = new TransformNode('bird_' + id, this.scene);
-    const v = { root, wings: [] };
+    const v = { root, wings: [], tails: [] };
     sp.parts.forEach(([g, w, h, d, x, y, z, hex, opt = {}], i) => {
       const mat = this.material(hex, opt);
       const key = 'b' + id + i;
-      if (g === 'wingL' || g === 'wingR') {
+      if (g === 'tail') {
+        // Schwanzflosse: schlägt seitlich um ihre Vorderkante
+        const pivot = new TransformNode('aTail', this.scene);
+        pivot.parent = root;
+        pivot.position.set(x, y, z - d / 2);
+        v.tails.push(pivot);
+        this.inst(key, w, h, d, mat, pivot, 0, 0, d / 2);
+      } else if (g === 'wingL' || g === 'wingR') {
         const side = g === 'wingL' ? -1 : 1;
         const pivot = new TransformNode('aWing', this.scene);
         pivot.parent = root;
@@ -817,7 +1212,7 @@ export class Animals {
       if (h.active) this.updateHerd(h, dt, cam);
     }
     for (const f of this.allFlocks()) {
-      const show = (f.sp.night ? night : !night) && Math.hypot(f.x - cam.x, f.z - cam.z) < NEAR + f.radius;
+      const show = (f.sp.always || (f.sp.night ? night : !night)) && Math.hypot(f.x - cam.x, f.z - cam.z) < NEAR + f.radius && (!f.sp.cave || Math.abs(f.base - cam.y) < 40);
       if (show && !f.active) {
         f.active = true;
         for (const b of f.birds) b.view = this.buildBird(f.id, f.sp);
@@ -830,6 +1225,76 @@ export class Animals {
       }
       if (f.active) this.updateFlock(f, dt, cam);
     }
+    this.updatePets(dt);
+  }
+
+  /** Haustiere: folgen ihrem Spieler (eigener Spieler und Mitspieler, Art aus dem Look) */
+  updatePets(dt) {
+    const g = this.game;
+    const owners = [];
+    if (g.player?.pos) owners.push(['me', g.player.pos, g.profile?.look?.pt | 0, g.player.yaw || 0]);
+    for (const [id, av] of g.remotePlayers?.avatars || []) if (av.root) owners.push([id, av.root.position, av.look?.pt | 0, av.target?.yaw || 0]);
+    const seen = new Set();
+    for (const [id, p, pt, yaw] of owners) {
+      const kind = PET_SPECIES[pt];
+      if (!kind || !SPECIES[kind]) continue;
+      seen.add(id);
+      let pet = this.pets.get(id);
+      if (pet && pet.kind !== kind) {
+        this.disposeView(pet.a.view);
+        pet = null;
+      }
+      const sp = SPECIES[kind];
+      if (!pet) {
+        const a = { x: p.x + 1.2, y: p.y, z: p.z + 1.2, yaw, state: 'idle', timer: 0, phase: 0, graze: 0, speed: 0, view: null };
+        a.view = this.buildAnimal(kind, sp);
+        pet = { kind, a };
+        this.pets.set(id, pet);
+      }
+      const a = pet.a;
+      // Platz neben/hinter dem Spieler
+      const sx = p.x - Math.sin(yaw) * 1.4 + Math.cos(yaw) * 0.9,
+        sz = p.z - Math.cos(yaw) * 1.4 - Math.sin(yaw) * 0.9;
+      const dx = sx - a.x,
+        dz = sz - a.z,
+        d = Math.hypot(dx, dz);
+      let moving = false;
+      if (d > 16 || Math.abs(p.y - a.y) > 6) {
+        // zu weit weg (Teleport, Schacht): direkt zum Spieler
+        a.x = sx;
+        a.z = sz;
+        a.y = p.y;
+      } else if (d > 0.6) {
+        const v = Math.min(d > 4 ? sp.run : sp.walk * 1.6, d * 3);
+        const step = Math.min(d, v * dt);
+        a.x += (dx / d) * step;
+        a.z += (dz / d) * step;
+        a.speed = v;
+        moving = true;
+        const want = Math.atan2(-dx, -dz);
+        a.yaw += ((((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) * Math.min(1, dt * 8);
+      } else a.speed = 0;
+      a.state = moving ? 'walk' : 'idle';
+      // Boden suchen: von Spielerhöhe aus nach unten
+      const w = this.world;
+      let gy = p.y;
+      if (w) {
+        const bx = Math.floor(a.x),
+          bz = Math.floor(a.z);
+        for (let y = Math.floor(p.y) + 1; y >= Math.floor(p.y) - 4; y--)
+          if (w.isSolid(bx, y - 1, bz) && !w.isSolid(bx, y, bz)) {
+            gy = y;
+            break;
+          }
+      }
+      a.y += (gy - a.y) * Math.min(1, dt * 10);
+      this.animate(a, sp, dt, moving);
+    }
+    for (const [id, pet] of this.pets)
+      if (!seen.has(id)) {
+        this.disposeView(pet.a.view);
+        this.pets.delete(id);
+      }
   }
 
   updateHerd(h, dt, cam) {
@@ -961,7 +1426,8 @@ export class Animals {
     const yaw = Math.atan2(-vx, -vz);
     const cos = Math.cos(yaw),
       sin = Math.sin(yaw);
-    const alt = (f.base || 0) + f.alt + Math.sin(this.t * 0.3 + f.x) * 2;
+    const alt = (f.base || 0) + f.alt + Math.sin(this.t * 0.3 + f.x) * (sp.bob ?? 2);
+    const jit = sp.jit ?? 1;
     for (const b of f.birds) {
       const v = b.view;
       if (!v) continue;
@@ -970,9 +1436,10 @@ export class Animals {
       // Formation mitdrehen (lokal: -z = vorne)
       const wx = ox * cos + oz * sin,
         wz = -ox * sin + oz * cos;
-      v.root.position.set(cx + wx + Math.sin(b.phase * 1.3) * 0.4, alt + oy + Math.sin(b.phase * 2.1) * 0.5, cz + wz + Math.cos(b.phase * 1.1) * 0.4);
+      v.root.position.set(cx + wx + Math.sin(b.phase * 1.3) * 0.4 * jit, alt + oy + Math.sin(b.phase * 2.1) * 0.5 * jit, cz + wz + Math.cos(b.phase * 1.1) * 0.4 * jit);
       v.root.rotation.y = yaw;
-      v.root.rotation.z = -0.25 * f.dir;
+      v.root.rotation.z = -(sp.bank ?? 0.25) * f.dir;
+      for (const t of v.tails) t.rotation.y = Math.sin(b.phase * sp.flap) * 0.5;
       // Flügelschlag mit Gleitphasen
       const glide = Math.sin(b.phase * 0.4) > 0.6;
       const flap = glide ? 0.15 : Math.sin(b.phase * sp.flap) * 0.9;
@@ -1011,6 +1478,7 @@ export class Animals {
   dispose() {
     for (const h of this.allHerds()) for (const a of h.animals) this.disposeView(a.view);
     for (const f of this.allFlocks()) for (const b of f.birds) this.disposeView(b.view);
+    for (const pet of this.pets.values()) this.disposeView(pet.a.view);
     for (const s of this.sources.values()) s.dispose();
     for (const m of this.mats.values()) m.dispose();
     for (const t of Object.values(this.tex)) t.dispose();

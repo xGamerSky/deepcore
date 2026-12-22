@@ -12,6 +12,7 @@ const GROUPS = [
   ['Haare', [['hair', 'Frisur'], ['hairColor', 'Haarfarbe'], ['beard', 'Bart']]],
   ['Kopf', [['head', 'Kopfbedeckung'], ['headColor', 'Farbe der Kopfbedeckung'], ['glasses', 'Brille']]],
   ['Kleidung', [['outfit', 'Kleidung'], ['color', 'Spielerfarbe (Hauptfarbe)'], ['color2', 'Zweitfarbe'], ['pack', 'Rücken']]],
+  ['Begleiter', [['pet', 'Haustier']]],
 ];
 const isColor = (name) => name === 'color' || /^#/.test(LOOK_OPTIONS[name]?.[0] || '');
 

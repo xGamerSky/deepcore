@@ -1282,6 +1282,13 @@ Holz (dunkel)|Wood (dark)
 Setzlinge wachsen nur auf Erde oder Gras.|Saplings only grow on dirt or grass.
 Türen brauchen festen Boden.|Doors need solid ground.
 Über der Tür muss ein Feld frei sein.|The space above the door must be free.
+Begleiter|Companion
+Haustier|Pet
+Hund|Dog
+Katze|Cat
+Fuchs|Fox
+Pinguin|Penguin
+Roboter|Robot
 `;
 
 export const EN = {};
