@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.10.5 – Teleport zu Mitspielern**
 
 - **Befehl `/tp <Spieler>`** teleportiert dich direkt neben einen Mitspieler auf demselben Planeten. Der Anfang des Namens genügt, die Konsole schlägt alle Mitspieler mit Entfernung vor
 
