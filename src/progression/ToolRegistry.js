@@ -73,6 +73,9 @@ export const TOOL_BY_KEY = Object.fromEntries(TOOLS.map((t) => [t.key, t]));
 export const toolsOfKind = (kind) => TOOLS.filter((t) => t.kind === kind);
 export const toolFor = (kind, level) => TOOLS.find((t) => t.kind === kind && t.level === level) || null;
 export const toolByCode = (code) => TOOLS[(code | 0) - 1] || TOOLS[0];
+/** Bloße Hand (Block in der Hand statt Werkzeug): langsam, nur weiche Blöcke und Holz, ohne Upgrades */
+export const HAND = T('hand', 0, 'hand', 'Hand', 1, 0.5, 4, 0, {}, '#d9a679');
+
 export const maxLevel = (kind) => toolsOfKind(kind).length;
 
 /** Schwächstes Werkzeug, das einen Block abbauen kann (für Hinweise) */
@@ -89,8 +92,9 @@ export function weakestToolFor(block) {
 export function mineCheck(tool, block) {
   if (!block || block.unbreakable) return { ok: false, factor: 0, why: block ? `${block.name} ist unzerstörbar.` : '' };
   if (!tool) return { ok: false, factor: 0, why: 'Kein Werkzeug ausgewählt.' };
-  if ((tool.kind === 'shovel' || tool.kind === 'axe') && block.tier > 1) {
+  if ((tool.kind === 'shovel' || tool.kind === 'axe' || tool.kind === 'hand') && block.tier > 1) {
     const need = weakestToolFor(block);
+    if (tool.kind === 'hand') return { ok: false, factor: 0, why: `${block.name} geht nicht mit der Hand – nimm ein Werkzeug.` };
     return { ok: false, factor: 0, why: `${block.name} braucht eine ${need?.kind === 'power' ? need.name : 'Spitzhacke'} – ${tool.kind === 'axe' ? 'Axt' : 'Schaufel'} geht nicht.` };
   }
   if (block.tier > tool.hardness) {
@@ -120,8 +124,8 @@ export function normalizeLoadout(src = {}) {
     };
   }
   for (const k of KIND_ORDER) tools[k] = Math.max(k === 'shovel' ? 1 : 0, Math.min(maxLevel(k), tools[k] | 0));
-  let active = KIND_ORDER.includes(src.active) ? src.active : 'shovel';
-  if (!tools[active]) active = 'shovel';
+  let active = src.active === 'hand' || KIND_ORDER.includes(src.active) ? src.active : 'shovel';
+  if (active !== 'hand' && !tools[active]) active = 'shovel';
   const areaSel = Number.isInteger(src.areaSel) && src.areaSel >= 0 && src.areaSel <= 9 ? src.areaSel : null;
   return { tools, active, upgrades: { ...(src.upgrades || {}) }, areaSel, skip: sanitizeSkip(src.skip) };
 }
@@ -129,6 +133,8 @@ export function normalizeLoadout(src = {}) {
 /** Aktives Werkzeug einer Ausrüstung */
 export function activeTool(loadout) {
   const tools = loadout.tools || normalizeLoadout(loadout).tools;
-  const kind = loadout.active || loadout.activeTool || 'shovel';
+  // Spielerstand: Block in der Hand = kein Werkzeug (nicht mit dem zuletzt benutzten weitergraben)
+  const kind = loadout.activeItem === 'block' ? 'hand' : loadout.active || loadout.activeTool || 'shovel';
+  if (kind === 'hand') return HAND;
   return toolFor(kind, tools[kind]) || TOOLS[0];
 }

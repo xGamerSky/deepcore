@@ -241,7 +241,7 @@ export class Game extends Emitter {
   // ------------------------------------------------------------------ Hilfen
 
   loadout() {
-    return { tools: { ...this.playerState.tools }, active: this.playerState.activeTool, upgrades: { ...this.playerState.upgrades }, areaSel: this.playerState.areaSel ?? null, skip: this.playerState.pickupSkip || [] };
+    return { tools: { ...this.playerState.tools }, active: this.playerState.activeItem === 'block' ? 'hand' : this.playerState.activeTool, upgrades: { ...this.playerState.upgrades }, areaSel: this.playerState.areaSel ?? null, skip: this.playerState.pickupSkip || [] };
   }
   posArray() {
     const p = this.player?.pos;
@@ -260,6 +260,7 @@ export class Game extends Emitter {
   /** Abbaufläche umschalten [C]: größte Fläche → … → 3×3 → einzelner Block → wieder größte */
   cycleArea() {
     const ps = this.playerState;
+    if (ps.activeItem) return this.ui.toast('Nimm erst ein Werkzeug in die Hand.', 'info');
     const { area, maxArea } = playerStats(ps);
     if (!maxArea) return this.ui.toast('Kein Flächenabbau verfügbar – Upgrade „Abbaufläche“ im Shop kaufen.', 'info');
     const next = area > 0 ? area - 1 : maxArea;

@@ -1214,6 +1214,7 @@ export class WindmillView extends View {
     this.box('tailFin', 0.05, 0.5, 0.5, M.yellow, 0, 8.1, -0.62);
     this.lamp(0, 8.22, 0.25, 0.09, 0.14);
     // Rotor
+    this.rotorSpeed = 0;
     this.hub = this.node('hub', 0, 7.9, 0.85);
     this.cyl('hubCyl', 0.3, 0.35, M.yellow, 0, 0, 0, this.hub, { tess: 12 }).rotation.x = Math.PI / 2;
     this.cyl('nose', 0.3, 0.3, M.yellow, 0, 0, 0.32, this.hub, { rt: 0, rb: 0.3, tess: 12 }).rotation.x = Math.PI / 2;
@@ -1230,8 +1231,9 @@ export class WindmillView extends View {
     this.t += dt;
     // dreht mit dem Wind (bei Windstille steht der Rotor)
     const target = this.data.status === 'active' ? 0.4 + windFactor() * 1.5 : 0;
-    this.spin = (this.spin || 0) + (target - (this.spin || 0)) * Math.min(1, dt * 0.6);
-    this.hub.rotation.z += dt * this.spin;
+    // nicht „spin“ nennen: so heißt schon die Methode der Basisklasse (der Rotor verschwand dadurch)
+    this.rotorSpeed += (target - this.rotorSpeed) * Math.min(1, dt * 0.6);
+    this.hub.rotation.z += dt * this.rotorSpeed;
   }
 }
 

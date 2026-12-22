@@ -53,12 +53,13 @@ export function upgradeCost(key, level) {
 export function playerStats(loadout) {
   const tool = activeTool(loadout);
   const up = loadout.upgrades || {};
+  const hand = tool.kind === 'hand';
   return {
     tool,
-    power: tool.power * (1 + 0.2 * (up.speed || 0)) * (1 + bonus('mining')),
+    power: hand ? tool.power : tool.power * (1 + 0.2 * (up.speed || 0)) * (1 + bonus('mining')),
     reach: tool.reach,
     /** Gewählte Abbaufläche (Taste [C]); maxArea = was Werkzeug + Upgrade erlauben */
-    area: Math.min(Math.max(tool.area, up.area || 0), Number.isInteger(loadout.areaSel) && loadout.areaSel >= 0 ? loadout.areaSel : 99),
+    area: hand ? 0 : Math.min(Math.max(tool.area, up.area || 0), Number.isInteger(loadout.areaSel) && loadout.areaSel >= 0 ? loadout.areaSel : 99),
     maxArea: Math.max(tool.area, up.area || 0),
     yieldChance: 0.12 * (up.yield || 0) + bonus('yield'),
     capacity: GameConfig.start.backpack + 40 * (up.backpack || 0) + bonus('backpack'),

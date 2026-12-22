@@ -419,6 +419,7 @@ Alle Planeten auflisten|List all planets
 Spiel speichern|Save the game
 Alle Befehle anzeigen|Show all commands
 Ihr seid hier|You are here
+Nimm erst ein Werkzeug in die Hand.|Take a tool in your hand first.
 <Spieler>|<player>
 Zu einem Mitspieler teleportieren|Teleport to another player
 Außer dir ist gerade niemand in der Welt.|There is nobody else in this world right now.
@@ -1803,6 +1804,8 @@ export const EN_PATTERNS = [
   [/^(.+): wird verworfen$/, (n) => `${t(n)}: discarded`],
   [/^(.+): wird behalten$/, (n) => `${t(n)}: kept`],
   [/^🧲 Filter: (\d+) ausgeschlossen$/, '🧲 Filter: $1 excluded'],
+  [/^(.+) geht nicht mit der Hand – nimm ein Werkzeug\.$/, (n) => `${t(n)} can't be mined by hand – use a tool.`],
+  [/^Fläche nicht ganz abgebaut: (.+) ist zu hart für dieses Werkzeug\.$/, (n) => `Area not fully mined: ${t(n)} is too hard for this tool.`],
   [/^(.+): wird aufgenommen$/, (n) => `${t(n)}: picked up`],
   [/^(.+): wird nicht aufgenommen$/, (n) => `${t(n)}: not picked up`],
   [/^Abbaufläche: (\d+×\d+)$/, 'Mining area: $1'],

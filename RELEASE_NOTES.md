@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Abbaufläche 3×3 und 5×5:** Beim Graben nach unten wird jetzt jede Lage vollständig abgebaut, auch mit den schnellsten Bohrern und schräger Blickrichtung. Der Schacht bleibt gerade. Sind Blöcke zu hart für das Werkzeug, sagt das Spiel es dir
+- **Block in der Hand:** Damit baust du nicht mehr im Tempo des zuletzt benutzten Werkzeugs ab, sondern langsam mit der bloßen Hand, immer nur einen Block und nur weichen Boden, Holz und Laub
+- **Windräder** haben wieder ihre Rotorblätter und drehen sich
+
 **Neu in 0.10.5 – Teleport zu Mitspielern**
 
 - **Befehl `/tp <Spieler>`** teleportiert dich direkt neben einen Mitspieler auf demselben Planeten. Der Anfang des Namens genügt, die Konsole schlägt alle Mitspieler mit Entfernung vor

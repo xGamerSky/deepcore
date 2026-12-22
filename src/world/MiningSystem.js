@@ -301,6 +301,25 @@ export class MiningSystem {
     return this.target ? `${this.target.x},${this.target.y},${this.target.z}` : '';
   }
 
+  /**
+   * Abbaufläche beim Graben nach unten/oben: die Mitte des Schachts festhalten. Ohne das wandert sie mit dem
+   * Blickwinkel, sobald ein schneller Bohrer mehrere Lagen voraus gräbt, und am Rand bleiben Blöcke stehen.
+   * Liefert { x, z, y0 } (Mitte, erste noch offene Lage), 'wait' (Schachtwand, während man noch fällt) oder null.
+   */
+  shaftFor(t, area, dirY, held) {
+    const s = this.shaft;
+    if (!s) return null;
+    const d = dirY < 0 ? -1 : 1;
+    if (!area || s.r !== area || s.d !== d || Math.abs(dirY) < 0.7) return (this.shaft = null);
+    if (!held) s.held = false;
+    const p = this.game.player;
+    const inside = Math.abs(Math.floor(p.pos.x) - s.x) <= area && Math.abs(Math.floor(p.pos.z) - s.z) <= area;
+    if (!s.held && !inside) return null;
+    const ahead = (t.y - s.y) * d;
+    if (Math.abs(t.x - s.x) <= area && Math.abs(t.z - s.z) <= area && ahead >= -8 && ahead <= 16) return { x: s.x, z: s.z, y0: ahead > 1 ? s.y + d : t.y };
+    return inside && d < 0 && !p.onGround ? 'wait' : null;
+  }
+
   update(dt, input, allowMining) {
     const g = this.game;
     const ps = g.playerState;
@@ -335,7 +354,8 @@ export class MiningSystem {
       const pend = this.pending.get(key);
       if (pend && performance.now() - pend > 1500) this.pending.delete(key);
 
-      if (input.mouse.left && !tooHard) {
+      const shaft = this.shaftFor(this.target, stats.area, f.y, input.mouse.left);
+      if (input.mouse.left && !tooHard && shaft !== 'wait') {
         if (g.inventory.full && this.fullWarnT <= 0) {
           g.ui.toast('Rucksack voll – abgebaute Items bleiben liegen. Verkaufen oder einlagern!', 'warn');
           this.fullWarnT = 8;
@@ -354,7 +374,15 @@ export class MiningSystem {
             this.pending.set(key, performance.now());
             const t = this.target;
             // room: freie Rucksackplätze – was nicht passt, bleibt als Item liegen
-            g.net.sendToHost({ t: 'mine', x: t.x, y: t.y, z: t.z, nx: t.nx, ny: t.ny, nz: t.nz, room: Math.max(0, g.inventory.free - (this.pending.size - 1) * (1 + Math.ceil(stats.yieldChance))) });
+            // shaft: Mitte des Schachts und erste Lage (siehe shaftFor)
+            if (shaft) Object.assign(this.shaft, { y: t.y, held: true });
+            else {
+              // steil nach unten/oben gezielt: auch an der Seite einer Stufe (Hang) eine waagerechte Lage abbauen
+              const start = stats.area && Math.abs(f.y) >= (t.ny ? 0.7 : 0.8);
+              this.shaft = start ? { x: t.x, z: t.z, y: t.y, r: stats.area, d: f.y < 0 ? -1 : 1, held: true } : null;
+            }
+            const sh = shaft || (this.shaft && { x: t.x, z: t.z, y0: t.y });
+            g.net.sendToHost({ t: 'mine', x: t.x, y: t.y, z: t.z, nx: t.nx, ny: t.ny, nz: t.nz, ...(sh ? { shaft: [sh.x, sh.z, sh.y0] } : {}), room: Math.max(0, g.inventory.free - (this.pending.size - 1) * (1 + Math.ceil(stats.yieldChance))) });
             this.progress = 0;
           }
         }
@@ -415,7 +443,7 @@ export class MiningSystem {
     const ps = this.game.playerState;
     for (const k of KIND_ORDER) {
       const lvl = ps.tools[k] || 0;
-      if (!lvl || k === ps.activeTool) continue;
+      if (!lvl || (k === ps.activeTool && !ps.activeItem)) continue;
       const tool = toolFor(k, lvl);
       if (!mineCheck(tool, b).ok) continue;
       const i = (ps.hotbar || []).findIndex((e) => e?.t === 'tool' && e.k === k);
@@ -426,6 +454,11 @@ export class MiningSystem {
 
   onReward(msg) {
     this.pending.clear();
+    // Teile der Fläche sind zu hart für das Werkzeug: gelegentlich erklären, warum sie stehen bleiben
+    if (msg.hard && BLOCKS[msg.hard] && performance.now() > (this.hardHintT || 0)) {
+      this.hardHintT = performance.now() + 45000;
+      this.game.ui.toast(`Fläche nicht ganz abgebaut: ${BLOCKS[msg.hard].name} ist zu hart für dieses Werkzeug.`, 'info', 5000);
+    }
   }
 
   onFail(msg) {

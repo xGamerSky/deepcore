@@ -135,7 +135,8 @@ export function applySlot(ps) {
       ps.placeBlock = e.k;
     } else item = e.k;
   }
-  const changed = tool !== ps.activeTool;
+  // auch der Wechsel Werkzeug ↔ Block zählt: der Host muss wissen, womit abgebaut wird
+  const changed = tool !== ps.activeTool || (item === 'block') !== (ps.activeItem === 'block');
   ps.activeTool = tool;
   ps.activeItem = item;
   return changed;

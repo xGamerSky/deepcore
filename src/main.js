@@ -157,7 +157,7 @@ class App {
           look: this.profile.look,
           worldId: res.worldId,
           localRev: localMeta ? localMeta.rev : -1,
-          loadout: normalizeLoadout(localPlayer ? { tools: localPlayer.tools, toolTier: localPlayer.toolTier, active: localPlayer.activeTool, upgrades: localPlayer.upgrades } : {}),
+          loadout: normalizeLoadout(localPlayer ? { tools: localPlayer.tools, toolTier: localPlayer.toolTier, active: localPlayer.activeItem === 'block' ? 'hand' : localPlayer.activeTool, upgrades: localPlayer.upgrades } : {}),
           force,
         });
       hello(false);

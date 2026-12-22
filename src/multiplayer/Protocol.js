@@ -6,7 +6,7 @@
  *   pcolor       { color }     plook { look }   (Spielerfarbe / Aussehen aus dem Charakter-Editor)
  *   pos          { p:[x,y,z], yaw, pitch, m }            (unzuverlässiger Kanal)
  *   loadout      { toolTier, upgrades }
- *   mine         { x, y, z, nx, ny, nz }
+ *   mine         { x, y, z, nx, ny, nz, shaft?:[mitteX, mitteZ, ersteLage] }
  *   sell         { items }
  *   deposit      { items, remote }
  *   withdraw     { items, room }   (aus dem gemeinsamen Lager nehmen)

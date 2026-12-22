@@ -1274,15 +1274,20 @@ export class HostManager {
     const cells = [[x, y, z]];
     const r = stats.area;
     if (r > 0) {
-      const axis = msg.nx ? 0 : msg.nz ? 2 : 1;
-      for (let a = -r; a <= r; a++)
-        for (let b = -r; b <= r; b++) {
-          if (!a && !b) continue;
-          const c = [x, y, z];
-          c[(axis + 1) % 3] += a;
-          c[(axis + 2) % 3] += b;
-          cells.push(c);
-        }
+      // Schacht nach unten/oben: feste Mitte (der getroffene Block muss in der Fläche liegen) und bis zu 3 übersprungene Lagen
+      const sh = Array.isArray(msg.shaft) && msg.shaft.length === 3 && msg.shaft.every(Number.isInteger) && Math.abs(msg.shaft[0] - x) <= r && Math.abs(msg.shaft[1] - z) <= r ? msg.shaft : null;
+      const axis = sh ? 1 : msg.nx ? 0 : msg.nz ? 2 : 1;
+      const mid = sh ? [sh[0], y, sh[1]] : [x, y, z];
+      const skip = sh ? Math.max(-3, Math.min(3, sh[2] - y)) : 0;
+      for (let l = 0; l <= Math.abs(skip); l++)
+        for (let a = -r; a <= r; a++)
+          for (let b = -r; b <= r; b++) {
+            const c = [...mid];
+            if (l) c[1] += l * Math.sign(skip);
+            c[(axis + 1) % 3] += a;
+            c[(axis + 2) % 3] += b;
+            if (c[0] !== x || c[1] !== y || c[2] !== z) cells.push(c);
+          }
     }
 
     const items = {};
@@ -1290,10 +1295,12 @@ export class HostManager {
     const back = {};
     const found = [];
     let n = 0,
-      cores = 0;
+      cores = 0,
+      hard = 0;
     for (const [cx, cy, cz] of cells) {
       const bid = world.getBlock(cx, cy, cz);
       const b = BLOCKS[bid];
+      if (bid && SOLID[bid] && !b.unbreakable && !mineCheck(stats.tool, b).ok) hard = bid;
       if (!bid || !mineCheck(stats.tool, b).ok || !world.gen.inBounds(cx, cz) || baseProtected(cx, cy, cz)) continue;
       if (this.isMachineCell(cx, cy, cz)) continue;
       const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
@@ -1348,7 +1355,7 @@ export class HostManager {
       this.econDirty = true;
     }
     if (found.includes('duck')) this.notice(`🦆 ${pl.name} hat das Quietscheentchen gefunden! Quack!`, pl.id);
-    this.reply(pl.id, { t: 'reward', items: given, n, cores, found, block: block.key, depth: -1 - y, dropped: Object.keys(given).length < Object.keys(items).length || itemsCount(given) < itemsCount(items) });
+    this.reply(pl.id, { t: 'reward', items: given, n, cores, found, hard, block: block.key, depth: -1 - y, dropped: Object.keys(given).length < Object.keys(items).length || itemsCount(given) < itemsCount(items) });
     this.bcast({ t: 'fx', k: 'break', x, y, z, id, n, by: pl.id }, { includeLocal: true });
   }
 
