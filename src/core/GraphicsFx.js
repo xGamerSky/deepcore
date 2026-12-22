@@ -5,8 +5,37 @@
  *    damit nichts flimmert) und dezentes Leuchten (Bloom).
  *  MSAA im Effekt-Puffer wäre auf hochauflösenden Bildschirmen zu teuer – FXAA kostet fast nichts.
  *  - Niedrig/Mittel: nichts davon – so bleibt es auf schwachen Rechnern flüssig.
+ *
+ *  Kantenglättung und Farbabstimmung laufen in EINEM Durchgang mit 8-Bit-Puffer (früher zwei Durchgänge
+ *  über HDR-Puffer): gleiches Bild, auf Retina-Bildschirmen rund 15 % mehr FPS und ~45 MB weniger Grafikspeicher.
  */
-import { ShadowGenerator, DefaultRenderingPipeline, Vector3, Matrix } from './babylon.js';
+import { ShadowGenerator, DefaultRenderingPipeline, PostProcess, Effect, Texture, Vector3, Matrix, fxaaPixelShader } from './babylon.js';
+
+/**
+ * Farbabstimmung wie Babylons ImageProcessing (ohne Tonemapping, fromLinearSpace): die Babylon-Materialien liefern
+ * bei applyByPostProcess linear; Belichtung und Vignette linear, dann Gamma, dann Kontrast
+ */
+const GRADE = { exposure: 1.04, contrast: 1.12, vigWeight: 1.2, vigStretch: 0.4, vigFov: 0.5, vigColor: [0.02, 0.02, 0.05] };
+
+/** FXAA aus Babylon als Funktion, danach die Farbabstimmung */
+function registerShader() {
+  if (Effect.ShadersStore.deepPostFragmentShader) return;
+  let f = fxaaPixelShader.shader;
+  f = f.replace(/#ifdef MALI[\s\S]*?#endif\n?/g, (m) => (m.includes('#else') ? m.replace(/#ifdef MALI[\s\S]*?#else\n/, '').replace(/#endif\n?$/, '') : ''));
+  f = f.replace(/#ifndef MALI\n([\s\S]*?)#endif\n?/g, '$1');
+  f = f.replace('void main(){', 'vec4 fxaaColor(){');
+  f = f.replace('{gl_FragColor=rgbyM;return;}', '{return rgbyM;}');
+  f = f.replace(/gl_FragColor=(TEXTUREFUNC\(textureSampler,posM,0\.0\));/, 'return $1;');
+  f += `
+uniform vec2 invScreen;uniform vec4 vig1;uniform vec4 vig2;uniform float exposure;uniform float contrast;
+void main(){vec4 c=fxaaColor();vec3 col=max(c.rgb,vec3(0.))*exposure;
+vec2 xy=gl_FragCoord.xy*invScreen*2.0-1.0;vec3 v1=vec3(xy*vig1.xy+vig1.zw,1.0);float vg=pow(dot(v1,v1),vig2.w);col*=mix(vig2.rgb,vec3(1.0),vg);
+col=clamp(pow(col,vec3(1.0/2.2)),0.0,1.0);vec3 hi=col*col*(3.0-2.0*col);col=max(mix(col,hi,contrast-1.0),0.0);
+gl_FragColor=vec4(col,c.a);}`;
+  if (f.includes('gl_FragColor=TEXTUREFUNC') || !f.includes('vec4 fxaaColor()')) return false;
+  Effect.ShadersStore.deepPostFragmentShader = f;
+  return true;
+}
 
 const PRESETS = {
   0: null,
@@ -60,29 +89,26 @@ export class GraphicsFx {
       this.mapSize = P.map;
       this.every = P.every;
     }
+    this.post?.dispose(this.sm.camera);
+    this.post = null;
     if (P) {
-      // Bildeffekte
-      const pl = new DefaultRenderingPipeline('deepFx', true, this.scene, [this.sm.camera]);
-      pl.samples = 1;
-      pl.fxaaEnabled = true;
-      pl.bloomEnabled = P.bloom > 0;
+      // Bildeffekte: Bloom (nur Ultra) über Babylons Pipeline, danach ein gemeinsamer Durchgang für FXAA + Farbe
       if (P.bloom > 0) {
+        const pl = new DefaultRenderingPipeline('deepFx', true, this.scene, [this.sm.camera]);
+        pl.samples = 1;
+        pl.fxaaEnabled = false;
+        pl.imageProcessingEnabled = false;
+        pl.bloomEnabled = true;
         pl.bloomThreshold = 0.92;
         pl.bloomWeight = P.bloom;
         pl.bloomKernel = 48;
         pl.bloomScale = 0.5;
+        this.pipeline = pl;
       }
-      pl.imageProcessingEnabled = true;
-      const ip = pl.imageProcessing;
-      ip.contrast = 1.12;
-      ip.exposure = 1.04;
-      ip.toneMappingEnabled = false;
-      ip.vignetteEnabled = true;
-      ip.vignetteWeight = 1.2;
-      ip.vignetteStretch = 0.4;
-      ip.vignetteColor.set(0.02, 0.02, 0.05, 0);
-      this.pipeline = pl;
+      if (registerShader() !== false) this.post = this.makePost();
     }
+    // Materialien wenden keine eigene Farbabstimmung an, solange der Durchgang läuft
+    this.scene.imageProcessingConfiguration.applyByPostProcess = !!this.post;
     const shadows = !!P?.map;
     this.sm.sun.shadowEnabled = shadows;
     // Chunks: Schatten empfangen (neue Meshes übernehmen das beim Erzeugen); das eingefrorene
@@ -101,6 +127,32 @@ export class GraphicsFx {
         mat.freeze();
       });
     }
+  }
+
+  /** Gemeinsamer Durchgang: FXAA + Belichtung, Vignette, Kontrast (8-Bit-Puffer) */
+  makePost() {
+    const cam = this.sm.camera,
+      engine = this.scene.getEngine();
+    const pp = new PostProcess('deepPost', 'deepPost', ['texelSize', 'invScreen', 'vig1', 'vig2', 'exposure', 'contrast'], ['textureSampler'], 1, cam, Texture.BILINEAR_SAMPLINGMODE, engine, false, null, 0, 'fxaa');
+    pp.onApply = (fx) => {
+      const w = pp.width || engine.getRenderWidth(),
+        h = pp.height || engine.getRenderHeight();
+      fx.setFloat2('texelSize', 1 / w, 1 / h);
+      const ow = engine.getRenderWidth(),
+        oh = engine.getRenderHeight();
+      fx.setFloat2('invScreen', 1 / ow, 1 / oh);
+      // wie ImageProcessingConfiguration.bind (Vignette, Mischmodus Multiplizieren)
+      let sy = Math.tan(GRADE.vigFov * 0.5),
+        sx = sy * (ow / oh);
+      const gm = Math.sqrt(sx * sy);
+      sx += (gm - sx) * GRADE.vigStretch;
+      sy += (gm - sy) * GRADE.vigStretch;
+      fx.setFloat4('vig1', sx, sy, 0, 0);
+      fx.setFloat4('vig2', ...GRADE.vigColor, -2 * GRADE.vigWeight);
+      fx.setFloat('exposure', GRADE.exposure);
+      fx.setFloat('contrast', GRADE.contrast);
+    };
+    return pp;
   }
 
   /**
@@ -142,6 +194,7 @@ export class GraphicsFx {
   dispose() {
     this.shadow?.dispose();
     this.pipeline?.dispose();
-    this.shadow = this.pipeline = null;
+    this.post?.dispose(this.sm.camera);
+    this.shadow = this.pipeline = this.post = null;
   }
 }

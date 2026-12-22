@@ -25,6 +25,9 @@ export { Vector2, Vector3, Vector4, Matrix, Quaternion } from '@babylonjs/core/M
 export { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 
 export { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+export { PostProcess } from '@babylonjs/core/PostProcesses/postProcess.js';
+export { fxaaPixelShader } from '@babylonjs/core/Shaders/fxaa.fragment.js';
+import '@babylonjs/core/Shaders/fxaa.vertex.js';
 export { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
 import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent.js';

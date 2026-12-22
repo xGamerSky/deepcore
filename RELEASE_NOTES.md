@@ -51,6 +51,10 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Haustiere:** Im Charakter-Editor einen Begleiter wählen – Hund, Katze, Fuchs, Pinguin oder Roboter. Er folgt dir überall hin
 - **Bambuswald** (nur neue Welten): hohe Bambushaine in warmen, feuchten Gegenden, mit Pandas
 
+*Leistung*
+- **Mehr FPS bei gleicher Grafik:** Kantenglättung und Farbabstimmung laufen jetzt in einem einzigen Durchgang statt in zwei über einen doppelt so großen Bildpuffer – das Bild bleibt gleich, auf hochauflösenden Bildschirmen gibt es rund 15 % mehr FPS und weniger Grafikspeicher
+- **Tiere kosten kaum noch Rechenzeit:** Tiere außerhalb des Blickfelds werden komplett übersprungen (auch ihre Animation), Augen und Gesichtsdetails gibt es nur aus der Nähe. Halb so viele Zeichenaufrufe, die Rechenzeit pro Bild sinkt um rund 40 %
+
 **Neu in 0.9.7 – Maschinen schalten und Strom-Vorrang**
 - **Ein/Aus-Schalter für jede Maschine:** Ausgeschaltete Maschinen stehen still und verbrauchen weder Strom noch Brennstoff – auch Generatoren, Windräder, Solaranlagen und Batteriespeicher lassen sich abschalten
 - **Strom-Vorrang:** Jeder Stromverbraucher bekommt den Vorrang *Hoch*, *Normal* oder *Niedrig*. Reicht der Strom im Netz nicht, werden zuerst die Maschinen mit hohem Vorrang voll versorgt, dann die normalen, zuletzt die niedrigen

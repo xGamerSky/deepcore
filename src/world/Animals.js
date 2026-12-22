@@ -16,6 +16,9 @@ import { treeRng } from './Trees.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { BLOCKS } from './BlockRegistry.js';
 
+/** Augen (je Tier bis zu 6 Einzelteile) nur bis zu dieser Entfernung zeigen – weiter weg sind sie kleiner als ein Pixel */
+const EYE_DIST = 26;
+
 /** Raster der Tierreviere in der Voxel-Welt (m), Erzeugungs- und Abbauradius um den Spieler */
 const VOX_CELL = 30,
   VOX_BIRD = 80,
@@ -1131,7 +1134,8 @@ export class Animals {
   /** Modell eines Bodentiers bauen */
   buildAnimal(id, sp) {
     const root = new TransformNode('animal_' + id, this.scene);
-    const v = { root, head: null, tail: null, legs: [], body: null };
+    const v = { root, head: null, tail: null, legs: [], body: null, eyes: [], shown: true, eyesOn: true };
+    this._eyeSink = v.eyes;
     v.body = new TransformNode('aBody', this.scene);
     v.body.parent = root;
     const hp = sp.headPivot || ZERO,
@@ -1177,16 +1181,18 @@ export class Animals {
     const white = this.material(opt.sclera || '#f4f1ea'),
       pupil = this.material(opt.iris || '#1a1412'),
       shine = this.material('#ffffff', { glow: true });
+    const sink = this._eyeSink || [];
     for (const sx of [-1, 1]) {
-      if (!small) this.inst(key + 'w', s, s * 1.05, 0.02, white, parent, x + sx * ex, ey, zf - 0.004);
+      if (!small) sink.push(this.inst(key + 'w', s, s * 1.05, 0.02, white, parent, x + sx * ex, ey, zf - 0.004));
       const ps = small ? s : s * 0.62;
-      this.inst(key + 'p', ps, ps * (small ? 1 : 1.15), 0.02, pupil, parent, x + sx * (ex - (small ? 0 : s * 0.16)), ey - (small ? 0 : s * 0.12), zf - 0.008);
-      this.inst(key + 'h', ps * 0.38, ps * 0.38, 0.02, shine, parent, x + sx * (ex - (small ? 0 : s * 0.16)) - sx * ps * 0.18, ey + ps * 0.22 - (small ? 0 : s * 0.12), zf - 0.012);
+      sink.push(this.inst(key + 'p', ps, ps * (small ? 1 : 1.15), 0.02, pupil, parent, x + sx * (ex - (small ? 0 : s * 0.16)), ey - (small ? 0 : s * 0.12), zf - 0.008));
+      sink.push(this.inst(key + 'h', ps * 0.38, ps * 0.38, 0.02, shine, parent, x + sx * (ex - (small ? 0 : s * 0.16)) - sx * ps * 0.18, ey + ps * 0.22 - (small ? 0 : s * 0.12), zf - 0.012));
     }
   }
   buildBird(id, sp) {
     const root = new TransformNode('bird_' + id, this.scene);
-    const v = { root, wings: [], tails: [] };
+    const v = { root, wings: [], tails: [], eyes: [], shown: true, eyesOn: true };
+    this._eyeSink = v.eyes;
     sp.parts.forEach(([g, w, h, d, x, y, z, hex, opt = {}], i) => {
       const mat = this.material(hex, opt);
       const key = 'b' + id + i;
@@ -1215,9 +1221,37 @@ export class Animals {
     v?.root.dispose();
   }
 
+  /**
+   * Sichtbarkeit eines Tiers: außerhalb des Blickfelds ganz ausblenden (spart Rechenzeit für Hunderte
+   * Einzelteile), Augen nur in der Nähe zeigen. Rückgabe: true = sichtbar, Animation lohnt sich.
+   */
+  cull(v, x, y, z, cam) {
+    const planes = this.scene.frustumPlanes;
+    let vis = true;
+    if (planes?.length) {
+      for (const p of planes)
+        if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.d < -3.5) {
+          vis = false;
+          break;
+        }
+    }
+    if (vis !== v.shown) {
+      v.shown = vis;
+      v.root.setEnabled(vis);
+    }
+    if (!vis) return false;
+    const near = (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2 < EYE_DIST * EYE_DIST;
+    if (near !== v.eyesOn) {
+      v.eyesOn = near;
+      for (const e of v.eyes) e.setEnabled(near);
+    }
+    return true;
+  }
+
   // --- Simulation --------------------------------------------------------------
   update(dt, cam, night) {
     if (!cam) return;
+    this.cam = cam;
     dt = Math.min(dt, 0.1);
     this.t += dt;
     const NEAR = 120,
@@ -1419,6 +1453,7 @@ export class Animals {
     const v = a.view;
     if (!v) return;
     a.phase += dt * (moving ? 3 + a.speed * 1.6 : 1);
+    if (this.cam && !this.cull(v, a.x, (a.y || 0) + 0.8, a.z, this.cam)) return;
     const p = a.phase;
     v.root.position.set(a.x, a.y || 0, a.z);
     v.root.rotation.y = a.yaw;
@@ -1469,7 +1504,11 @@ export class Animals {
       // Formation mitdrehen (lokal: -z = vorne)
       const wx = ox * cos + oz * sin,
         wz = -ox * sin + oz * cos;
-      v.root.position.set(cx + wx + Math.sin(b.phase * 1.3) * 0.4 * jit, alt + oy + Math.sin(b.phase * 2.1) * 0.5 * jit, cz + wz + Math.cos(b.phase * 1.1) * 0.4 * jit);
+      const bx = cx + wx + Math.sin(b.phase * 1.3) * 0.4 * jit,
+        by = alt + oy + Math.sin(b.phase * 2.1) * 0.5 * jit,
+        bz = cz + wz + Math.cos(b.phase * 1.1) * 0.4 * jit;
+      if (!this.cull(v, bx, by, bz, cam)) continue;
+      v.root.position.set(bx, by, bz);
       v.root.rotation.y = yaw;
       v.root.rotation.z = -(sp.bank ?? 0.25) * f.dir;
       for (const t of v.tails) t.rotation.y = Math.sin(b.phase * sp.flap) * 0.5;
