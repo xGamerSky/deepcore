@@ -31,6 +31,13 @@ export const LEAVES = [
   ['leaves_aspen', '#e8d04a', '#fff08a', 5],
   ['leaves_bamboo', '#6fb84a', null, 0],
 ];
+/** Laub der neuen Baumarten (seit 0.10, nur neue Welten) */
+export const LEAVES5 = [
+  ['leaves_olive', '#8a9e76'],
+  ['leaves_magnolia', '#f2cfe0'],
+  ['leaves_fir', '#245a3c'],
+  ['leaves_eucalyptus', '#7aa58e'],
+];
 // ------------------------------------------------------------------ Blöcke
 const DEFS = [
   // key,           top,          side,              bottom,       optionen
@@ -69,6 +76,8 @@ const DEFS = [
   ['cactus', 'cactus_top', 'cactus_side', 'cactus_top'],
   ['bamboo', 'bamboo_top', 'bamboo_side', 'bamboo_top'],
   ['snow', 'snow', 'snow', 'snow'],
+  // Laub der Bäume ab gen 5 (hinten angehängt, damit die übrigen Deko-IDs gleich bleiben)
+  ...LEAVES5.map(([key]) => [key, key, key, key]),
 ];
 
 export const DECOR = [null];

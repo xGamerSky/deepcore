@@ -5,7 +5,7 @@
  */
 import { DynamicTexture, Texture, Color4, Vector4 } from '../core/babylon.js';
 import { tileUV, faceTile } from './AtlasLayout.js';
-import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
+import { BLOCKS, BLOCK_BY_KEY, PLANT_SPEC } from './BlockRegistry.js';
 import { isoBlockIcon, hexToRgb } from './BlockArt.js';
 import { DECOR, DECOR_ID } from './DecorIds.js';
 import SHEET from './blockTiles.json';
@@ -27,6 +27,10 @@ const LEAF = {
   leaves_larch: ['needle', '#d6a733'],
   leaves_cherry: ['blossom', '#ee92bd'],
   leaves_jacaranda: ['blossom', '#a273dc'],
+  leaves_olive: ['leaf', '#8a9e76'],
+  leaves_magnolia: ['blossom', '#f2cfe0'],
+  leaves_fir: ['needle', '#245a3c'],
+  leaves_eucalyptus: ['leaf', '#7aa58e'],
 };
 /** Namen, die im Atlas anders heißen (z. B. Goldblock ↔ Golderz) */
 const DECOR_ALIAS = { gold: 'goldblock' };
@@ -94,6 +98,12 @@ function blockFaces(b) {
     const leaf = decorTile('leaves'),
       log = DECOR[DECOR_ID.log].tex;
     return [leaf, leaf, leaf, null, [decorTile(log.top), decorTile(log.side), decorTile(log.bottom)]];
+  }
+  if (b.shape === 'plant') {
+    const { a, b: st } = PLANT_SPEC[b.key];
+    const head = tile(...a),
+      low = tile(...st);
+    return [head, head, head, null, [low, low, low]];
   }
   if (b.see) {
     const t = tile(b.see);
@@ -184,6 +194,7 @@ export function blockIconUrl(key) {
   const one = (name, color) => () => cut(SHEET.tiles['icon:' + name] ? 'icon:' + name : name, 1, 1, 64, color);
   const decor = (name) => (LEAF[name] ? one(...LEAF[name]) : one(DECOR_ALIAS[name] || name));
   if (b.pattern === 'grass') return isoBlockIcon(key, one('grass', b.color), one('side:' + b.key));
+  if (b.shape === 'plant') return plantIcon(key);
   if (b.decor) {
     const tex = DECOR[DECOR_ID[b.decor]].tex;
     return isoBlockIcon(key, decor(tex.top), decor(tex.side));
@@ -194,6 +205,38 @@ export function blockIconUrl(key) {
   }
   if (b.key in BELT_TURN) return isoBlockIcon(key, one('belt'), one('belt_side'));
   return isoBlockIcon(key, one(b.key === 'border' ? 'stonebrick' : b.key));
+}
+
+/** Pflanzen-Icon: Seitenansicht der Quader (hintere zuerst), Blüte und Stiel je mit eigener Kachel */
+const plantIcons = new Map();
+function plantIcon(key) {
+  if (plantIcons.has(key)) return plantIcons.get(key);
+  const { a, b, boxes } = PLANT_SPEC[key];
+  const src = [cut(a[0], 1, 1, 64, a[1]), cut(b[0], 1, 1, 64, b[1])];
+  const S = 96,
+    m = 8;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  // auf die Pflanze zoomen (die meisten füllen nur einen Teil des Blocks)
+  const x0 = Math.min(...boxes.map((q) => q[0])),
+    x1 = Math.max(...boxes.map((q) => q[3])),
+    y1 = Math.max(...boxes.map((q) => q[4]));
+  const k = (S - 2 * m) / Math.max(x1 - x0, y1),
+    ox = (S - (x1 - x0) * k) / 2 - x0 * k;
+  for (const q of [...boxes].sort((p, r) => r[5] - p[5])) {
+    const w = Math.max(4, (q[3] - q[0]) * k),
+      h = Math.max(4, (q[4] - q[1]) * k);
+    const px = ox + q[0] * k - (w - (q[3] - q[0]) * k) / 2,
+      py = S - m - q[4] * k;
+    x.drawImage(src[q[6] ? 1 : 0], 0, 0, 64 * (q[3] - q[0]) || 4, 64 * (q[4] - q[1]) || 4, px, py, w, h);
+    x.fillStyle = `rgba(0,0,0,${0.12 + q[5] * 0.1})`;
+    x.fillRect(px + w - 1.5, py, 1.5, h);
+  }
+  const url = c.toDataURL();
+  plantIcons.set(key, url);
+  return url;
 }
 
 /** Texturausschnitt und Färbung für MeshBuilder.CreateBox (liegende Items, fallende Blöcke, Block in der Hand) */

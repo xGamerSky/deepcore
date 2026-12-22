@@ -113,6 +113,40 @@ function conifer(b, x, z, R, log, leaf, h, startY, pattern) {
 }
 
 const GROW = {
+  // --- neue Arten (seit 0.10, nur neue Welten)
+  olive(b, x, z, R) {
+    // kurzer, knorriger Stamm mit breiter, flacher graugrüner Krone
+    const h = ri(R, 3, 4);
+    const [ax, az] = DIRS[ri(R, 0, 3)];
+    column(b, x, z, 0, h - 1, D.acacia_log);
+    b.set(x + ax, h - 1, z + az, D.acacia_log);
+    b.set(x + ax, h, z + az, D.acacia_log);
+    b.set(x - ax, h - 1, z - az, D.acacia_log);
+    blob(b, x, h + 0.6, z, 3.2, 1.4, 3.2, D.leaves_olive, R, 0.35);
+  },
+  magnolia(b, x, z, R) {
+    const h = ri(R, 4, 5);
+    column(b, x, z, 0, h, D.dark_oak_log);
+    const [ax, az] = DIRS[ri(R, 0, 3)];
+    b.set(x + ax, h - 1, z + az, D.dark_oak_log);
+    blob(b, x, h, z, 2.9, 2.1, 2.9, D.leaves_magnolia, R, 0.3);
+    blob(b, x + 2 * ax, h - 0.5, z + 2 * az, 1.8, 1.4, 1.8, D.leaves_magnolia, R, 0.3);
+  },
+  fir(b, x, z, R) {
+    // Tanne: dichter, nach unten breiter werdender Kegel
+    const h = ri(R, 10, 13);
+    conifer(b, x, z, R, D.dark_oak_log, D.leaves_fir, h, 2, (f) => Math.min(3, 1 + Math.floor(f / 3) - (f % 3 === 0 ? 1 : 0)));
+  },
+  eucalyptus(b, x, z, R) {
+    // hoher, heller Stamm mit lockeren Kronenbüscheln
+    const h = ri(R, 9, 12);
+    column(b, x, z, 0, h, D.aspen_log);
+    const [ax, az] = DIRS[ri(R, 0, 3)];
+    b.set(x + ax, h - 3, z + az, D.aspen_log);
+    b.set(x + 2 * ax, h - 2, z + 2 * az, D.aspen_log);
+    blob(b, x, h + 0.5, z, 2.4, 1.4, 2.4, D.leaves_eucalyptus, R, 0.4);
+    blob(b, x + 2 * ax, h - 1.2, z + 2 * az, 1.7, 1.1, 1.7, D.leaves_eucalyptus, R, 0.4);
+  },
   oak(b, x, z, R) {
     oakLike(b, x, z, R, D.log, D.leaves, ri(R, 4, 6), R() < 0.3);
   },
@@ -360,6 +394,10 @@ export const TREE_SPECIES = [
   { id: 'cactus', name: 'Kaktus', r: 2, plant: true },
   { id: 'mushroom', name: 'Riesenpilz', r: 4 },
   { id: 'bamboo', name: 'Bambus', r: 3 },
+  { id: 'olive', name: 'Olivenbaum', r: 3 },
+  { id: 'magnolia', name: 'Magnolie', r: 3 },
+  { id: 'fir', name: 'Tanne', r: 3 },
+  { id: 'eucalyptus', name: 'Eukalyptus', r: 3 },
 ];
 const SPECIES = Object.fromEntries(TREE_SPECIES.map((s) => [s.id, s]));
 
@@ -383,7 +421,7 @@ function snowCap(b, x, z) {
       for (let y = 26; y >= 0; y--) {
         const id = b.get(x + dx, y, z + dz);
         if (!id) continue;
-        if (id === D.leaves_pine) b.set(x + dx, y, z + dz, D.leaves_pine_snow);
+        if (id === D.leaves_pine || id === D.leaves_fir) b.set(x + dx, y, z + dz, D.leaves_pine_snow);
         break;
       }
 }

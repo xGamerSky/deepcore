@@ -52,6 +52,34 @@ export const BIOMES = [
   { id: 'bamboo_forest', name: 'Bambuswald', ground: '#6fae3e', trees: [['bamboo', 8], ['cherry', 1]], density: 0.6, bush: 'leaves_bamboo', rocks: 0.3 },
   { id: 'mushroom_forest', name: 'Pilzwald', ground: '#6a3f8f', trees: [['mushroom', 4], ['jacaranda', 1]], density: 0.4, bush: null, rocks: 0.2, surface: ['mycel', 'xenosoil', 'mycel'] },
 ];
+/**
+ * Ab gen 5 (neue Welten seit 0.10): zusätzliche Baumarten und Bodenpflanzen je Biom.
+ * trees: wird an die Baumliste angehängt · plants: Anteil bewachsener Felder · mix: [Pflanze, Gewicht]
+ */
+// prettier-ignore
+export const GEN5 = {
+  plains:         { plants: 0.1,   mix: [['tallgrass', 8], ['poppy', 1], ['daisy', 1], ['cornflower', 1]] },
+  forest:         { plants: 0.06,  mix: [['fern', 4], ['tallgrass', 3], ['mushroom_red', 1]], trees: [['magnolia', 1], ['fir', 1]] },
+  birch_forest:   { plants: 0.07,  mix: [['fern', 2], ['tallgrass', 3], ['daisy', 1]] },
+  autumn_forest:  { plants: 0.05,  mix: [['fern', 2], ['mushroom_red', 2], ['tallgrass', 2]] },
+  dark_forest:    { plants: 0.05,  mix: [['fern', 5], ['mushroom_red', 2]] },
+  cherry_grove:   { plants: 0.06,  mix: [['tallgrass', 3], ['daisy', 2]], trees: [['magnolia', 1]] },
+  taiga:          { plants: 0.05,  mix: [['fern', 4], ['mushroom_red', 1]], trees: [['fir', 4]] },
+  redwood_forest: { plants: 0.06,  mix: [['fern', 5]], trees: [['fir', 1]] },
+  snowy_taiga:    { trees: [['fir', 2]] },
+  savanna:        { plants: 0.07,  mix: [['tallgrass', 6], ['deadbush', 1]], trees: [['eucalyptus', 2]] },
+  mediterranean:  { plants: 0.07,  mix: [['lavender', 4], ['tallgrass', 3], ['poppy', 1]], trees: [['olive', 4]] },
+  desert:         { plants: 0.012, mix: [['deadbush', 1]] },
+  badlands:       { plants: 0.015, mix: [['deadbush', 1]] },
+  palm_coast:     { plants: 0.02,  mix: [['tallgrass', 1]] },
+  tropical:       { plants: 0.06,  mix: [['fern', 4], ['tallgrass', 2]], trees: [['eucalyptus', 2]] },
+  swamp:          { plants: 0.06,  mix: [['tallgrass', 2], ['fern', 2], ['reed', 2]] },
+  mangrove_swamp: { plants: 0.04,  mix: [['fern', 1], ['reed', 2]] },
+  tundra:         { plants: 0.03,  mix: [['tallgrass', 2], ['deadbush', 1]] },
+  alpine:         { plants: 0.05,  mix: [['tallgrass', 3], ['daisy', 1], ['cornflower', 1]], trees: [['fir', 2]] },
+  flower_meadow:  { plants: 0.14,  mix: [['poppy', 2], ['cornflower', 2], ['daisy', 2], ['sunflower', 1], ['lavender', 1], ['tallgrass', 3]], trees: [['magnolia', 2]] },
+  bamboo_forest:  { plants: 0.04,  mix: [['fern', 3]] },
+};
 export const BIOME_BY_ID = Object.fromEntries(BIOMES.map((b, i) => [b.id, { ...b, index: i }]));
 BIOMES.forEach((b, i) => (b.index = i));
 
@@ -102,6 +130,8 @@ export class BiomeMap {
     this.planet = PLANET_BIOMES[planet] || null;
     this.gen3 = gen >= 3;
     this.gen4 = gen >= 4;
+    /** gen 5 (seit 0.10): Biome viermal so groß – ein Wald, eine Wüste, eine Taiga erstrecken sich über viele hundert Meter */
+    this.scale = gen >= 5 ? 4 : 1;
     this.planet3 = this.gen3 ? PLANET_BIOMES3[planet] || null : null;
     this.relief = relief;
     /** "tx,tz" -> Uint8Array(256) */
@@ -109,18 +139,21 @@ export class BiomeMap {
   }
 
   _compute(x, z) {
-    const s = this.seed;
-    // Grenzen leicht verwirbeln, damit sie natürlich aussehen
-    const wx = x + (noise2(x / 22, z / 22, s + 11) - 0.5) * 20;
-    const wz = z + (noise2(x / 22, z / 22, s + 12) - 0.5) * 20;
+    const s = this.seed,
+      S = this.scale;
+    // Grenzen leicht verwirbeln, damit sie natürlich aussehen (große Biome: weitere, sanftere Buchten)
+    const wq = 22 * Math.sqrt(S),
+      wa = 20 * Math.sqrt(S);
+    const wx = x + (noise2(x / wq, z / wq, s + 11) - 0.5) * wa;
+    const wz = z + (noise2(x / wq, z / wq, s + 12) - 0.5) * wa;
     // Ebene rund um die Basis (Spawn) und das Start-Grundstück davor (x/z −32…31)
     const dz = z - 45;
     const d = Math.sqrt(x * x + dz * dz) + (noise2(x / 14, z / 14, s + 13) - 0.5) * 20;
     const ds = Math.sqrt(x * x + z * z) + (noise2(x / 14, z / 14, s + 14) - 0.5) * 16;
     const pl = this.planet;
     if (d < 55 || ds < 66) return BIOME_BY_ID[pl ? pl[0] : 'plains'].index;
-    const t = stretch(fbm2(wx / 130, wz / 130, s + 101), 2.1);
-    const h = stretch(fbm2(wx / 110, wz / 110, s + 202), 2.1);
+    const t = stretch(fbm2(wx / (130 * S), wz / (130 * S), s + 101), 2.1);
+    const h = stretch(fbm2(wx / (110 * S), wz / (110 * S), s + 202), 2.1);
     if (this.gen3) return this._compute3(x, z, t, h);
     // Andere Planeten: nur zwei Biome, nach Feuchtigkeit verteilt
     if (pl) return BIOME_BY_ID[pl[h < 0.55 ? 0 : 1]].index;
@@ -146,7 +179,7 @@ export class BiomeMap {
     }
     const id = TABLE3[ti][hi];
     // gen 4: Bambuswald teilt sich warme, feuchte Gegenden mit Tropenwald und Kirschhain
-    if (this.gen4 && (id === TROPICAL || id === CHERRY) && noise2(x / 90, z / 90, this.seed + 404) > 0.5) return BIOME_BY_ID.bamboo_forest.index;
+    if (this.gen4 && (id === TROPICAL || id === CHERRY) && noise2(x / (90 * this.scale), z / (90 * this.scale), this.seed + 404) > 0.5) return BIOME_BY_ID.bamboo_forest.index;
     return id;
   }
 

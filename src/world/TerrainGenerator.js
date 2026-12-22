@@ -20,7 +20,7 @@ import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
 import { B, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { planetByKey } from '../progression/PlanetManager.js';
-import { BiomeMap } from './Biomes.js';
+import { BiomeMap, GEN5 } from './Biomes.js';
 import { growTree, pickFrom, treeRng } from './Trees.js';
 import { DECOR_ID } from './DecorIds.js';
 
@@ -50,6 +50,15 @@ const SNOW_LINE = 58;
 const TREE_LINE = 44;
 /** Tafelland (gen 3): Gesteinsbänder in Hängen und Canyonwänden (von oben nach unten, wiederholt) */
 const STRATA = ['sandstone', 'sandstone', 'clay', 'sandstone', 'limestone', 'clay', 'clay', 'sandstone', 'sandstone', 'sandstone', 'gravel', 'clay', 'sandstone', 'limestone'].map((k) => BLOCK_BY_KEY[k].id);
+/** Bodenpflanzen ab gen 5: Schlüssel -> Block-ID */
+const PLANT_ID = (k) => BLOCK_BY_KEY[k].id;
+const pickKey = (mix, roll) => {
+  let t = 0;
+  for (const [, w] of mix) t += w;
+  let r = roll * t;
+  for (const [k, w] of mix) if ((r -= w) < 0) return k;
+  return mix[mix.length - 1][0];
+};
 /** Blumenwiese: bunte Blütenbüsche */
 const FLOWERS = ['leaves_cherry', 'leaves_jacaranda', 'leaves_aspen', 'leaves_maple'].map((k) => BLOCK_BY_KEY[k].id);
 
@@ -64,6 +73,9 @@ export class TerrainGenerator {
     /** Gelände-Generation (meta.gen): 1 = vor 0.6, 2 = offene Welt, 3 = mit Relief */
     this.genVersion = opt.gen || (this.legacy ? 1 : 2);
     this.relief = this.genVersion >= 3;
+    /** gen 5: viermal größere Biome, neue Bäume und Bodenpflanzen */
+    this.gen5 = this.genVersion >= 5;
+    this._trees5 = new Map();
     /** Spalten-Höhenbereich je Chunk-Spalte: "cx,cz" -> [min, max] */
     this.colRanges = new Map();
     this.biomes = new BiomeMap(seed, 0, planet.key, this.genVersion, this.relief ? (x, z) => this.reliefFactors(x, z) : null);
@@ -598,8 +610,17 @@ export class TerrainGenerator {
       if (roll < rate) id = FLOWERS[Math.floor(hash3(x, 12, z, s) * FLOWERS.length)];
     }
     if (!id && biome.bush && roll > 0.994) id = BLOCK_BY_KEY[biome.bush].id;
+    // gen 5: Gras, Farne, Blumen, Pilze je Biom; Schilf an Ufern
+    let small = false;
+    if (this.gen5 && !id) {
+      const e = GEN5[biome.id];
+      const r2 = hash3(x, 16, z, s);
+      if (e?.plants && r2 < e.plants * 1.7 && r2 < e.plants * (0.3 + 1.4 * fbm2(x / 24, z / 24, s + 505))) id = PLANT_ID(pickKey(e.mix, hash3(x, 15, z, s)));
+      if (e && !biome.snow && hash3(x, 14, z, s) < 0.3 && this.waterAt(x, z).bank && !this.pondDepth(x, z)) return { id: PLANT_ID('reed'), h: 1 };
+      small = !!id;
+    }
     if (!id || this.pondDepth(x, z) || this.waterAt(x, z).bank) return null;
-    return { id, h: !biome.flowers && hash3(x, 13, z, s) < 0.35 ? 2 : 1 };
+    return { id, h: !small && !biome.flowers && hash3(x, 13, z, s) < 0.35 ? 2 : 1 };
   }
 
   addPlants(data, ox, oy, oz, tops, wets) {
@@ -632,6 +653,18 @@ export class TerrainGenerator {
     return Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z)) < 4;
   }
 
+  /** Baumarten eines Bioms (ab gen 5 mit den neuen Arten) */
+  treesOf(biome) {
+    if (!this.gen5) return biome.trees;
+    let l = this._trees5.get(biome);
+    if (!l) {
+      const extra = GEN5[biome.id]?.trees;
+      l = extra && biome.trees.length ? biome.trees.concat(extra) : biome.trees;
+      this._trees5.set(biome, l);
+    }
+    return l;
+  }
+
   /** Baum-Kandidat einer Rasterzelle (ohne Rücksicht auf Nachbarn) oder null */
   treeCandidate(cx, cz) {
     const s = this.treeSeed;
@@ -642,7 +675,7 @@ export class TerrainGenerator {
     // Dichte schwankt innerhalb des Bioms leicht (Lichtungen, dichtere Stellen)
     const density = biome.density * (0.55 + 0.9 * fbm2(x / 30, z / 30, s + 303));
     if (hash3(cx, 3, cz, s) >= density) return null;
-    const sp = pickFrom(biome.trees, hash3(cx, 4, cz, s));
+    const sp = pickFrom(this.treesOf(biome), hash3(cx, 4, cz, s));
     // Große Bäume nur, wenn ihre Krone komplett im selben Biom steht
     if (sp.r >= 4) for (const [dx, dz] of [[-4, -4], [4, 4], [-4, 4], [4, -4]]) if (this.biomes.at(x + dx, z + dz) !== biome) return null;
     if (this.pondDepth(x, z)) return null;
@@ -675,7 +708,7 @@ export class TerrainGenerator {
    */
   saplingTree(x, y, z, rand) {
     const biome = this.biomes.at(x, z);
-    let sp = biome.trees?.length ? pickFrom(biome.trees, rand()) : null;
+    let sp = biome.trees?.length ? pickFrom(this.treesOf(biome), rand()) : null;
     if (!sp || sp.plant || sp.id === 'mushroom') sp = { id: 'oak' };
     const map = new Map();
     const key = (a, b, c) => a + ',' + b + ',' + c;

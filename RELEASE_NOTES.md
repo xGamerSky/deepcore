@@ -55,6 +55,10 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Höhlentiere:** Fledermäuse und Leuchtfalter in Höhlen
 - **Haustiere:** Im Charakter-Editor einen Begleiter wählen – Hund, Katze, Fuchs, Pinguin oder Roboter. Er folgt dir überall hin
 - **Bambuswald** (nur neue Welten): hohe Bambushaine in warmen, feuchten Gegenden, mit Pandas
+- **Viermal größere Biome** (nur neue Welten): Wälder, Wiesen, Wüsten und Gebirge ziehen sich jetzt über Kilometer, statt alle paar hundert Meter zu wechseln
+- **Noch mehr Tiere:** Schafe auf Wiesen und im Gebirge, Wisente in Ebene und Tundra, Steinböcke in den Alpen, Kamele in Wüste und Tafelland, Flamingos und Schildkröten an Küsten und Sümpfen, Rentiere im Schnee, Igel im Wald; am Himmel Schmetterlinge und Bläulinge über Blumenwiesen und Adler über Gebirge und Savanne
+- **Pflanzen am Boden** (nur neue Welten): hohes Gras, Farn, Mohn, Kornblume, Margerite, Lavendel, Sonnenblume, Fliegenpilz, Trockenbusch in Wüsten und Schilf an Ufern – je Biom passend verteilt. Man läuft hindurch, kann sie pflücken und selbst wieder auf Erde, Gras oder Sand setzen
+- **Neue Bäume** (nur neue Welten): Olivenbäume im Zypressenhügel, Magnolien auf Blumenwiesen und im Laubwald, Tannen in Taiga und Gebirge, Eukalyptus in Savanne und Tropenwald
 
 *Wasser und Licht*
 - **Wasser in der richtigen Helligkeit:** Auf Grafik „Hoch“ und „Ultra“ wurde das Wasser bisher von der Bildbearbeitung ein zweites Mal aufgehellt – tagsüber wirkte es blass, in der Dämmerung leuchtete es hellblau. Jetzt ist es satt blaugrün und wird abends dunkel wie die Umgebung

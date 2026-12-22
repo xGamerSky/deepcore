@@ -1367,6 +1367,36 @@ Reisen geht nur noch mit einer Rakete: Startrampe im Shop → Maschinen → Raum
 Verflüssigt Kohle zu Raketentreibstoff (4 Kohle → 1 Treibstoff). Läuft mit Strom. Eine volle Tankfüllung der Rakete reicht für Hin- und Rückflug.|Liquefies coal into rocket fuel (4 coal → 1 fuel). Runs on power. A full rocket tank lasts for the outbound and return flight.
 Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu vier Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.|Launch tower with gantry for a rocket. Build the rocket here in three stages (engine, tank, capsule), fill it with rocket fuel and board – up to four players fly along. Several launch pads = several rockets.
 Plattform, auf der ankommende Raketen landen. Fehlt auf dem Zielplanet ein freier Landeplatz, baut die Raketen-Crew bei der Ankunft automatisch einen neben der Basis.|Platform where arriving rockets land. If the destination planet has no free landing pad, the rocket crew automatically builds one next to the base on arrival.
+Schaf|Sheep
+Wisent|Bison
+Steinbock|Ibex
+Kamel|Camel
+Flamingo|Flamingo
+Schildkröte|Turtle
+Rentier|Reindeer
+Igel|Hedgehog
+Schmetterling|Butterfly
+Bläuling|Blue butterfly
+Adler|Eagle
+Hohes Gras|Tall grass
+Farn|Fern
+Mohnblume|Poppy
+Kornblume|Cornflower
+Margerite|Daisy
+Lavendel|Lavender
+Sonnenblume|Sunflower
+Schilf|Reed
+Fliegenpilz|Fly agaric
+Trockenbusch|Dead bush
+Olivenlaub|Olive leaves
+Magnolienblüten|Magnolia blossoms
+Tannennadeln|Fir needles
+Eukalyptuslaub|Eucalyptus leaves
+Olivenbaum|Olive tree
+Magnolie|Magnolia
+Tanne|Fir
+Eukalyptus|Eucalyptus
+Pflanzen wachsen nur auf Erde, Gras oder Sand.|Plants only grow on dirt, grass or sand.
 `;
 
 export const EN = {};

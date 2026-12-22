@@ -50,6 +50,10 @@ const FAR_TREE = {
   palm: FT(9, 3, 0.85, '#4fa83a', rgb('#8a7350')),
   mangrove: FT(9, 3, 0.45, '#4d8c34', rgb('#6a3328')),
   cactus: FT(2, 0, 0, '#4f8a32', rgb('#4f8a32'), 1, { crownless: true }),
+  olive: FT(5, 3, 0.55, '#8a9e76', rgb('#6f6a60')),
+  magnolia: FT(7, 3, 0.45, '#f2cfe0', rgb('#3f2a17')),
+  fir: FT(13, 3, 0.15, '#245a3c', rgb('#3f2a17'), 1, { snow: true, cone: true }),
+  eucalyptus: FT(12, 2.5, 0.7, '#7aa58e', rgb('#c9ccbd')),
 };
 
 export class ChunkRenderer {

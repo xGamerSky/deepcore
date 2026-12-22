@@ -166,7 +166,7 @@ export class Gear {
       z = t.z + t.nz;
     // nicht in sich selbst bauen
     const p = g.player.pos;
-    if (key !== 'sapling' && Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + (key === 'door' ? 2 : 1) && p.y + 1.8 > y) return;
+    if (key !== 'sapling' && BLOCK_BY_KEY[key]?.shape !== 'plant' && Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + (key === 'door' ? 2 : 1) && p.y + 1.8 > y) return;
     // Förderbänder laufen in Blickrichtung (vom Spieler weg), Kisten zeigen mit dem Schloss zum Spieler
     const f = g.player.forward;
     const dir = Math.abs(f.x) > Math.abs(f.z) ? (f.x > 0 ? 'e' : 'w') : f.z > 0 ? 'n' : 's';

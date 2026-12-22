@@ -191,6 +191,11 @@ export const TREE_BLOCKS = [
   // Bambuswald (seit 0.10, nur neue Welten)
   [204, 'bamboo',          'Bambus',              'bamboo',           'wood',   1.2, 2, '#8fbf4a'],
   [205, 'leaves_bamboo',   'Bambuslaub',          'leaves_bamboo',    'leaves', 0.3, 0, '#6fb84a'],
+  // Neue Baumarten (seit 0.10, nur neue Welten)
+  [225, 'leaves_olive',    'Olivenlaub',          'leaves_olive',     'leaves', 0.3, 0, '#8a9e76'],
+  [226, 'leaves_magnolia', 'Magnolienblüten',     'leaves_magnolia',  'leaves', 0.3, 0, '#f2cfe0'],
+  [227, 'leaves_fir',      'Tannennadeln',        'leaves_fir',       'leaves', 0.3, 0, '#245a3c'],
+  [228, 'leaves_eucalyptus','Eukalyptuslaub',     'leaves_eucalyptus','leaves', 0.3, 0, '#7aa58e'],
 ];
 /**
  * Bauteile mit eigener Form (seit 0.10): Treppen, Türen, Setzling.
@@ -210,6 +215,48 @@ for (const dir of DIRS)
   for (const [top, open] of [[0, 0], [0, 1], [1, 0], [1, 1]])
     DEFS.push([shapeId++, `door${top ? '_top' : ''}_${dir}${open ? '_open' : ''}`, 'Holztür', 'wood', 1.5, 1, 8, '#7a4a2a', 'decor', { decor: 'planks_dark', shape: 'door', dir, open, top, drop: 'door' }]);
 DEFS.push([shapeId++, 'sapling', 'Setzling', 'plant', 0.2, 1, 1, '#4f9a3a', 'decor', { decor: 'leaves', shape: 'sapling', drop: 'sapling' }]);
+
+/**
+ * Pflanzen (seit 0.10, nur neue Welten): kleine Teilblöcke ohne Kollision.
+ * a = Kachel + Farbe für Teil 0 (Blüte, Halme), b = für Teil 1 (Stiel, Blätter),
+ * Quader [x0,y0,z0,x1,y1,z1,Teil] wie bei SHAPE_BOXES.
+ */
+const STEM = 0.04;
+const stem = (x, z, h) => [x - STEM, 0, z - STEM, x + STEM, h, z + STEM, 1];
+// prettier-ignore
+export const PLANTS = [
+  [215, 'tallgrass', 'Hohes Gras', '#6fae3e', 'none', ['leaf', '#6aa83c'], ['leaf', '#5b9634'], [
+    [0.18, 0, 0.30, 0.26, 0.62, 0.38], [0.44, 0, 0.14, 0.52, 0.86, 0.22], [0.66, 0, 0.56, 0.74, 0.58, 0.64],
+    [0.34, 0, 0.64, 0.42, 0.76, 0.72], [0.72, 0, 0.20, 0.80, 0.48, 0.28], [0.52, 0, 0.42, 0.58, 0.68, 0.48]]],
+  [216, 'fern', 'Farn', '#3f8a3a', 'fern', ['leaf', '#3f8f3a'], ['leaf', '#2f6f2c'], [
+    stem(0.5, 0.5, 0.34), [0.08, 0.22, 0.43, 0.92, 0.3, 0.57], [0.43, 0.26, 0.08, 0.57, 0.34, 0.92],
+    [0.2, 0.36, 0.2, 0.8, 0.42, 0.8]]],
+  [217, 'poppy', 'Mohnblume', '#d8322a', 'poppy', ['blossom', '#e0382c'], ['leaf', '#4f8a32'], [
+    stem(0.5, 0.5, 0.56), [0.26, 0.14, 0.46, 0.46, 0.2, 0.54, 1], [0.37, 0.52, 0.37, 0.63, 0.66, 0.63]]],
+  [218, 'cornflower', 'Kornblume', '#4a6ee0', 'cornflower', ['blossom', '#4f74e8'], ['leaf', '#4f8a32'], [
+    stem(0.5, 0.5, 0.6), [0.54, 0.22, 0.46, 0.72, 0.28, 0.54, 1], [0.39, 0.58, 0.39, 0.61, 0.72, 0.61]]],
+  [219, 'daisy', 'Margerite', '#f2f0e4', 'daisy', ['blossom', '#f4f1e6'], ['leaf', '#4f8a32'], [
+    stem(0.5, 0.5, 0.5), [0.3, 0.16, 0.46, 0.46, 0.22, 0.54, 1], [0.32, 0.5, 0.32, 0.68, 0.57, 0.68]]],
+  [220, 'lavender', 'Lavendel', '#8a62c8', 'lavender', ['blossom', '#9268d4'], ['leaf', '#7a9a6a'], [
+    stem(0.32, 0.4, 0.42), stem(0.6, 0.3, 0.5), stem(0.5, 0.66, 0.38), [0.24, 0, 0.24, 0.76, 0.16, 0.76, 1],
+    [0.28, 0.42, 0.36, 0.36, 0.74, 0.44], [0.56, 0.5, 0.26, 0.64, 0.86, 0.34], [0.46, 0.38, 0.62, 0.54, 0.66, 0.7]]],
+  [221, 'sunflower', 'Sonnenblume', '#f2c21a', 'sunflower', ['blossom', '#f4c414'], ['leaf', '#4a8a2c'], [
+    [0.44, 0, 0.44, 0.56, 0.74, 0.56, 1], [0.2, 0.34, 0.44, 0.44, 0.4, 0.56, 1], [0.56, 0.5, 0.44, 0.8, 0.56, 0.56, 1],
+    [0.22, 0.68, 0.36, 0.78, 1, 0.44]]],
+  [222, 'reed', 'Schilf', '#7a8a4a', 'reed', ['leaf', '#6b4a2b'], ['leaf', '#7f9a4a'], [
+    stem(0.3, 0.34, 0.94), stem(0.62, 0.28, 0.82), stem(0.48, 0.68, 0.98), stem(0.74, 0.6, 0.7),
+    [0.26, 0.66, 0.3, 0.34, 0.86, 0.38], [0.44, 0.72, 0.64, 0.52, 0.92, 0.72]]],
+  [223, 'mushroom_red', 'Fliegenpilz', '#d42a2a', 'mushroom_red', ['blossom', '#d8281f'], ['wool_white', '#e8e2d4'], [
+    [0.42, 0, 0.42, 0.58, 0.3, 0.58, 1], [0.26, 0.28, 0.26, 0.74, 0.42, 0.74], [0.32, 0.42, 0.32, 0.68, 0.48, 0.68]]],
+  [224, 'deadbush', 'Trockenbusch', '#8a6a42', 'none', ['dead_log_side', '#9a7a52'], ['dead_log_side', '#7a5a38'], [
+    stem(0.5, 0.5, 0.3), [0.2, 0.26, 0.46, 0.8, 0.32, 0.54], [0.46, 0.4, 0.18, 0.54, 0.46, 0.82],
+    [0.16, 0.32, 0.46, 0.22, 0.62, 0.54], [0.78, 0.32, 0.46, 0.84, 0.54, 0.54], [0.46, 0.46, 0.14, 0.54, 0.7, 0.2]]],
+];
+export const PLANT_SPEC = {};
+for (const [id, key, name, color, drop, a, b, boxes] of PLANTS) {
+  PLANT_SPEC[key] = { a, b, boxes: boxes.map((q) => (q.length < 7 ? [...q, 0] : q)) };
+  DEFS.push([id, key, name, 'plant', 0.1, 1, 1, color, 'decor', { shape: 'plant', drop }]);
+}
 
 for (const [id, key, name, decor, type, hp, value, color] of TREE_BLOCKS)
   DEFS.push([id, key, name, type, hp, 1, value, color, 'decor', { decor, drop: type === 'leaves' ? 'none' : key }]);
@@ -274,7 +321,7 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     gravity: !!extra.gravity,
     /** durchsichtig (Glas): eigene Kachel mit Alphakanal, verdeckt Nachbarflächen nicht */
     see: extra.see || null,
-    /** eigene Form: 'stair' | 'door' | 'sapling' (Richtung dir, Tür offen/oben) */
+    /** eigene Form: 'stair' | 'door' | 'sapling' | 'plant' (Richtung dir, Tür offen/oben) */
     shape: extra.shape || null,
     dir: extra.dir || null,
     open: !!extra.open,
@@ -307,6 +354,8 @@ export const SHAPE = new Uint8Array(256);
 /** 1 = füllt den Block ganz und verdeckt die Nachbarflächen (fest, nicht durchsichtig, kein Teilblock) */
 export const OCC = new Uint8Array(256);
 export const SHAPE_HIT = [];
+/** 1 = fest, aber ohne Kollision (Pflanzen, Setzling): Tiere und Spieler laufen hindurch */
+export const SOFT = new Uint8Array(256);
 /** Quader für Blickrichtung n entwerfen, für e/s/w um die Blockmitte drehen */
 const turnBox = ([x0, y0, z0, x1, y1, z1, part = 0], dir) => {
   const p = (x, z) => (dir === 'e' ? [z, 1 - x] : dir === 's' ? [1 - x, 1 - z] : dir === 'w' ? [1 - z, x] : [x, z]);
@@ -319,13 +368,15 @@ function shapeOf(b) {
   if (b.shape === 'stair') return [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0.5, 1, 1, 1]].map((q) => turnBox(q, b.dir));
   if (b.shape === 'door') return [b.open ? [0, 0, 0, DOOR_T, 1, 1] : [0, 0, 0, 1, 1, DOOR_T]].map((q) => turnBox(q, b.dir));
   if (b.shape === 'sapling') return [[0.44, 0, 0.44, 0.56, 0.42, 0.56, 1], [0.27, 0.34, 0.27, 0.73, 0.82, 0.73, 0]];
+  if (b.shape === 'plant') return PLANT_SPEC[b.key].boxes;
   return null;
 }
 for (const b of BLOCKS) {
   SEE[b.id] = b.see ? 1 : 0;
   if (b.shape) {
     SHAPE_BOXES[b.id] = shapeOf(b);
-    SHAPE_HIT[b.id] = b.shape === 'sapling' ? [] : SHAPE_BOXES[b.id];
+    SHAPE_HIT[b.id] = b.shape === 'sapling' || b.shape === 'plant' ? [] : SHAPE_BOXES[b.id];
+    SOFT[b.id] = SHAPE_HIT[b.id].length ? 0 : 1;
   }
   GRAVITY[b.id] = b.gravity ? 1 : 0;
   SOLID[b.id] = b.solid ? 1 : 0;
@@ -357,7 +408,7 @@ for (const b of BLOCKS) {
     const src = BLOCK_BY_KEY[b.drop] || b;
     RESOURCES[b.drop] = { key: b.drop, name: src.name.replace(/erz$/, ''), value: src.value, color: src.spot || src.color, metal: src.metal };
     // Teilblöcke (Treppe, Tür, Setzling): Bild aus dem Icon-Blatt statt Würfel
-    if (b.shape) RESOURCES[b.drop].icon = true;
+    if (b.shape && b.shape !== 'plant') RESOURCES[b.drop].icon = true;
   }
 }
 // Gegenstände, die keine Blöcke sind (liegen im Rucksack wie Rohstoffe)

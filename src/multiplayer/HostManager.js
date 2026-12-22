@@ -331,6 +331,14 @@ export class HostManager {
         const oy = was.top ? y - 1 : y + 1;
         if (BLOCKS[this.state.world.getBlock(x, oy, z)]?.shape === 'door') this.setBlock(x, oy, z, 0);
       }
+      // Pflanze/Setzling darüber verliert den Boden und fällt ab
+      if (!SOLID[id]) {
+        const up = BLOCKS[this.state.world.getBlock(x, y + 1, z)];
+        if (up?.shape === 'plant' || up?.shape === 'sapling') {
+          this.setBlock(x, y + 1, z, 0);
+          if (up.drop !== 'none') this.spawnDrop(up.drop, 1, x, y + 1, z);
+        }
+      }
       this.events.push(['b', x, y, z, id]);
       this.state.placed.delete(k0);
       if (this.state.sorters.has(k0) && id !== BLOCK_BY_KEY.sorter.id) {
@@ -1651,6 +1659,7 @@ export class HostManager {
     const below = BLOCKS[w.getBlock(x, y - 1, z)];
     // Setzling nur auf Erde oder Gras, Tür braucht festen Boden und zwei freie Felder
     if (block.shape === 'sapling' && !(below && (below.key === 'dirt' || below.pattern === 'grass'))) return no('Setzlinge wachsen nur auf Erde oder Gras.');
+    if (block.shape === 'plant' && !(below && (below.key === 'dirt' || below.key === 'sand' || below.pattern === 'grass'))) return no('Pflanzen wachsen nur auf Erde, Gras oder Sand.');
     if (door) {
       const k2 = `${x},${y + 1},${z}`;
       if (!below?.solid || below.shape) return no('Türen brauchen festen Boden.');
@@ -1658,7 +1667,7 @@ export class HostManager {
     }
     const h = door ? 2 : 1;
     for (const p of this.playersOn(this.cur)) {
-      if (block.shape === 'sapling') break;
+      if (block.shape === 'sapling' || block.shape === 'plant') break;
       if (p.p && Math.abs(p.p[0] - (x + 0.5)) < 0.8 && Math.abs(p.p[2] - (z + 0.5)) < 0.8 && p.p[1] < y + h && p.p[1] + 1.8 > y) return no('Da steht jemand.');
     }
     this.setBlock(x, y, z, block.id);
