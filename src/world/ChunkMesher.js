@@ -11,10 +11,7 @@
 import { CS, CS2 } from './Chunk.js';
 import { pushUV, faceTile } from './AtlasLayout.js';
 import { hash3 } from './Noise.js';
-import { SOLID, FLUID, FLUID_LEVEL, SEE } from './BlockRegistry.js';
-
-/** verdeckt Flächen und wirft Ecken-Schatten: fest und nicht durchsichtig */
-const OCC = SOLID.map((v, i) => (v && !SEE[i] ? 1 : 0));
+import { SOLID, FLUID, FLUID_LEVEL, SEE, OCC, SHAPE, SHAPE_BOXES } from './BlockRegistry.js';
 
 const P = CS + 2; // gepolsterte Größe
 const P2 = P * P;
@@ -99,8 +96,12 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
           continue;
         }
         const see = SEE[id];
-        const { positions, normals, uvs, colors, indices } = see ? clear : opaque;
         const tileSet = tiles[id];
+        if (SHAPE[id]) {
+          shapeBlock(opaque, id, tileSet, tiles.rects, x, y, z, ox, oy, oz);
+          continue;
+        }
+        const { positions, normals, uvs, colors, indices } = see ? clear : opaque;
         const front = tileSet[3] ? (tileSet[3].dir ?? openSide(x, y, z, hash3(ox + x, oy + y, oz + z, 77))) : 0;
         // leichte Farbvariation pro Block
         const tint = 0.95 + hash3(ox + x, oy + y, oz + z, 1234) * 0.07;
@@ -112,7 +113,7 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
             nz = z + F.n[2];
           const nid = pad[pIndex(nx, ny, nz)];
           // verdeckt: Glas von allem Festen, alles andere nur von Undurchsichtigem
-          if (see ? SOLID[nid] : OCC[nid]) continue;
+          if (see ? OCC[nid] || SEE[nid] : OCC[nid]) continue;
 
           const tile = tiles.rects[faceTile(tileSet, f, front)];
           const base = positions.length / 3;
@@ -169,6 +170,40 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
     lava: fluids.lava,
     lavaLights: fluids.lavaLights,
   };
+}
+
+/**
+ * Teilblock (Treppe, Tür, Setzling): jeder Quader mit eigenen Flächen. Die Textur wird wie bei
+ * Minecraft passend zum Quader ausgeschnitten; Flächen auf der Blockgrenze verdeckt ein voller Nachbar.
+ */
+function shapeBlock(g, id, tileSet, rects, x, y, z, ox, oy, oz) {
+  const { positions, normals, uvs, colors, indices } = g;
+  const c = [0, 0, 0];
+  const front = tileSet[3]?.dir ?? 0;
+  const tint = 0.95 + hash3(ox + x, oy + y, oz + z, 1234) * 0.07;
+  for (const box of SHAPE_BOXES[id]) {
+    const set = box[6] ? tileSet[4] : tileSet;
+    for (let f = 0; f < 6; f++) {
+      const F = FACES[f];
+      const edge = F.s > 0 ? box[F.a + 3] === 1 : box[F.a] === 0;
+      if (edge && OCC[pad[pIndex(x + F.n[0], y + F.n[1], z + F.n[2])]]) continue;
+      const tile = rects[faceTile(set, f, box[6] ? 0 : front)];
+      // Innenflächen etwas dunkler, damit Stufen und Kanten lesbar bleiben
+      const b = (edge ? 1 : 0.86) * tint;
+      const base = positions.length / 3;
+      for (let k = 0; k < 4; k++) {
+        c[F.a] = F.s > 0 ? box[F.a + 3] : box[F.a];
+        c[F.u] = k === 1 || k === 2 ? box[F.u + 3] : box[F.u];
+        c[F.v] = k >= 2 ? box[F.v + 3] : box[F.v];
+        positions.push(ox + x + c[0], oy + y + c[1], oz + z + c[2]);
+        normals.push(F.n[0], F.n[1], F.n[2]);
+        colors.push(b * tile.r, b * tile.g, b * tile.b, 1);
+        pushUV(uvs, tile, F.a, ox + x, oy + y, oz + z, c[0], c[1], c[2]);
+      }
+      if (F.s > 0) indices.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      else indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  }
 }
 
 function packGeo(positions, normals, uvs, colors, indices) {

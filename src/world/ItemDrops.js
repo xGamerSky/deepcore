@@ -42,7 +42,7 @@ export class ItemDrops {
       this.templates.set('ladder', mesh);
       return mesh;
     }
-    const block = BLOCK_BY_KEY[key] || BLOCK_BY_KEY.dirt;
+    const block = BLOCK_BY_KEY[key] || BLOCK_BY_KEY[key + '_n'] || BLOCK_BY_KEY.dirt;
     if (this.templates.has(block.id)) return this.templates.get(block.id);
     const mesh = MeshBuilder.CreateBox('dropTpl_' + block.key, { size: SIZE, ...blockBoxFaces(this.tiles, block.id) }, this.scene);
     mesh.material = this.material;

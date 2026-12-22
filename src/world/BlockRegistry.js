@@ -157,6 +157,25 @@ export const TREE_BLOCKS = [
   [104, 'leaves_aspen',    'Espenlaub',           'leaves_aspen',     'leaves', 0.3, 0, '#e8d04a'],
   [105, 'cactus',          'Kaktus',              'cactus',           'plant',  0.6, 1, '#4f8a32'],
 ];
+/**
+ * Bauteile mit eigener Form (seit 0.10): Treppen, Türen, Setzling.
+ * Richtung n/e/s/w = Blickrichtung beim Setzen (n = +z). Treppen steigen in Blickrichtung an,
+ * Türen sitzen an der Seite zum Spieler und schwenken um die linke Kante auf.
+ */
+const DIRS = ['n', 'e', 's', 'w'];
+const STAIR_MATS = [
+  ['planks', 'Helle Holztreppe', 'wood', 1.5, 3, '#c08a4e'],
+  ['planks_dark', 'Dunkle Holztreppe', 'wood', 1.5, 3, '#7a4a2a'],
+  ['stonebrick', 'Steintreppe', 'rock', 3.0, 4, '#8b8d92'],
+];
+let shapeId = 153;
+for (const [mat, name, type, hp, value, color] of STAIR_MATS)
+  for (const dir of DIRS) DEFS.push([shapeId++, `stairs_${mat}_${dir}`, name, type, hp, type === 'rock' ? 2 : 1, value, color, 'decor', { decor: mat, shape: 'stair', dir, drop: `stairs_${mat}` }]);
+for (const dir of DIRS)
+  for (const [top, open] of [[0, 0], [0, 1], [1, 0], [1, 1]])
+    DEFS.push([shapeId++, `door${top ? '_top' : ''}_${dir}${open ? '_open' : ''}`, 'Holztür', 'wood', 1.5, 1, 8, '#7a4a2a', 'decor', { decor: 'planks_dark', shape: 'door', dir, open, top, drop: 'door' }]);
+DEFS.push([shapeId++, 'sapling', 'Setzling', 'plant', 0.2, 1, 1, '#4f9a3a', 'decor', { decor: 'leaves', shape: 'sapling', drop: 'sapling' }]);
+
 for (const [id, key, name, decor, type, hp, value, color] of TREE_BLOCKS)
   DEFS.push([id, key, name, type, hp, 1, value, color, 'decor', { decor, drop: type === 'leaves' ? 'none' : key }]);
 
@@ -219,6 +238,11 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     gravity: !!extra.gravity,
     /** durchsichtig (Glas): eigene Kachel mit Alphakanal, verdeckt Nachbarflächen nicht */
     see: extra.see || null,
+    /** eigene Form: 'stair' | 'door' | 'sapling' (Richtung dir, Tür offen/oben) */
+    shape: extra.shape || null,
+    dir: extra.dir || null,
+    open: !!extra.open,
+    top: !!extra.top,
     solid: id !== 0 && !extra.fluid,
   };
   BLOCKS[id] = b;
@@ -237,10 +261,40 @@ export const FLUID_LEVEL = new Uint8Array(256);
 export const GRAVITY = new Uint8Array(256);
 /** 1 = fest, aber durchsichtig (Glas) */
 export const SEE = new Uint8Array(256);
+/**
+ * Teilblöcke: Quader [x0,y0,z0,x1,y1,z1,Teil] im Block (Teil 1 = zweite Kachel, z. B. Stamm des Setzlings).
+ * SHAPE_BOXES = Darstellung, SHAPE_HIT = Kollision (Setzling: keine).
+ */
+export const SHAPE_BOXES = [];
+/** 1 = Teilblock (Treppe, Tür, Setzling) */
+export const SHAPE = new Uint8Array(256);
+/** 1 = füllt den Block ganz und verdeckt die Nachbarflächen (fest, nicht durchsichtig, kein Teilblock) */
+export const OCC = new Uint8Array(256);
+export const SHAPE_HIT = [];
+/** Quader für Blickrichtung n entwerfen, für e/s/w um die Blockmitte drehen */
+const turnBox = ([x0, y0, z0, x1, y1, z1, part = 0], dir) => {
+  const p = (x, z) => (dir === 'e' ? [z, 1 - x] : dir === 's' ? [1 - x, 1 - z] : dir === 'w' ? [1 - z, x] : [x, z]);
+  const [ax, az] = p(x0, z0),
+    [bx, bz] = p(x1, z1);
+  return [Math.min(ax, bx), y0, Math.min(az, bz), Math.max(ax, bx), y1, Math.max(az, bz), part];
+};
+const DOOR_T = 0.1875;
+function shapeOf(b) {
+  if (b.shape === 'stair') return [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0.5, 1, 1, 1]].map((q) => turnBox(q, b.dir));
+  if (b.shape === 'door') return [b.open ? [0, 0, 0, DOOR_T, 1, 1] : [0, 0, 0, 1, 1, DOOR_T]].map((q) => turnBox(q, b.dir));
+  if (b.shape === 'sapling') return [[0.44, 0, 0.44, 0.56, 0.42, 0.56, 1], [0.27, 0.34, 0.27, 0.73, 0.82, 0.73, 0]];
+  return null;
+}
 for (const b of BLOCKS) {
   SEE[b.id] = b.see ? 1 : 0;
+  if (b.shape) {
+    SHAPE_BOXES[b.id] = shapeOf(b);
+    SHAPE_HIT[b.id] = b.shape === 'sapling' ? [] : SHAPE_BOXES[b.id];
+  }
   GRAVITY[b.id] = b.gravity ? 1 : 0;
   SOLID[b.id] = b.solid ? 1 : 0;
+  SHAPE[b.id] = b.shape ? 1 : 0;
+  OCC[b.id] = b.solid && !b.see && !b.shape ? 1 : 0;
   FLUID[b.id] = b.fluid === 'water' ? 1 : b.fluid === 'lava' ? 2 : 0;
   FLUID_LEVEL[b.id] = b.level;
 }
@@ -266,6 +320,8 @@ for (const b of BLOCKS) {
   if (!RESOURCES[b.drop]) {
     const src = BLOCK_BY_KEY[b.drop] || b;
     RESOURCES[b.drop] = { key: b.drop, name: src.name.replace(/erz$/, ''), value: src.value, color: src.spot || src.color, metal: src.metal };
+    // Teilblöcke (Treppe, Tür, Setzling): Bild aus dem Icon-Blatt statt Würfel
+    if (b.shape) RESOURCES[b.drop].icon = true;
   }
 }
 // Gegenstände, die keine Blöcke sind (liegen im Rucksack wie Rohstoffe)
@@ -304,8 +360,15 @@ for (const [d, id] of Object.entries(BELT_ID)) BELT_DIR[id] = { n: [0, 1], e: [1
 export const isBelt = (id) => !!BELT_DIR[id];
 
 /** Blöcke, die Spieler aus dem Rucksack wieder setzen können */
+/** Gegenstände, die beim Setzen je nach Blickrichtung zu einem Block werden */
+export const PLACE_AS = {
+  stairs_planks: (dir) => `stairs_planks_${dir}`,
+  stairs_planks_dark: (dir) => `stairs_planks_dark_${dir}`,
+  stairs_stonebrick: (dir) => `stairs_stonebrick_${dir}`,
+  door: (dir) => `door_${dir}`,
+};
 export function isPlaceable(key) {
-  if (key === 'belt') return true;
+  if (key === 'belt' || PLACE_AS[key]) return true;
   const b = BLOCK_BY_KEY[key];
   return !!b && b.solid && !b.unbreakable && b.type !== 'loot' && b.type !== 'special';
 }
@@ -334,6 +397,10 @@ export const SAWS = [
   { key: 'planks', name: 'Helle Bretter', color: '#c08a4e', in: { '@wood_light': 1 }, out: 4, block: true },
   { key: 'planks_dark', name: 'Dunkle Bretter', color: '#7a4a2a', in: { '@wood_dark': 1 }, out: 4, block: true },
   { key: 'stonebrick', name: 'Steinziegel', color: '#8b8d92', in: { stone: 2 }, out: 2, block: true },
+  { key: 'stairs_planks', name: 'Helle Holztreppe', color: '#c08a4e', in: { planks: 3 }, out: 2, block: true },
+  { key: 'stairs_planks_dark', name: 'Dunkle Holztreppe', color: '#7a4a2a', in: { planks_dark: 3 }, out: 2, block: true },
+  { key: 'stairs_stonebrick', name: 'Steintreppe', color: '#8b8d92', in: { stonebrick: 3 }, out: 2, block: true },
+  { key: 'door', name: 'Holztür', color: '#7a4a2a', in: { planks_dark: 4 }, out: 1, block: true },
 ];
 /** Legierungen aus dem Legierungswerk (Strom statt Kohle, seit 0.10) */
 export const ALLOYS = [

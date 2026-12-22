@@ -8,7 +8,7 @@
 import { Vector3 } from '../core/babylon.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { clamp } from '../core/util.js';
-import { FLUID, FLUID_LEVEL, SOLID, BELT_DIR } from '../world/BlockRegistry.js';
+import { FLUID, FLUID_LEVEL, SOLID, BELT_DIR, SHAPE, SHAPE_HIT } from '../world/BlockRegistry.js';
 
 const EPS = 0.001;
 
@@ -132,7 +132,18 @@ export class Player {
       y1 = Math.floor(y + h - EPS);
     const z0 = Math.floor(z - r + EPS),
       z1 = Math.floor(z + r - EPS);
-    for (let by = y0; by <= y1; by++) for (let bz = z0; bz <= z1; bz++) for (let bx = x0; bx <= x1; bx++) if (this.world.isSolid(bx, by, bz) || (this.extraSolid && this.extraSolid(bx, by, bz))) return true;
+    for (let by = y0; by <= y1; by++)
+      for (let bz = z0; bz <= z1; bz++)
+        for (let bx = x0; bx <= x1; bx++) {
+          const id = this.world.getBlock(bx, by, bz);
+          if (SHAPE[id]) {
+            // Teilblock (Treppe, Tür): nur seine Quader zählen
+            for (const q of SHAPE_HIT[id])
+              if (x + r > bx + q[0] && x - r < bx + q[3] && y + h > by + q[1] && y < by + q[4] && z + r > bz + q[2] && z - r < bz + q[5]) return true;
+            continue;
+          }
+          if (SOLID[id] || (this.extraSolid && this.extraSolid(bx, by, bz))) return true;
+        }
     for (const c of this.getColliders()) {
       if (x + r > c.min[0] && x - r < c.max[0] && y + h > c.min[1] && y < c.max[1] && z + r > c.min[2] && z - r < c.max[2]) return true;
     }
@@ -375,6 +386,21 @@ export class Player {
         // Am Boden: Stufe (1 Block) automatisch hochsteigen.
         // Im Sprung: auf den Block hinaufziehen, sobald die Füße fast auf Kantenhöhe sind.
         const grounded = wasGround || this.onGround;
+        // Halbe Stufen (Treppen) immer ohne Sprung hinauf
+        if (grounded && !this.collides(p.x, p.y + 0.55, p.z) && !this.collides(tx, p.y + 0.55, tz)) {
+          let lo = 0,
+            hi = 0.55;
+          for (let k = 0; k < 8; k++) {
+            const mid = (lo + hi) / 2;
+            if (this.collides(tx, p.y + mid, tz)) lo = mid;
+            else hi = mid;
+          }
+          p.y += hi;
+          p.x = tx;
+          p.z = tz;
+          this.eyeOffset += hi;
+          continue;
+        }
         const stepTop = Math.floor(p.y + (grounded ? 1.01 : 0.45));
         const dy = stepTop - p.y;
         // Ohne „Automatisch hochsteigen“ (Einstellungen) geht es nur per Sprung hinauf

@@ -1263,6 +1263,25 @@ Keine passenden Erze oder Barren in den Slots|No matching ores or bars in the sl
 Auf diesem Planeten gibt es dafür keine Rohstoffe.|There are no raw materials for this on this planet.
 Legierungen|Alloys
 Kauft ein Legierungswerk (Shop → Maschinen) und stellt es auf – Wolfram + Graphit ergeben Wolframkarbid.|Buy an alloy works (Shop → Machines) and set it up – tungsten + graphite make tungsten carbide.
+Sägewerk|Sawmill
+🪚 Sägewerk|🪚 Sawmill
+Sägt Holzstämme zu Brettern und Stein zu Steinziegeln; aus Brettern und Ziegeln werden Treppen und Türen. Läuft mit Strom – Stämme, Steine oder Bretter in die Slots füllen (oder per Förderband).|Saws logs into planks and stone into stone bricks; planks and bricks become stairs and doors. Runs on power – fill logs, stone or planks into the slots (or by conveyor).
+Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Sägewerk schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Es läuft mit Strom.|Fill wood (any tree species), stone, planks or stone bricks into the slots – from the backpack, the storage or by conveyor. The sawmill cuts them into planks, stone bricks, stairs and doors for building. It runs on power.
+● sägt|● sawing
+Helle Bretter|Light planks
+Dunkle Bretter|Dark planks
+Steinziegel|Stone bricks
+Glas|Glass
+Helle Holztreppe|Light wooden stairs
+Dunkle Holztreppe|Dark wooden stairs
+Steintreppe|Stone stairs
+Holztür|Wooden door
+Setzling|Sapling
+Holz (hell)|Wood (light)
+Holz (dunkel)|Wood (dark)
+Setzlinge wachsen nur auf Erde oder Gras.|Saplings only grow on dirt or grass.
+Türen brauchen festen Boden.|Doors need solid ground.
+Über der Tür muss ein Feld frei sein.|The space above the door must be free.
 `;
 
 export const EN = {};
@@ -1346,6 +1365,7 @@ export const EN_PATTERNS = [
   [/^\+40 % Leistung · (.+)$/, '+40 % output · $1'],
   [/^– (.+)$/, (x) => '– ' + t(x)],
   [/^● schmilzt – (.+)$/, (x) => '● smelting – ' + t(x)],
+  [/^● sägt – (.+)$/, (x) => '● sawing – ' + t(x)],
   [/^([\d.,]+) kW ·$/, '$1 kW ·'],
   [/^🔋 Akku (\d+) %$/, '🔋 Battery $1 %'],
   [/^\(noch (.+) Laufzeit\)$/, '($1 runtime left)'],

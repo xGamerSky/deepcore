@@ -33,7 +33,7 @@ import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 const AFK_LIMIT = 3 * 60 * 1000;
 /** Nachrichten, die ohne Zutun des Spielers kommen (zählen nicht als Aktivität) */
 const PASSIVE_MSGS = new Set(['pos', 'snapAck', 'bye', 'achievement', 'questDone', 'pickup', 'loadout', 'dropItems']);
-import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, BLOCK_BY_KEY, BELT_DIR, BELT_ID, CHEST_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, PLACE_AS, BLOCK_BY_KEY, BELT_DIR, BELT_ID, CHEST_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -199,7 +199,13 @@ export class HostManager {
   setBlock(x, y, z, id) {
     const k0 = `${x},${y},${z}`;
     const chest = this.state.chests.get(k0);
+    const was = BLOCKS[this.state.world.getBlock(x, y, z)];
     if (this.state.world.setBlock(x, y, z, id)) {
+      // Tür: die andere Hälfte verschwindet mit (ohne eigenes Item)
+      if (was?.shape === 'door' && BLOCKS[id]?.shape !== 'door') {
+        const oy = was.top ? y - 1 : y + 1;
+        if (BLOCKS[this.state.world.getBlock(x, oy, z)]?.shape === 'door') this.setBlock(x, oy, z, 0);
+      }
       this.events.push(['b', x, y, z, id]);
       this.state.placed.delete(k0);
       if (this.state.sorters.has(k0) && id !== BLOCK_BY_KEY.sorter.id) {
@@ -857,6 +863,7 @@ export class HostManager {
       this.net.broadcast({ t: 'time', v: +meta.dayTime.toFixed(2), w: meta.weather.k });
     }
     this.fluids.update(dt);
+    this.growSaplings(dt);
     // Dynamit
     for (let i = this.blasts.length - 1; i >= 0; i--) {
       const b = this.blasts[i];
@@ -974,6 +981,8 @@ export class HostManager {
           return this.onMachinePower(pl, msg);
         case 'placeBlock':
           return this.onPlaceBlock(pl, msg);
+        case 'door':
+          return this.onDoor(pl, msg);
         case 'chestPut':
           return this.onChestPut(pl, msg);
         case 'chestTake':
@@ -1120,6 +1129,8 @@ export class HostManager {
         const amount = b.type === 'loot' ? 1 : 1 + Math.floor(stats.yieldChance) + (Math.random() < stats.yieldChance % 1 ? 1 : 0);
         items[b.drop] = (items[b.drop] || 0) + amount;
       }
+      // Laub: ab und zu ein Setzling
+      if (b.type === 'leaves' && Math.random() < 0.08) items.sapling = (items.sapling || 0) + 1;
       if (b.key === 'treasure' || b.key === 'duck' || b.key === 'fossil') found.push(b.key);
       if (b.key === 'amber' && Math.random() < 0.05) found.push('mosquito');
       if (b.coreChance && Math.random() < b.coreChance) cores++;
@@ -1441,8 +1452,9 @@ export class HostManager {
   onPlaceBlock(pl, msg) {
     const key = String(msg.key || '');
     // Förderband und Kiste: Richtung kommt vom Client (Blickrichtung beim Setzen); das Schloss zeigt zum Spieler
+    const dir = ['n', 'e', 's', 'w'].includes(msg.dir) ? msg.dir : 'n';
     const block =
-      key === 'belt' ? BLOCKS[BELT_ID[msg.dir] || BELT_ID.n] : key === 'chest' ? BLOCKS[CHEST_ID[{ n: 's', e: 'w', s: 'n', w: 'e' }[msg.dir] || 's']] : BLOCK_BY_KEY[key];
+      key === 'belt' ? BLOCKS[BELT_ID[msg.dir] || BELT_ID.n] : key === 'chest' ? BLOCKS[CHEST_ID[{ n: 's', e: 'w', s: 'n', w: 'e' }[msg.dir] || 's']] : PLACE_AS[key] ? BLOCK_BY_KEY[PLACE_AS[key](dir)] : BLOCK_BY_KEY[key];
     const x = msg.x | 0,
       y = msg.y | 0,
       z = msg.z | 0;
@@ -1463,10 +1475,25 @@ export class HostManager {
     if (this.isMachineCell(x, y, z)) return no('Da steht eine Maschine.');
     const hasNeighbour = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([dx, dy, dz]) => SOLID[w.getBlock(x + dx, y + dy, z + dz)]);
     if (!hasNeighbour) return no('Blöcke brauchen einen Nachbarblock.');
+    const door = block.shape === 'door';
+    const below = BLOCKS[w.getBlock(x, y - 1, z)];
+    // Setzling nur auf Erde oder Gras, Tür braucht festen Boden und zwei freie Felder
+    if (block.shape === 'sapling' && !(below && (below.key === 'dirt' || below.pattern === 'grass'))) return no('Setzlinge wachsen nur auf Erde oder Gras.');
+    if (door) {
+      const k2 = `${x},${y + 1},${z}`;
+      if (!below?.solid || below.shape) return no('Türen brauchen festen Boden.');
+      if (SOLID[w.getBlock(x, y + 1, z)] || this.state.torches.has(k2) || this.state.ladders.has(k2) || this.isMachineCell(x, y + 1, z) || baseProtected(x, y + 1, z)) return no('Über der Tür muss ein Feld frei sein.');
+    }
+    const h = door ? 2 : 1;
     for (const p of this.players.values()) {
-      if (p.p && Math.abs(p.p[0] - (x + 0.5)) < 0.8 && Math.abs(p.p[2] - (z + 0.5)) < 0.8 && p.p[1] < y + 1 && p.p[1] + 1.8 > y) return no('Da steht jemand.');
+      if (block.shape === 'sapling') break;
+      if (p.p && Math.abs(p.p[0] - (x + 0.5)) < 0.8 && Math.abs(p.p[2] - (z + 0.5)) < 0.8 && p.p[1] < y + h && p.p[1] + 1.8 > y) return no('Da steht jemand.');
     }
     this.setBlock(x, y, z, block.id);
+    if (door) {
+      this.setBlock(x, y + 1, z, BLOCK_BY_KEY[`door_top_${block.dir}`].id);
+      this.state.placed.add(`${x},${y + 1},${z}`);
+    }
     this.state.placed.add(k);
     const tmp = this.teamOf(pl);
     if (tmp) tmp.placed++;
@@ -1480,6 +1507,53 @@ export class HostManager {
     }
     if (block.gravity) this.fallChecks.push([x, y, z]);
     this.reply(pl.id, { t: 'placedBlock', key });
+  }
+
+  /** Gesetzte Setzlinge wachsen nach einigen Minuten (im Mittel 5) zu einem Baum der Biom-Art */
+  growSaplings(dt) {
+    this._growT = (this._growT ?? 10) - dt;
+    if (this._growT > 0) return;
+    this._growT = 10;
+    const w = this.state.world,
+      sid = BLOCK_BY_KEY.sapling.id;
+    const ready = [];
+    for (const k of this.state.placed) {
+      const [x, y, z] = k.split(',').map(Number);
+      if (w.getBlock(x, y, z) === sid && Math.random() < 1 / 30) ready.push([x, y, z]);
+    }
+    for (const [x, y, z] of ready) {
+      // Platz für den Stamm: drei freie Felder darüber
+      if ([1, 2, 3].some((d) => SOLID[w.getBlock(x, y + d, z)])) continue;
+      const list = w.gen.saplingTree(x, y, z, Math.random);
+      this.setBlock(x, y, z, 0);
+      for (let i = 0; i < list.length; i += 4) {
+        const [bx, by, bz, id] = list.slice(i, i + 4);
+        if (by > 60 || !w.gen.inBounds(bx, bz) || baseProtected(bx, by, bz) || this.isMachineCell(bx, by, bz)) continue;
+        const cur = w.getBlock(bx, by, bz);
+        if (cur && !(bx === x && by === y && bz === z)) continue;
+        this.setBlock(bx, by, bz, id);
+      }
+    }
+  }
+
+  /** Tür öffnen / schließen: beide Hälften tauschen gegen die offene bzw. geschlossene Form */
+  onDoor(pl, msg) {
+    const w = this.state.world;
+    const x = msg.x | 0,
+      z = msg.z | 0;
+    let y = msg.y | 0;
+    let b = BLOCKS[w.getBlock(x, y, z)];
+    if (b?.shape !== 'door') return;
+    if (Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - (pl.p[1] + 1), z + 0.5 - pl.p[2]) > 7) return;
+    if (b.top) b = BLOCKS[w.getBlock(x, --y, z)];
+    if (b?.shape !== 'door' || b.top) return;
+    const open = b.open ? '' : '_open';
+    const placed = this.state.placed;
+    const keep = [`${x},${y},${z}`, `${x},${y + 1},${z}`].map((k) => placed.has(k));
+    this.setBlock(x, y, z, BLOCK_BY_KEY[`door_${b.dir}${open}`].id);
+    this.setBlock(x, y + 1, z, BLOCK_BY_KEY[`door_top_${b.dir}${open}`].id);
+    [`${x},${y},${z}`, `${x},${y + 1},${z}`].forEach((k, i) => keep[i] && placed.add(k));
+    this.net.broadcast({ t: 'fx', k: 'door', x, y, z, open: !!open }, { includeLocal: true });
   }
 
   chestNear(pl, k) {

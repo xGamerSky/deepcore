@@ -443,7 +443,7 @@ function smelterHtml(game, m) {
   const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in).filter((k) => !k.startsWith('@')) : alloy || saw ? [] : ['coal'];
   return `<p class="muted" style="margin-top:0">${
     saw
-      ? 'Füllt Holz (jede Baumart) oder Gestein in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Sägewerk schneidet daraus Bretter und Steinziegel zum Bauen. Es läuft mit Strom.'
+      ? 'Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Sägewerk schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Es läuft mit Strom.'
       : alloy
       ? 'Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Legierungswerk schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.'
       : 'Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren gehen auf ein wegführendes Förderband oder in den eigenen Speicher des Ofens. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.'

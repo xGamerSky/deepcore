@@ -717,6 +717,83 @@ export class AlloyView extends View {
   }
 }
 
+/** Sägewerk (2×2): Holzbalken-Gerüst mit Giebel, Kreissäge, Stamm auf der Werkbank, gelber Motor, Bretterstapel */
+export class SawmillView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    const wood = woodMat(scene, '#b9783f');
+    const woodD = woodMat(scene, '#7a4a2a');
+    const plank = woodMat(scene, '#d79a55');
+    this.height = 3.0;
+    this.solid = { h: 0.9, y0: 0, y1: 2.6 };
+    this.attachY = 2.3;
+    // Steinsockel
+    this.box('found', 2, 0.25, 2, brickMat(scene, '#8d877e'), 0, 0.125, 0);
+    // Gerüst: vier Pfosten, Rahmen oben, Giebel mit Firstbalken
+    for (const [x, z] of [[-0.85, -0.8], [0.85, -0.8], [-0.85, 0.35], [0.85, 0.35]]) this.box('post', 0.14, 2.0, 0.14, woodD, x, 1.25, z);
+    for (const z of [-0.8, 0.35]) this.box('beamX', 1.84, 0.14, 0.14, wood, 0, 2.25, z);
+    for (const x of [-0.85, 0.85]) this.box('beamZ', 0.14, 0.14, 1.29, wood, x, 2.25, -0.225);
+    for (const x of [-0.85, 0.85])
+      for (const sz of [-1, 1]) {
+        const r = this.box('rafter', 0.12, 0.12, 0.8, woodD, x, 2.5, -0.225 + sz * 0.3);
+        r.rotation.x = sz * 0.62;
+      }
+    this.box('ridge', 1.84, 0.12, 0.12, wood, 0, 2.72, -0.225);
+    // Metallecken an den Balkenstößen
+    for (const [x, z] of [[-0.85, -0.8], [0.85, -0.8], [-0.85, 0.35], [0.85, 0.35]]) this.box('cap', 0.2, 0.2, 0.2, M.steel, x, 2.25, z);
+    // Werkbank
+    this.box('bench', 1.5, 0.1, 0.8, wood, -0.1, 0.85, -0.15);
+    for (const [x, z] of [[-0.75, -0.45], [0.55, -0.45], [-0.75, 0.15], [0.55, 0.15]]) this.box('leg', 0.08, 0.6, 0.08, woodD, x, 0.55, z);
+    // Kreissäge: dreht sich um die z-Achse
+    this.blade = this.node('blade', -0.15, 1.3, -0.15);
+    this.blade.rotation.x = Math.PI / 2;
+    const bladeSpin = this.node('bladeSpin', 0, 0, 0, this.blade);
+    this.cyl('disc', 0.45, 0.03, M.light, 0, 0, 0, bladeSpin, { tess: 24 });
+    this.cyl('hub', 0.1, 0.06, M.dark, 0, 0, 0, bladeSpin, { tess: 10 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const t = this.box('tooth', 0.08, 0.035, 0.05, M.steel, Math.cos(a) * 0.46, 0, Math.sin(a) * 0.46, bladeSpin);
+      t.rotation.y = -a + 0.5;
+    }
+    this.spin(bladeSpin, 'y', 14);
+    this.box('guard', 1.0, 0.08, 0.1, M.dark, -0.15, 1.82, -0.15);
+    // Stamm auf der Bank (vor dem Sägeblatt)
+    this.log = this.node('log', 0, 0, 0);
+    const bark = woodMat(scene, '#6b4a2b');
+    const logC = this.cyl('logBody', 0.2, 0.8, bark, -0.62, 1.1, -0.15, this.log, { tess: 12 });
+    logC.rotation.z = Math.PI / 2;
+    const end = this.cyl('logEnd', 0.18, 0.02, plank, -1.02, 1.1, -0.15, this.log, { tess: 12 });
+    end.rotation.z = Math.PI / 2;
+    // Motor rechts mit Welle zum Blatt
+    this.box('motor', 0.42, 0.45, 0.5, M.yellow, 0.72, 1.3, -0.35);
+    this.box('motorBand', 0.44, 0.08, 0.52, M.dark, 0.72, 1.12, -0.35);
+    this.cyl('motorFace', 0.13, 0.04, M.anth, 0.72, 1.3, -0.08, null, { tess: 10 }).rotation.x = Math.PI / 2;
+    const shaft = this.cyl('shaft', 0.04, 0.8, M.steel, 0.3, 1.3, -0.15, null, { tess: 8 });
+    shaft.rotation.z = Math.PI / 2;
+    // Bretterstapel vorne rechts
+    this.planks = [];
+    for (let i = 0; i < 4; i++) this.planks.push(this.box('plank', 0.75, 0.07, 0.22 + (i % 2) * 0.02, plank, 0.45, 0.3 + i * 0.075, 0.68 - (i % 2) * 0.24));
+    // Warnplatte vorne links und Statuslampe
+    this.box('hazard', 0.6, 0.06, 0.25, M.hazard, -0.6, 0.28, 0.7);
+    this.box('panel', 0.3, 0.3, 0.05, panelMat(scene), -0.6, 1.5, 0.43);
+    this.lamp(-0.85, 2.42, 0.35, 0.06, 0.1);
+    this.batMount = { x: 0, y: 1.0, z: -0.88, w: 0.5, h: 0.45, d: 0.12, side: 'z', sign: -1 };
+    this.fitHeight();
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    const have = Object.values(data.out || {}).reduce((s, n) => s + (n > 0 ? n : 0), 0);
+    (this.planks || []).forEach((p, i) => p.setEnabled(i === 0 || have > i * 8));
+  }
+  update(dt) {
+    super.update(dt);
+    // der Stamm rückt beim Sägen langsam vor
+    if (this.log) this.log.position.x = this.active ? (this.t * 0.12) % 0.35 : 0;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Energie
 // ---------------------------------------------------------------------------
@@ -1017,7 +1094,7 @@ export class WallboxView extends View {
 /** Passende 3D-Ansicht je Maschinentyp */
 export function createMachineView(scene, data, world) {
   const def = MACHINES[data.type];
-  if (def?.kind === 'smelter') return def.recipes === 'alloy' ? new AlloyView(scene, data, world) : new SmelterView(scene, data, world);
+  if (def?.kind === 'smelter') return def.recipes === 'alloy' ? new AlloyView(scene, data, world) : def.recipes === 'saw' ? new SawmillView(scene, data, world) : new SmelterView(scene, data, world);
   if (def?.kind === 'generator') return def.sun ? new SolarView(scene, data, world) : def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
   if (def?.kind === 'battery') return new GridBatteryView(scene, data, world);
   if (def?.kind === 'pole') return new PoleView(scene, data, world);

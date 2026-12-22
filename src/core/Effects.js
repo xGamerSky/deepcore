@@ -64,6 +64,10 @@ export class Effects {
       const d = Vector3.Distance(this.listenerPos, new Vector3(msg.x, msg.y, msg.z));
       this.sound?.playBlock(b, 'break', Math.max(0, 1 - d / 30));
     }
+    if (msg.k === 'door') {
+      const d = Vector3.Distance(this.listenerPos, new Vector3(msg.x, msg.y, msg.z));
+      this.sound?.playBlock(BLOCKS[75] /* Holz */, 'hit', Math.max(0, 0.9 - d / 25));
+    }
   }
 
   /** Bunte Konfetti-Wolke (Easter Egg) */

@@ -57,6 +57,11 @@ const SHEETS = {
       'coolsuit2 m_alloyworks carbide_bar nimo_bar chromsteel_bar superalloy_bar r_heat1',
     ],
   },
+  // Seit 0.10: Sägewerk, Holztür, Setzling, Treppen
+  'icons-6': {
+    cols: 3,
+    names: ['m_sawmill door sapling', 'stairs_planks stairs_planks_dark stairs_stonebrick'],
+  },
   'tools-hand-2': {
     cols: 6,
     hand: true,

@@ -15,6 +15,7 @@ const HEAR = 24; // Hörweite für Maschinen (m)
 function voiceKind(type) {
   if (/drill|excavator/.test(type)) return 'drill';
   if (type === 'smelter' || type === 'alloyworks') return 'furnace';
+  if (type === 'sawmill') return 'drill';
   if (type === 'generator') return 'engine';
   if (type === 'windmill') return 'wind';
   return null; // Solar, Speicher, Masten, Wallbox: lautlos

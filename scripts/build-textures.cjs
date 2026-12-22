@@ -352,6 +352,15 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
     add('glass_clear', 1, 1, d);
   }
 
+  // Holztür: Bild 128×256, obere und untere Hälfte als eigene Kacheln
+  if (imgs.door) {
+    for (const [name, sy] of [['door_top', 0], ['door_bottom', PX]]) {
+      const x = mk(PX, PX).getContext('2d', { willReadFrequently: true });
+      x.drawImage(imgs.door, 0, sy * (imgs.door.height / (2 * PX)), imgs.door.width, imgs.door.height / 2, 0, 0, PX, PX);
+      add(name, 1, 1, Float32Array.from(x.getImageData(0, 0, PX, PX).data));
+    }
+  }
+
   // Erze: je Block ein Brocken, der weich in das umgebende Gestein übergeht.
   // Das Gestein liegt genau wie beim normalen Block, dadurch läuft es um das Erz herum weiter.
   const UPRIGHT = new Set(['corecrystal', 'quartz', 'fossil', 'uranium', 'amber', 'emerald', 'diamond', 'rutile']);
@@ -558,6 +567,7 @@ app.whenReady().then(async () => {
     for (const [, biome, color] of BIOME_GRASS) grass['grass_' + biome] = color;
     const sheets = {};
     for (const n of [1, 2, 3, 4, 5, 6, 7].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
+    if (fs.existsSync(path.join(SRC, 'door.png'))) sheets.door = `data:image/png;base64,${fs.readFileSync(path.join(SRC, 'door.png')).toString('base64')}`;
     const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
     await win.loadURL('about:blank');
     const t0 = Date.now();

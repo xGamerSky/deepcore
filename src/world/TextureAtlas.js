@@ -84,6 +84,17 @@ function blockFaces(b) {
     const top = tile(n + '_top');
     return [top, tile(n + '_side'), top, { front: tile(n), back: tile(n + '_back'), topX: tile(n + '_top', null, 4), dir: CHEST_FRONT[b.key] }];
   }
+  if (b.shape === 'door') {
+    const wood = tile('planks_dark'),
+      door = tile(b.top ? 'door_top' : 'door_bottom');
+    const ns = b.dir === 'n' || b.dir === 's';
+    return [wood, wood, wood, { front: door, back: door, topX: wood, dir: ns !== b.open ? 4 : 0 }];
+  }
+  if (b.shape === 'sapling') {
+    const leaf = decorTile('leaves'),
+      log = DECOR[DECOR_ID.log].tex;
+    return [leaf, leaf, leaf, null, [decorTile(log.top), decorTile(log.side), decorTile(log.bottom)]];
+  }
   if (b.see) {
     const t = tile(b.see);
     return [t, t, t];

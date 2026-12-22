@@ -667,6 +667,32 @@ export class TerrainGenerator {
     return c;
   }
 
+  /**
+   * Gewachsener Setzling: Baumart passend zum Biom, Stamm beginnt in (x, y, z).
+   * Liefert [x,y,z,id, …]; der Host setzt davon nur, was in Luft fällt.
+   */
+  saplingTree(x, y, z, rand) {
+    const biome = this.biomes.at(x, z);
+    let sp = biome.trees?.length ? pickFrom(biome.trees, rand()) : null;
+    if (!sp || sp.plant || sp.id === 'mushroom') sp = { id: 'oak' };
+    const map = new Map();
+    const key = (a, b, c) => a + ',' + b + ',' + c;
+    const b = {
+      set: (a, bb, c, id) => id && map.set(key(a, bb, c), id),
+      setIfEmpty: (a, bb, c, id) => map.has(key(a, bb, c)) || map.set(key(a, bb, c), id),
+      get: (a, bb, c) => map.get(key(a, bb, c)) || 0,
+    };
+    growTree(b, sp.id, x, z, rand, !!biome.snow);
+    const out = [];
+    for (const [kk, id] of map) {
+      const bid = DECOR_TO_BLOCK[id];
+      if (!bid) continue;
+      const [a, bb, c] = kk.split(',').map(Number);
+      out.push(a, bb + y, c, bid);
+    }
+    return out;
+  }
+
   /** Blöcke eines Baums als flache Liste [x,y,z,id, …] (zwischengespeichert) */
   treeBlocks(cx, cz) {
     const k = cx * 100000 + cz;

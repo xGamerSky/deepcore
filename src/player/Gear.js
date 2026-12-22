@@ -151,6 +151,12 @@ export class Gear {
     // Rechtsklick auf eine Kiste öffnet sie (wie in Minecraft)
     if (isChest(t.id)) return openChest(g, `${t.x},${t.y},${t.z}`);
     if (t.id === BLOCK_BY_KEY.sorter.id) return openSorter(g, `${t.x},${t.y},${t.z}`);
+    // Rechtsklick auf eine Tür öffnet / schließt sie
+    if (BLOCKS[t.id]?.shape === 'door') {
+      if ((this.placeCd || 0) > performance.now()) return;
+      this.placeCd = performance.now() + 250;
+      return g.net.sendToHost({ t: 'door', x: t.x, y: t.y, z: t.z });
+    }
     const key = ps.placeBlock;
     if (!key || !(ps.inventory[key] > 0)) return;
     if ((this.placeCd || 0) > performance.now()) return;
@@ -160,12 +166,12 @@ export class Gear {
       z = t.z + t.nz;
     // nicht in sich selbst bauen
     const p = g.player.pos;
-    if (Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + 1 && p.y + 1.8 > y) return;
+    if (key !== 'sapling' && Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + (key === 'door' ? 2 : 1) && p.y + 1.8 > y) return;
     // Förderbänder laufen in Blickrichtung (vom Spieler weg), Kisten zeigen mit dem Schloss zum Spieler
     const f = g.player.forward;
     const dir = Math.abs(f.x) > Math.abs(f.z) ? (f.x > 0 ? 'e' : 'w') : f.z > 0 ? 'n' : 's';
     g.net.sendToHost({ t: 'placeBlock', x, y, z, key, dir });
-    g.sound.playBlock(BLOCK_BY_KEY[key] || BLOCK_BY_KEY.belt_n, 'hit', 0.5);
+    g.sound.playBlock(BLOCK_BY_KEY[key] || BLOCK_BY_KEY[key + '_n'] || BLOCK_BY_KEY.belt_n, 'hit', 0.5);
   }
 
   /** Antwort des Hosts: Block wurde gesetzt (Rucksack bereits abgezogen) */
