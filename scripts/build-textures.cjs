@@ -1,6 +1,6 @@
 /**
  * Baut aus den gemalten Texturblättern (6×6 Kacheln) den fertigen Block-Atlas.
- *   npm run textures     liest  art/textures/blatt-1…9.jpeg (6: tiefe Gesteine, 7: tiefe Erze, 8: tiefe Gesteine der anderen Planeten, 9: Bambus)
+ *   npm run textures     liest  art/textures/blatt-1…15.jpeg (6: tiefe Gesteine, 7: tiefe Erze (alt), 8: tiefe Gesteine der anderen Planeten, 9: Bambus, 10–15: Erze als ganzer Block)
  *                        schreibt public/assets/textures/blocks.webp, blocks-low.webp (halbe Größe)
  *                        und src/world/blockTiles.json (Name -> Lage und Größe)
  *
@@ -24,7 +24,8 @@ const KIND = {
   leaf: { w: 3, h: 3, n: 3, ov: 20 },
   bark: { w: 2, h: 4, n: 2.5, ov: 24 },
   moss: { w: 2, h: 2, n: 2, ov: 26 },
-  ore: { w: 4, h: 4 }, // Brocken aus Blatt 1/2, eingebettet in das Gestein aus HOST
+  ore: { w: 4, h: 4 }, // alt: Brocken aus Blatt 1/2, eingebettet in das Gestein aus HOST (nur noch Rückfall)
+  orewall: { w: 2, h: 2, scale: 2, whole: 1 }, // ganzer Block ist Erz: feine Adern in farbiger Grundmasse (Blatt 10–15)
   one: { w: 1, h: 1 },
 };
 const list = (s, sheet, row, kind, o) => s.split(' ').map((n, col) => n !== '-' && [n, { at: [sheet, row, col], kind, ...o }]).filter(Boolean);
@@ -83,6 +84,27 @@ const RECIPE = Object.fromEntries([
   T('scree', 3, 5, 0, 'fine', { flat: 1, spin: 1 }), T('marble', 3, 5, 2, 'slab', { flat: 1 }), T('sandstone', 3, 5, 1, 'slab', { flat: 1 }), T('mycel', 3, 5, 5, 'fine', { flat: 1, spin: 1 }),
   ...list('sorter treasure chest duck', 3, 4, 'one'), T('water', 3, 4, 4, 'slab', { flat: 1 }), T('lava', 3, 4, 5, 'slab', { flat: 1 }),
 ]);
+
+/** Erze als ganzer Block (seit 0.10): Blatt 10–15, je 3×3, feine Adern. Fehlt ein Blatt, bleibt das alte Verfahren */
+const ORE_SHEETS = [
+  'coal copper iron / tin silver gold / platinum titanium uranium',
+  'rareearth xenite corecrystal / flint quartz fossil / amber sulfur ruby',
+  'cobalt frostcrystal lithium / sapphire nexium plasmaore / wolfram graphite emerald',
+  'tantalum nickel molybdenum / diamond chromite peridot / garnet rutile iridium',
+  'osmium fireopal manganese / methane potash borax / aquamarine glowcrystal sporecap',
+  'resocrystal meteoriron plasmavein / tuff saltrock - / gold copper -', // Reihe 3: kräftigere Fassungen von Gold und Kupfer (ersetzen die von Blatt 10)
+];
+ORE_SHEETS.forEach((rows, i) => {
+  const sheet = 10 + i;
+  if (!fs.existsSync(path.join(SRC, `blatt-${sheet}.jpeg`))) return;
+  rows.split(' / ').forEach((row, r) =>
+    row.split(' ').forEach((name, c) => {
+      if (name === '-') return;
+      const rock = RECIPE[name]?.kind === 'wall'; // Gesteine mit feinen Adern (Tuffstein, Salzgestein)
+      RECIPE[name] = { at: [sheet, r, c], kind: rock ? 'wall' : 'orewall', flat: 1 };
+    })
+  );
+});
 
 /**
  * Truhen: Das Blatt zeigt nur die Vorderseite mit Schloss. Seiten, Rückseite und Deckel entstehen aus denselben Teilen.
@@ -598,7 +620,7 @@ app.whenReady().then(async () => {
     const grass = { grass: BLOCK_BY_KEY.grass.color };
     for (const [, biome, color] of BIOME_GRASS) grass['grass_' + biome] = color;
     const sheets = {};
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
     if (fs.existsSync(path.join(SRC, 'door.png'))) sheets.door = `data:image/png;base64,${fs.readFileSync(path.join(SRC, 'door.png')).toString('base64')}`;
     const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
     await win.loadURL('about:blank');

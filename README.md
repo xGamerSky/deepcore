@@ -183,7 +183,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
   - Tabs für das gemeinsame Lager und die Statistik.
 - **Eigene Block-Designs:** Jeder Block hat eine eigene, handgemalt wirkende Textur mit 128×128 Pixeln (Grafik „Niedrig“: 64×64):
   - Muster laufen über mehrere Blöcke weiter (meist 4×4), dadurch wirken Wände und Böden wie eine durchgehende Fläche.
-  - Erze stecken als Brocken in ihrem Gestein, z. B. Gold in Granit oder Eisen in Tiefengestein.
+  - Erze sind ganze Blöcke mit feinen Adern in ihrer Farbe, z. B. goldgelbes Gold in den Granitschichten oder rostbraunes Eisen im Tiefengestein.
   - Gras und Laub in den Farben der Biome und Baumarten.
   - Animiertes Wasser und animierte Lava.
 - **Sounds:** Jeder Block hat einen eigenen, synthetisierten Abbau-Sound (Knirschen, Rieseln, Steinklacken, Metallklingen, Kristallglocken, Geigerzähler …) – kurz bei jedem Schlag, voll beim Zerbrechen. Dazu Schritte und Landungen passend zum Untergrund (Gras, Sand, Schnee, Sumpf, Holzboden, Gestein).

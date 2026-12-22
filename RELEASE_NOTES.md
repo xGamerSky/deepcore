@@ -44,6 +44,11 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Treppen** werden in Blickrichtung gesetzt und lassen sich ohne Springen hinaufgehen. **Türen** sind zwei Blöcke hoch und öffnen mit Rechtsklick
 - **Setzlinge:** Laub lässt manchmal einen Setzling fallen. Auf Erde oder Gras gepflanzt wächst daraus nach einigen Minuten ein Baum, passend zum Biom
 
+*Neue Erze und Gesteine*
+- **Der ganze Block ist das Erz:** Alle 48 Erze sind neu gemalt – statt eines Brockens im Gestein besteht jetzt der ganze Block aus dem Erz, mit feinen glänzenden Adern in seiner Farbe. Gold leuchtet satt goldgelb, Kupfer trägt grüne Patina-Adern
+- **Neue Gesteine für Ignis, Glacius und Nexaris** (Magmatit, Glutmantel, Plasmagestein, Blaueis, Kryo-Schiefer, Hochdruckeis, Leuchtkristall-Gestein, Myzelgestein, Resonanzstein, Tuffstein, Salzgestein): ruhige Flächen mit feinen Adern statt grober Steine
+- Der Block-Atlas ist dadurch ein Fünftel kleiner – weniger Grafikspeicher und schnellerer Start
+
 *Natur*
 - **Neue Tiere:** Wolf, Braunbär, Pinguin, Krokodil und Panda; Lavakäfer auf Ignis, Eis-Yeti auf Glacius und Xeno-Quallen auf Nexaris
 - **Fische** in Flüssen und Seen (Forelle, Karpfen, Tropenfisch, Eis- und Leuchtfisch) und Magmafische in Lavaseen
