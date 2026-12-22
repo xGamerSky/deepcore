@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.10.6 – Verkaufen aus dem Lager und Korrekturen**
 
 - **Verkaufen aus dem Lager:** Das gemeinsame Lager hat wieder einen Reiter „Verkaufen“. Du wählst Rohstoffe und Mengen aus oder verkaufst nach einer Rückfrage alles auf einmal, ohne es zur Verkaufsstation zu tragen
 - **Abbaufläche 3×3 und 5×5:** Beim Graben nach unten wird jetzt jede Lage vollständig abgebaut, auch mit den schnellsten Bohrern und schräger Blickrichtung. Der Schacht bleibt gerade. Sind Blöcke zu hart für das Werkzeug, sagt das Spiel es dir
