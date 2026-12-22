@@ -5,6 +5,10 @@
 
 const PAIRS = `
 Tuffstein|Tuff
+Bambuswald|Bamboo forest
+Bambus|Bamboo
+Bambuslaub|Bamboo leaves
+Panda|Panda
 Salzgestein|Rock salt
 Magmatit|Magmatite
 Glutmantel|Ember mantle

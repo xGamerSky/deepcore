@@ -1,6 +1,6 @@
 /**
  * Baut aus den gemalten Texturblättern (6×6 Kacheln) den fertigen Block-Atlas.
- *   npm run textures     liest  art/textures/blatt-1…8.jpeg (6: tiefe Gesteine, 7: tiefe Erze, 8: tiefe Gesteine der anderen Planeten)
+ *   npm run textures     liest  art/textures/blatt-1…9.jpeg (6: tiefe Gesteine, 7: tiefe Erze, 8: tiefe Gesteine der anderen Planeten, 9: Bambus)
  *                        schreibt public/assets/textures/blocks.webp, blocks-low.webp (halbe Größe)
  *                        und src/world/blockTiles.json (Name -> Lage und Größe)
  *
@@ -72,6 +72,8 @@ const RECIPE = Object.fromEntries([
   T('leaf', 2, 4, 2, 'leaf', { flat: 1, neutral: 1, spin: 1 }), T('needle', 2, 4, 3, 'leaf', { flat: 1, neutral: 1 }), T('blossom', 2, 4, 4, 'leaf', { flat: 1, neutral: 1, spin: 1 }),
   T('leaves_palm', 2, 4, 5, 'leaf', { flat: 1 }), T('cactus_side', 2, 5, 0, 'one', { seam: 1 }), T('cactus_top', 2, 5, 1, 'one'), T('leaves_apple', 2, 5, 2, 'leaf', { flat: 1 }),
   T('leaves_willow', 2, 5, 3, 'leaf', { flat: 1 }), T('pine_snow_side', 2, 5, 4, 'leaf'), T('leaves_maple', 2, 5, 5, 'leaf', { flat: 1, spin: 1 }),
+  // Blatt 9: Bambuswald (Reihe 1 = gewählte Variante A, Reihen 2/3 = Varianten B/C)
+  T('bamboo_side', 9, 0, 0, 'one', { seam: 1 }), T('bamboo_top', 9, 0, 1, 'one'), T('leaves_bamboo', 9, 0, 2, 'leaf', { flat: 1 }),
   // Blatt 3: Bauen und Technik
   T('planks', 3, 0, 0, 'one'), T('planks_dark', 3, 0, 1, 'one'), T('mossy', 3, 0, 2, 'moss', { flat: 1 }), T('stonebrick', 3, 0, 3, 'one', { seam: 1 }), T('roof_red', 3, 0, 4, 'one', { seam: 1 }), T('roof_blue', 3, 0, 5, 'one', { seam: 1 }),
   ...list('glass metal metal_dark container_orange container_teal container_blue', 3, 1, 'one'),
@@ -125,7 +127,7 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
   /** Vorlage aus dem Blatt holen (mit Abstand zur dunklen Fuge) */
   const sample = ([sheet, row, col], w = PX, h = PX) => {
     const img = imgs[sheet],
-      big = sheet >= 4 && sheet <= 6 || sheet === 8, // Blatt 4–6 und 8: 3×3 große Flächen, sonst 6×6 Kacheln
+      big = (sheet >= 4 && sheet <= 6) || sheet >= 8, // Blatt 4–6, 8 und 9: 3×3 große Flächen, sonst 6×6 Kacheln
       cs = img.width / (big ? 3 : 6),
       m = big ? 13 : cs * 0.03;
     const x = mk(w, h).getContext('2d', { willReadFrequently: true });
@@ -574,7 +576,7 @@ app.whenReady().then(async () => {
     const grass = { grass: BLOCK_BY_KEY.grass.color };
     for (const [, biome, color] of BIOME_GRASS) grass['grass_' + biome] = color;
     const sheets = {};
-    for (const n of [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => fs.existsSync(path.join(SRC, `blatt-${n}.jpeg`)))) sheets[n] = `data:image/jpeg;base64,${fs.readFileSync(path.join(SRC, `blatt-${n}.jpeg`)).toString('base64')}`;
     if (fs.existsSync(path.join(SRC, 'door.png'))) sheets.door = `data:image/png;base64,${fs.readFileSync(path.join(SRC, 'door.png')).toString('base64')}`;
     const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
     await win.loadURL('about:blank');

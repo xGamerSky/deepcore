@@ -311,6 +311,25 @@ const GROW = {
         if (d > r - 0.9 && d <= r + 0.3 && R() > 0.25) b.setIfEmpty(x + dx, h - 1, z + dz, cap);
       }
   },
+  /** Bambus: Horst aus dünnen, hohen Rohren; Laubbüschel an den oberen Knoten und an der Spitze */
+  bamboo(b, x, z, R) {
+    const n = ri(R, 3, 6);
+    const spots = [[0, 0]];
+    for (let i = 0; spots.length < n && i < 20; i++) {
+      const s = [ri(R, -2, 2), ri(R, -2, 2)];
+      if (!spots.some(([a, c]) => Math.abs(a - s[0]) + Math.abs(c - s[1]) < 2)) spots.push(s);
+    }
+    for (const [dx, dz] of spots) {
+      const h = ri(R, 7, 13);
+      column(b, x + dx, z + dz, 0, h, D.bamboo);
+      for (let y = h - 5; y < h; y += 2) {
+        const [ox, oz] = DIRS[ri(R, 0, 3)];
+        b.setIfEmpty(x + dx + ox, y, z + dz + oz, D.leaves_bamboo);
+        if (R() < 0.5) b.setIfEmpty(x + dx + 2 * ox, y + 1, z + dz + 2 * oz, D.leaves_bamboo);
+      }
+      blob(b, x + dx, h, z + dz, 1.3, 1.6, 1.3, D.leaves_bamboo, R, 0.35);
+    }
+  },
   aspen(b, x, z, R) {
     const h = ri(R, 8, 10);
     column(b, x, z, 0, h, D.aspen_log);
@@ -340,6 +359,7 @@ export const TREE_SPECIES = [
   { id: 'mangrove', name: 'Mangrove', r: 4 },
   { id: 'cactus', name: 'Kaktus', r: 2, plant: true },
   { id: 'mushroom', name: 'Riesenpilz', r: 4 },
+  { id: 'bamboo', name: 'Bambus', r: 3 },
 ];
 const SPECIES = Object.fromEntries(TREE_SPECIES.map((s) => [s.id, s]));
 

@@ -29,6 +29,7 @@ export const LEAVES = [
   ['leaves_jacaranda', '#9a6ad0', '#c9a6f0', 8],
   ['leaves_apple', '#4a9a3a', '#d22b2b', 5],
   ['leaves_aspen', '#e8d04a', '#fff08a', 5],
+  ['leaves_bamboo', '#6fb84a', null, 0],
 ];
 // ------------------------------------------------------------------ Blöcke
 const DEFS = [
@@ -66,6 +67,7 @@ const DEFS = [
   ...LEAVES.map(([key]) => [key, key, key, key]),
   ['leaves_pine_snow', 'snow', 'pine_snow_side', 'leaves_pine'],
   ['cactus', 'cactus_top', 'cactus_side', 'cactus_top'],
+  ['bamboo', 'bamboo_top', 'bamboo_side', 'bamboo_top'],
   ['snow', 'snow', 'snow', 'snow'],
 ];
 

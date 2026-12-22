@@ -48,6 +48,8 @@ export const BIOMES = [
   { id: 'obsidian_fields', name: 'Obsidianfelder', ground: '#2a2232', trees: [['dead', 1]], density: 0.01, bush: null, rocks: 1, surface: ['ash', 'scoria', 'obsidian'] },
   { id: 'glacier', name: 'Gletscher', ground: '#bfe0f5', trees: [], density: 0, bush: null, rocks: 0.3, snow: true, surface: ['ice', 'ice', 'snow'] },
   { id: 'frozen_tundra', name: 'Frosttundra', ground: '#7f8f8a', trees: [['dead', 2], ['pine', 1]], density: 0.02, bush: null, rocks: 0.9, snow: true, surface: ['scree', 'permafrost', 'snow'] },
+  // Seit 0.10 (nur Welten mit meta.gen >= 4)
+  { id: 'bamboo_forest', name: 'Bambuswald', ground: '#6fae3e', trees: [['bamboo', 8], ['cherry', 1]], density: 0.6, bush: 'leaves_bamboo', rocks: 0.3 },
   { id: 'mushroom_forest', name: 'Pilzwald', ground: '#6a3f8f', trees: [['mushroom', 4], ['jacaranda', 1]], density: 0.4, bush: null, rocks: 0.2, surface: ['mycel', 'xenosoil', 'mycel'] },
 ];
 export const BIOME_BY_ID = Object.fromEntries(BIOMES.map((b, i) => [b.id, { ...b, index: i }]));
@@ -84,6 +86,9 @@ const PLANET_BIOMES3 = {
   nexaris: [['crystal_plains', 'alien_grove'], ['mushroom_forest', 'alien_grove']],
 };
 
+const TROPICAL = BIOME_BY_ID.tropical.index,
+  CHERRY = BIOME_BY_ID.cherry_grove.index;
+
 const stretch = (n, k) => Math.max(0, Math.min(0.9999, (n - 0.5) * k + 0.5));
 
 /** Biom-Karte eines Seeds; wird kachelweise (16 × 16) bei Bedarf berechnet und zwischengespeichert */
@@ -96,6 +101,7 @@ export class BiomeMap {
     this.seed = seedFrom('biome:' + seedValue + (planet === 'terra' ? '' : ':' + planet));
     this.planet = PLANET_BIOMES[planet] || null;
     this.gen3 = gen >= 3;
+    this.gen4 = gen >= 4;
     this.planet3 = this.gen3 ? PLANET_BIOMES3[planet] || null : null;
     this.relief = relief;
     /** "tx,tz" -> Uint8Array(256) */
@@ -138,7 +144,10 @@ export class BiomeMap {
       // Tafelland: Canyons in heißen, trockenen Gegenden
       if (r.canyon > 0.35 && ti >= 3 && hi <= 2) return BIOME_BY_ID.badlands.index;
     }
-    return TABLE3[ti][hi];
+    const id = TABLE3[ti][hi];
+    // gen 4: Bambuswald teilt sich warme, feuchte Gegenden mit Tropenwald und Kirschhain
+    if (this.gen4 && (id === TROPICAL || id === CHERRY) && noise2(x / 90, z / 90, this.seed + 404) > 0.5) return BIOME_BY_ID.bamboo_forest.index;
+    return id;
   }
 
   /** Biom-Index an einer Blockposition */

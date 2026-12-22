@@ -179,6 +179,9 @@ export const TREE_BLOCKS = [
   [103, 'leaves_apple',    'Apfelbaumlaub',       'leaves_apple',     'leaves', 0.3, 0, '#4a9a3a'],
   [104, 'leaves_aspen',    'Espenlaub',           'leaves_aspen',     'leaves', 0.3, 0, '#e8d04a'],
   [105, 'cactus',          'Kaktus',              'cactus',           'plant',  0.6, 1, '#4f8a32'],
+  // Bambuswald (seit 0.10, nur neue Welten)
+  [204, 'bamboo',          'Bambus',              'bamboo',           'wood',   1.2, 2, '#8fbf4a'],
+  [205, 'leaves_bamboo',   'Bambuslaub',          'leaves_bamboo',    'leaves', 0.3, 0, '#6fb84a'],
 ];
 /**
  * Bauteile mit eigener Form (seit 0.10): Treppen, Türen, Setzling.
@@ -210,6 +213,7 @@ export const BIOME_GRASS = [
   [112, 'redwood_forest', '#6b8a45'], [113, 'savanna', '#b1ad55'], [114, 'mediterranean', '#93b356'],
   [115, 'tropical', '#4fbf38'], [116, 'swamp', '#5a7a3c'], [117, 'mangrove_swamp', '#557f3a'],
   [124, 'tundra', '#8a9560'], [125, 'alpine', '#5e9460'], [126, 'flower_meadow', '#79c84c'],
+  [206, 'bamboo_forest', '#6fae3e'],
 ];
 for (const [id, biome, color] of BIOME_GRASS) DEFS.push([id, 'grass_' + biome, 'Grasboden', 'soil', 0.6, 1, 1, color, 'grass', { drop: 'dirt' }]);
 
