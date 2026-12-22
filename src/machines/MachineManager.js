@@ -61,7 +61,15 @@ export class MachineManager {
     const nets = powerNetworks(machines);
     for (const [id, m] of machines) {
       let v = this.views.get(id);
-      if (!v) this.views.set(id, (v = createMachineView(this.scene, m, this.getState().world)));
+      if (!v) {
+        this.views.set(id, (v = createMachineView(this.scene, m, this.getState().world)));
+        // gerade mit der Rakete angekommen: Landung zeigen
+        const arr = this.getState().meta?.arrival;
+        if (arr && arr.id === id && !arr.played && Date.now() - arr.at < 180000) {
+          arr.played = true;
+          v.landing = { t: 0 };
+        }
+      }
       const p = machinePower(machines, m, nets);
       // pausiert (niemand spielt aktiv) -> Maschinen stehen sichtbar still
       v.unpowered = p.speed <= 0 || !!this.getState().paused;

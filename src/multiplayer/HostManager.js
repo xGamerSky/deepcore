@@ -25,7 +25,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { baseProtected, BASE_MSG, STATIONS, updateGate, homeInFrontOf } from '../world/BaseZone.js';
+import { baseProtected, BASE_MSG, STATIONS, updateGate, homeInFrontOf, setBaseLayout } from '../world/BaseZone.js';
 import { checkStation, levelSite } from '../machines/StationPlacement.js';
 import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 
@@ -39,6 +39,7 @@ import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
 import { RESEARCH_BY_ID, researchBlocker, setResearch } from '../progression/Research.js';
 import { RECIPE_BY_KEY, recipesFor } from '../machines/Smelting.js';
+import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, rocketReady } from '../machines/Rocket.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
@@ -62,6 +63,12 @@ export class HostManager {
     this.econDirty = false;
     this.statsDirty = false;
     this.posTimer = 0;
+    // Raketen: abgebrochener Countdown (Neustart, Absturz) und alte Sitzplätze aus dem Spielstand entfernen
+    for (const m of this.state.machines.values())
+      if (MACHINES[m.type]?.kind === 'rocket') {
+        m.launchAt = 0;
+        m.seats = [];
+      }
 
     this.production = new ProductionManager(this.state, {
       setBlock: (x, y, z, id) => this.setBlock(x, y, z, id),
@@ -189,6 +196,13 @@ export class HostManager {
     const pl = this.players.get(id);
     if (!pl) return;
     this.players.delete(id);
+    // aus der Raketenkapsel nehmen
+    for (const m of this.state.machines.values())
+      if (m.seats?.includes(id)) {
+        m.seats = m.seats.filter((x) => x !== id);
+        this.production.hooks.machineChanged(m);
+        if (m.launchAt && !m.seats.includes(this.net.localId)) this.abortLaunch(m, `${pl.name} hat das Spiel verlassen – Start abgebrochen.`);
+      }
     this.net.broadcast({ t: 'playerLeave', id, name: pl.name }, { includeLocal: true });
     this.broadcastSuccession();
     this.game.snapshots?.forgetAck(id);
@@ -548,7 +562,7 @@ export class HostManager {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, head: m.head || 0, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel) : 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, head: m.head || 0, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel * 10) / 10 : 0, stage: m.stage || 0, seats: [...(m.seats || [])], dest: m.dest || null, launchAt: m.launchAt || 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -864,6 +878,7 @@ export class HostManager {
     }
     this.fluids.update(dt);
     this.growSaplings(dt);
+    this.updateRocket();
     // Dynamit
     for (let i = this.blasts.length - 1; i >= 0; i--) {
       const b = this.blasts[i];
@@ -983,6 +998,12 @@ export class HostManager {
           return this.onPlaceBlock(pl, msg);
         case 'door':
           return this.onDoor(pl, msg);
+        case 'rstage':
+        case 'rfuel':
+        case 'rseat':
+        case 'rdest':
+        case 'rlaunch':
+          return this.onRocket(pl, msg);
         case 'chestPut':
           return this.onChestPut(pl, msg);
         case 'chestTake':
@@ -1509,6 +1530,185 @@ export class HostManager {
     this.reply(pl.id, { t: 'placedBlock', key });
   }
 
+  // ------------------------------------------------------------------ Raumfahrt
+
+  /** Raketen-Aktionen an Startrampe/Landeplatz: Etappe bauen, tanken, einsteigen, Ziel, Start */
+  onRocket(pl, msg) {
+    const st = this.state;
+    const m = st.machines.get(String(msg.id));
+    const def = m && MACHINES[m.type];
+    if (!def || def.kind !== 'rocket') return;
+    const size = def.size || 5;
+    const cx = m.x + size / 2,
+      cz = m.z + size / 2;
+    if (Math.hypot(cx - pl.p[0], cz - pl.p[2]) > 14 && !(m.seats || []).includes(pl.id)) return this.fail(pl.id, 'Die Rakete ist zu weit weg.');
+    if (m.launchAt && msg.t !== 'rseat') return this.fail(pl.id, 'Der Countdown läuft schon.');
+    m.seats = m.seats || [];
+    const changed = () => this.production.hooks.machineChanged(m);
+    if (msg.t === 'rstage') {
+      if (def.pad !== 'launch') return this.fail(pl.id, 'Auf dem Landeplatz wird keine Rakete gebaut.');
+      const s = ROCKET_STAGES[m.stage || 0];
+      if (!s) return;
+      const missing = missingFor(st.economy, s.cost);
+      if (missing.length) return this.fail(pl.id, 'Es fehlt: ' + costLabel(Object.fromEntries(missing.map((x) => [x.key, x.need - x.have]))));
+      pay(st.economy, s.cost);
+      this.econDirty = true;
+      m.stage = (m.stage || 0) + 1;
+      changed();
+      this.notice(`🚀 ${pl.name} hat ${s.name === 'Kapsel' ? 'die' : 'das'} ${s.name} der Rakete gebaut${rocketReady(m) ? ' – die Rakete ist fertig!' : '.'}`);
+      this.game.snapshots?.requestSave('Rakete');
+      return;
+    }
+    if (msg.t === 'rfuel') {
+      if (!rocketReady(m)) return this.fail(pl.id, 'Erst die Rakete fertig bauen.');
+      const room = Math.max(0, FUEL_CAP - (m.fuel || 0));
+      // zuerst aus dem Lager, dann aus dem Rucksack des Spielers (msg.have)
+      const eco = st.economy;
+      const fromStore = Math.min(room, eco.storage.rocket_fuel || 0);
+      const fromBag = Math.min(room - fromStore, Math.max(0, msg.have | 0));
+      if (!fromStore && !fromBag) return this.fail(pl.id, room ? 'Kein Raketentreibstoff im Lager oder Rucksack (Treibstoff-Raffinerie).' : 'Der Tank ist schon voll.');
+      if (fromStore) {
+        eco.storage.rocket_fuel -= fromStore;
+        if (eco.storage.rocket_fuel <= 0) delete eco.storage.rocket_fuel;
+        this.econDirty = true;
+      }
+      m.fuel = (m.fuel || 0) + fromStore + fromBag;
+      if (fromBag) this.reply(pl.id, { t: 'rfueled', n: fromBag });
+      changed();
+      return;
+    }
+    if (msg.t === 'rseat') {
+      const i = m.seats.indexOf(pl.id);
+      if (msg.on) {
+        if (!rocketReady(m)) return this.fail(pl.id, 'Die Rakete ist noch nicht fertig.');
+        for (const o of st.machines.values()) if (o !== m && o.seats?.includes(pl.id)) o.seats = o.seats.filter((x) => x !== pl.id);
+        if (i < 0) {
+          if (m.seats.length >= SEATS) return this.fail(pl.id, `Die Kapsel ist voll (${SEATS} Plätze).`);
+          m.seats.push(pl.id);
+        }
+      } else if (i >= 0) {
+        m.seats.splice(i, 1);
+        // ohne Host (oder leer) kein Start
+        if (m.launchAt && (!m.seats.length || !m.seats.includes(this.net.localId))) this.abortLaunch(m, `${pl.name} ist ausgestiegen – Start abgebrochen.`);
+      }
+      changed();
+      return;
+    }
+    if (msg.t === 'rdest') {
+      const p = PLANET_BY_KEY[msg.planet];
+      if (!p || p.key === (st.meta.planet || 'terra')) return;
+      m.dest = p.key;
+      changed();
+      return;
+    }
+    if (msg.t === 'rlaunch') {
+      if (!rocketReady(m)) return this.fail(pl.id, 'Die Rakete ist noch nicht fertig.');
+      if (!m.seats.includes(pl.id)) return this.fail(pl.id, 'Erst einsteigen.');
+      if ((m.fuel || 0) < FUEL_TRIP - 1e-6) return this.fail(pl.id, `Zu wenig Treibstoff: ${FUEL_TRIP} nötig, ${Math.floor(m.fuel || 0)} im Tank.`);
+      const p = PLANET_BY_KEY[m.dest];
+      if (!p) return this.fail(pl.id, 'Erst ein Ziel wählen.');
+      const why = travelBlocker(p, st);
+      if (why) return this.fail(pl.id, why);
+      // Bis mehrere Planeten gleichzeitig laufen, reist die ganze Sitzung mit dem Host
+      if (!m.seats.includes(this.net.localId)) return this.fail(pl.id, 'Der Host muss mitfliegen.');
+      if (this.rocketLaunch) return this.fail(pl.id, 'Es startet gerade schon eine Rakete.');
+      if (!st.planets.unlocked.includes(p.key) && p.unlock) {
+        const missing = missingFor(st.economy, p.unlock);
+        if (missing.length) return this.fail(pl.id, 'Für den Erstflug fehlt: ' + costLabel(Object.fromEntries(missing.map((x) => [x.key, x.need - x.have]))));
+        pay(st.economy, p.unlock);
+        this.econDirty = true;
+      }
+      m.launchAt = Date.now() + COUNTDOWN * 1000;
+      this.rocketLaunch = { id: m.id, dest: p.key, at: m.launchAt + ASCENT * 1000 };
+      changed();
+      this.notice(`🚀 Countdown! ${pl.name} startet die Rakete nach ${p.name}.`);
+      this.net.broadcast({ t: 'fx', k: 'rlaunch', id: m.id, at: m.launchAt, now: Date.now() }, { includeLocal: true });
+    }
+  }
+
+  abortLaunch(m, why) {
+    m.launchAt = 0;
+    if (this.rocketLaunch?.id === m.id) this.rocketLaunch = null;
+    this.production.hooks.machineChanged(m);
+    this.net.broadcast({ t: 'fx', k: 'rabort', id: m.id }, { includeLocal: true });
+    if (why) this.notice('🚀 ' + why);
+  }
+
+  /** Countdown vorbei und Steigflug geschafft → Reise */
+  updateRocket() {
+    const r = this.rocketLaunch;
+    if (!r || Date.now() < r.at) return;
+    this.rocketLaunch = null;
+    const m = this.state.machines.get(r.id);
+    if (!m) return;
+    const rocket = { fuel: Math.max(0, (m.fuel || 0) - FUEL_TRIP), seats: [...(m.seats || [])], from: this.state.meta.planet || 'terra' };
+    m.stage = 0; // die Rakete ist weg, die Rampe bleibt
+    m.fuel = 0;
+    m.seats = [];
+    m.launchAt = 0;
+    m.dest = null;
+    this.production.hooks.machineChanged(m);
+    this.game.travelTo(r.dest, { rocket });
+  }
+
+  /**
+   * Ankunft auf dem neuen Planeten (this.state ist schon umgeschaltet): freien Landeplatz suchen,
+   * sonst einen neben der Basis aufbauen. Liefert die Landeplatz-Maschine.
+   */
+  landRocket(rocket) {
+    const st = this.state;
+    let pad = null;
+    for (const m of st.machines.values()) {
+      const def = MACHINES[m.type];
+      if (def?.kind === 'rocket' && !rocketReady(m) && (!pad || def.pad === 'landing')) pad = m;
+    }
+    if (!pad) {
+      const gen = st.world.gen;
+      const home = st.base.home;
+      setBaseLayout(st.base);
+      // Ring um die Basis absuchen: eben, außerhalb der Gebäude, Abstand zu Maschinen
+      const fits = (x, z) => {
+        let lo = Infinity,
+          hi = -Infinity;
+        for (let dx = -1; dx <= 5; dx++)
+          for (let dz = -1; dz <= 5; dz++) {
+            if (!gen.inBounds(x + dx, z + dz) || gen.isBorder(x + dx, z + dz)) return null;
+            const t = gen.surfaceTop(x + dx, z + dz);
+            for (let h = 0; h <= 8; h++) if (baseProtected(x + dx, t + h, z + dz)) return null;
+            if (dx >= 0 && dx < 5 && dz >= 0 && dz < 5) {
+              lo = Math.min(lo, t);
+              hi = Math.max(hi, t);
+            }
+          }
+        if (hi - lo > 1) return null;
+        for (const o of st.machines.values()) {
+          const ms = MACHINES[o.type]?.size || 1;
+          if (x < o.x + ms + 1 && x + 6 > o.x && z < o.z + ms + 1 && z + 6 > o.z) return null;
+        }
+        return hi;
+      };
+      let best = null;
+      for (let r = 12; r <= 60 && !best; r += 4)
+        for (let i = 0; i < 16 && !best; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          const x = Math.round(home.x + Math.cos(a) * r) - 2,
+            z = Math.round(home.z + Math.sin(a) * r) - 2;
+          const y = fits(x, z);
+          if (y !== null) best = { x, z, y };
+        }
+      if (!best) best = { x: Math.round(home.x) + 14, z: Math.round(home.z), y: gen.surfaceTop(Math.round(home.x) + 16, Math.round(home.z) + 2) };
+      pad = { id: uid('m').slice(0, 11), type: 'landingpad', x: best.x, z: best.z, baseY: best.y, headY: best.y, level: 0, progress: 0, mined: 0, status: 'active', reason: '', placedBy: 'Raketen-Crew', placedAt: Date.now(), ug: false, slots: {}, out: {} };
+      st.machines.set(pad.id, pad);
+    }
+    pad.stage = ROCKET_STAGES.length;
+    pad.fuel = rocket.fuel;
+    pad.seats = [];
+    pad.dest = rocket.from;
+    pad.launchAt = 0;
+    st.meta.arrival = { id: pad.id, at: Date.now(), seats: rocket.seats };
+    return pad;
+  }
+
   /** Gesetzte Setzlinge wachsen nach einigen Minuten (im Mittel 5) zu einem Baum der Biom-Art */
   growSaplings(dt) {
     this._growT = (this._growT ?? 10) - dt;
@@ -1618,6 +1818,9 @@ export class HostManager {
 
   /** Raketenstart (nur der Host): beim ersten Flug wird die Rakete bezahlt */
   onTravel(pl, msg) {
+    // seit 0.10 nur noch mit einer Rakete (Startrampe), siehe onRocket
+    return this.fail(pl.id, 'Reisen geht nur noch mit einer Rakete: Startrampe im Shop → Maschinen → Raumfahrt.');
+    // eslint-disable-next-line no-unreachable
     if (pl.id !== this.net.localId) return this.fail(pl.id, 'Nur der Host kann die Rakete starten.');
     const p = PLANET_BY_KEY[msg.planet];
     if (!p) return;

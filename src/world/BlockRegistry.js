@@ -409,7 +409,9 @@ export const ALLOYS = [
   { key: 'chromsteel_bar', name: 'Chromstahl-Barren', color: '#e4e9ef', in: { chromite: 2, iron_bar: 1 }, out: 1 },
   { key: 'superalloy_bar', name: 'Superlegierungs-Barren', color: '#6b4fd8', in: { iridium: 1, osmium: 1, rutile: 1 }, out: 1 },
 ];
-for (const b of [...BARS, ...ALLOYS]) {
+/** Raketentreibstoff aus der Raffinerie (Kohleverflüssigung, seit 0.10) */
+export const FUELS = [{ key: 'rocket_fuel', name: 'Raketentreibstoff', color: '#ff8a2a', in: { coal: 4 }, out: 1 }];
+for (const b of [...BARS, ...ALLOYS, ...FUELS]) {
   if (b.block) continue; // Glas bleibt ein Block-Rohstoff
   const inV = Object.entries(b.in).reduce((s, [k, n]) => s + (RESOURCES[k]?.value || (k === 'coal' ? coalV : 0)) * n, 0);
   RESOURCES[b.key] = { key: b.key, name: b.name, value: Math.round((inV * 1.4) / b.out), color: b.color, bar: true };

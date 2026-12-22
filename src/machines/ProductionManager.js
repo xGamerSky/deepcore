@@ -74,7 +74,7 @@ export class ProductionManager {
     for (const m of machines.values()) {
       const k = kindOf(m);
       if (m.off) continue;
-      if (k === 'pole') {
+      if (k === 'pole' || k === 'rocket') {
         if (m.status !== 'active') {
           m.status = 'active';
           m.reason = '';
@@ -95,7 +95,7 @@ export class ProductionManager {
     const sb = 1 + bonus('smelt');
     for (const m of machines.values()) {
       const k = kindOf(m);
-      if (k === 'pole' || k === 'generator' || k === 'battery' || m.off) continue;
+      if (k === 'pole' || k === 'rocket' || k === 'generator' || k === 'battery' || m.off) continue;
       // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
       if (m.status !== 'active' && !recheck) continue;
       const p = machinePower(machines, m, nets);

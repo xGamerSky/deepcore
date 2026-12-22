@@ -12,6 +12,7 @@
  */
 import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '../core/babylon.js';
 import { MACHINES } from './MachineRegistry.js';
+import { rocketLift, countdownLeft } from './Rocket.js';
 import { batCap } from './Power.js';
 import { batteryCap } from './MachineRegistry.js';
 import { windFactor } from '../world/WeatherState.js';
@@ -795,6 +796,165 @@ export class SawmillView extends View {
 }
 
 // ---------------------------------------------------------------------------
+// Raumfahrt (Entwurf B: gelb-anthrazit mit Warnstreifen)
+// ---------------------------------------------------------------------------
+/** Rakete in drei Etappen an einen Knoten bauen; liefert die Teile zum Ein-/Ausblenden */
+function buildRocket(v, parent) {
+  const M = v.M;
+  const parts = { engine: v.node('rEngine', 0, 0, 0, parent), tank: v.node('rTank', 0, 0, 0, parent), capsule: v.node('rCapsule', 0, 0, 0, parent) };
+  // Triebwerk: Düse, Block, vier gelbe Flossen
+  const E = parts.engine;
+  v.cyl('nozzle', 0.45, 0.5, M.dark, 0, 0.95, 0, E, { rt: 0.35, rb: 0.55, tess: 10 });
+  v.cyl('engBody', 0.75, 1.1, M.anth, 0, 1.75, 0, E, { tess: 10 });
+  v.cyl('engBand', 0.77, 0.16, M.hazard, 0, 1.3, 0, E, { tess: 10 });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const fin = v.box('fin', 0.12, 1.3, 0.7, M.yellow, Math.cos(a) * 0.9, 1.55, Math.sin(a) * 0.9, E);
+    fin.rotation.y = -a;
+  }
+  // Tank: gelb-anthrazite Ringe
+  const T = parts.tank;
+  v.cyl('tank', 0.72, 2.8, M.yellow, 0, 3.7, 0, T, { tess: 10 });
+  for (const y of [2.55, 3.7, 4.85]) v.cyl('tankRing', 0.75, 0.22, M.anth, 0, y, 0, T, { tess: 10 });
+  v.box('tankPipe', 0.1, 2.4, 0.1, M.steel, 0.74, 3.7, 0, T);
+  // Kapsel: Kegel, Fenster, Luke mit Leiter
+  const C = parts.capsule;
+  v.cyl('capBase', 0.72, 0.5, M.anth, 0, 5.35, 0, C, { tess: 10 });
+  v.cyl('capCone', 0.7, 1.6, M.yellow, 0, 6.4, 0, C, { rt: 0.18, rb: 0.7, tess: 10 });
+  v.cyl('capTip', 0.18, 0.4, M.dark, 0, 7.35, 0, C, { rt: 0.04, rb: 0.18, tess: 8 });
+  v.box('window', 0.36, 0.3, 0.06, M.cyan, 0, 6.35, 0.5, C);
+  v.box('hatch', 0.5, 0.75, 0.06, plateMat(v.scene, '#ff8a2a'), 0, 5.6, 0.7, C);
+  return parts;
+}
+
+/** Startrampe (5×5): Betonplatte mit Flammengrube, gelber Gitterturm mit Versorgungsarm, Rakete in Etappen */
+export class LaunchPadView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 8.2;
+    this.solid = { h: 0.8, y0: 0, y1: 7.5 };
+    this.attachY = 1;
+    this.box('slab', 5, 0.3, 5, M.concrete, 0, 0.15, 0);
+    for (const [w, d, x, z] of [[5, 0.25, 0, 2.37], [5, 0.25, 0, -2.37], [0.25, 4.5, 2.37, 0], [0.25, 4.5, -2.37, 0]]) this.box('edge', w, 0.08, d, M.hazard, x, 0.34, z);
+    this.box('pit', 2, 0.06, 2, M.grille, 0, 0.32, 0);
+    for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) this.box('clamp', 0.3, 0.6, 0.3, M.anth, x, 0.6, z);
+    // Startturm hinten rechts (Gitter aus Pfosten und Streben)
+    const tx = 1.7,
+      tz = -1.7;
+    for (const [dx, dz] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) this.box('towerPost', 0.12, 7.8, 0.12, M.yellow, tx + dx, 4.2, tz + dz);
+    for (let y = 1; y < 8; y += 1.2) {
+      this.box('towerRing', 0.92, 0.08, 0.08, M.yellow, tx, y, tz - 0.4);
+      this.box('towerRing', 0.92, 0.08, 0.08, M.yellow, tx, y, tz + 0.4);
+      this.box('towerRing', 0.08, 0.08, 0.92, M.yellow, tx - 0.4, y, tz);
+      const b = this.box('brace', 0.06, 1.3, 0.06, M.beamDark, tx, y + 0.6, tz + 0.41);
+      b.rotation.z = 0.6;
+    }
+    this.box('towerTop', 1.1, 0.12, 1.1, M.anth, tx, 8.1, tz);
+    this.lamp(tx, 8.25, tz, 0.08, 0.12);
+    // Versorgungsarme zur Rakete (schwenken beim Start weg)
+    this.arm = this.node('arm', tx - 0.4, 5.6, tz + 0.4);
+    const arm = this.box('armBeam', 1.6, 0.14, 0.14, M.anth, -0.8, 0, 0.8, this.arm);
+    arm.rotation.y = Math.PI / 4;
+    this.box('armHose', 0.06, 0.5, 0.06, M.dark, -1.1, -0.3, 1.1, this.arm);
+    // Bedienpult vorne links
+    this.box('desk', 0.6, 0.7, 0.4, M.anth, -1.9, 0.65, 1.9);
+    this.box('deskPanel', 0.5, 0.3, 0.05, panelMat(scene), -1.9, 1.05, 2.12);
+    // Rakete
+    this.rocket = this.node('rocket', 0, 0, 0);
+    this.parts = buildRocket(this, this.rocket);
+    this.flame = this.ownGlow('#ff8a2a');
+    this.flames = this.node('flames', 0, 0, 0, this.rocket);
+    this.cyl('flame', 0.5, 1.6, this.flame, 0, 0.0, 0, this.flames, { rt: 0.5, rb: 0.08, tess: 8 });
+    this.cyl('flameCore', 0.28, 1.0, this.ownGlow('#fff2a0'), 0, 0.25, 0, this.flames, { rt: 0.28, rb: 0.05, tess: 8 });
+    this.flames.setEnabled(false);
+    this.smoke(8, 0, 0.5, 0, { period: 2.2, rise: 1.2, size: 0.9, hex: '#cfcfcf' });
+    this.fitHeight();
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    const s = data.stage || 0;
+    this.parts.engine.setEnabled(s >= 1);
+    this.parts.tank.setEnabled(s >= 2);
+    this.parts.capsule.setEnabled(s >= 3);
+  }
+  update(dt) {
+    super.update(dt);
+    rocketMotion(this, dt);
+  }
+}
+
+/** Landeplatz (5×5): flache Plattform mit gelbem Landekreis, Lampen an den Ecken, Rampe */
+export class LandingPadView extends View {
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 8;
+    this.solid = { h: 0.8, y0: 0, y1: 0.4 };
+    this.attachY = 0.6;
+    this.box('deck', 5, 0.4, 5, M.anth, 0, 0.2, 0);
+    for (const [w, d, x, z] of [[3, 0.18, 0, 1.5], [3, 0.18, 0, -1.5], [0.18, 3, 1.5, 0], [0.18, 3, -1.5, 0]]) this.box('ring', w, 0.03, d, M.yellow, x, 0.415, z);
+    for (const [w, d, x, z] of [[5, 0.2, 0, 2.4], [5, 0.2, 0, -2.4], [0.2, 4.6, 2.4, 0], [0.2, 4.6, -2.4, 0]]) this.box('rim', w, 0.06, d, M.hazard, x, 0.43, z);
+    for (const [x, z] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) {
+      this.box('lampPost', 0.18, 0.6, 0.18, M.dark, x, 0.7, z);
+      this.lamp(x, 1.05, z, 0.1, 0.14);
+    }
+    const ramp = this.box('ramp', 1.2, 0.08, 1.2, M.hazard, 0, 0.18, 3.0);
+    ramp.rotation.x = 0.32;
+    this.rocket = this.node('rocket', 0, -0.5, 0);
+    this.parts = buildRocket(this, this.rocket);
+    this.flame = this.ownGlow('#ff8a2a');
+    this.flames = this.node('flames', 0, 0, 0, this.rocket);
+    this.cyl('flame', 0.5, 1.6, this.flame, 0, 0.0, 0, this.flames, { rt: 0.5, rb: 0.08, tess: 8 });
+    this.flames.setEnabled(false);
+    this.smoke(6, 0, 0.6, 0, { period: 2.2, rise: 1.2, size: 0.9, hex: '#cfcfcf' });
+    this.fitHeight();
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    const on = (data.stage || 0) >= 3;
+    this.rocket.setEnabled(on);
+  }
+  update(dt) {
+    super.update(dt);
+    rocketMotion(this, dt);
+  }
+}
+
+/** Start (Countdown, Flammen, Steigflug) und Landung (Ankunft aus dem All) einer Rakete */
+function rocketMotion(v, dt) {
+  const m = v.data;
+  const left = countdownLeft(m);
+  const base = v.rocket._baseY ?? (v.rocket._baseY = v.rocket.position.y);
+  let y = base,
+    fire = false;
+  if (left !== null) {
+    fire = left < 3;
+    y = base + rocketLift(m);
+    if (v.arm) v.arm.rotation.y = Math.min(1.2, Math.max(0, (3 - left) * 0.4));
+  } else if (v.arm) v.arm.rotation.y = 0;
+  // Landung: einmal nach der Ankunft von oben herab
+  const arr = v.landing;
+  if (arr) {
+    arr.t += dt;
+    const k = Math.min(1, arr.t / 5);
+    y = base + 45 * Math.pow(1 - k, 2);
+    fire = k < 1;
+    if (k >= 1) v.landing = null;
+  }
+  v.rocket.position.y = y;
+  v.flames.setEnabled(fire);
+  if (fire) {
+    const f = 0.8 + Math.random() * 0.4;
+    v.flames.scaling.set(1, f, 1);
+    v.flame.emissiveColor.set(1, 0.45 + Math.random() * 0.2, 0.1);
+  }
+  v.updateSmoke(dt, fire && y - base < 4);
+}
+
+// ---------------------------------------------------------------------------
 // Energie
 // ---------------------------------------------------------------------------
 /** 6) Kohlegenerator (2×2): Generatorblock, Kohletrichter, Auspuff, Kühler mit Lüfter */
@@ -1098,6 +1258,7 @@ export function createMachineView(scene, data, world) {
   if (def?.kind === 'generator') return def.sun ? new SolarView(scene, data, world) : def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
   if (def?.kind === 'battery') return new GridBatteryView(scene, data, world);
   if (def?.kind === 'pole') return new PoleView(scene, data, world);
+  if (def?.kind === 'rocket') return def.pad === 'launch' ? new LaunchPadView(scene, data, world) : new LandingPadView(scene, data, world);
   if (def?.kind === 'wallbox') return new WallboxView(scene, data, world);
   if (data.type === 'excavator') return new ExcavatorView(scene, data, world);
   if (data.type === 'oredrill') return new OreDrillView(scene, data, world);

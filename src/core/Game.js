@@ -44,6 +44,7 @@ import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
 import { openMachine, quickTransfer } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Animals } from '../world/Animals.js';
+import { RocketClient } from '../machines/RocketClient.js';
 import { Fish } from '../world/Fish.js';
 import { Tutorial } from '../ui/Tutorial.js';
 import { setResearch, bonus } from '../progression/Research.js';
@@ -157,6 +158,7 @@ export class Game extends Emitter {
       }
     };
     this.worldFx = new WorldFx(this);
+    this.rocket = new RocketClient(this);
     this.ambience = new Ambience(this);
     this.soundscape = new SoundScape(this.sound);
     this.animals = new Animals(this);
@@ -405,14 +407,15 @@ export class Game extends Emitter {
       else if (m.wheel) this.cycleSlot(m.wheel);
     } else this.input.consumeMouse();
 
+    this.rocket.update(dt, locked ? this.input : null);
     this.player.update(dt, this.input);
     this.updateFluidHazards(dt);
     this.footsteps.update(dt);
     this.achievements.update(dt);
     this.updateDuck(dt);
     this.syncHand();
-    this.mining.update(dt, this.input, locked && !this.build.active && (!this.playerState.activeItem || this.playerState.activeItem === 'block'));
-    this.gear.update(dt, this.input, locked && !this.build.active);
+    this.mining.update(dt, this.input, locked && !this.player.seatPos && !this.build.active && (!this.playerState.activeItem || this.playerState.activeItem === 'block'));
+    this.gear.update(dt, this.input, locked && !this.player.seatPos && !this.build.active);
     // Einmaliger Tipp, wenn man sich tiefer eingegraben hat
     if (!this.stuckHintShown && this.player.cover >= 4) {
       this.stuckHintShown = true;
@@ -904,7 +907,7 @@ export class Game extends Emitter {
   }
 
   /** Host: Rakete starten – Grundstück wechseln, speichern, Spiel mit dem neuen Planeten neu laden */
-  async travelTo(key) {
+  async travelTo(key, { rocket = null } = {}) {
     if (!this.net.isHost || this.exiting) return;
     const p = planetByKey(key);
     this.exiting = true;
@@ -915,11 +918,14 @@ export class Game extends Emitter {
     this.engine.stopRenderLoop();
     this.host.flush();
     this.state.switchPlanet(key);
-    this.player.setPosition({ ...this.state.base.home, pitch: 0 });
+    // Rakete: auf einem Landeplatz aufsetzen, die Crew steht daneben
+    const pad = rocket ? this.host.landRocket(rocket) : null;
+    const padSpot = pad ? { x: pad.x - 1.5, y: pad.baseY + 1, z: pad.z + 2.5, yaw: Math.PI / 2, pitch: 0 } : null;
+    this.player.setPosition(padSpot && rocket.seats.includes(this.net.localId) ? padSpot : { ...this.state.base.home, pitch: 0 });
     this.state.meta.rev++;
     while (this.snapshots.saving) await new Promise((r) => setTimeout(r, 50));
     await this.snapshots.snapshot('Reise');
-    this.net.broadcast({ t: 'travel', planet: key });
+    this.net.broadcast({ t: 'travel', planet: key, pad: padSpot, seats: rocket?.seats || [] });
     await new Promise((r) => setTimeout(r, 600));
     const worldId = this.state.meta.worldId;
     this.dispose();
@@ -929,12 +935,13 @@ export class Game extends Emitter {
   }
 
   /** Mitspieler: der Host ist abgereist – am neuen Planeten wieder verbinden */
-  async onTravel(key) {
+  async onTravel(key, msg = {}) {
     if (this.net.isHost || this.exiting) return;
     this.exiting = true;
     const p = planetByKey(key);
     const code = this.net.code;
-    this.player.setPosition({ ...loadBase(this.state.planetData?.[key]?.base).home, pitch: 0 });
+    const seated = msg.pad && (msg.seats || []).includes(this.net.localId);
+    this.player.setPosition(seated ? { ...msg.pad } : { ...loadBase(this.state.planetData?.[key]?.base).home, pitch: 0 });
     await this.snapshots.savePlayer();
     this.dispose();
     for (let attempt = 1; attempt <= 8; attempt++) {
@@ -1010,6 +1017,7 @@ export class Game extends Emitter {
     this.gfx?.dispose();
     this.chunks.dispose();
     this.animals?.dispose();
+    this.rocket?.dispose();
     this.fish?.dispose();
     this.env.dispose();
     this.scene.dispose();

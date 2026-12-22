@@ -1289,6 +1289,44 @@ Katze|Cat
 Fuchs|Fox
 Pinguin|Penguin
 Roboter|Robot
+Raumfahrt|Space travel
+Startrampe|Launch pad
+Landeplatz|Landing pad
+Treibstoff-Raffinerie|Fuel refinery
+⛽ Treibstoff-Raffinerie|⛽ Fuel refinery
+🚀 Startrampe|🚀 Launch pad
+🚀 Landeplatz|🚀 Landing pad
+Raketentreibstoff|Rocket fuel
+Rakete|Rocket
+Triebwerk|Engine
+Treibstofftank|Fuel tank
+Kapsel|Capsule
+Tank|Tank
+Ziel|Destination
+Einsteigen|Board
+Aussteigen|Leave
+🚀 Start|🚀 Launch
+✔ gebaut|✔ built
+später|later
+noch niemand eingestiegen|nobody on board yet
+🚀 Erreichbar mit der Rakete|🚀 Reachable by rocket
+Erst die Rakete fertig bauen.|Finish building the rocket first.
+Die Rakete ist noch nicht fertig.|The rocket isn't finished yet.
+Erst einsteigen.|Board first.
+Erst ein Ziel wählen.|Choose a destination first.
+Der Host muss mitfliegen.|The host has to fly along.
+Der Tank ist schon voll.|The tank is already full.
+Die Rakete ist zu weit weg.|The rocket is too far away.
+Der Countdown läuft schon.|The countdown is already running.
+Es startet gerade schon eine Rakete.|A rocket is already launching.
+Auf dem Landeplatz wird keine Rakete gebaut.|Rockets aren't built on the landing pad.
+Kein Raketentreibstoff im Lager oder Rucksack (Treibstoff-Raffinerie).|No rocket fuel in storage or backpack (fuel refinery).
+Hier steht gerade keine Rakete. Raketen landen automatisch auf freien Landeplätzen.|No rocket here right now. Rockets land automatically on free landing pads.
+Nur wer in der Kapsel sitzt, fliegt mit. Solange noch nicht mehrere Planeten gleichzeitig laufen, muss der Host mitfliegen – Mitspieler ohne Platz kommen dann trotzdem mit und landen an der Basis.|Only those seated in the capsule fly along. Until several planets can run at once, the host has to fly along – players without a seat still come along and land at the base.
+Reisen geht nur noch mit einer Rakete: Startrampe im Shop → Maschinen → Raumfahrt.|Travel now only works by rocket: launch pad in Shop → Machines → Space travel.
+Verflüssigt Kohle zu Raketentreibstoff (4 Kohle → 1 Treibstoff). Läuft mit Strom. Eine volle Tankfüllung der Rakete reicht für Hin- und Rückflug.|Liquefies coal into rocket fuel (4 coal → 1 fuel). Runs on power. A full rocket tank lasts for the outbound and return flight.
+Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu vier Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.|Launch tower with gantry for a rocket. Build the rocket here in three stages (engine, tank, capsule), fill it with rocket fuel and board – up to four players fly along. Several launch pads = several rockets.
+Plattform, auf der ankommende Raketen landen. Fehlt auf dem Zielplanet ein freier Landeplatz, baut die Raketen-Crew bei der Ankunft automatisch einen neben der Basis.|Platform where arriving rockets land. If the destination planet has no free landing pad, the rocket crew automatically builds one next to the base on arrival.
 `;
 
 export const EN = {};
@@ -1373,6 +1411,9 @@ export const EN_PATTERNS = [
   [/^– (.+)$/, (x) => '– ' + t(x)],
   [/^● schmilzt – (.+)$/, (x) => '● smelting – ' + t(x)],
   [/^● sägt – (.+)$/, (x) => '● sawing – ' + t(x)],
+  [/^🚀 Countdown: (\d+)$/, (n) => '🚀 Countdown: ' + n],
+  [/^Crew \((\d+)\/(\d+)\)$/, (a, b) => `Crew (${a}/${b})`],
+  [/^Erstflug: (.+)$/, (x) => 'First flight: ' + x],
   [/^([\d.,]+) kW ·$/, '$1 kW ·'],
   [/^🔋 Akku (\d+) %$/, '🔋 Battery $1 %'],
   [/^\(noch (.+) Laufzeit\)$/, '($1 runtime left)'],

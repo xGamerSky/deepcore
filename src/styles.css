@@ -1928,6 +1928,13 @@ div.islot.empty {
   font-size: 12px;
 }
 
+/* Rakete und andere Zeilen ohne Tabelle */
+.panel .ci {
+  width: 20px;
+  height: 20px;
+  vertical-align: -5px;
+}
+
 /* Kiste */
 .chest-table .ci {
   width: 18px;

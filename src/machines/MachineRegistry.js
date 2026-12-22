@@ -85,6 +85,44 @@ export const MACHINES = {
     demand: 5,
     available: true,
   },
+  refinery: {
+    key: 'refinery',
+    kind: 'smelter',
+    recipes: 'fuel',
+    name: 'Treibstoff-Raffinerie',
+    desc: 'Verflüssigt Kohle zu Raketentreibstoff (4 Kohle → 1 Treibstoff). Läuft mit Strom. Eine volle Tankfüllung der Rakete reicht für Hin- und Rückflug.',
+    size: 3,
+    cycle: 15,
+    cost: { credits: 30000, iron_bar: 15, copper_bar: 10 },
+    upgradeBase: 8000,
+    color: '#f2b134',
+    demand: 10,
+    available: true,
+  },
+  launchpad: {
+    key: 'launchpad',
+    kind: 'rocket',
+    pad: 'launch',
+    name: 'Startrampe',
+    desc: 'Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu vier Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.',
+    size: 5,
+    cost: { credits: 50000, iron_bar: 20, stonebrick: 20 },
+    upgradeBase: 0,
+    color: '#f2b134',
+    available: true,
+  },
+  landingpad: {
+    key: 'landingpad',
+    kind: 'rocket',
+    pad: 'landing',
+    name: 'Landeplatz',
+    desc: 'Plattform, auf der ankommende Raketen landen. Fehlt auf dem Zielplanet ein freier Landeplatz, baut die Raketen-Crew bei der Ankunft automatisch einen neben der Basis.',
+    size: 5,
+    cost: { credits: 15000, stonebrick: 30, iron_bar: 5 },
+    upgradeBase: 0,
+    color: '#5b6470',
+    available: true,
+  },
   alloyworks: {
     key: 'alloyworks',
     kind: 'smelter',
@@ -241,7 +279,7 @@ export function machineStats(m) {
   if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(SMELT_UPGRADE, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'generator') return { def, kw: def.power * Math.pow(1.4, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'wallbox') return { def, kw: def.demand * Math.pow(1.4, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
-  if (def.kind === 'pole') return { def, upgradeCost: 0 };
+  if (def.kind === 'pole' || def.kind === 'rocket') return { def, upgradeCost: 0 };
   if (def.kind === 'battery') return { def, kw: batteryKw(m), cap: batteryCap(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'survey') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   const head = def.heads && lvl >= HEAD_MIN_LEVEL ? Math.min(DRILL_HEADS.length, m.head || 0) : 0;

@@ -10,18 +10,21 @@ import { RECIPE_BY_KEY, recipeGain, recipesFor, haveOf, groupKeys } from '../mac
 import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
+import { itemIcon } from './Icons.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
-import { missingFor } from '../resources/Economy.js';
+import { missingFor, costLabel } from '../resources/Economy.js';
+import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, rocketReady, countdownLeft } from '../machines/Rocket.js';
+import { PLANETS, travelBlocker } from '../progression/PlanetManager.js';
 
 const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
 /** Restzeit als m:ss */
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} min`;
-const icon = (k) => `<img class="ci" src="${resIcon(k) || ''}" alt="">`;
+const icon = (k) => `<img class="ci" src="${resIcon(k) || itemIcon(k) || ''}" alt="">`;
 
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   const kind = m0 && MACHINES[m0.type]?.kind;
-  const title = { alloy: '🔥 Legierungswerk', saw: '🪚 Sägewerk' }[MACHINES[game.state.machines.get(machineId)?.type]?.recipes] || { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
+  const title = { alloy: '🔥 Legierungswerk', saw: '🪚 Sägewerk', fuel: '⛽ Treibstoff-Raffinerie' }[MACHINES[m0?.type]?.recipes] || (kind === 'rocket' ? `🚀 ${MACHINES[m0.type].name}` : null) || { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
     title,
@@ -31,6 +34,7 @@ export function openMachine(game, machineId) {
       const m = game.state.machines.get(machineId);
       if (!m) return '<p class="muted">Diese Maschine existiert nicht mehr.</p>';
       if (kind === 'pole') return poleHtml(game, m);
+      if (kind === 'rocket') return rocketHtml(game, m);
       const ctl = powerCtlHtml(m, kind);
       if (kind === 'smelter') return ctl + smelterHtml(game, m);
       if (kind === 'generator') return ctl + generatorHtml(game, m);
@@ -43,12 +47,20 @@ export function openMachine(game, machineId) {
       if (!m) return '';
       const st = machineStats(m);
       if (kind === 'pole') return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
+      if (kind === 'rocket') return (m.stage || 0) ? '' : '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
       const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', battery: '+50 % Speicher' }[kind] || 'Doppelte Kraft';
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
         <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
     actions: {
+      rstage: () => game.net.sendToHost({ t: 'rstage', id: machineId }),
+      rfuel: () => game.net.sendToHost({ t: 'rfuel', id: machineId, have: game.playerState.inventory.rocket_fuel || 0 }),
+      rdest: (k) => game.net.sendToHost({ t: 'rdest', id: machineId, planet: k }),
+      rseat: (on) => {
+        game.net.sendToHost({ t: 'rseat', id: machineId, on: on === '1' });
+      },
+      rlaunch: () => game.net.sendToHost({ t: 'rlaunch', id: machineId }),
       power: () => {
         const m = game.state.machines.get(machineId);
         if (m) game.net.sendToHost({ t: 'mpower', id: machineId, off: !m.off });
@@ -501,6 +513,55 @@ function generatorHtml(game, m) {
 }
 
 // ------------------------------------------------------------------ Strommast & Wallbox
+
+/** Startrampe / Landeplatz: Bau in Etappen, Tank, Ziel, Crew, Start */
+function rocketHtml(game, m) {
+  const def = MACHINES[m.type];
+  const st = game.state;
+  const stage = m.stage || 0;
+  const ready = rocketReady(m);
+  const me = game.net.localId;
+  const seated = (m.seats || []).includes(me);
+  const names = (m.seats || []).map((id) => escapeHtml(game.remotePlayers.info.get(id)?.name || (id === me ? game.profile.name : '?')));
+  const left = countdownLeft(m);
+  let html = `<p class="muted" style="margin-top:0">${escapeHtml(def.desc)}</p>`;
+  if (def.pad === 'launch' || stage) {
+    html += '<div class="section-title">Rakete</div><table class="list">';
+    ROCKET_STAGES.forEach((s, i) => {
+      const done = stage > i;
+      const next = stage === i && def.pad === 'launch';
+      const miss = next ? missingFor(st.economy, s.cost) : [];
+      html += `<tr><td>${icon(s.icon)} ${escapeHtml(s.name)}</td><td class="num">${done ? '<span class="good">✔ gebaut</span>' : next ? `<button class="small ${miss.length ? '' : 'primary'}" data-act="rstage" ${miss.length ? 'disabled' : ''}>Bauen · ${escapeHtml(costLabel(s.cost))}</button>` : '<span class="muted">später</span>'}</td></tr>`;
+    });
+    html += '</table>';
+  }
+  if (!ready) {
+    if (def.pad === 'landing') html += '<p class="muted">Hier steht gerade keine Rakete. Raketen landen automatisch auf freien Landeplätzen.</p>';
+    return html;
+  }
+  const fuel = m.fuel || 0;
+  const have = (st.economy.storage.rocket_fuel || 0) + (game.playerState.inventory.rocket_fuel || 0);
+  html += `<div class="section-title">Tank</div>
+    <div class="row"><span class="grow">${icon('rocket_fuel')} ${fmtDec(fuel, 1)} / ${FUEL_CAP} Treibstoff <span class="muted">(ein Flug: ${FUEL_TRIP})</span></span>
+    <button class="small" data-act="rfuel" ${fuel >= FUEL_CAP || !have ? 'disabled' : ''}>⛽ Tanken (${fmt(have)} da)</button></div>
+    <div class="bar"><i style="width:${Math.min(100, (fuel / FUEL_CAP) * 100)}%"></i></div>`;
+  const here = st.meta.planet || 'terra';
+  html += '<div class="section-title">Ziel</div><div class="row" style="flex-wrap:wrap;gap:6px">';
+  for (const p of PLANETS) {
+    if (p.key === here) continue;
+    const why = travelBlocker(p, st);
+    const first = !st.planets.unlocked.includes(p.key) && p.unlock;
+    html += `<button class="small ${m.dest === p.key ? 'primary' : ''}" data-act="rdest" data-arg="${p.key}" ${why ? `disabled title="${escapeHtml(why)}"` : ''}>${p.icon} ${p.name}${first ? ` · Erstflug ${escapeHtml(costLabel(p.unlock))}` : ''}</button>`;
+  }
+  html += '</div>';
+  html += `<div class="section-title">Crew (${names.length}/${SEATS})</div><p>${names.join(', ') || '<span class="muted">noch niemand eingestiegen</span>'}</p>
+    <p class="muted small-note">Nur wer in der Kapsel sitzt, fliegt mit. Solange noch nicht mehrere Planeten gleichzeitig laufen, muss der Host mitfliegen – Mitspieler ohne Platz kommen dann trotzdem mit und landen an der Basis.</p>`;
+  if (left !== null) html += `<p class="good" style="font-size:20px">🚀 Countdown: ${Math.max(0, Math.ceil(left))}</p>`;
+  else
+    html += `<div class="row" style="gap:8px">${seated ? '<button data-act="rseat" data-arg="0">Aussteigen</button>' : `<button class="primary" data-act="rseat" data-arg="1" ${(m.seats || []).length >= SEATS ? 'disabled' : ''}>Einsteigen</button>`}
+      <button class="primary" data-act="rlaunch" ${seated && m.dest && fuel >= FUEL_TRIP ? '' : 'disabled'}>🚀 Start</button></div>`;
+  return html;
+}
 
 function poleHtml(game, m) {
   const net = powerNetworks(game.state.machines).netOf.get(m.id);

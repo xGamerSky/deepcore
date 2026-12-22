@@ -92,7 +92,8 @@ const GEAR_GROUPS = [
 const MACHINE_GROUPS = [
   { key: 'mining', label: 'Abbau', test: (d) => !d.kind },
   { key: 'power', label: 'Stromversorgung', test: (d) => ['generator', 'pole', 'wallbox', 'battery'].includes(d.kind) },
-  { key: 'process', label: 'Verarbeitung', test: (d) => d.kind === 'smelter' },
+  { key: 'process', label: 'Verarbeitung', test: (d) => d.kind === 'smelter' && d.recipes !== 'fuel' },
+  { key: 'space', label: 'Raumfahrt', test: (d) => d.kind === 'rocket' || d.recipes === 'fuel' },
 ];
 
 const img = (src, cls = '') => (src ? `<img class="${cls}" src="${src}" alt="">` : '');

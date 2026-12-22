@@ -133,6 +133,10 @@ export class SyncManager {
         g.inventory.remove({ [msg.key]: 1 });
         g.gear?.onPlaced(msg.key);
         break;
+      case 'rfueled':
+        g.inventory.remove({ rocket_fuel: msg.n });
+        g.ui.refresh();
+        break;
       case 'placeFail':
         if (msg.why) g.ui.toast(msg.why, 'warn');
         break;
@@ -190,6 +194,14 @@ export class SyncManager {
       case 'fx':
         if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
         else if (msg.k === 'boom') g.worldFx.onBoom(msg);
+        else if (msg.k === 'rlaunch' || msg.k === 'rabort') {
+          const m = g.state.machines.get(msg.id);
+          if (m) {
+            m.launchLocal = msg.k === 'rlaunch' ? Date.now() + (msg.at - msg.now) : 0;
+            if (msg.k === 'rlaunch') m.launchAt = msg.at;
+            else m.launchAt = 0;
+          }
+        }
         else if (msg.k === 'bucket') {
           g.effects.burst(msg.x + 0.5, msg.y + 0.6, msg.z + 0.5, msg.fluid === 'lava' ? '#ff8a1a' : '#7fb3ff', 10, 0.8);
           if (msg.fluid === 'lava') g.sound.playFx('sizzle', 0.4);
@@ -199,7 +211,7 @@ export class SyncManager {
         if (!this.net.isHost) g.snapshots.onHostSnapshot(msg);
         break;
       case 'travel':
-        g.onTravel(msg.planet);
+        g.onTravel(msg.planet, msg);
         break;
       case 'kicked':
         g.net._clientLost('Der Host hat dich aus der Welt entfernt.');

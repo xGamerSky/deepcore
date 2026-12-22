@@ -1,12 +1,12 @@
 /**
  * Schmelzofen-Rezepte und Auswahl (gemeinsam für Host-Simulation und Anzeige).
  */
-import { BARS, ALLOYS, SAWS, GROUPS, RESOURCES, resourceName } from '../world/BlockRegistry.js';
+import { BARS, ALLOYS, SAWS, FUELS, GROUPS, RESOURCES, resourceName } from '../world/BlockRegistry.js';
 import { MACHINES } from './MachineRegistry.js';
 
 export const RECIPES = BARS;
-export const RECIPE_BY_KEY = Object.fromEntries([...BARS, ...ALLOYS, ...SAWS].map((b) => [b.key, b]));
-const LISTS = { alloy: ALLOYS, saw: SAWS };
+export const RECIPE_BY_KEY = Object.fromEntries([...BARS, ...ALLOYS, ...SAWS, ...FUELS].map((b) => [b.key, b]));
+const LISTS = { alloy: ALLOYS, saw: SAWS, fuel: FUELS };
 /** Rezepte eines Maschinentyps (Schmelzofen: Barren + Glas, Legierungswerk: Legierungen, Sägewerk: Bretter) */
 export const recipesFor = (type) => LISTS[MACHINES[type]?.recipes] || BARS;
 /** Schlüssel einer Zutat: Gruppe (z. B. „@wood_light“) oder ein einzelner Rohstoff */

@@ -312,7 +312,7 @@ export function openPauseMenu(game, tab = 'game') {
       if (t === 'planets') {
         const st = game.state;
         const isHost = game.net.isHost;
-        return `<p class="muted" style="margin-top:0;font-size:13px">Jeder Planet ist eine eigene Welt mit eigenen Schichten und Erzen. <b>Credits, Lager und Forschung reisen mit</b>; Maschinen, Kisten und Wegpunkte bleiben auf ihrem Planeten. Die erste Reise kostet den Bau der Rakete, danach fliegt ihr kostenlos hin und her. ${isHost ? '' : '<br>Die Rakete startet nur der Host – alle Mitspieler fliegen automatisch mit.'}</p>
+        return `<p class="muted" style="margin-top:0;font-size:13px">Jeder Planet ist eine eigene Welt mit eigenen Schichten und Erzen. <b>Credits, Lager und Forschung reisen mit</b>; Maschinen, Kisten und Wegpunkte bleiben auf ihrem Planeten. Gereist wird mit der <b>Rakete</b>: Startrampe bauen (Shop → Maschinen → Raumfahrt), die Rakete in drei Etappen fertigstellen, mit Treibstoff aus der Raffinerie volltanken und einsteigen. Eine Tankfüllung reicht für Hin- und Rückflug; der erste Flug zu einem Planeten kostet zusätzlich die Erstflug-Ausrüstung.</p>
         <div class="cards">${PLANETS.map((p) => {
           const unlocked = st.planets.unlocked.includes(p.key);
           const here = st.meta.planet === p.key;
@@ -323,12 +323,12 @@ export function openPauseMenu(game, tab = 'game') {
           let action = '';
           if (here) action = '<span class="good">● Ihr seid hier</span>';
           else if (why) action = `<span class="muted">🔒 ${escapeHtml(why)}</span>`;
-          else action = `<button class="${afford ? 'primary' : ''}" data-act="travel" data-arg="${p.key}" ${isHost && afford ? '' : 'disabled'}>🚀 ${unlocked ? 'Hinfliegen' : 'Rakete bauen & starten'}</button>`;
+          else action = `<span class="${afford ? 'good' : 'muted'}">🚀 Erreichbar mit der Rakete</span>`;
           return `<div class="card ${unlocked ? 'owned' : 'locked'}">
             <h3><span style="font-size:20px">${p.icon}</span> ${p.name}</h3>
             <div class="desc">${p.desc}</div>
             <div class="stats muted small-note">Erze: ${escapeHtml(ores)}</div>
-            ${cost ? `<div class="stats">Rakete: <b>${escapeHtml(costLabel(cost))}</b></div>` : ''}
+            ${cost ? `<div class="stats">Erstflug: <b>${escapeHtml(costLabel(cost))}</b></div>` : ''}
             <div class="stats">${action}</div>
           </div>`;
         }).join('')}</div>`;
