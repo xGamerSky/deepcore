@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.10.8 – Begehbare Rakete, bessere Grafik und Korrekturen im Mehrspieler**
 
 - **Mitspieler fallen nicht mehr aus der Rakete:** Die ganze Crew bleibt vom Start bis nach der Landung an Bord und sieht sich auch im Weltall. Vorher sackten Figuren beim Steigflug durch den Boden, die Leertaste warf einen hinaus, und wer nach dem Host ankam, verpasste die Landung
 - **Einsteigen mit [E]:** An der fertigen Rakete bringt dich [E] direkt in die Kabine. Tank, Ziel und Start findest du dort am Steuerpult; das Fenster der Rampe öffnet [Shift+E]
