@@ -141,7 +141,7 @@ export const QUESTS = [
   { id: 'depth2500', title: 'Xeno-Kern', text: 'Erreiche 2.500 m Tiefe.', reward: 20000, progress: (ps) => [Math.min(2500, ps.stats.deepest), 2500] },
   // --- Tiefe Schichten (nur auf Planeten mit tiefem Kern, z. B. Terra bis 25.000 m) ---
   { id: 'wolfram', minCore: 5000, title: 'Hartmetall', text: 'Baue Wolframerz ab – im Gneis ab 2.500 m.', reward: 100000, progress: (ps) => [ps.stats.mined?.wolfram ? 1 : 0, 1] },
-  { id: 'alloyworks', minCore: 5000, title: 'Legierungen', text: 'Kauft ein Legierungswerk (Shop → Maschinen) und stellt es auf – Wolfram + Graphit ergeben Wolframkarbid.', reward: 150000, progress: (ps, g) => [machinesOf(g, 'alloyworks').length ? 1 : 0, 1] },
+  { id: 'alloyworks', minCore: 5000, title: 'Legierungen', text: 'Kauft einen Legierungsofen (Shop → Maschinen) und stellt ihn auf – Wolfram + Graphit ergeben Wolframkarbid.', reward: 150000, progress: (ps, g) => [machinesOf(g, 'alloyworks').length ? 1 : 0, 1] },
   { id: 'depth5000', minCore: 5000, title: 'Kristallkammer', text: 'Erreiche 5.000 m Tiefe – den Pegmatit mit Smaragden und Tantal.', reward: 250000, progress: (ps) => [Math.min(5000, ps.stats.deepest), 5000] },
   { id: 'emerald', minCore: 5000, title: 'Grünes Feuer', text: 'Baue 5 Smaragde ab.', reward: 400000, progress: (ps) => [Math.min(5, ps.stats.mined?.emerald || 0), 5] },
   { id: 'coolsuit', minCore: 10000, title: 'Kühlen Kopf bewahren', text: 'Kaufe den Kühlanzug (Shop → Ausrüstung) – ab 10.000 m wird es heiß.', reward: 500000, progress: (ps) => [ps.gear?.coolsuit || ps.gear?.coolsuit2 ? 1 : 0, 1] },

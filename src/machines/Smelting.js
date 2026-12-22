@@ -7,7 +7,7 @@ import { MACHINES } from './MachineRegistry.js';
 export const RECIPES = BARS;
 export const RECIPE_BY_KEY = Object.fromEntries([...BARS, ...ALLOYS, ...SAWS, ...FUELS].map((b) => [b.key, b]));
 const LISTS = { alloy: ALLOYS, saw: SAWS, fuel: FUELS };
-/** Rezepte eines Maschinentyps (Schmelzofen: Barren + Glas, Legierungswerk: Legierungen, Sägewerk: Bretter) */
+/** Rezepte eines Maschinentyps (Schmelzofen: Barren + Glas, Legierungsofen: Legierungen, Kreissäge: Bretter) */
 export const recipesFor = (type) => LISTS[MACHINES[type]?.recipes] || BARS;
 /** Schlüssel einer Zutat: Gruppe (z. B. „@wood_light“) oder ein einzelner Rohstoff */
 export const groupKeys = (k) => GROUPS[k]?.keys || [k];

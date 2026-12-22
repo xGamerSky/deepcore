@@ -1284,10 +1284,10 @@ Edelsteinhandel|Gem trading
 Weitere +20 % auf alle Verkaufspreise.|Another +20 % on all sale prices.
 Diamantsiebe|Diamond sieves
 Weitere +8 % Chance auf doppelte Ausbeute.|Another +8 % chance of double yield.
-Legierungswerk|Alloy works
-🔥 Legierungswerk|🔥 Alloy works
+Legierungsofen|Alloy furnace
+🔥 Legierungsofen|🔥 Alloy furnace
 Hochofen-Turm für die Metalle der Tiefe: schmilzt mit Strom statt Kohle Wolfram, Nickel, Molybdän, Chrom, Iridium und Osmium zu Legierungsbarren – die braucht ihr für die Bohrer, Bohrköpfe und Kühlanzüge der tiefen Schichten.|Blast-furnace tower for the metals of the deep: melts tungsten, nickel, molybdenum, chrome, iridium and osmium into alloy bars using power instead of coal – you need them for the drills, drill heads and cooling suits of the deep layers.
-Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Legierungswerk schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.|Fill the deep ores (and iron bars for chrome steel) into the slots – from the backpack, the storage or by conveyor. The alloy works melts with power, no coal needed. Finished alloys go onto an outgoing conveyor or into its own storage.
+Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Legierungsofen schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.|Fill the deep ores (and iron bars for chrome steel) into the slots – from the backpack, the storage or by conveyor. The alloy furnace melts with power, no coal needed. Finished alloys go onto an outgoing conveyor or into its own storage.
 Wolframkarbid-Barren|Tungsten carbide bar
 Nickel-Molybdän-Barren|Nickel-molybdenum bar
 Chromstahl-Barren|Chrome steel bar
@@ -1295,16 +1295,24 @@ Superlegierungs-Barren|Superalloy bar
 Keine passenden Erze oder Barren in den Slots|No matching ores or bars in the slots
 Auf diesem Planeten gibt es dafür keine Rohstoffe.|There are no raw materials for this on this planet.
 Legierungen|Alloys
-Kauft ein Legierungswerk (Shop → Maschinen) und stellt es auf – Wolfram + Graphit ergeben Wolframkarbid.|Buy an alloy works (Shop → Machines) and set it up – tungsten + graphite make tungsten carbide.
-Sägewerk|Sawmill
-🪚 Sägewerk|🪚 Sawmill
+Kauft einen Legierungsofen (Shop → Maschinen) und stellt ihn auf – Wolfram + Graphit ergeben Wolframkarbid.|Buy an alloy furnace (Shop → Machines) and set it up – tungsten + graphite make tungsten carbide.
+Kreissäge|Circular saw
+🪚 Kreissäge|🪚 Circular saw
 Sägt Holzstämme zu Brettern und Stein zu Steinziegeln; aus Brettern und Ziegeln werden Treppen und Türen. Läuft mit Strom – Stämme, Steine oder Bretter in die Slots füllen (oder per Förderband).|Saws logs into planks and stone into stone bricks; planks and bricks become stairs and doors. Runs on power – fill logs, stone or planks into the slots (or by conveyor).
-Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Sägewerk schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Es läuft mit Strom.|Fill wood (any tree species), stone, planks or stone bricks into the slots – from the backpack, the storage or by conveyor. The sawmill cuts them into planks, stone bricks, stairs and doors for building. It runs on power.
+Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Sie läuft mit Strom.|Fill wood (any tree species), stone, planks or stone bricks into the slots – from the backpack, the storage or by conveyor. The circular saw cuts them into planks, stone bricks, stairs and doors for building. It runs on power.
 ● sägt|● sawing
 Helle Bretter|Light planks
 Dunkle Bretter|Dark planks
 Steinziegel|Stone bricks
 Glas|Glass
+Rotes Glas|Red glass
+Gelbes Glas|Yellow glass
+Grünes Glas|Green glass
+Türkises Glas|Turquoise glass
+Blaues Glas|Blue glass
+Violettes Glas|Purple glass
+Milchglas|Milk glass
+Rauchglas|Smoked glass
 Helle Holztreppe|Light wooden stairs
 Dunkle Holztreppe|Dark wooden stairs
 Steintreppe|Stone stairs

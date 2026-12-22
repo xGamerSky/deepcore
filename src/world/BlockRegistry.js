@@ -110,11 +110,20 @@ const DEFS = [
   [146, 'rutile',      'Rutil',             'ore',     5600, 13,   8200,  '#6e7a6e', 'crystal', { spot: '#e0a83a' }],
   [147, 'iridium',     'Iridiumerz',        'ore',     8800, 14,   10500, '#2a2422', 'ore',     { spot: '#e8ecf2', metal: true, core: 0.06 }],
   [148, 'osmium',      'Osmiumerz',         'ore',     9200, 14,   12000, '#2a2422', 'ore',     { spot: '#8aa6c8', metal: true, core: 0.08 }],
-  // Bauen (seit 0.10): Bretter und Steinziegel aus dem Sägewerk, Glas aus dem Schmelzofen
+  // Bauen (seit 0.10): Bretter und Steinziegel aus der Kreissäge, Glas aus dem Schmelzofen
   [149, 'planks',      'Helle Bretter',     'wood',    1.5,  1,    3,     '#c08a4e', 'decor',   { decor: 'planks' }],
   [150, 'planks_dark', 'Dunkle Bretter',    'wood',    1.5,  1,    3,     '#7a4a2a', 'decor',   { decor: 'planks_dark' }],
   [151, 'stonebrick',  'Steinziegel',       'rock',    3.0,  2,    4,     '#8b8d92', 'decor',   { decor: 'stonebrick' }],
   [152, 'glass',       'Glas',              'rock',    0.6,  1,    6,     '#bfe6f5', null,      { see: 'glass_clear' }],
+  // Farbglas (seit 0.10): Glas mit einem Erz als Farbstoff, ebenfalls aus dem Schmelzofen
+  [207, 'glass_red',    'Rotes Glas',        'rock',    0.6,  1,    8,     '#d8433a', null,      { see: 'glass_red' }],
+  [208, 'glass_yellow', 'Gelbes Glas',       'rock',    0.6,  1,    8,     '#f2c53a', null,      { see: 'glass_yellow' }],
+  [209, 'glass_green',  'Grünes Glas',       'rock',    0.6,  1,    8,     '#4fae4a', null,      { see: 'glass_green' }],
+  [210, 'glass_cyan',   'Türkises Glas',     'rock',    0.6,  1,    8,     '#3ac2c0', null,      { see: 'glass_cyan' }],
+  [211, 'glass_blue',   'Blaues Glas',       'rock',    0.6,  1,    8,     '#3a6ee0', null,      { see: 'glass_blue' }],
+  [212, 'glass_purple', 'Violettes Glas',    'rock',    0.6,  1,    8,     '#9a4fd0', null,      { see: 'glass_purple' }],
+  [213, 'glass_white',  'Milchglas',         'rock',    0.6,  1,    8,     '#eef2f5', null,      { see: 'glass_white' }],
+  [214, 'glass_smoke',  'Rauchglas',         'rock',    0.6,  1,    8,     '#4a4e56', null,      { see: 'glass_smoke' }],
   // Tiefe Schichten von Ignis, Glacius und Nexaris (2.500–24.000 m, seit 0.10)
   [182, 'tuff',        'Tuffstein',         'rock',    320,  8,    190,   '#cdbb9c', 'speckle', { spot: '#8f7f66' }],
   [183, 'saltrock',    'Salzgestein',       'rock',    1100, 10,   360,   '#d9826e', 'strata'],
@@ -413,13 +422,21 @@ export const BARS = [
   { key: 'titanium_bar', name: 'Titanbarren', color: '#8ab4ff', in: { titanium: 2, coal: 2 }, out: 1 },
   // kein Barren, sondern ein Block zum Bauen
   { key: 'glass', name: 'Glas', color: '#bfe6f5', in: { sand: 2, coal: 1 }, out: 2, block: true },
+  { key: 'glass_red', name: 'Rotes Glas', color: '#d8433a', in: { sand: 2, coal: 1, copper: 1 }, out: 2, block: true },
+  { key: 'glass_yellow', name: 'Gelbes Glas', color: '#f2c53a', in: { sand: 2, coal: 1, gold: 1 }, out: 2, block: true },
+  { key: 'glass_green', name: 'Grünes Glas', color: '#4fae4a', in: { sand: 2, coal: 1, iron: 1 }, out: 2, block: true },
+  { key: 'glass_cyan', name: 'Türkises Glas', color: '#3ac2c0', in: { sand: 2, coal: 1, iron: 1, cobalt: 1 }, out: 2, block: true },
+  { key: 'glass_blue', name: 'Blaues Glas', color: '#3a6ee0', in: { sand: 2, coal: 1, cobalt: 1 }, out: 2, block: true },
+  { key: 'glass_purple', name: 'Violettes Glas', color: '#9a4fd0', in: { sand: 2, coal: 1, cobalt: 1, copper: 1 }, out: 2, block: true },
+  { key: 'glass_white', name: 'Milchglas', color: '#eef2f5', in: { sand: 2, coal: 1, tin: 1 }, out: 2, block: true },
+  { key: 'glass_smoke', name: 'Rauchglas', color: '#4a4e56', in: { sand: 2, coal: 3 }, out: 2, block: true },
 ];
-/** Holzgruppen fürs Sägewerk: jede Holzart passt in das Rezept ihrer Gruppe */
+/** Holzgruppen für die Kreissäge: jede Holzart passt in das Rezept ihrer Gruppe */
 export const GROUPS = {
   '@wood_light': { name: 'Holz (hell)', keys: ['oak_log', 'birch_log', 'aspen_log', 'acacia_log', 'baobab_log', 'dead_log', 'palm_log', 'willow_log'] },
   '@wood_dark': { name: 'Holz (dunkel)', keys: ['dark_oak_log', 'redwood_log', 'mangrove_log', 'cherry_log'] },
 };
-/** Sägewerk: Holz zu Brettern, Gestein zu Steinziegeln (Blöcke zum Bauen) */
+/** Kreissäge: Holz zu Brettern, Gestein zu Steinziegeln (Blöcke zum Bauen) */
 export const SAWS = [
   { key: 'planks', name: 'Helle Bretter', color: '#c08a4e', in: { '@wood_light': 1 }, out: 4, block: true },
   { key: 'planks_dark', name: 'Dunkle Bretter', color: '#7a4a2a', in: { '@wood_dark': 1 }, out: 4, block: true },
@@ -429,7 +446,7 @@ export const SAWS = [
   { key: 'stairs_stonebrick', name: 'Steintreppe', color: '#8b8d92', in: { stonebrick: 3 }, out: 2, block: true },
   { key: 'door', name: 'Holztür', color: '#7a4a2a', in: { planks_dark: 4 }, out: 1, block: true },
 ];
-/** Legierungen aus dem Legierungswerk (Strom statt Kohle, seit 0.10) */
+/** Legierungen aus dem Legierungsofen (Strom statt Kohle, seit 0.10) */
 export const ALLOYS = [
   { key: 'carbide_bar', name: 'Wolframkarbid-Barren', color: '#4d5560', in: { wolfram: 2, graphite: 1 }, out: 1 },
   { key: 'nimo_bar', name: 'Nickel-Molybdän-Barren', color: '#a9c2dc', in: { nickel: 2, molybdenum: 1 }, out: 1 },

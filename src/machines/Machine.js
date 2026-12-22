@@ -639,7 +639,7 @@ export class SmelterView extends View {
 }
 
 /**
- * Legierungswerk (3×3): Hochofen-Turm aus Ziegeln mit glühender Gicht, Abstich mit Gießrinne
+ * Legierungsofen (3×3): Hochofen-Turm aus Ziegeln mit glühender Gicht, Abstich mit Gießrinne
  * und drei Barrenformen vorne, Arbeitsgerüst mit gelbem Geländer hinten rechts, Gastanks rechts.
  */
 export class AlloyView extends View {
@@ -719,7 +719,7 @@ export class AlloyView extends View {
   }
 }
 
-/** Sägewerk (2×2): Holzbalken-Gerüst mit Giebel, Kreissäge, Stamm auf der Werkbank, gelber Motor, Bretterstapel */
+/** Kreissäge (2×2): Holzbalken-Gerüst mit Giebel, Kreissäge, Stamm auf der Werkbank, gelber Motor, Bretterstapel */
 export class SawmillView extends View {
   constructor(scene, data, world) {
     super(scene, data, world);

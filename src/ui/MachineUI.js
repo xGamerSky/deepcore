@@ -24,7 +24,7 @@ const icon = (k) => `<img class="ci" src="${resIcon(k) || itemIcon(k) || ''}" al
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   const kind = m0 && MACHINES[m0.type]?.kind;
-  const title = { alloy: '🔥 Legierungswerk', saw: '🪚 Sägewerk', fuel: '⛽ Treibstoff-Raffinerie' }[MACHINES[m0?.type]?.recipes] || (kind === 'rocket' ? `🚀 ${MACHINES[m0.type].name}` : null) || { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
+  const title = { alloy: '🔥 Legierungsofen', saw: '🪚 Kreissäge', fuel: '⛽ Treibstoff-Raffinerie' }[MACHINES[m0?.type]?.recipes] || (kind === 'rocket' ? `🚀 ${MACHINES[m0.type].name}` : null) || { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
     title,
@@ -455,9 +455,9 @@ function smelterHtml(game, m) {
   const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in).filter((k) => !k.startsWith('@')) : alloy || saw ? [] : ['coal'];
   return `<p class="muted" style="margin-top:0">${
     saw
-      ? 'Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Sägewerk schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Es läuft mit Strom.'
+      ? 'Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Sie läuft mit Strom.'
       : alloy
-      ? 'Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Legierungswerk schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.'
+      ? 'Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Legierungsofen schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.'
       : 'Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren gehen auf ein wegführendes Förderband oder in den eigenen Speicher des Ofens. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.'
   }</p>
     <table class="list">
