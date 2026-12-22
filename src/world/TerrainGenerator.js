@@ -28,6 +28,10 @@ const CS = GameConfig.chunkSize;
 /** Baum-Raster (m) und größte seitliche Ausdehnung einer Krone */
 const TREE_CELL = 5;
 const TREE_REACH = 7;
+/** Biome mit Flecken im Boden (gen 6): Sand in der Ebene, Schwefel, Wiesen im Geröll, Sandstein */
+const PATCHY = new Set(['plains', 'sulfur_flats', 'alpine', 'badlands']);
+/** Richtungen für den Abstand der Bäume zur Biomgrenze (gen 6) */
+const BORDER_CHECK = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
 /** Deko-ID (Baum-Baukasten) -> Terrain-Block-ID */
 const DECOR_TO_BLOCK = new Uint8Array(256);
 for (const [id, , , decor] of TREE_BLOCKS) DECOR_TO_BLOCK[DECOR_ID[decor]] = id;
@@ -75,6 +79,8 @@ export class TerrainGenerator {
     this.relief = this.genVersion >= 3;
     /** gen 5: viermal größere Biome, neue Bäume und Bodenpflanzen */
     this.gen5 = this.genVersion >= 5;
+    /** gen 6: klar getrennte Biome (Baumarten und Pflanzen stehen direkt am Biom) */
+    this.gen6 = this.genVersion >= 6;
     this._trees5 = new Map();
     /** Spalten-Höhenbereich je Chunk-Spalte: "cx,cz" -> [min, max] */
     this.colRanges = new Map();
@@ -461,7 +467,9 @@ export class TerrainGenerator {
 
   isSandPatch(x, z) {
     if (this.baseArea(x, z)) return false;
-    return noise2(x / 9, z / 9, this.seed + 7) > 0.7;
+    if (noise2(x / 9, z / 9, this.seed + 7) <= 0.7) return false;
+    // gen 6: Flecken nur dort, wo sie nicht wie ein Stück des Nachbarbioms aussehen
+    return !this.gen6 || PATCHY.has(this.biomes.at(x, z).id);
   }
 
   /** Schicht mit leicht unregelmäßigen Grenzen */
@@ -613,7 +621,7 @@ export class TerrainGenerator {
     // gen 5: Gras, Farne, Blumen, Pilze je Biom; Schilf an Ufern
     let small = false;
     if (this.gen5 && !id) {
-      const e = GEN5[biome.id];
+      const e = biome.flora || GEN5[biome.id];
       const r2 = hash3(x, 16, z, s);
       if (e?.plants && r2 < e.plants * 1.7 && r2 < e.plants * (0.3 + 1.4 * fbm2(x / 24, z / 24, s + 505))) id = PLANT_ID(pickKey(e.mix, hash3(x, 15, z, s)));
       if (e && !biome.snow && hash3(x, 14, z, s) < 0.3 && this.waterAt(x, z).bank && !this.pondDepth(x, z)) return { id: PLANT_ID('reed'), h: 1 };
@@ -655,7 +663,7 @@ export class TerrainGenerator {
 
   /** Baumarten eines Bioms (ab gen 5 mit den neuen Arten) */
   treesOf(biome) {
-    if (!this.gen5) return biome.trees;
+    if (!this.gen5 || this.gen6) return biome.trees;
     let l = this._trees5.get(biome);
     if (!l) {
       const extra = GEN5[biome.id]?.trees;
@@ -677,7 +685,9 @@ export class TerrainGenerator {
     if (hash3(cx, 3, cz, s) >= density) return null;
     const sp = pickFrom(this.treesOf(biome), hash3(cx, 4, cz, s));
     // Große Bäume nur, wenn ihre Krone komplett im selben Biom steht
+    // gen 6: das gilt für alle Bäume, damit keine Krone über die Biomgrenze ragt
     if (sp.r >= 4) for (const [dx, dz] of [[-4, -4], [4, 4], [-4, 4], [4, -4]]) if (this.biomes.at(x + dx, z + dz) !== biome) return null;
+    if (this.gen6) for (const [dx, dz] of BORDER_CHECK) if (this.biomes.at(x + dx * (sp.r + 1), z + dz * (sp.r + 1)) !== biome) return null;
     if (this.pondDepth(x, z)) return null;
     const top = this.surfaceTop(x, z);
     // nicht über einem Höhleneingang

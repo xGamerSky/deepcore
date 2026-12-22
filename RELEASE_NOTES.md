@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Klar getrennte Biome in neuen Welten:** Jedes Biom ist jetzt ein eigenes, großes Gebiet mit scharfer Grenze. Die schmalen Streifen aus ähnlichen Wiesen und Wäldern sind weg
+- **Jedes Biom ist sofort zu erkennen:** Benachbarte Biome auf Terra teilen sich keine Baumart mehr, Baumkronen ragen nicht über die Grenze, und Sandflecken gibt es nur noch in der Ebene. Das Hochgebirge hat Geröllboden statt Wiese
+- **Auch auf Ignis, Glacius und Nexaris:** Obsidianfelder, Schlackefelder und Kristallebene haben einen eigenen Boden
+- **Bestehende Welten bleiben unverändert:** Die neuen Biome gibt es nur in Welten, die mit dieser Version neu erstellt werden. Zum Zusammenspielen brauchen alle dieselbe Version
+
 **Neu in 0.10.8 – Begehbare Rakete, bessere Grafik und Korrekturen im Mehrspieler**
 
 - **Mitspieler fallen nicht mehr aus der Rakete:** Die ganze Crew bleibt vom Start bis nach der Landung an Bord und sieht sich auch im Weltall. Vorher sackten Figuren beim Steigflug durch den Boden, die Leertaste warf einen hinaus, und wer nach dem Host ankam, verpasste die Landung

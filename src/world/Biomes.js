@@ -9,7 +9,7 @@
  * Rund um Grundstück & Basis liegt immer eine Ebene (wie der Spawn in Minecraft).
  * Alles ist deterministisch: gleicher Seed = gleiche Biome auf allen Rechnern.
  */
-import { noise2, fbm2, seedFrom } from './Noise.js';
+import { hash3, noise2, fbm2, seedFrom } from './Noise.js';
 
 /**
  * trees: [Baumart, Gewicht] (siehe Trees.js), density: Anteil bewaldeter Rasterzellen,
@@ -117,6 +117,64 @@ const PLANET_BIOMES3 = {
 const TROPICAL = BIOME_BY_ID.tropical.index,
   CHERRY = BIOME_BY_ID.cherry_grove.index;
 
+/**
+ * gen 6 (neue Welten seit 0.10.9): klar getrennte Biome.
+ * Jedes Biom hat eigene Baumarten und Pflanzen, die kein angrenzendes Biom teilt; auf anderen
+ * Planeten dazu einen eigenen Boden. Überschreibt die Angaben aus BIOMES und GEN5.
+ */
+// prettier-ignore
+const GEN6 = {
+  plains:         { trees: [['oak', 2], ['apple', 3]], flora: { plants: 0.1, mix: [['tallgrass', 8], ['daisy', 1]] } },
+  forest:         { trees: [['oak', 1]], density: 0.55, flora: { plants: 0.07, mix: [['fern', 4], ['tallgrass', 2]] } },
+  birch_forest:   { trees: [['birch', 1]], flora: { plants: 0.07, mix: [['tallgrass', 3], ['daisy', 2]] } },
+  autumn_forest:  { trees: [['maple', 3], ['aspen', 2]], density: 0.5, flora: { plants: 0.05, mix: [['mushroom_red', 1]] } },
+  dark_forest:    { trees: [['dark_oak', 1]], flora: { plants: 0.06, mix: [['fern', 4], ['mushroom_red', 1]] } },
+  cherry_grove:   { density: 0.4, flora: { plants: 0.08, mix: [['poppy', 1], ['daisy', 1]] } },
+  taiga:          { trees: [['fir', 1]], flora: { plants: 0.05, mix: [['fern', 1]] } },
+  redwood_forest: { trees: [['redwood', 1]], density: 0.5, flora: { plants: 0.08, mix: [['fern', 1]] } },
+  snowy_plains:   { trees: [['dead', 1]] },
+  snowy_taiga:    { trees: [['pine', 1]], density: 0.45 },
+  savanna:        { flora: { plants: 0.14, mix: [['tallgrass', 8], ['deadbush', 1]] } },
+  mediterranean:  { trees: [['cypress', 3], ['olive', 3]], density: 0.2, flora: { plants: 0.12, mix: [['lavender', 1]] } },
+  palm_coast:     { flora: { plants: 0, mix: [['tallgrass', 1]] } },
+  tropical:       { trees: [['jacaranda', 3], ['eucalyptus', 2]], density: 0.5, flora: { plants: 0.12, mix: [['fern', 1]] } },
+  swamp:          { trees: [['willow', 1]], flora: { plants: 0.08, mix: [['reed', 1]] } },
+  mangrove_swamp: { flora: { plants: 0.06, mix: [['reed', 1]] } },
+  tundra:         { trees: [], density: 0, flora: { plants: 0.04, mix: [['deadbush', 1]] } },
+  alpine:         { trees: [['larch', 1]], surface: ['scree', 'dirt', 'grass_alpine'], ground: '#7d705c', flora: { plants: 0.06, mix: [['cornflower', 3], ['tallgrass', 1]] } },
+  flower_meadow:  { trees: [['magnolia', 1]], flora: { plants: 0.18, mix: [['poppy', 2], ['cornflower', 2], ['sunflower', 2], ['lavender', 1]] } },
+  bamboo_forest:  { trees: [['bamboo', 1]] },
+  badlands:       { trees: [['cactus', 1]] },
+  cinder_fields:   { surface: ['scoria', 'scoria', 'scoria'] },
+  obsidian_fields: { surface: ['obsidian', 'basalt', 'basalt'], ground: '#1f1a2c' },
+  crystal_plains:  { surface: ['voidstone', 'xenosoil', 'voidstone'], ground: '#2a1d44' },
+  alien_grove:    { trees: [['jacaranda', 1]], bush: 'leaves_jacaranda' },
+  mushroom_forest: { trees: [['mushroom', 1]] },
+};
+const BIOMES6 = BIOMES.map((b) => ({ ...b, ...GEN6[b.id] }));
+
+/**
+ * gen 6: Die Welt ist in Gebiete geteilt, jedes gehört zu einer von drei Gruppen. Benachbarte Gebiete
+ * haben immer verschiedene Gruppen (Dreifärbung eines Sechseck-Rasters). Biome, die sich ähneln, stehen
+ * in derselben Gruppe und grenzen deshalb nie aneinander.
+ * Gruppe -> [kalt, gemäßigt, heiß]; Gruppe 0 enthält das Biom rund um die Basis.
+ */
+const GROUPS6 = {
+  terra: [
+    [['snowy_plains', 'snowy_taiga'], ['plains', 'forest', 'birch_forest', 'flower_meadow', 'cherry_grove'], ['mediterranean', 'tropical', 'bamboo_forest']],
+    [['taiga'], ['dark_forest', 'redwood_forest'], ['swamp', 'mangrove_swamp']],
+    [['tundra'], ['autumn_forest'], ['desert', 'savanna', 'palm_coast']],
+  ],
+  ignis: [[['ashlands']], [['cinder_fields', 'sulfur_flats']], [['obsidian_fields']]],
+  glacius: [[['ice_sheet', 'snowy_taiga']], [['glacier']], [['frozen_tundra']]],
+  nexaris: [[['alien_grove']], [['crystal_plains']], [['mushroom_forest']]],
+};
+/** Abstand der Gebiete (m) und Reihenabstand des Sechseck-Rasters */
+const AREA = 340;
+const ROW = 294;
+/** Mitte des Gebiets mit Start-Grundstück und Basis */
+const HOME_Z = 22;
+
 const stretch = (n, k) => Math.max(0, Math.min(0.9999, (n - 0.5) * k + 0.5));
 
 /** Biom-Karte eines Seeds; wird kachelweise (16 × 16) bei Bedarf berechnet und zwischengespeichert */
@@ -134,11 +192,71 @@ export class BiomeMap {
     this.scale = gen >= 5 ? 4 : 1;
     this.planet3 = this.gen3 ? PLANET_BIOMES3[planet] || null : null;
     this.relief = relief;
+    /** gen 6: klar getrennte Gebiete statt Temperatur-/Feuchtigkeitskarte */
+    this.groups = gen >= 6 ? GROUPS6[planet] || GROUPS6.terra : null;
+    this.list = this.groups ? BIOMES6 : BIOMES;
+    this.areas = new Map();
     /** "tx,tz" -> Uint8Array(256) */
     this.tiles = new Map();
   }
 
+  /** gen 6: Gebiet (Spalte i, Reihe j) mit Mittelpunkt und Biom */
+  _area(i, j) {
+    const k = i * 65536 + j;
+    let a = this.areas.get(k);
+    if (a) return a;
+    const s = this.seed;
+    const home = !i && !j;
+    const jit = home ? 0 : AREA * 0.46;
+    const x = (i + (j & 1) / 2) * AREA + (hash3(i, 1, j, s + 61) - 0.5) * jit;
+    const z = HOME_Z + j * ROW + (hash3(i, 2, j, s + 61) - 0.5) * jit;
+    a = { x, z, biome: 0 };
+    a.biome = BIOME_BY_ID[home ? (this.planet ? this.groups[0][0][0] : 'plains') : this._pick(i, j, x, z)].index;
+    this.areas.set(k, a);
+    return a;
+  }
+
+  _pick(i, j, x, z) {
+    // Dreifärbung: q = Achsen-Koordinate des versetzten Rasters
+    const q = i - ((j - (j & 1)) >> 1);
+    const c = (((q - j) % 3) + 3) % 3;
+    const zones = this.groups[c];
+    let zi = 0;
+    if (zones.length > 1) {
+      const r = this.relief?.(x, z);
+      const canyon = r ? r.canyon : 0;
+      if (r && r.mountain > 0.7) return 'alpine';
+      const t = fbm2(x / 1500, z / 1500, this.seed + 101);
+      zi = t < 0.41 ? 0 : t < 0.55 ? 1 : 2;
+      if (canyon > 0.3 && zi === 2 && c === 2) return 'badlands';
+    }
+    const l = zones[zi];
+    return l[Math.floor(hash3(i, 3, j, this.seed + 61) * l.length)];
+  }
+
+  /** gen 6: Biom des nächstgelegenen Gebiets; die Grenze ist eine klare, leicht geschwungene Linie */
+  _compute6(x, z) {
+    const s = this.seed;
+    // weite Bögen für unterschiedlich große, natürlich geformte Gebiete (rund um die Basis ruhig)
+    const far = Math.max(0, Math.min(1, (Math.sqrt(x * x + (z - HOME_Z) ** 2) - 90) / 220)) * 190;
+    const wx = x + (noise2(x / 270, z / 270, s + 13) - 0.5) * far + (noise2(x / 95, z / 95, s + 11) - 0.5) * 56 + (noise2(x / 23, z / 23, s + 15) - 0.5) * 7;
+    const wz = z + (noise2(x / 270, z / 270, s + 14) - 0.5) * far + (noise2(x / 95, z / 95, s + 12) - 0.5) * 56 + (noise2(x / 23, z / 23, s + 16) - 0.5) * 7;
+    const j0 = Math.round((wz - HOME_Z) / ROW);
+    let best = 1e18,
+      b = 0;
+    for (let j = j0 - 1; j <= j0 + 1; j++) {
+      const i0 = Math.round(wx / AREA - (j & 1) / 2);
+      for (let i = i0 - 1; i <= i0 + 1; i++) {
+        const a = this._area(i, j);
+        const d = (a.x - wx) ** 2 + (a.z - wz) ** 2;
+        if (d < best) (best = d), (b = a.biome);
+      }
+    }
+    return b;
+  }
+
   _compute(x, z) {
+    if (this.groups) return this._compute6(x, z);
     const s = this.seed,
       S = this.scale;
     // Grenzen leicht verwirbeln, damit sie natürlich aussehen (große Biome: weitere, sanftere Buchten)
@@ -202,6 +320,6 @@ export class BiomeMap {
 
   /** Biom-Objekt an einer Blockposition */
   at(x, z) {
-    return BIOMES[this.indexAt(x, z)];
+    return this.list[this.indexAt(x, z)];
   }
 }
