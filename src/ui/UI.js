@@ -4,8 +4,17 @@
  * Panels werden als HTML-String gerendert; Buttons mit data-act="name" (+ data-arg)
  * rufen die passende Aktion auf. refresh() rendert das offene Panel neu
  * (z. B. wenn sich Credits ändern), Scrollposition und Reiter bleiben erhalten.
+ *
+ * Alle Fenster haben dasselbe Design (Entwurf D, Klasse .panel.d in styles.css). Neue Fenster immer über
+ * openPanel() bauen; das Symbol kommt aus opts.icon oder steht am Anfang des Titels.
  */
 import { escapeHtml } from '../core/util.js';
+
+/** Symbol am Anfang eines Titels (gemaltes Icon oder Emoji) abtrennen: es sitzt in der Kuppel über dem Fensterrand */
+function splitIcon(title) {
+  const m = /^\s*(<img[^>]*>|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u.exec(title);
+  return m ? [m[1][0] === '<' ? m[1] : `<span>${m[1]}</span>`, title.slice(m[0].length)] : ['', title];
+}
 
 export class UI {
   constructor() {
@@ -40,7 +49,7 @@ export class UI {
   /**
    * @param {{title:string, tabs?:{key:string,label:string}[], tab?:string, render:(tab:string)=>string,
    *          actions?:Record<string,Function>, footer?:(tab)=>string, narrow?:boolean, live?:boolean,
-   *          dismissable?:boolean, onClose?:Function, key?:string}} opts
+   *          icon?:string|((tab:string)=>string), dismissable?:boolean, onClose?:Function, key?:string}} opts
    */
   openPanel(opts) {
     if (this.current) this._close(false);
@@ -57,6 +66,8 @@ export class UI {
     const bodyHtml = c.render(c.tab);
     const footer = c.footer ? c.footer(c.tab) : '';
     const title = typeof c.title === 'function' ? c.title(c.tab) : c.title;
+    const [autoIcon, text] = c.side ? ['', title] : splitIcon(title);
+    const ico = (typeof c.icon === 'function' ? c.icon(c.tab) : c.icon) || autoIcon;
     const extra = c.headerExtra ? c.headerExtra() : '';
     const navFoot = c.navFooter ? c.navFooter() : '';
     const sig = `${c.key}|${c.tab}|${title}|${bodyHtml}|${footer}|${extra}|${navFoot}`;
@@ -68,13 +79,13 @@ export class UI {
       ? c.tabs.map((t) => `<button data-tab="${t.key}" class="${t.key === c.tab ? 'active' : ''}">${t.icon ? `<i class="ti">${t.icon}</i>` : ''}<span>${escapeHtml(t.label)}</span></button>`).join('')
       : '';
     const close = c.dismissable === false ? '' : '<button class="small icon-btn" data-close title="Schließen [Esc]">✕</button>';
-    const header = `<header><h2>${title}</h2>${extra}${close}</header>`;
+    const header = `<header>${ico ? `<div class="d-ico">${ico}</div>` : ''}<h2>${text}</h2>${extra}${close}</header>`;
     this.root.innerHTML = c.side
-      ? `<div class="panel side ${c.cls || ''}">
+      ? `<div class="panel d side ${c.cls || ''}">
           <nav class="sidenav">${c.brand || ''}${tabBtns}${c.navFooter ? `<div class="nav-foot">${navFoot}</div>` : ''}</nav>
           <div class="side-main">${header}<div class="body">${bodyHtml}</div>${footer ? `<footer>${footer}</footer>` : ''}</div>
         </div>`
-      : `<div class="panel ${c.narrow ? 'narrow' : ''} ${c.cls || ''}">
+      : `<div class="panel d ${ico ? 'has-ico' : ''} ${c.narrow ? 'narrow' : ''} ${c.cls || ''}">
           ${header}
           ${c.tabs ? `<div class="tabs">${tabBtns}</div>` : ''}
           <div class="body">${bodyHtml}</div>

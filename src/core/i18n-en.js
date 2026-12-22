@@ -1397,6 +1397,13 @@ Magnolie|Magnolia
 Tanne|Fir
 Eukalyptus|Eucalyptus
 Pflanzen wachsen nur auf Erde, Gras oder Sand.|Plants only grow on dirt, grass or sand.
+Stromerzeugung|Power generation
+Maschine|Machine
+Basis versetzen?|Move the base?
+Versionswarnung|Version warning
+Einheitlich|Uniform
+Wächst mit|Grows with you
+wie alle anderen Fenster|like all other windows
 `;
 
 export const EN = {};
@@ -1559,7 +1566,7 @@ export const EN_PATTERNS = [
   [/^von (.+)$/, 'by $1'],
   [/^Punkt (\d+)$/, 'Point $1'],
   [/^Erze: (.+)$/, (list) => 'Ores: ' + list.split(', ').map(t).join(', ')],
-  [/^🚀 Reise nach (.+)$/, '🚀 Journey to $1'],
+  [/^(🚀 )?Reise nach (.+)$/, (m, r, n) => `${r || ''}Journey to ${n}`],
   [/^🚀 Start! Reise nach (.+)…$/, '🚀 Liftoff! Travelling to $1…'],
   [/^(.+) Willkommen auf (.+)!$/, '$1 Welcome to $2!'],
   [/^Errungenschaft: (.+)$/, (a) => 'Achievement: ' + t(a)],

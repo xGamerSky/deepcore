@@ -12,7 +12,8 @@
  *   C  Mining Corporation  – ab 600 m Tiefe oder 10 Forschungen (Metall, Warnstreifen, Leuchtakzente)
  * Einmal erreichte Stufen bleiben für den Spieler dauerhaft freigeschaltet (in allen Welten, profile.settings.shopUnlocked).
  * Welcher Stil genutzt wird, wählt der Spieler unter Einstellungen → Shop-Design (oder oben im Shop):
- * profile.settings.shopTheme = 'auto' (immer die neueste Stufe) | 'a' | 'b' | 'c'.
+ * profile.settings.shopStyle = 'grow' (immer die neueste Stufe) | 'a' | 'b' | 'c'; sonst 'd' = einheitliches Fensterdesign (Standard).
+ * (Bis 0.9 hieß der Schlüssel shopTheme – bewusst neu, damit der Shop bei allen einheitlich startet.)
  */
 import { TOOL_KINDS, KIND_ORDER, toolsOfKind } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, GEAR } from '../progression/UpgradeManager.js';
@@ -57,10 +58,16 @@ export function syncShopUnlock(game) {
   return lvl;
 }
 
+/** Shop im einheitlichen Fensterdesign? (Standard, solange kein eigener Shop-Stil gewählt ist) */
+export function unifiedShop(game) {
+  const pick = game.profile?.settings?.shopStyle;
+  return pick !== 'grow' && !SHOP_THEMES.some((t) => t.key === pick);
+}
+
 /** Aktiver Stil: der in den Einstellungen gewählte (falls freigeschaltet), sonst die neueste Stufe */
 export function themeIndex(game) {
   const lvl = unlockedLevel(game);
-  const pick = SHOP_THEMES.findIndex((t) => t.key === game.profile?.settings?.shopTheme);
+  const pick = SHOP_THEMES.findIndex((t) => t.key === game.profile?.settings?.shopStyle);
   return pick >= 0 && pick <= lvl ? pick : lvl;
 }
 
@@ -423,7 +430,7 @@ export function openShop(game, tab = 'tools') {
   // Neues Design freigeschaltet? -> kurze Meldung
   const fresh = syncShopUnlock(game);
   if (fresh) {
-    const fixed = SHOP_THEMES.some((t) => t.key === game.profile.settings.shopTheme);
+    const fixed = game.profile.settings.shopStyle !== 'grow';
     game.ui.toast(`🏗 Der Shop wurde ausgebaut: ${SHOP_THEMES[fresh].name}!${fixed ? ' Neues Design unter Einstellungen → Shop-Design wählbar.' : ''}`, 'good', 6000);
   }
   // Auswahl je Reiter: Kategorie + Artikel
@@ -441,7 +448,9 @@ export function openShop(game, tab = 'tools') {
   game.ui.openPanel({
     key: 'shop',
     cls: 'shop',
+    icon: () => (unifiedShop(game) ? iconImg('cat_tools') : ''),
     title: () => {
+      if (unifiedShop(game)) return 'Shop';
       const th = SHOP_THEMES[themeIndex(game)];
       return `<span class="shop-brand"><b>DEEPCORE</b><small>${escapeHtml(th.name)}</small></span>`;
     },
@@ -457,21 +466,22 @@ export function openShop(game, tab = 'tools') {
     headerExtra: () => {
       const cur = themeIndex(game);
       const max = unlockedLevel(game);
+      const credits = `<div class="credits shop-credits"><span class="coin"></span> ${fmt(game.state.economy.credits)} ¢</div>`;
+      if (unifiedShop(game)) return credits;
       return `<div class="shop-style" title="Shop-Design (auch unter Einstellungen → Shop-Design)">${SHOP_THEMES.map(
         (t, i) => `<button class="${i === cur ? 'on' : ''}" ${i > max ? 'disabled' : ''} data-act="theme" data-arg="${t.key}" title="${escapeHtml(t.name)}${i > max ? ` – ab ${t.depth} m Tiefe oder ${t.research} Forschungen` : ''}">${i > max ? '🔒' : t.key.toUpperCase()}</button>`,
-      ).join('')}</div>
-      <div class="credits shop-credits"><span class="coin"></span> ${fmt(game.state.economy.credits)} ¢</div>`;
+      ).join('')}</div>${credits}`;
     },
     render: (t) => {
       const th = SHOP_THEMES[themeIndex(game)];
       // Stil am Panel setzen (das Panel-Element wird bei jedem Rendern neu gebaut -> afterRender)
-      sel._theme = th.key;
+      sel._theme = unifiedShop(game) ? null : th.key;
       const { secs, sec, it } = view(t);
       return `<div class="shop-wrap">
         <nav class="shop-cats">${secs
           .map((s) => `<button class="shop-cat ${s.key === sec.key ? 'on' : ''}" data-act="cat" data-arg="${s.key}"><span class="ico">${s.icon}</span><span class="cn">${escapeHtml(s.label)}${s.count ? `<small>${s.count}</small>` : ''}</span></button>`)
           .join('')}
-          ${nextStageHtml(game)}
+          ${unifiedShop(game) ? '' : nextStageHtml(game)}
         </nav>
         <section class="shop-main">
           <div class="shop-sechead"><span class="ico">${sec.icon}</span><div><h3>${escapeHtml(sec.label)}</h3><p>${escapeHtml(sec.intro || '')}</p></div></div>
@@ -483,7 +493,9 @@ export function openShop(game, tab = 'tools') {
     },
     afterRender: (root) => {
       const p = root.querySelector('.panel.shop');
-      if (p) p.dataset.theme = sel._theme || 'a';
+      if (!p || !sel._theme) return;
+      p.classList.remove('d');
+      p.dataset.theme = sel._theme;
     },
     actions: {
       cat: (k) => {
@@ -500,7 +512,7 @@ export function openShop(game, tab = 'tools') {
         game.ui.refresh();
       },
       theme: (k) => {
-        game.updateSettings({ shopTheme: k });
+        game.updateSettings({ shopStyle: k });
         game.sound.play('ui');
       },
       tool: async (arg) => {

@@ -49,7 +49,12 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Neue Gesteine für Ignis, Glacius und Nexaris** (Magmatit, Glutmantel, Plasmagestein, Blaueis, Kryo-Schiefer, Hochdruckeis, Leuchtkristall-Gestein, Myzelgestein, Resonanzstein, Tuffstein, Salzgestein): ruhige Flächen mit feinen Adern statt grober Steine
 - Der Block-Atlas ist dadurch ein Fünftel kleiner – weniger Grafikspeicher und schnellerer Start
 
+*Fenster*
+- **Einheitliches Fensterdesign:** Shop, Inventar, Maschinen, Karte, Einstellungen, Verkauf und alle Abfragen haben jetzt denselben Look – dunkel mit türkisem Rand, großem Symbol über dem Rand, breiten Reitern und roter Schließen-Taste. Gold steht nur noch für Geld und Belohnungen
+- Der Shop startet im einheitlichen Design. Die drei bisherigen Shop-Stile bleiben unter Einstellungen → Shop-Design wählbar („Wächst mit“ nimmt immer die neueste freigeschaltete Stufe)
+
 *Natur*
+- **Tiere leben fest in ihren Biomen:** Jede Art hat ihre eigenen Biome und verlässt sie beim Umherlaufen nicht mehr
 - **Neue Tiere:** Wolf, Braunbär, Pinguin, Krokodil und Panda; Lavakäfer auf Ignis, Eis-Yeti auf Glacius und Xeno-Quallen auf Nexaris
 - **Fische** in Flüssen und Seen (Forelle, Karpfen, Tropenfisch, Eis- und Leuchtfisch) und Magmafische in Lavaseen
 - **Höhlentiere:** Fledermäuse und Leuchtfalter in Höhlen

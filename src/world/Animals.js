@@ -977,6 +977,8 @@ export class Animals {
     }
     const w = this.world;
     if (!w || w.gen.noTreeAt(Math.floor(x), Math.floor(z))) return false;
+    // Tiere verlassen die Biome ihrer Art nicht
+    if (h.sp.biomes?.length && !h.sp.biomes.includes(w.gen.biomes.at(Math.floor(x), Math.floor(z)).id)) return false;
     const gy = this.voxGround(x, z);
     if (gy === null || gy === undefined) return false;
     if (fromY !== null && Math.abs(gy + 1 - fromY) > 1.01) return false;

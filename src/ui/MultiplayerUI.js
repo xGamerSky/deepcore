@@ -10,7 +10,7 @@ import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '..
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
-import { SHOP_THEMES, unlockedLevel, themeIndex } from './ShopUI.js';
+import { SHOP_THEMES, unlockedLevel, themeIndex, unifiedShop } from './ShopUI.js';
 import { openCharacterEditor } from './CharacterEditor.js';
 import { EPS } from '../core/music/Tracks.js';
 
@@ -433,7 +433,7 @@ export function openPauseMenu(game, tab = 'game') {
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       autoStep: (_, el) => game.updateSettings({ autoStep: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),
-      shopTheme: (k) => game.updateSettings({ shopTheme: k }),
+      shopTheme: (k) => game.updateSettings({ shopStyle: k }),
       character: () =>
         openCharacterEditor({
           ui: game.ui,
@@ -492,15 +492,16 @@ export function openPauseMenu(game, tab = 'game') {
 
 /** Einstellungen → Shop-Design: Automatisch oder ein freigeschaltetes Design fest wählen */
 function shopThemeHtml(game) {
-  const pick = game.profile.settings.shopTheme || 'auto';
+  const pick = unifiedShop(game) ? 'd' : game.profile.settings.shopStyle;
   const lvl = unlockedLevel(game);
   const active = themeIndex(game);
   const card = (key, name, sub, locked, on) =>
     `<button class="shop-pick-card ${on ? 'on' : ''}" ${locked ? 'disabled' : ''} data-act="shopTheme" data-arg="${key}">
       <span class="sp-prev sp-${key}"></span><b>${locked ? '🔒 ' : ''}${escapeHtml(name)}</b><small>${escapeHtml(sub)}</small></button>`;
   return `<div class="setting"><div class="shop-pick">
-      ${card('auto', 'Automatisch', `immer die neueste Stufe (jetzt: ${SHOP_THEMES[lvl].name})`, false, pick === 'auto')}
-      ${SHOP_THEMES.map((t, i) => card(t.key, t.name, i > lvl ? `ab ${t.depth} m Tiefe oder ${t.research} Forschungen` : i === active ? 'aktiv' : 'freigeschaltet', i > lvl, pick === t.key)).join('')}
+      ${card('d', 'Einheitlich', 'wie alle anderen Fenster', false, pick === 'd')}
+      ${card('grow', 'Wächst mit', `immer die neueste Stufe (jetzt: ${SHOP_THEMES[lvl].name})`, false, pick === 'grow')}
+      ${SHOP_THEMES.map((t, i) => card(t.key, t.name, i > lvl ? `ab ${t.depth} m Tiefe oder ${t.research} Forschungen` : pick !== 'd' && i === active ? 'aktiv' : 'freigeschaltet', i > lvl, pick === t.key)).join('')}
     </div>
     <div class="muted small-note" style="margin-top:6px">Neue Designs schaltet ihr mit dem Spielfortschritt frei: Handelskontor ab 150 m Tiefe oder 3 Forschungen, Mining Corporation ab 600 m Tiefe oder 10 Forschungen. Einmal freigeschaltet, bleiben sie für dich in allen Welten verfügbar.</div></div>`;
 }

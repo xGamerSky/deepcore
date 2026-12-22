@@ -10,7 +10,7 @@ import { RECIPE_BY_KEY, recipeGain, recipesFor, haveOf, groupKeys } from '../mac
 import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
-import { itemIcon } from './Icons.js';
+import { itemIcon, iconImg } from './Icons.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, rocketReady, countdownLeft } from '../machines/Rocket.js';
@@ -28,6 +28,7 @@ export function openMachine(game, machineId) {
   game.ui.openPanel({
     key: 'machine',
     title,
+    icon: m0 ? iconImg('m_' + m0.type) : '',
     narrow: kind !== 'smelter',
     live: true,
     render: () => {
