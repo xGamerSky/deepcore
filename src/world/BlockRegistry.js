@@ -110,11 +110,13 @@ const DEFS = [
   [146, 'rutile',      'Rutil',             'ore',     5600, 13,   8200,  '#6e7a6e', 'crystal', { spot: '#e0a83a' }],
   [147, 'iridium',     'Iridiumerz',        'ore',     8800, 14,   10500, '#2a2422', 'ore',     { spot: '#e8ecf2', metal: true, core: 0.06 }],
   [148, 'osmium',      'Osmiumerz',         'ore',     9200, 14,   12000, '#2a2422', 'ore',     { spot: '#8aa6c8', metal: true, core: 0.08 }],
-  // Bauen (seit 0.10): Bretter und Steinziegel aus der Kreissäge, Glas aus dem Schmelzofen
+  // Bauen (seit 0.10): Bretter aus der Kreissäge, Ziegel vom Steinmetz, Glas aus dem Schmelzofen
   [149, 'planks',      'Helle Bretter',     'wood',    1.5,  1,    3,     '#c08a4e', 'decor',   { decor: 'planks' }],
   [150, 'planks_dark', 'Dunkle Bretter',    'wood',    1.5,  1,    3,     '#7a4a2a', 'decor',   { decor: 'planks_dark' }],
   [151, 'stonebrick',  'Steinziegel',       'rock',    3.0,  2,    4,     '#8b8d92', 'decor',   { decor: 'stonebrick' }],
   [152, 'glass',       'Glas',              'rock',    0.6,  1,    6,     '#bfe6f5', null,      { see: 'glass_clear' }],
+  [229, 'limebrick',   'Kalksteinziegel',   'rock',    2.4,  2,    5,     '#d9d2bd', 'brick'],
+  [230, 'granitebrick','Granitziegel',      'rock',    6.0,  2,    15,    '#9a7f7a', 'brick'],
   // Farbglas (seit 0.10): Glas mit einem Erz als Farbstoff, ebenfalls aus dem Schmelzofen
   [207, 'glass_red',    'Rotes Glas',        'rock',    0.6,  1,    8,     '#d8433a', null,      { see: 'glass_red' }],
   [208, 'glass_yellow', 'Gelbes Glas',       'rock',    0.6,  1,    8,     '#f2c53a', null,      { see: 'glass_yellow' }],
@@ -487,15 +489,20 @@ export const GROUPS = {
   '@wood_light': { name: 'Holz (hell)', keys: ['oak_log', 'birch_log', 'aspen_log', 'acacia_log', 'baobab_log', 'dead_log', 'palm_log', 'willow_log'] },
   '@wood_dark': { name: 'Holz (dunkel)', keys: ['dark_oak_log', 'redwood_log', 'mangrove_log', 'cherry_log'] },
 };
-/** Kreissäge: Holz zu Brettern, Gestein zu Steinziegeln (Blöcke zum Bauen) */
+/** Kreissäge: Holz zu Brettern, daraus Treppen und Türen (Blöcke zum Bauen) */
 export const SAWS = [
   { key: 'planks', name: 'Helle Bretter', color: '#c08a4e', in: { '@wood_light': 1 }, out: 4, block: true },
   { key: 'planks_dark', name: 'Dunkle Bretter', color: '#7a4a2a', in: { '@wood_dark': 1 }, out: 4, block: true },
-  { key: 'stonebrick', name: 'Steinziegel', color: '#8b8d92', in: { stone: 2 }, out: 2, block: true },
   { key: 'stairs_planks', name: 'Helle Holztreppe', color: '#c08a4e', in: { planks: 3 }, out: 2, block: true },
   { key: 'stairs_planks_dark', name: 'Dunkle Holztreppe', color: '#7a4a2a', in: { planks_dark: 3 }, out: 2, block: true },
-  { key: 'stairs_stonebrick', name: 'Steintreppe', color: '#8b8d92', in: { stonebrick: 3 }, out: 2, block: true },
   { key: 'door', name: 'Holztür', color: '#7a4a2a', in: { planks_dark: 4 }, out: 1, block: true },
+];
+/** Steinmetz: Gesteine zu Ziegeln, daraus Treppen (Blöcke zum Bauen) */
+export const MASONRY = [
+  { key: 'stonebrick', name: 'Steinziegel', color: '#8b8d92', in: { stone: 2 }, out: 2, block: true },
+  { key: 'limebrick', name: 'Kalksteinziegel', color: '#d9d2bd', in: { limestone: 2 }, out: 2, block: true },
+  { key: 'granitebrick', name: 'Granitziegel', color: '#9a7f7a', in: { granite: 2 }, out: 2, block: true },
+  { key: 'stairs_stonebrick', name: 'Steintreppe', color: '#8b8d92', in: { stonebrick: 3 }, out: 2, block: true },
 ];
 /** Legierungen aus dem Legierungsofen (Strom statt Kohle, seit 0.10) */
 export const ALLOYS = [

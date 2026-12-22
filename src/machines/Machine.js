@@ -10,7 +10,8 @@
  *  - unter Tage wird das Modell auf die freie Raumhöhe gestaucht und bekommt einen Akku-Pack
  *  - Statuslampe: grün = läuft, orange = Problem, grau = fertig/aus
  */
-import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '../core/babylon.js';
+import { MeshBuilder, TransformNode, StandardMaterial, Color3, Vector4 } from '../core/babylon.js';
+import { repeatTexture } from '../world/TextureAtlas.js';
 import { MACHINES } from './MachineRegistry.js';
 import { rocketLift, countdownLeft, seatAngle, SEATS } from './Rocket.js';
 import { batCap } from './Power.js';
@@ -796,6 +797,128 @@ export class SawmillView extends View {
   }
 }
 
+/** Gemalte Blocktextur als Material (wie die Blöcke in der Welt), pro Szene zwischengespeichert */
+function blockMat(scene, tile) {
+  let st = flatCache.get(scene);
+  if (!st) flatCache.set(scene, (st = new Map()));
+  const key = 'block_' + tile;
+  if (!st.has(key)) {
+    const m = new StandardMaterial('mb_' + tile, scene);
+    m.diffuseTexture = repeatTexture(scene, 'mbt_' + tile, tile);
+    m.specularColor = new Color3(0.04, 0.04, 0.04);
+    st.set(key, m);
+  }
+  return st.get(key);
+}
+/** Ziegel und Gestein je Rezept bzw. Rohstoff (Kacheln im Block-Atlas) */
+const CUT_ROCK = { stonebrick: 'stone', limebrick: 'limestone', granitebrick: 'granite', stairs_stonebrick: 'stone' };
+const RAW_ROCK = { stone: 'stone', limestone: 'limestone', granite: 'granite', stonebrick: 'stone' };
+
+/** Steinmetz (2×2): gemauerte Rückwand mit Ziegeldach, Diamantscheibe mit Wasserkühlung am gelben Schlitten, Ziegelstapel */
+export class MasonView extends View {
+  /** Quader mit Blocktextur in richtiger Größe (1 Kachel = 1 Block, nicht verzerrt) */
+  tiled(name, w, h, d, tile, x, y, z, parent, k = 1) {
+    const mat = blockMat(this.scene, tile),
+      b = mat.diffuseTexture.blocks * k,
+      o = ((x * 0.37 + z * 0.61 + 7) % 1) * 0.5;
+    const uv = (a, c) => new Vector4(o, 0, o + a / b, c / b);
+    const faceUV = [uv(w, h), uv(w, h), uv(d, h), uv(d, h), uv(w, d), uv(w, d)];
+    return this.add(MeshBuilder.CreateBox(name, { width: w, height: h, depth: d, faceUV, wrap: true }, this.scene), mat, x, y, z, parent);
+  }
+  constructor(scene, data, world) {
+    super(scene, data, world);
+    const M = this.M;
+    this.height = 2.9;
+    this.solid = { h: 0.9, y0: 0, y1: 2.5 };
+    this.attachY = 2.6;
+    this.tiled('found', 2, 0.25, 2, 'stonebrick', 0, 0.125, 0);
+    // Rückwand mit Eckpfeilern, vorne zwei Stahlstützen
+    this.tiled('back', 1.5, 1.15, 0.18, 'limebrick', 0, 0.82, -0.85);
+    this.tiled('backTop', 1.5, 0.1, 0.24, 'stone', 0, 1.44, -0.85);
+    for (const x of [-0.84, 0.84]) {
+      this.tiled('pillar', 0.3, 2.1, 0.3, 'stonebrick', x, 1.3, -0.83);
+      this.box('post', 0.13, 2.1, 0.13, M.yellow, x, 1.3, 0.34);
+      this.box('postFoot', 0.24, 0.12, 0.24, M.anth, x, 0.31, 0.34);
+      this.box('side', 0.12, 0.12, 1.1, M.steel, x, 2.3, -0.25);
+    }
+    // Pultdach mit Dachziegeln, vorne höher
+    const roof = this.node('roof', 0, 2.52, -0.24);
+    roof.rotation.x = -0.2;
+    this.tiled('roofTop', 1.98, 0.1, 1.44, 'roof_blue', 0, 0.04, 0, roof);
+    this.tiled('roofUnder', 1.9, 0.06, 1.38, 'planks', 0, -0.04, 0, roof);
+    this.tiled('eaves', 1.98, 0.14, 0.06, 'planks_dark', 0, 0, 0.72, roof);
+    // Rolltisch mit Wasserwanne
+    this.box('basin', 1.4, 0.16, 0.8, M.steel, 0, 0.55, -0.25);
+    this.box('water', 1.3, 0.02, 0.7, M.cyan, 0, 0.64, -0.25);
+    for (const [x, z] of [[-0.62, -0.58], [0.62, -0.58], [-0.62, 0.08], [0.62, 0.08]]) this.box('leg', 0.1, 0.3, 0.1, M.anth, x, 0.37, z);
+    for (const z of [-0.62, 0.12]) this.box('rail', 1.44, 0.1, 0.06, M.yellow, 0, 0.72, z);
+    for (let i = 0; i < 6; i++) this.cyl('roller', 0.05, 0.68, M.light, -0.58 + i * 0.232, 0.74, -0.25, null, { tess: 8 }).rotation.x = Math.PI / 2;
+    // Laufschiene oben, Schlitten mit Motor, Scheibe und Wasserdüse
+    this.box('track', 1.6, 0.12, 0.14, M.steel, 0, 2.14, -0.3);
+    this.cart = this.node('cart', 0, 0, 0);
+    this.box('cartBody', 0.46, 0.3, 0.4, M.yellow, 0, 1.96, -0.3, this.cart);
+    this.box('cartBand', 0.48, 0.07, 0.42, M.dark, 0, 1.85, -0.3, this.cart);
+    this.box('arm', 0.14, 0.55, 0.08, M.anth, 0, 1.58, -0.36, this.cart);
+    this.box('guard', 0.5, 0.1, 0.12, M.yellow, 0, 1.76, -0.25, this.cart);
+    const disc = this.node('disc', 0, 1.32, -0.25, this.cart);
+    disc.rotation.x = Math.PI / 2;
+    const spin = this.node('discSpin', 0, 0, 0, disc);
+    this.cyl('blade', 0.38, 0.03, M.steel, 0, 0, 0, spin, { tess: 28 });
+    this.cyl('bladeIn', 0.2, 0.045, M.light, 0, 0, 0, spin, { tess: 16 });
+    this.cyl('hub', 0.08, 0.1, M.dark, 0, 0, 0, spin, { tess: 10 });
+    // Diamantsegmente am Rand
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      this.box('segment', 0.06, 0.05, 0.11, M.cyan, Math.cos(a) * 0.38, 0, Math.sin(a) * 0.38, spin).rotation.y = -a;
+    }
+    this.spin(spin, 'y', 16);
+    this.cyl('nozzle', 0.035, 0.4, M.steel, 0.42, 1.64, -0.2, this.cart, { tess: 8 }).rotation.z = -0.5;
+    this.jet = this.cyl('jet', 0.028, 0.4, M.cyan, 0.29, 1.3, -0.2, this.cart, { tess: 6 });
+    this.jet.rotation.z = -0.25;
+    this.jet.setEnabled(false);
+    // Rohblock mit Schnittfuge, Ziegelstapel vorne rechts, Rohsteine vorne links – je Gestein ein Satz
+    this.sets = {};
+    for (const rock of ['stone', 'limestone', 'granite']) {
+      const set = (this.sets[rock] = { block: [], bricks: [], raw: [] });
+      for (const z of [-0.42, -0.09]) set.block.push(this.tiled('block', 0.92, 0.36, 0.27, rock, 0, 0.97, z));
+      for (let row = 0; row < 4; row++)
+        for (let i = 0; i < 3; i++) set.bricks.push(this.tiled('brick', 0.25, 0.115, 0.28, rock, 0.13 + i * 0.27 + (row % 2) * 0.05, 0.31 + row * 0.128, 0.74, null, 0.6));
+      for (const [x, y, z, w, a] of [[-0.72, 0.4, 0.74, 0.3, 0.3], [-0.38, 0.37, 0.72, 0.24, 0.9], [-0.56, 0.62, 0.73, 0.22, 0.6]]) {
+        const r = this.tiled('raw', w, w * 0.9, w, rock, x, y, z);
+        r.rotation.set(0.1, a, 0.08);
+        set.raw.push(r);
+      }
+    }
+    this.box('panel', 0.05, 0.34, 0.3, panelMat(scene), 0.93, 1.4, 0.34);
+    this.lamp(-0.84, 2.42, 0.34, 0.06, 0.12);
+    this.batMount = { x: 0, y: 0.95, z: -0.94, w: 0.5, h: 0.45, d: 0.08, side: 'z', sign: -1 };
+    this.fitHeight();
+    this.setData(data);
+  }
+  setData(data) {
+    super.setData(data);
+    if (!this.sets) return;
+    const most = (o, table) => table[Object.keys(o || {}).filter((k) => table[k] && o[k] > 0).sort((a, b) => o[b] - o[a])[0]];
+    const raw = most(data.slots, RAW_ROCK),
+      cur = CUT_ROCK[data.cur] || raw || 'stone', // auf dem Tisch liegt, was gerade geschnitten wird
+      out = most(data.out, CUT_ROCK) || cur;
+    const have = Object.values(data.out || {}).reduce((s, n) => s + (n > 0 ? n : 0), 0);
+    for (const [rock, set] of Object.entries(this.sets)) {
+      for (const m of set.block) m.setEnabled(rock === cur);
+      for (const m of set.raw) m.setEnabled(rock === raw);
+      set.bricks.forEach((m, i) => m.setEnabled(rock === out && (i < 3 || have > i * 4)));
+    }
+  }
+  update(dt) {
+    super.update(dt);
+    const on = this.active;
+    // der Schlitten fährt die Scheibe durch den Block hin und her
+    if (on) this.cart.position.x = Math.sin(this.t * 0.9) * 0.42;
+    if (this.jet.isEnabled(false) !== on) this.jet.setEnabled(on);
+    if (on) this.jet.scaling.y = 0.9 + Math.sin(this.t * 23) * 0.1;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Raumfahrt (Entwurf C: weiß-graue Platten, dunkelgraue Teile, blau leuchtende Streifen)
 // ---------------------------------------------------------------------------
@@ -1443,7 +1566,7 @@ export class WallboxView extends View {
 /** Passende 3D-Ansicht je Maschinentyp */
 export function createMachineView(scene, data, world) {
   const def = MACHINES[data.type];
-  if (def?.kind === 'smelter') return def.recipes === 'alloy' ? new AlloyView(scene, data, world) : def.recipes === 'saw' ? new SawmillView(scene, data, world) : def.recipes === 'fuel' ? new RefineryView(scene, data, world) : new SmelterView(scene, data, world);
+  if (def?.kind === 'smelter') return def.recipes === 'alloy' ? new AlloyView(scene, data, world) : def.recipes === 'saw' ? new SawmillView(scene, data, world) : def.recipes === 'mason' ? new MasonView(scene, data, world) : def.recipes === 'fuel' ? new RefineryView(scene, data, world) : new SmelterView(scene, data, world);
   if (def?.kind === 'generator') return def.sun ? new SolarView(scene, data, world) : def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
   if (def?.kind === 'battery') return new GridBatteryView(scene, data, world);
   if (def?.kind === 'pole') return new PoleView(scene, data, world);

@@ -1567,9 +1567,19 @@ Legierungen|Alloys
 Kauft einen Legierungsofen (Shop → Maschinen) und stellt ihn auf – Wolfram + Graphit ergeben Wolframkarbid.|Buy an alloy furnace (Shop → Machines) and set it up – tungsten + graphite make tungsten carbide.
 Kreissäge|Circular saw
 🪚 Kreissäge|🪚 Circular saw
-Sägt Holzstämme zu Brettern und Stein zu Steinziegeln; aus Brettern und Ziegeln werden Treppen und Türen. Läuft mit Strom – Stämme, Steine oder Bretter in die Slots füllen (oder per Förderband).|Saws logs into planks and stone into stone bricks; planks and bricks become stairs and doors. Runs on power – fill logs, stone or planks into the slots (or by conveyor).
-Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Sie läuft mit Strom.|Fill wood (any tree species), stone, planks or stone bricks into the slots – from the backpack, the storage or by conveyor. The circular saw cuts them into planks, stone bricks, stairs and doors for building. It runs on power.
+Sägt Holzstämme zu Brettern; aus Brettern werden Holztreppen und Türen. Läuft mit Strom – Stämme oder Bretter in die Slots füllen (oder per Förderband).|Saws logs into planks; planks become wooden stairs and doors. Runs on power – fill logs or planks into the slots (or by conveyor).
+Füllt Holz (jede Baumart) oder Bretter in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Holztreppen und Türen zum Bauen. Sie läuft mit Strom.|Fill wood (any tree species) or planks into the slots – from the backpack, the storage or by conveyor. The circular saw cuts them into planks, wooden stairs and doors for building. It runs on power.
 ● sägt|● sawing
+Steinmetz|Stonemason
+🧱 Steinmetz|🧱 Stonemason
+Schneidet Gestein, Kalkstein und Granit zu Ziegeln in ihrer Farbe; aus Steinziegeln werden Steintreppen. Läuft mit Strom – Steine in die Slots füllen (oder per Förderband).|Cuts stone, limestone and granite into bricks of their own colour; stone bricks become stone stairs. Runs on power – fill stones into the slots (or by conveyor).
+Füllt Gestein, Kalkstein, Granit oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Steinmetz schneidet daraus Ziegel und Steintreppen zum Bauen. Er läuft mit Strom.|Fill stone, limestone, granite or stone bricks into the slots – from the backpack, the storage or by conveyor. The stonemason cuts them into bricks and stone stairs for building. It runs on power.
+● schneidet|● cutting
+Kein Holz in den Slots|No wood in the slots
+Kalksteinziegel|Limestone bricks
+Granitziegel|Granite bricks
+Kein Gestein, Kalkstein oder Granit in den Slots|No stone, limestone or granite in the slots
+🪨 Steinziegel macht jetzt der Steinmetz (Shop → Maschinen). Das Gestein aus der Kreissäge liegt im Lager.|🪨 Stone bricks are now made by the stonemason (Shop → Machines). The stone from the circular saw is in the storage.
 Helle Bretter|Light planks
 Dunkle Bretter|Dark planks
 Steinziegel|Stone bricks
@@ -1714,6 +1724,7 @@ export const EN_PATTERNS = [
   [/^Lädt Akkus mit (\d+) kW$/, 'Charges batteries at $1 kW'],
   [/^1 Kohle je (.+)$/, '1 coal per $1'],
   [/^([\d.,]+) s pro Barren$/, '$1 s per bar'],
+  [/^([\d.,]+) s pro Durchgang$/, '$1 s per run'],
   [/^Kraft ([\d.,]+) · Härte (\d+)–(\d+)$/, 'Power $1 · hardness $2–$3'],
   [/^bis ([\d.]+) m(?: · Umkreis (\d+) m)?$/, (d, r) => `down to ${d} m${r ? ` · radius ${r} m` : ''}`],
   [/^ab ([\d.]+) m Tiefe$/, 'from $1 m depth'],
@@ -1764,6 +1775,7 @@ export const EN_PATTERNS = [
   [/^– (.+)$/, (x) => '– ' + t(x)],
   [/^● schmilzt – (.+)$/, (x) => '● smelting – ' + t(x)],
   [/^● sägt – (.+)$/, (x) => '● sawing – ' + t(x)],
+  [/^● schneidet – (.+)$/, (x) => '● cutting – ' + t(x)],
   [/^🚀 Countdown: (\d+)$/, (n) => '🚀 Countdown: ' + n],
   [/^Crew \((\d+)\/(\d+)\)$/, (a, b) => `Crew (${a}/${b})`],
   [/^Erstflug: (.+)$/, (x) => 'First flight: ' + x],

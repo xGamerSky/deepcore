@@ -365,6 +365,24 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
     add(name, K.w, K.h, d);
   }
 
+  // Ziegel aus anderem Gestein (Steinmetz): Fugen und Kanten der Steinziegel auf der Fläche des Gesteins
+  for (const [name, rock, bright] of [['limebrick', 'limestone', 1.04], ['granitebrick', 'granite', 1]]) {
+    const brick = byName.stonebrick.data,
+      src = byName[rock].data,
+      d = src.slice(),
+      W4 = 4 * PX,
+      bl = lum(...means(brick)),
+      m = means(src);
+    for (let y = 0; y < W4; y++)
+      for (let x = 0; x < W4; x++) {
+        const o = (y * W4 + x) * 4,
+          b = ((y % PX) * PX + (x % PX)) * 4;
+        const f = (lum(brick[b], brick[b + 1], brick[b + 2]) / bl) * bright;
+        // Zeichnung des Gesteins abgeschwächt, damit die Ziegel klar lesbar bleiben
+        for (let k = 0; k < 3; k++) d[o + k] = (m[k] + (src[o + k] - m[k]) * 0.6) * f;
+      }
+    add(name, 4, 4, d);
+  }
   // Glas als Block: Rahmen deckend, Scheibe halbdurchsichtig, helle Spiegelstreifen etwas kräftiger
   {
     const src = byName.glass.data,

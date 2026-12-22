@@ -88,6 +88,11 @@ export class HostManager {
       outputBlocked: (m) => this.outputBlocked(m),
       econChanged: () => (this.econDirty = true),
       retireMachine: (m) => this.retireMachine(m),
+      stonesBack: (items) => {
+        addItems(this.state.economy.storage, items);
+        this.econDirty = true;
+        this.notice('🪨 Steinziegel macht jetzt der Steinmetz (Shop → Maschinen). Das Gestein aus der Kreissäge liegt im Lager.');
+      },
     };
     this.production = new ProductionManager(this.state, this.hooks);
     this.retireKits();

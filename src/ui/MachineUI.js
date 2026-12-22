@@ -24,7 +24,7 @@ const icon = (k) => `<img class="ci" src="${resIcon(k) || itemIcon(k) || ''}" al
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   const kind = m0 && MACHINES[m0.type]?.kind;
-  const title = { alloy: '🔥 Legierungsofen', saw: '🪚 Kreissäge', fuel: '⛽ Treibstoff-Raffinerie' }[MACHINES[m0?.type]?.recipes] || (kind === 'rocket' ? `🚀 ${MACHINES[m0.type].name}` : null) || { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
+  const title = { alloy: '🔥 Legierungsofen', saw: '🪚 Kreissäge', mason: '🧱 Steinmetz', fuel: '⛽ Treibstoff-Raffinerie' }[MACHINES[m0?.type]?.recipes] || (kind === 'rocket' ? `🚀 ${MACHINES[m0.type].name}` : null) || { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
     title,
@@ -449,14 +449,17 @@ function smelterHtml(game, m) {
   const cur = m.cur && RECIPE_BY_KEY[m.cur];
   const can = (r) => Object.entries(r.in).every(([k, n]) => haveOf(sl, k) >= n);
   const batches = (r) => Math.min(...Object.entries(r.in).map(([k, n]) => Math.floor(haveOf(sl, k) / n)));
-  const status = statusTxt(game, m, `${st.def.recipes === 'saw' ? 'sägt' : 'schmilzt'}${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`);
+  const status = statusTxt(game, m, `${{ saw: 'sägt', mason: 'schneidet' }[st.def.recipes] || 'schmilzt'}${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`);
   const list = recipesFor(m.type);
   const alloy = st.def.recipes === 'alloy';
   const saw = st.def.recipes === 'saw';
-  const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in).filter((k) => !k.startsWith('@')) : alloy || saw ? [] : ['coal'];
+  const mason = st.def.recipes === 'mason';
+  const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in).filter((k) => !k.startsWith('@')) : alloy || saw || mason ? [] : ['coal'];
   return `<p class="muted" style="margin-top:0">${
     saw
-      ? 'Füllt Holz (jede Baumart), Gestein, Bretter oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Steinziegel, Treppen und Türen zum Bauen. Sie läuft mit Strom.'
+      ? 'Füllt Holz (jede Baumart) oder Bretter in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Holztreppen und Türen zum Bauen. Sie läuft mit Strom.'
+      : mason
+      ? 'Füllt Gestein, Kalkstein, Granit oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Steinmetz schneidet daraus Ziegel und Steintreppen zum Bauen. Er läuft mit Strom.'
       : alloy
       ? 'Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Legierungsofen schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.'
       : 'Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren gehen auf ein wegführendes Förderband oder in den eigenen Speicher des Ofens. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.'

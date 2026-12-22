@@ -76,6 +76,8 @@ const SHEETS = {
     cols: 8,
     names: ['map_home map_shop map_sell map_machine map_power map_rocket map_player map_you'],
   },
+  // Steinmetz: aus dem 3D-Modell des Spiels fotografiert
+  'icons-10': { cols: 1, names: ['m_stonemason'] },
   'tools-hand-2': {
     cols: 6,
     hand: true,

@@ -45,6 +45,22 @@ export class ProductionManager {
       delete m.input;
       this.hooks.machineChanged(m);
     }
+    // Kreissäge bis 0.10.6: schnitt auch Stein – das macht jetzt der Steinmetz, eingelegte Steine gehen ins Lager
+    if (m.type === 'sawmill') {
+      if (m.recipe === 'stonebrick' || m.recipe === 'stairs_stonebrick') {
+        m.recipe = 'auto';
+        this.hooks.machineChanged(m);
+      }
+      if (m.slots?.stone || m.slots?.stonebrick) {
+        const back = {};
+        for (const k of ['stone', 'stonebrick']) {
+          if (m.slots[k] > 0) back[k] = m.slots[k];
+          delete m.slots[k];
+        }
+        this.hooks.stonesBack?.(back);
+        this.hooks.machineChanged(m);
+      }
+    }
     if (m.ug === undefined) {
       m.ug = undergroundAt(this.state.world, m.type, m.x, m.baseY, m.z);
       this.hooks.machineChanged(m);

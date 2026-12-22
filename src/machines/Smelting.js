@@ -1,13 +1,13 @@
 /**
  * Schmelzofen-Rezepte und Auswahl (gemeinsam für Host-Simulation und Anzeige).
  */
-import { BARS, ALLOYS, SAWS, FUELS, GROUPS, RESOURCES, resourceName } from '../world/BlockRegistry.js';
+import { BARS, ALLOYS, SAWS, MASONRY, FUELS, GROUPS, RESOURCES, resourceName } from '../world/BlockRegistry.js';
 import { MACHINES } from './MachineRegistry.js';
 
 export const RECIPES = BARS;
-export const RECIPE_BY_KEY = Object.fromEntries([...BARS, ...ALLOYS, ...SAWS, ...FUELS].map((b) => [b.key, b]));
-const LISTS = { alloy: ALLOYS, saw: SAWS, fuel: FUELS };
-/** Rezepte eines Maschinentyps (Schmelzofen: Barren + Glas, Legierungsofen: Legierungen, Kreissäge: Bretter) */
+export const RECIPE_BY_KEY = Object.fromEntries([...BARS, ...ALLOYS, ...SAWS, ...MASONRY, ...FUELS].map((b) => [b.key, b]));
+const LISTS = { alloy: ALLOYS, saw: SAWS, mason: MASONRY, fuel: FUELS };
+/** Rezepte eines Maschinentyps (Schmelzofen: Barren + Glas, Legierungsofen: Legierungen, Kreissäge: Bretter, Steinmetz: Ziegel) */
 export const recipesFor = (type) => LISTS[MACHINES[type]?.recipes] || BARS;
 /** Schlüssel einer Zutat: Gruppe (z. B. „@wood_light“) oder ein einzelner Rohstoff */
 export const groupKeys = (k) => GROUPS[k]?.keys || [k];
@@ -59,5 +59,7 @@ export function pickRecipe(choice, storage, list = RECIPES) {
   for (const r of list) if (hasAll(storage, r.in) && (!best || recipeGain(r) > recipeGain(best))) best = r;
   if (best) return { recipe: best };
   if ((list === RECIPES || list === FUELS) && !(storage.coal > 0)) return { reason: 'Keine Kohle in den Slots' };
-  return { reason: list === RECIPES ? 'Keine passenden Erze in den Slots' : list === SAWS ? 'Kein Holz oder Gestein in den Slots' : 'Keine passenden Erze oder Barren in den Slots' };
+  if (list === SAWS) return { reason: 'Kein Holz in den Slots' };
+  if (list === MASONRY) return { reason: 'Kein Gestein, Kalkstein oder Granit in den Slots' };
+  return { reason: list === RECIPES ? 'Keine passenden Erze in den Slots' : 'Keine passenden Erze oder Barren in den Slots' };
 }
