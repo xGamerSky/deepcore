@@ -4,7 +4,7 @@
  * Beides gehört zum persönlichen Spielstand (playerState.achievements / playerState.quest).
  * Belohnungen (Credits) schreibt der Host der gemeinsamen Kasse gut (Koop-Vertrauensmodell).
  */
-import { RESEARCH } from './Research.js';
+import { RESEARCH, researchCount } from './Research.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { BLOCKS } from '../world/BlockRegistry.js';
 import { itemsCount } from '../resources/Economy.js';
@@ -121,14 +121,14 @@ export const QUESTS = [
   { id: 'bars', title: 'Gießerei', text: 'Stellt 10 Barren her – füllt Erz und Kohle in die Slots des Ofens ([E] am Ofen).', reward: 150, progress: (ps, g) => [Math.min(10, g.state.stats.bars || 0), 10] },
   { id: 'chest', title: 'Zwischenlager', text: 'Stelle tiefer als 30 m eine Kiste auf (Shop → Ausrüstung, in der Schnellleiste wählen).', reward: 60, progress: (ps, g) => [[...g.state.chests.keys()].some((k) => +k.split(',')[1] < -30) ? 1 : 0, 1] },
   { id: 'irontool', title: 'Eisenhart', text: 'Kaufe ein Eisenwerkzeug.', reward: 200, progress: (ps) => [has(ps, 'tool_iron') ? 1 : 0, 1] },
-  { id: 'rockbreaker', title: 'Felsbrecher', text: 'Verbessert einen Automatischen Bagger auf Stufe 2 – dann bricht er auch Kalkstein, Gestein, Kohle und Kupfer.', reward: 200, progress: (ps, g) => [Math.min(2, Math.max(0, ...machinesOf(g, 'excavator').map((m) => m.level || 0))), 2] },
+  { id: 'rockbreaker', title: 'Felsbrecher', text: 'Verbessert einen Automatischen Bagger auf Stufe 2 – dann bricht er auch Gestein, Kohle und Kupfer.', reward: 200, progress: (ps, g) => [Math.min(2, Math.max(0, ...machinesOf(g, 'excavator').map((m) => m.level || 0))), 2] },
   { id: 'wallbox', title: 'Ladestation', text: 'Unter Tage gibt es keine Stromleitungen: Stellt an der Oberfläche eine Wallbox auf, um Akkus zu laden.', reward: 250, progress: (ps, g) => [machinesOf(g, 'wallbox').length ? 1 : 0, 1] },
   { id: 'akkubetrieb', title: 'Akkubetrieb', text: 'Stellt eine Maschine unter Tage auf und legt einen geladenen Akku in ihren Slot ([E] an der Maschine).', reward: 300, progress: (ps, g) => [[...g.state.machines.values()].some((m) => m.ug && (m.bat || 0) > 0) ? 1 : 0, 1] },
   { id: 'contracts5', title: 'Stammkunde', text: 'Erfüllt als Team 5 Lieferaufträge.', reward: 300, progress: (ps, g) => [Math.min(5, g.state.economy.contracts?.done || 0), 5] },
   { id: 'fullchest', title: 'Bis zum Rand', text: 'Füllt eine Kiste mit 1.000 Gegenständen – z. B. per Förderband von einer Abbaumaschine.', reward: 400, progress: (ps, g) => [Math.min(1000, Math.max(0, ...[...g.state.chests.values()].map((c) => Object.values(c.items || {}).reduce((a, n) => a + n, 0)))), 1000] },
   { id: 'depth300', title: 'Edelmetallsucher', text: 'Erreiche 300 m Tiefe – dort liegen Silber und Gold.', reward: 400, progress: (ps) => [Math.min(300, ps.stats.deepest), 300] },
   { id: 'gold', title: 'Goldrausch', text: 'Baue 5 Golderz ab.', reward: 500, progress: (ps) => [Math.min(5, ps.stats.mined?.gold || 0), 5] },
-  { id: 'research', title: 'Forschergeist', text: 'Erforscht etwas im Shop → Tab „Forschung“ (kostet Barren).', reward: 300, progress: (ps, g) => [Object.keys(g.state.research || {}).length ? 1 : 0, 1] },
+  { id: 'research', title: 'Forschergeist', text: 'Erforscht etwas im Shop → Tab „Forschung“ (kostet Barren).', reward: 300, progress: (ps, g) => [researchCount(g.state.research) ? 1 : 0, 1] },
   { id: 'smelter3', title: 'Hochofen', text: 'Verbessert einen Schmelzofen auf Stufe 3.', reward: 600, progress: (ps, g) => [Math.min(3, Math.max(0, ...machinesOf(g, 'smelter').map((m) => m.level || 0))), 3] },
   { id: 'goldbar', title: 'Goldreserve', text: 'Habt 5 Goldbarren gleichzeitig im gemeinsamen Lager.', reward: 800, progress: (ps, g) => [Math.min(5, g.state.economy.storage.gold_bar || 0), 5] },
   // --- Spätes Spiel ---------------------------------------------------------
@@ -304,7 +304,7 @@ export class AchievementTracker {
     const gen = g.state.world.gen;
     if (pl.depth >= 3 && gen.inBounds(x, z) && gen.caveAt(x, y, z) && gen.caveAt(x, y + 1, z)) this.unlock('cave');
     // Forschung (Teamleistung)
-    const nRes = Object.keys(g.state.research || {}).length;
+    const nRes = researchCount(g.state.research);
     u(nRes >= 1, 'research');
     const deepWorld = (g.state.world?.gen?.coreDepth || GameConfig.world.coreDepth) > 3000;
     u(RESEARCH.every((r) => g.state.research?.[r.id] || (r.tier >= 4 && !deepWorld)), 'research_all');

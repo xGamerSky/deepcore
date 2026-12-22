@@ -11,6 +11,7 @@
  * sky     – Farbton für Himmel & Nebel, weather – Niederschlag ('rain' | 'snow' | 'ash')
  */
 import { TERRA_LAYERS, TERRA_LAYERS_LEGACY, CORE_DEPTH } from '../world/BlockRegistry.js';
+import { COAT_BASE, coatingFor } from './Coatings.js';
 
 // prettier-ignore
 const IGNIS_TOP = [
@@ -68,15 +69,19 @@ const NEXARIS_DEEP = [
  * Neue Welten (meta.gen 4): obere Schichten bis zum alten Xeno-Kern, dann die tiefen Schichten, Kern bei 25.000 m.
  * Ältere Welten behalten alles bis 3.000 m (inkl. altem Xeno-Kern), darunter geht es mit den tiefen Schichten weiter.
  */
-function withDepth(top, deep) {
+function withDepth(top, deep, hard) {
   const upper = top.slice(0, -1);
+  // Härte zählt über die Planeten hinweg weiter: jede Schicht eine Stufe mehr als die davor
+  [...upper, ...deep].forEach((l, i) => (l.hard = hard + i));
+  top.at(-1).hard = deep[0].hard; // alter Xeno-Kern (nur ältere Welten)
+  const core = { ...XENO_CORE, hard: hard + upper.length + deep.length };
   const legacy = [...top, { ...deep[0], from: top.at(-1).to }, ...deep.slice(1)];
   legacy[legacy.length - 1] = { ...legacy.at(-1), to: CORE_DEPTH };
-  return { layers: [...upper, ...deep, XENO_CORE], legacyLayers: legacy, coreDepth: CORE_DEPTH };
+  return { layers: [...upper, ...deep, core], legacyLayers: legacy, coreDepth: CORE_DEPTH };
 }
-const IGNIS = withDepth(IGNIS_TOP, IGNIS_DEEP);
-const GLACIUS = withDepth(GLACIUS_TOP, GLACIUS_DEEP);
-const NEXARIS = withDepth(NEXARIS_TOP, NEXARIS_DEEP);
+const IGNIS = withDepth(IGNIS_TOP, IGNIS_DEEP, TERRA_LAYERS.at(-1).hard + 1);
+const GLACIUS = withDepth(GLACIUS_TOP, GLACIUS_DEEP, IGNIS.layers.at(-1).hard + 1);
+const NEXARIS = withDepth(NEXARIS_TOP, NEXARIS_DEEP, GLACIUS.layers.at(-1).hard + 1);
 
 export const PLANETS = [
   {
@@ -143,5 +148,8 @@ export function travelBlocker(p, state) {
   if (unlocked.includes(p.key)) return null;
   if (p.research && !state.research?.[p.research]) return 'Benötigt die Forschung „Raumfahrt“.';
   if (p.needs && !unlocked.includes(p.needs)) return `Erst ${planetByKey(p.needs).name} erreichen.`;
+  // Ohne passende Beschichtung ließe sich dort kein einziger Block abbauen
+  const hard = p.layers[0].hard;
+  if (hard > COAT_BASE + (state.research?.coating | 0)) return `Benötigt Härte ${hard}: Beschichtung „${coatingFor(hard).name}“ (Shop → Werkzeuge).`;
   return null;
 }

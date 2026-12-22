@@ -150,7 +150,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 - **Werkzeuge wie in Minecraft:** Schaufel (weiche Böden, 4 Stufen: Holz/Stein/Eisen/Stahl), Spitzhacke (Gestein & Erze, 4 Stufen – das Material bestimmt, welche Erze gehen) Axt (Holz & Kakteen, 4 Stufen) und ab 600 m Maschinenwerkzeuge (Presslufthammer bis Plasmabohrer). Gekaufte Werkzeuge landen in der Schnellleiste (1–9 oder Mausrad).
 - **Shop:** Werkzeuge, Ausrüstung, 5 Upgrades (Geschwindigkeit, Ertrag, Rucksack, Abbaufläche 3×3/5×5 – mit [C] umschaltbar bis auf einzelne Blöcke, Anzeige AN/AUS neben der Schnellleiste, Rohrpost), Maschinen-Bausätze und Forschung – links Kategorien, in der Mitte die Artikel (grün = gekauft, gold = kaufbar, grau mit Schloss = gesperrt), rechts Details mit großem Bild, Werten und Kosten. Der Shop wächst mit eurer Welt: **Bergbau-Händler** (Holz & Laternen) zu Beginn, **Handelskontor** (Pixel-Inventar mit großen Slots und Stufenleiste) ab 150 m Tiefe oder 3 Forschungen, **Mining Corporation** (Industrie-Terminal) ab 600 m oder 10 Forschungen. Einmal freigeschaltete Designs bleiben für den Spieler in allen Welten verfügbar; unter **Einstellungen → Shop-Design** wählt jeder selbst „Automatisch“ (immer die neueste Stufe) oder ein festes Design (auch über A/B/C oben im Shop). **Verkaufsstation:** frei wählen, was und wie viel verkauft wird.
 - **Voller Rucksack:** Abgebaute Blöcke bleiben als kleine Items liegen (für alle sichtbar) und werden beim Drüberlaufen aufgehoben, sobald Platz ist. Sie verschwinden nach 20 Minuten Spielzeit.
-- **Maschinen:** *Automatischer Bagger* (3×3, startet in Erde/Lehm, Upgrades durchbrechen härteres Gestein bis Härte 5 und 1.000 m), *Erzbohrer* (holt nur Erze im Umkreis von 3 m), *Großbohranlage* (5×5 bis zum Kern) und *Schmelzofen*. Abbaumaschinen haben einen **eigenen Speicher** (500 Items, jede Ausbaustufe verdoppelt ihn, bis Stufe 5) und brauchen keine Kisten. Ihre Ausbeute geht auf ein wegführendes Förderband – ein **Band-Filter** im Maschinenfenster legt fest, was darauf darf (z. B. „Nur Erze & Funde“ für den Schmelzofen) – und sonst in den Speicher; ist er voll, stoppen sie. Entnehmen in den Rucksack oder mit dem Rohrpost-Upgrade direkt ins Lager. Sie starten langsam und werden mit jedem Upgrade deutlich stärker (doppelte Kraft je Stufe, +1 Härtestufe alle 2 Stufen). Sie arbeiten sichtbar, aber **nur solange jemand aktiv spielt**: Offline gibt es keine Produktion, und sind alle Spieler 3 Minuten untätig, pausieren die Maschinen, bis wieder jemand spielt. Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
+- **Maschinen:** *Automatischer Bagger* (3×3, startet in Erde/Lehm, Upgrades durchbrechen härteres Gestein bis Härte 6 und 1.000 m), *Erzbohrer* (holt nur Erze im Umkreis von 3 m), *Großbohranlage* (5×5 bis zum Kern) und *Schmelzofen*. Abbaumaschinen haben einen **eigenen Speicher** (500 Items, jede Ausbaustufe verdoppelt ihn, bis Stufe 5) und brauchen keine Kisten. Ihre Ausbeute geht auf ein wegführendes Förderband – ein **Band-Filter** im Maschinenfenster legt fest, was darauf darf (z. B. „Nur Erze & Funde“ für den Schmelzofen) – und sonst in den Speicher; ist er voll, stoppen sie. Entnehmen in den Rucksack oder mit dem Rohrpost-Upgrade direkt ins Lager. Sie starten langsam und werden mit jedem Upgrade deutlich stärker (doppelte Kraft je Stufe, +1 Härtestufe alle 2 Stufen). Sie arbeiten sichtbar, aber **nur solange jemand aktiv spielt**: Offline gibt es keine Produktion, und sind alle Spieler 3 Minuten untätig, pausieren die Maschinen, bis wieder jemand spielt. Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
 - **Strom:** Maschinen brauchen Strom. **An der Oberfläche** verbinden sich *Windrad* (4 kW bei 6 m/s Wind, bei Sturm bis doppelt so viel, bei Windstille nichts), *Solaranlage* (6 kW bei voller Sonne, nur tagsüber, Wolken mindern), *Batteriespeicher* (speichert Überschuss und gibt ihn nachts oder bei Flaute ab), *Kohlegenerator* (15 kW, Kohle-Slot für 50 Stück, 1 Kohle je 2 min) und Verbraucher automatisch per sichtbarem Kabel: Maschine ↔ Maschine bis 10 m, *Strommasten* verlängern (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur, was daran hängt. **Unter Tage** gibt es keine Kabel: Maschinen laufen mit *Akkus* (Shop → Ausrüstung), die sie selbst wechseln; leere Akkus lädt die *Wallbox* an der Oberfläche wieder auf. Ohne Strom stehen Maschinen, bei Teilversorgung laufen sie anteilig langsamer, voll versorgt mit Höchsttempo. Generatoren ziehen nichts mehr aus dem gemeinsamen Lager.
 - **Maschinen im Blick:** Im Bau-Modus zeigt eine gelbe Vorschau, woran sich die neue Maschine anschließt (oder dass sie unter Tage mit Akku läuft). Über Maschinen mit Problem schwebt ein Warnsymbol (⚡ kein Strom, 🔋 Akku leer, 📦 Kiste fehlt oder voll, 🪨 Kohle fehlt, 📥 Slots leer). Beim Anvisieren zeigt das HUD Status, Akku oder Brennstoff. Inventar → Tab „Maschinen“ listet alle Maschinen mit Status, Wegpunkt- und Öffnen-Knopf.
 - **Kisten:** zeigen ihren Füllstand (max. 1.000). Mit dem Rohrpost-Upgrade schickt ein Knopf alle Rohstoffe der Kiste direkt ins gemeinsame Lager.
@@ -182,7 +182,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
   - Eimer.
   - Enterhaken.
   - Erzscanner (zeigt Erze und Truhen 12 s lang durch die Wände).
-  - Dynamit (sprengt Krater bis Härtestufe 3, die Ausbeute landet im Rucksack).
+  - Dynamit (sprengt Krater bis Härtestufe 4, die Ausbeute landet im Rucksack).
 
   Werkzeug-Items wie Fackeln, Leitern und Dynamit belegen keinen Rucksackplatz.
 - **Wasser & Lava wie in Minecraft:**
@@ -206,15 +206,15 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 
 ### Geologie von Terra (konfigurierbar in `src/world/BlockRegistry.js`)
 
-| Tiefe | Schicht | Rohstoffe | Werkzeugstufe |
+| Tiefe | Schicht | Rohstoffe | Härte |
 |---|---|---|---|
 | 0–10 m | Oberboden | Erde, Sand, Kies, Feuerstein, Bernstein | 1 |
-| 10–50 m | Lehm & Kalkstein | Lehm, Kies, Kalkstein, Quarz, Bernstein | 1–2 |
-| 50–150 m | Kohle & Kupfer | Gestein, Kohle, Kupfer | 2 |
-| 150–300 m | Eisen & Zinn | Tiefengestein, Eisen, Zinn (ab 290 m Lavaseen) | 3 |
-| 300–600 m | Edelmetalle | Granit, Silber, Gold | 4 |
-| 600–1000 m | Basaltmantel | Platin, Titan | 5–6 |
-| 1000–2500 m | Abyssische Kruste | Uran, Seltene Erden (+ Energiekerne) | 6 |
+| 10–50 m | Lehm & Kalkstein | Lehm, Kies, Kalkstein, Quarz, Bernstein | 2 |
+| 50–150 m | Kohle & Kupfer | Gestein, Kohle, Kupfer | 3 |
+| 150–300 m | Eisen & Zinn | Tiefengestein, Eisen, Zinn (ab 290 m Lavaseen) | 4 |
+| 300–600 m | Edelmetalle | Granit, Silber, Gold | 5 |
+| 600–1000 m | Basaltmantel | Platin, Titan | 6 |
+| 1000–2500 m | Abyssische Kruste | Uran, Seltene Erden (+ Energiekerne) | 7 |
 | 2500–4500 m | Gneis & Marmor | Wolfram, Graphit | 8 |
 | 4500–7000 m | Pegmatit | Lithium, Smaragd, Tantal | 9 |
 | 7000–10000 m | Granulit | Nickel, Molybdän | 10 |
@@ -222,7 +222,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 | 13500–17000 m | Peridotit | Chromit, Peridot | 12 |
 | 17000–20500 m | Eklogit | Granat, Rutil | 13 |
 | 20500–24000 m | Magmakammern | Iridium, Osmium, Lavataschen | 14 |
-| 24000–25000 m | Xeno-Kern | Xenit, Kernkristalle (+ Energiekerne) | 14 |
+| 24000–25000 m | Xeno-Kern | Xenit, Kernkristalle (+ Energiekerne) | 15 |
 
 Welten, die vor 0.10 angelegt wurden, behalten bis 3.000 m die alte Abfolge (Xeno-Kern 2.500–3.000 m); darunter folgen Gneis bis Xeno-Kern wie oben.
 
@@ -236,7 +236,9 @@ Welten, die vor 0.10 angelegt wurden, behalten bis 3.000 m die alte Abfolge (Xen
 | 17000–24000 m | Schmelzzone: Osmium, Rubin, Lava | Hochdruckeis (ab 19000 m): Diamant | Plasma-Adern: Plasmaader, Osmium |
 | 24000–25000 m | Xeno-Kern | Xeno-Kern | Xeno-Kern |
 
-Auch hier behalten ältere Welten alles bis 3.000 m. Ab 10.000 m bremst die Hitze das Abbauen – dagegen helfen Kühlanzug, Kühlanzug II und die Forschung *Wärmetauscher*. Die Großbohranlage erreicht Härte 8–14 mit Bohrköpfen aus den neuen Erzen.
+Auch hier behalten ältere Welten alles bis 3.000 m. Ab 10.000 m bremst die Hitze das Abbauen – dagegen helfen Kühlanzug, Kühlanzug II und die Forschung *Wärmetauscher*. Die Großbohranlage erreicht Härte 9–15 mit Bohrköpfen aus den neuen Erzen.
+
+**Härte als roter Faden (seit 0.10.9, gilt in allen Welten):** Jede Schicht ist genau eine Stufe härter als die davor, auch über die Planeten hinweg: Terra 1–15, Ignis 16–25, Glacius 26–36, Nexaris 37–44 (Feld `hard` der Schichten). Entscheidend ist die Schicht, nicht das Material (`TerrainGenerator.hardnessAt`, `hpAt`); gebaute Blöcke und Holz behalten ihre eigene Stufe. Die Werkzeuge reichen bis Härte 14, danach folgen 30 **Beschichtungen** (`src/progression/Coatings.js`, Shop → Werkzeuge). Sie gelten für die ganze Welt, heben den Rutil-Fusionsbohrer und voll ausgebaute Abbaumaschinen um je eine Stufe und kosten die Erze der gerade erreichten Schicht. Der Erstflug zu einem Planeten ist erst mit der Härte seiner ersten Schicht möglich.
 
 ---
 

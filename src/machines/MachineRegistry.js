@@ -1,3 +1,5 @@
+import { COAT_BASE, MAX_HARD, coatHard, coatPower, coatingFor } from '../progression/Coatings.js';
+
 /**
  * Maschinentypen.
  * size     = Grundfläche (size × size Blöcke), die Maschine baut darunter Schicht für Schicht ab
@@ -12,11 +14,11 @@ export const MACHINES = {
   excavator: {
     key: 'excavator',
     name: 'Automatischer Bagger',
-    desc: 'Gräbt eine 3×3-Fläche Schicht für Schicht ab. Startet in Erde, Sand und Lehm – Upgrades durchbrechen härtere Gesteinsschichten (+1 Härtestufe je 2 Stufen, bis Basalt).',
+    desc: 'Gräbt eine 3×3-Fläche Schicht für Schicht ab. Startet in Erde, Lehm und Kalkstein – Upgrades durchbrechen härtere Gesteinsschichten (+1 Härtestufe je 2 Stufen, bis Basalt).',
     size: 3,
     power: 0.1,
-    tier: 1,
-    maxTier: 5,
+    tier: 2,
+    maxTier: 6,
     maxDepth: 1000,
     cost: { credits: 400 },
     upgradeBase: 300,
@@ -49,8 +51,8 @@ export const MACHINES = {
     scan: 3,
     oresOnly: true,
     power: 0.45,
-    tier: 3,
-    maxTier: 6,
+    tier: 4,
+    maxTier: 7,
     maxDepth: 1500,
     cost: { credits: 25000, iron_bar: 10 },
     upgradeBase: 9000,
@@ -245,11 +247,11 @@ export const MACHINES = {
   bigdrill: {
     key: 'bigdrill',
     name: 'Großbohranlage',
-    desc: 'Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung. Ab Stufe 6 lassen sich Bohrköpfe aus den Erzen der Tiefe einbauen (Härte bis 14).',
+    desc: 'Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung. Ab Stufe 6 lassen sich Bohrköpfe aus den Erzen der Tiefe einbauen (Härte bis 15), danach helfen Beschichtungen.',
     size: 5,
     power: 1.2,
-    tier: 4,
-    maxTier: 7,
+    tier: 5,
+    maxTier: 8,
     heads: true,
     maxDepth: 25000,
     cost: { credits: 250000, iron_bar: 20, gold_bar: 5 },
@@ -268,9 +270,9 @@ export const MINER_UPGRADE = 2;
 export const SMELT_UPGRADE = 1.5;
 
 /**
- * Bohrköpfe der Großbohranlage: Jeder Kopf hebt die Härtestufe um 1 über Stufe 7
- * hinaus (bis 14) und beschleunigt das Bohren um ×1,6. Kopf n braucht Kopf n−1
- * und die Maschine auf Stufe 6 (Härte 7).
+ * Bohrköpfe der Großbohranlage: Jeder Kopf hebt die Härtestufe um 1 über Stufe 8
+ * hinaus (bis 15) und beschleunigt das Bohren um ×1,6. Kopf n braucht Kopf n−1
+ * und die Maschine auf Stufe 6 (Härte 8).
  */
 export const DRILL_HEADS = [
   { name: 'Wolframkarbid-Bohrkopf', cost: { credits: 4e6, carbide_bar: 20 } },
@@ -282,10 +284,23 @@ export const DRILL_HEADS = [
   { name: 'Osmium-Bohrkopf', cost: { credits: 280e6, superalloy_bar: 25 } },
 ];
 export const HEAD_POWER = 1.6;
+/** Mindestkraft (HP/s) beschichteter Maschinen: so taugen auch Bagger und Erzbohrer auf anderen Planeten */
+export const COATED_POWER = 3000;
 /** Stufe, ab der Bohrköpfe eingebaut werden können */
 export const HEAD_MIN_LEVEL = 6;
-/** Höchste Härte, die eine Maschine überhaupt erreichen kann (mit allen Bohrköpfen) */
+/** Höchste Härte aus eigener Kraft (mit allen Bohrköpfen, ohne Beschichtungen) */
 export const reachTier = (def) => (def.heads ? def.maxTier + DRILL_HEADS.length : def.maxTier);
+/** Kann die Maschine diese Härte je schaffen? Ab Härte 16 (andere Planeten) mit Vollausbau und Beschichtungen */
+export const canReach = (def, tier) => tier <= reachTier(def) || (tier > COAT_BASE + 1 && tier <= MAX_HARD);
+
+/** Warum eine Maschine an einem zu harten Block wartet */
+export function hardReason(m, def, b, tier) {
+  const what = `${b.name} zu hart (Stufe ${tier})`;
+  if (tier <= def.maxTier) return `${what} – Upgrade auf Stufe ${(tier - def.tier) * 2} nötig`;
+  if (tier <= reachTier(def)) return `${what} – ${DRILL_HEADS[tier - def.maxTier - 1].name} nötig${(m.level || 0) < HEAD_MIN_LEVEL ? ` (ab Maschinenstufe ${HEAD_MIN_LEVEL})` : ''}`;
+  if (!canReach(def, tier)) return `${what} – für diese Maschine zu hart`;
+  return tier > coatHard() ? `${what} – Beschichtung „${coatingFor(tier).name}“ nötig` : `${what} – erst Maschine voll ausbauen`;
+}
 
 export function machineStats(m) {
   const def = MACHINES[m.type];
@@ -297,11 +312,16 @@ export function machineStats(m) {
   if (def.kind === 'battery') return { def, kw: batteryKw(m), cap: batteryCap(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'survey') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   const head = def.heads && lvl >= HEAD_MIN_LEVEL ? Math.min(DRILL_HEADS.length, m.head || 0) : 0;
+  const own = Math.min(def.maxTier, def.tier + Math.floor(lvl / 2)) + head;
+  const base = def.power * Math.pow(MINER_UPGRADE, lvl) * Math.pow(HEAD_POWER, head);
+  // Voll ausgebaute Abbaumaschinen profitieren von den Beschichtungen der Welt (ab der zweiten: Härte 16)
+  const coated = own >= reachTier(def) && coatHard() > COAT_BASE + 1;
   return {
     def,
     head,
-    power: def.power * Math.pow(MINER_UPGRADE, lvl) * Math.pow(HEAD_POWER, head),
-    tier: Math.min(def.maxTier, def.tier + Math.floor(lvl / 2)) + head,
+    coated,
+    power: coated ? Math.max(COATED_POWER, base) * coatPower() : base,
+    tier: coated ? coatHard() : own,
     upgradeCost: Math.round(def.upgradeBase * Math.pow(2.4, lvl)),
   };
 }

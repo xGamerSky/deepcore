@@ -15,10 +15,12 @@
  * profile.settings.shopStyle = 'grow' (immer die neueste Stufe) | 'a' | 'b' | 'c'; sonst 'd' = einheitliches Fensterdesign (Standard).
  * (Bis 0.9 hieß der Schlüssel shopTheme – bewusst neu, damit der Shop bei allen einheitlich startet.)
  */
-import { TOOL_KINDS, KIND_ORDER, toolsOfKind } from '../progression/ToolRegistry.js';
+import { TOOL_KINDS, KIND_ORDER, toolsOfKind, toolHardness } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, GEAR } from '../progression/UpgradeManager.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
-import { RESEARCH, researchBlocker } from '../progression/Research.js';
+import { COATINGS, COAT_POWER } from '../progression/Coatings.js';
+import { PLANETS } from '../progression/PlanetManager.js';
+import { RESEARCH, researchBlocker, researchCount } from '../progression/Research.js';
 import { canAfford, missingFor } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
@@ -36,7 +38,7 @@ export const SHOP_THEMES = [
 /** Höchste freigeschaltete Ausbaustufe (0–2): Tiefe des Teams oder Anzahl Forschungen */
 export function shopLevel(state) {
   const deep = state.stats?.deepest || 0;
-  const n = Object.keys(state.research || {}).length;
+  const n = researchCount(state.research);
   let lvl = 0;
   SHOP_THEMES.forEach((t, i) => {
     if (deep >= t.depth || n >= t.research) lvl = i;
@@ -75,19 +77,18 @@ export function themeIndex(game) {
 
 /** Was eine Härtestufe umfasst (für die Beschreibung) */
 const HARDNESS_LABEL = {
-  2: 'Gestein, Kalkstein, Kohle, Kupfer, Quarz',
-  3: '+ Tiefengestein, Eisen, Zinn',
-  4: '+ Granit, Silber, Gold',
-  5: 'alles bis Basalt & Platin',
-  6: '+ Titan, Abyssit, Uran, Seltene Erden',
-  7: '+ Xenogestein, Xenit',
-  8: '+ Kernkristall, Gneis, Marmor, Wolfram, Graphit',
+  3: 'Kalkstein, Gestein, Kohle, Kupfer, Quarz',
+  4: '+ Tiefengestein, Eisen, Zinn',
+  5: '+ Granit, Silber, Gold',
+  6: 'alles bis Basalt, Platin & Titan',
+  7: '+ Abyssit, Uran, Seltene Erden',
+  8: '+ Gneis, Marmor, Wolfram, Graphit',
   9: '+ Pegmatit, Smaragd, Tantal',
   10: '+ Granulit, Nickel, Molybdän',
   11: '+ Blaugrund, Diamant',
   12: '+ Peridotit, Chromit, Peridot',
   13: '+ Eklogit, Granat, Rutil',
-  14: '+ Glutfels, Iridium, Osmium, Xeno-Kern (alles)',
+  14: '+ Glutfels, Iridium, Osmium – trägt Beschichtungen',
 };
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 const GEAR_GROUPS = [
@@ -201,6 +202,7 @@ function toolSections(game) {
         badge: `Stufe ${ROMAN[tool.level] || tool.level}`,
         stats: [
           ['⛏', `Kraft: ${fmtDec(tool.power)}${d(tool.power, cur?.power)}`],
+          ['◆', `Härte: ${toolHardness(tool)}`],
           ['↔', `Reichweite: ${fmtDec(tool.reach)} m${d(tool.reach, cur?.reach)}`],
           ...(tool.area ? [['▦', `Fläche: ${tool.area * 2 + 1}×${tool.area * 2 + 1}`]] : []),
           ...(tool.energy ? [['⚡', `${tool.energy} kW`]] : []),
@@ -225,6 +227,50 @@ function toolSections(game) {
       ladder: true,
     };
   });
+}
+
+/** Alle Schichten in Reihenfolge der Härte: [{hard, name, planet}] */
+const LAYER_OF = Object.fromEntries(PLANETS.flatMap((p) => p.layers.map((l) => [l.hard, { name: l.name, planet: p.name }])));
+
+/** Beschichtungen: gemeinsamer Weg durch die Schichten nach dem letzten Bohrer */
+function coatingSection(game) {
+  const have = game.state.research?.coating | 0;
+  const last = toolsOfKind('power').at(-1);
+  const drill = (game.playerState.tools.power || 0) >= last.level;
+  const items = COATINGS.map((c) => {
+    const owned = c.level <= have;
+    const next = c.level === have + 1;
+    const pack = packFor(game, c.cost);
+    const main = Object.keys(c.cost).find((k) => k !== 'credits');
+    const l = LAYER_OF[c.hard];
+    return {
+      id: 'coat' + c.level,
+      name: c.name,
+      icon: img(resIcon(main) || itemIcon(main)),
+      badge: `Härte ${c.hard}`,
+      stats: [
+        ['🌍', `${l.planet}: ${l.name}`],
+        ['⛏', `Kraft +${Math.round((COAT_POWER - 1) * 100)} %`],
+      ],
+      desc: `Härtet alle ${last.name} der Welt und voll ausgebaute Abbaumaschinen auf Stufe ${c.hard}.`,
+      state: owned ? 'owned' : !next || !drill ? 'locked' : pack ? 'buy' : 'poor',
+      ownedLabel: 'Aufgetragen',
+      note: owned ? '' : !next ? `Vorherige Stufe nötig (${COATINGS[c.level - 2].name})` : !drill ? `Erst den ${last.name} kaufen` : '',
+      cost: c.cost,
+      pack: next ? pack : null,
+      act: 'coat',
+      arg: String(c.level),
+      btn: 'Auftragen',
+    };
+  });
+  return {
+    key: 'coat',
+    label: 'Beschich\u00ADtungen',
+    icon: img(resIcon('corecrystal')),
+    count: `${have}/${COATINGS.length}`,
+    intro: 'Jede Schicht ist eine Stufe härter als die davor. Beschichtungen führen den letzten Bohrer durch den Xeno-Kern und weiter nach Ignis, Glacius und Nexaris. Sie gelten für die ganze Welt.',
+    items,
+  };
 }
 
 function gearSections(game) {
@@ -366,7 +412,7 @@ function researchSections(game) {
   });
 }
 
-const SECTIONS = { tools: toolSections, gear: gearSections, upgrades: upgradeSections, machines: machineSections, research: researchSections };
+const SECTIONS = { tools: (game) => [...toolSections(game), coatingSection(game)], gear: gearSections, upgrades: upgradeSections, machines: machineSections, research: researchSections };
 
 // ------------------------------------------------------------------ Darstellung
 
@@ -416,7 +462,7 @@ function nextStageHtml(game) {
   const next = SHOP_THEMES[lvl + 1];
   if (!next) return '<div class="shop-next done">🏆 Höchste Ausbaustufe</div>';
   const deep = game.state.stats?.deepest || 0;
-  const n = Object.keys(game.state.research || {}).length;
+  const n = researchCount(game.state.research);
   return `<div class="shop-next"><div class="lbl">Nächster Ausbau</div><b>${escapeHtml(next.name)}</b>
     <div>ab ${fmt(next.depth)} m Tiefe <span class="muted">(${fmt(deep)} m)</span></div>
     <div>oder ${next.research} Forschungen <span class="muted">(${n}/${next.research})</span></div></div>`;
@@ -520,6 +566,11 @@ export function openShop(game, tab = 'tools') {
         const tool = toolsOfKind(toolKind).find((t) => t.level === +level);
         if (tool && !(await confirmStorage(game, tool.cost, tool.name))) return;
         send({ t: 'buy', kind: 'tool', toolKind, level: +level, pack: tool ? packFor(game, tool.cost) : null });
+      },
+      coat: async (level) => {
+        const c = COATINGS[+level - 1];
+        if (!c || !(await confirmStorage(game, c.cost, c.name))) return;
+        send({ t: 'coat', level: c.level, pack: packFor(game, c.cost) });
       },
       upgrade: (key) => send({ t: 'buy', kind: 'upgrade', key }),
       gear: async (key) => {

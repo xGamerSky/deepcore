@@ -4,6 +4,7 @@
  * Auf Clients spiegelt er den Weltzustand: Event-Pakete werden in Reihenfolge angewendet,
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
+import { COATINGS } from '../progression/Coatings.js';
 import { loadBase } from '../world/BaseZone.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { WEATHERS, setWeatherKind } from '../world/WeatherState.js';
@@ -367,6 +368,9 @@ export class SyncManager {
     } else if (msg.kind === 'upgrade') {
       ps.upgrades[msg.key] = msg.level;
       g.ui.toast(`${UPGRADES[msg.key].name} → Stufe ${msg.level}`, 'good');
+    } else if (msg.kind === 'coat') {
+      const c = COATINGS[msg.level - 1];
+      g.ui.toast(`Beschichtung „${c.name}“ aufgetragen – ihr schafft jetzt Härte ${c.hard}.`, 'good', 5000);
     } else if (msg.kind === 'machine') {
       g.ui.toast(`${MACHINES[msg.type].name}-Bausatz im Lager. Mit [B] platzieren.`, 'good');
     }

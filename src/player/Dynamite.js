@@ -4,7 +4,7 @@
 export const DYNAMITE = {
   fuse: 2.5, // Sekunden bis zur Explosion
   radius: 2.6,
-  maxTier: 3, // sprengt bis Härtestufe 3 (Gestein, Tiefengestein, Eisen …)
+  maxTier: 4, // sprengt bis Härtestufe 4 (Gestein, Tiefengestein, Eisen …)
   speed: 11,
 };
 

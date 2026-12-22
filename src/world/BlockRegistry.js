@@ -546,6 +546,8 @@ export const TERRA_LAYERS = [
   { from: 20500, to: 24000, name: 'Magmakammern', base: 'glowrock', alt: [], ores: [['iridium', 0.83], ['osmium', 0.84]], lava: 0.86 },
   { from: 24000, to: 25000, name: 'Xeno-Kern', base: 'xenocore', alt: [], ores: [['xenite', 0.81], ['corecrystal', 0.84]] },
 ];
+/** Härte: jede Schicht genau eine Stufe mehr als die davor (Terra 1–15, weiter auf den anderen Planeten) */
+TERRA_LAYERS.forEach((l, i) => (l.hard = i + 1));
 
 /**
  * Welten von vor 0.10 (meta.gen < 4): bis 3.000 m bleibt alles wie gehabt (Xeno-Kern bei 2.500–3.000 m),
@@ -554,7 +556,7 @@ export const TERRA_LAYERS = [
  */
 export const TERRA_LAYERS_LEGACY = [
   ...TERRA_LAYERS.slice(0, 7),
-  { from: 2500, to: 3000, name: 'Xeno-Kern', base: 'xenostone', alt: [], ores: [['xenite', 0.81], ['corecrystal', 0.84]] },
+  { from: 2500, to: 3000, hard: 8, name: 'Xeno-Kern', base: 'xenostone', alt: [], ores: [['xenite', 0.81], ['corecrystal', 0.84]] },
   { ...TERRA_LAYERS[7], from: 3000 },
   ...TERRA_LAYERS.slice(8, 14),
   { ...TERRA_LAYERS[14], to: 25000 },

@@ -2,10 +2,14 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
+- **Ein klarer Weg durchs Spiel, auch in bestehenden Welten:** Jede Schicht ist jetzt genau eine Härtestufe härter als die davor – Terra 1–15, Ignis 16–25, Glacius 26–36, Nexaris 37–44. Die Härte steht oben rechts neben der Schicht
+- **Neu: Beschichtungen (Shop → Werkzeuge):** 30 Stufen führen den Rutil-Fusionsbohrer und voll ausgebaute Abbaumaschinen vom Xeno-Kern bis zur letzten Schicht auf Nexaris. Bezahlt wird vor allem mit den Erzen der Schicht, die ihr gerade erreicht habt; jede Beschichtung gilt für die ganze Welt
+- **Neue Planeten erst mit passender Härte:** Der Erstflug nach Ignis braucht Härte 16. Wart ihr schon auf anderen Planeten, könnt ihr weiter hinfliegen, dort aber erst mit den Beschichtungen wieder abbauen
+- **Keine Sackgassen mehr:** Laser-, Plasma- und Fusionsbohrer brauchten Material, das in neuen Welten erst mit einem stärkeren Bohrer zu bekommen war. Jetzt kostet jedes Werkzeug nur Rohstoffe, die ihr schon erreicht. Lehm braucht mindestens die Steinschaufel oder eine Spitzhacke
 - **Klar getrennte Biome in neuen Welten:** Jedes Biom ist jetzt ein eigenes, großes Gebiet mit scharfer Grenze. Die schmalen Streifen aus ähnlichen Wiesen und Wäldern sind weg
 - **Jedes Biom ist sofort zu erkennen:** Benachbarte Biome auf Terra teilen sich keine Baumart mehr, Baumkronen ragen nicht über die Grenze, und Sandflecken gibt es nur noch in der Ebene. Das Hochgebirge hat Geröllboden statt Wiese
 - **Auch auf Ignis, Glacius und Nexaris:** Obsidianfelder, Schlackefelder und Kristallebene haben einen eigenen Boden
-- **Bestehende Welten bleiben unverändert:** Die neuen Biome gibt es nur in Welten, die mit dieser Version neu erstellt werden. Zum Zusammenspielen brauchen alle dieselbe Version
+- **Biome in bestehenden Welten bleiben unverändert:** Die neuen Biome gibt es nur in Welten, die mit dieser Version neu erstellt werden. Zum Zusammenspielen brauchen alle dieselbe Version
 
 **Neu in 0.10.8 – Begehbare Rakete, bessere Grafik und Korrekturen im Mehrspieler**
 

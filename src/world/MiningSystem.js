@@ -348,10 +348,13 @@ export class MiningSystem {
       const b = BLOCKS[this.target.id];
       this.outline.isVisible = true;
       this.outline.position.set(this.target.x + 0.5, this.target.y + 0.5, this.target.z + 0.5);
-      const check = mineCheck(stats.tool, b);
+      const gen = g.state.world.gen;
+      const hard = gen.hardnessAt(this.target.x, this.target.y, this.target.z, this.target.id);
+      const hp = gen.hpAt(this.target.x, this.target.y, this.target.z, this.target.id);
+      const check = mineCheck(stats.tool, b, hard);
       const guarded = baseProtected(this.target.x, this.target.y, this.target.z);
       const tooHard = !check.ok || guarded;
-      this.info = { block: b, tooHard, need: guarded ? 'Schutzzone der Basis – hier wird nicht abgebaut' : tooHard ? (b.unbreakable ? 'unzerstörbar' : this.needLabel(b)) : '', slow: check.ok && check.factor < 1, progress: b.hp ? this.progress / b.hp : 0 };
+      this.info = { block: b, hard, tooHard, need: guarded ? 'Schutzzone der Basis – hier wird nicht abgebaut' : tooHard ? (b.unbreakable ? 'unzerstörbar' : this.needLabel(b, hard)) : '', slow: check.ok && check.factor < 1, progress: b.hp ? this.progress / b.hp : 0 };
       const pend = this.pending.get(key);
       if (pend && performance.now() - pend > 1500) this.pending.delete(key);
 
@@ -371,7 +374,7 @@ export class MiningSystem {
             this.hitSoundT = 0.22;
             g.effects.burst(this.target.x + 0.5 + this.target.nx * 0.52, this.target.y + 0.5 + this.target.ny * 0.52, this.target.z + 0.5 + this.target.nz * 0.52, b.color, 2, 0.4);
           }
-          if (this.progress >= b.hp) {
+          if (this.progress >= hp) {
             this.pending.set(key, performance.now());
             const t = this.target;
             // room: freie Rucksackplätze – was nicht passt, bleibt als Item liegen
@@ -387,7 +390,7 @@ export class MiningSystem {
             this.progress = 0;
           }
         }
-      } else if (!input.mouse.left) this.progress = Math.max(0, this.progress - dt * b.hp);
+      } else if (!input.mouse.left) this.progress = Math.max(0, this.progress - dt * hp);
       if (input.mouse.left && tooHard) {
         // Werkzeug prallt ab: gedämpfter Schlag statt Stille
         this.hitSoundT -= dt;
@@ -396,11 +399,11 @@ export class MiningSystem {
           this.hitSoundT = 0.45;
         }
         if (this.warnT <= 0) {
-          g.ui.toast(this.hint(b, check), 'warn');
+          g.ui.toast(this.hint(b, check, hard), 'warn');
           this.warnT = 2.5;
         }
       }
-      const frac = b.hp ? Math.min(1, this.progress / b.hp) : 0;
+      const frac = hp ? Math.min(1, this.progress / hp) : 0;
       this.crack.isVisible = frac > 0.02;
       this.crack.position.copyFrom(this.outline.position);
       this.crack.material.alpha = frac * 0.55;
@@ -433,20 +436,20 @@ export class MiningSystem {
   }
 
   /** Kurztext, welches Werkzeug ein Block braucht */
-  needLabel(b) {
-    const w = weakestToolFor(b);
+  needLabel(b, hard) {
+    const w = weakestToolFor(b, hard);
     return w ? `benötigt ${w.name}` : '';
   }
 
   /** Hinweis beim Versuch, mit dem falschen Werkzeug abzubauen (inkl. Tastentipp) */
-  hint(b, check) {
+  hint(b, check, hard) {
     if (b.unbreakable) return check.why;
     const ps = this.game.playerState;
     for (const k of KIND_ORDER) {
       const lvl = ps.tools[k] || 0;
       if (!lvl || (k === ps.activeTool && !ps.activeItem)) continue;
       const tool = toolFor(k, lvl);
-      if (!mineCheck(tool, b).ok) continue;
+      if (!mineCheck(tool, b, hard).ok) continue;
       const i = (ps.hotbar || []).findIndex((e) => e?.t === 'tool' && e.k === k);
       return i >= 0 ? `${check.why} Drücke [${i + 1}] (${tool.name}).` : `${check.why} Zieh die ${tool.name} im Inventar [I] in die Schnellleiste.`;
     }

@@ -4,6 +4,7 @@
 import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS, questsFor } from '../progression/Achievements.js';
+import { researchCount } from '../progression/Research.js';
 import { PLANETS, travelBlocker, planetByKey } from '../progression/PlanetManager.js';
 import { GameConfig, QUALITY, VIEW_RANGES, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
@@ -159,7 +160,7 @@ export function teamHtml(game) {
       ${tile('Aufträge', fmt(eco.contracts?.done || 0), 'erfüllt')}
       ${tile('Maschinen', fmt(st.stats.machineBlocks || 0), 'Blöcke automatisch abgebaut')}
       ${tile('Barren', fmt(st.stats.bars || 0), 'geschmolzen')}
-      ${tile('Forschung', `${Object.keys(st.research || {}).length}`, 'abgeschlossen')}
+      ${tile('Forschung', `${researchCount(st.research)}`, 'abgeschlossen')}
       ${tile('Spielzeit', fmtDur(totalPlay), 'aller Spieler zusammen')}
     </div>
     <div class="section-title" style="margin-top:14px">Rangliste</div>
@@ -332,6 +333,7 @@ export function openPauseMenu(game, tab = 'game') {
           return `<div class="card ${unlocked ? 'owned' : 'locked'}">
             <h3><span style="font-size:20px">${p.icon}</span> ${p.name}</h3>
             <div class="desc">${p.desc}</div>
+            <div class="stats small-note">Härte ${p.layers[0].hard}–${p.layers.at(-1).hard}</div>
             <div class="stats muted small-note">Erze: ${escapeHtml(ores)}</div>
             ${cost ? `<div class="stats">Erstflug: <b>${escapeHtml(costLabel(cost))}</b></div>` : ''}
             <div class="stats">${action}</div>

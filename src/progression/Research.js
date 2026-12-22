@@ -55,6 +55,11 @@ export function setResearch(research) {
 /** Summe eines Bonus (mining, backpack, trade, machines, yield, contracts, smelt, grid, battery, charge, heat) */
 export const bonus = (key) => totals[key] || 0;
 
+/** Anzahl der Beschichtungen dieser Welt (siehe Coatings.js) */
+export const coatingLevel = () => current.coating | 0;
+/** Zahl der abgeschlossenen Forschungen (ohne Beschichtungen) */
+export const researchCount = (research) => Object.keys(research || {}).filter((k) => k !== 'coating').length;
+
 export const isResearched = (id) => !!current[id];
 
 /** Darf erforscht werden? -> null oder Grund */

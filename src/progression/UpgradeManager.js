@@ -3,7 +3,8 @@
  * gehören aber zur Ausrüstung des jeweiligen Spielers).
  */
 import { GameConfig } from '../core/GameConfig.js';
-import { activeTool } from './ToolRegistry.js';
+import { activeTool, COATED_TOOL } from './ToolRegistry.js';
+import { coatPower } from './Coatings.js';
 import { bonus } from './Research.js';
 
 export const UPGRADES = {
@@ -41,7 +42,7 @@ export const GEAR = {
   akku: { name: 'Akku (geladen)', icon: 'akku', item: 'akku', desc: 'Stromspeicher für Maschinen unter Tage (dort gibt es keine Kabel): in den Akku-Slot der Maschine legen. Leere Akkus lädt die Wallbox wieder auf.', hint: 'Maschine unter Tage mit [E] öffnen und den Akku einlegen.', cost: { credits: 300, copper: 4 }, amount: 1 },
   coolsuit: { name: 'Kühlanzug', icon: 'coolsuit', desc: 'Ab 10.000 m wird das Gestein über 260 °C heiß und das Abbauen immer langsamer. Der Kühlanzug schützt bis 20.500 m (Magmakammern).', hint: 'unter 10.000 m baust du jetzt wieder mit voller Kraft ab.', cost: { credits: 8e6, nimo_bar: 12 }, once: true },
   coolsuit2: { name: 'Kühlanzug II', icon: 'coolsuit2', desc: 'Schwerer Anzug mit Kühlkreislauf aus Granat-Keramik: schützt bis zum Kern bei 25.000 m.', hint: 'auch in den Magmakammern baust du jetzt mit voller Kraft ab.', cost: { credits: 120e6, chromsteel_bar: 20, garnet: 20, rutile: 15 }, once: true },
-  dynamite: { name: 'Dynamit (4 Stück)', icon: 'dynamite', item: 'dynamite', desc: '[G] werfen: sprengt nach 2,5 s einen Krater (Radius 2,6 m) bis Härtestufe 3. Die Ausbeute landet im Rucksack.', hint: 'Taste [8] oder [G] zum Werfen.', cost: { credits: 60 }, amount: 4 },
+  dynamite: { name: 'Dynamit (4 Stück)', icon: 'dynamite', item: 'dynamite', desc: '[G] werfen: sprengt nach 2,5 s einen Krater (Radius 2,6 m) bis Härtestufe 4. Die Ausbeute landet im Rucksack.', hint: 'Taste [8] oder [G] zum Werfen.', cost: { credits: 60 }, amount: 4 },
 };
 
 export function upgradeCost(key, level) {
@@ -56,7 +57,7 @@ export function playerStats(loadout) {
   const hand = tool.kind === 'hand';
   return {
     tool,
-    power: hand ? tool.power : tool.power * (1 + 0.2 * (up.speed || 0)) * (1 + bonus('mining')),
+    power: hand ? tool.power : tool.power * (1 + 0.2 * (up.speed || 0)) * (1 + bonus('mining')) * (tool.key === COATED_TOOL ? coatPower() : 1),
     reach: tool.reach,
     /** Gewählte Abbaufläche (Taste [C]); maxArea = was Werkzeug + Upgrade erlauben */
     area: hand ? 0 : Math.min(Math.max(tool.area, up.area || 0), Number.isInteger(loadout.areaSel) && loadout.areaSel >= 0 ? loadout.areaSel : 99),

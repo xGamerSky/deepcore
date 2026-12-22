@@ -17,14 +17,17 @@
  * "depth" bleibt die Tiefe unter der Grundoberfläche (y = -1); Berge liegen darüber (depth < 0).
  */
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
-import { B, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
+import { B, BLOCKS, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { BiomeMap, GEN5 } from './Biomes.js';
 import { growTree, pickFrom, treeRng } from './Trees.js';
 import { DECOR_ID } from './DecorIds.js';
+import { COAT_BASE, HP_GROWTH } from '../progression/Coatings.js';
 
 const CS = GameConfig.chunkSize;
+/** Böden der Biome auf anderen Planeten (zusätzlich zu den Schichten) */
+const PLANET_GROUND = ['ash', 'scoria', 'basalt', 'obsidian', 'sulfur', 'snow', 'ice', 'permafrost', 'scree', 'xenosoil', 'voidstone', 'mycel'];
 /** Baum-Raster (m) und größte seitliche Ausdehnung einer Krone */
 const TREE_CELL = 5;
 const TREE_REACH = 7;
@@ -98,11 +101,16 @@ export class TerrainGenerator {
       ...l,
       baseId: BLOCK_BY_KEY[l.base].id,
       altIds: (l.alt || []).map(([k, f]) => ({ id: BLOCK_BY_KEY[k].id, f })),
+      ids: new Set([l.base, ...(l.alt || []).map((a) => a[0]), ...(l.ores || []).map((o) => o[0])].map((k) => BLOCK_BY_KEY[k].id)),
       oreIds: (l.ores || []).map(([k, thr]) => ({ id: BLOCK_BY_KEY[k].id, thr, seed: seedFrom(k) ^ this.seed })),
     });
     // Welten vor 0.10 (gen < 4) behalten bis 3.000 m ihre Schichten, darunter geht es neu weiter
     const layers = (this.genVersion < 4 && planet.legacyLayers) || planet.layers || TERRA_LAYERS;
     this.layers = layers.map(prep);
+    // Natürliche Blöcke anderer Planeten: auch an der Oberfläche mindestens so hart wie die erste Schicht
+    this.baseHard = layers[0].hard;
+    this.naturalIds = new Set(this.layers.flatMap((l) => [...l.ids]));
+    if (!this.terra) for (const k of [S.top, S.sub, S.patch, 'sand', 'gravel', ...PLANET_GROUND]) this.naturalIds.add(id(k));
     // Gestein der Berge: erste Felsschicht des Planeten mit etwas Kohle bzw. ihrem ersten Erz (selten)
     const rock = layers.find((l) => l.from >= 50) || layers[Math.min(2, layers.length - 1)];
     this.mountainLayer = prep({ ...rock, name: 'Gebirge', alt: this.terra ? [['granite', 0.35], ['limestone', 0.25]] : [], ores: (rock.ores || []).slice(0, 1).map(([k, t]) => [k, Math.min(0.97, t + 0.11)]) });
@@ -470,6 +478,29 @@ export class TerrainGenerator {
     if (noise2(x / 9, z / 9, this.seed + 7) <= 0.7) return false;
     // gen 6: Flecken nur dort, wo sie nicht wie ein Stück des Nachbarbioms aussehen
     return !this.gen6 || PATCHY.has(this.biomes.at(x, z).id);
+  }
+
+  /**
+   * Härtestufe eines Blocks an seinem Ort: Gestein und Erze zählen so viel wie ihre Schicht, egal um
+   * welches Material es geht. Fremde Blöcke (gebaut, Holz, Kisten …) behalten ihre eigene Stufe.
+   */
+  hardnessAt(x, y, z, id) {
+    const b = BLOCKS[id];
+    if (!b || !this.naturalIds.has(id)) return b?.tier || 0;
+    const depth = -1 - y;
+    if (depth >= 0) {
+      const l = this.layerFor(x, y, z, depth);
+      if (l.ids.has(id)) return l.hard;
+    }
+    return this.terra ? b.tier : this.baseHard;
+  }
+
+  /** Haltbarkeit (HP) eines Blocks an seinem Ort: ab Härte 16 wächst sie mit jeder Schicht */
+  hpAt(x, y, z, id) {
+    const b = BLOCKS[id];
+    const hard = this.terra ? 0 : this.hardnessAt(x, y, z, id);
+    if (hard <= COAT_BASE + 1) return b.hp;
+    return Math.max(b.hp, 9000 * Math.pow(HP_GROWTH, hard - COAT_BASE - 1) * (b.type === 'ore' ? 1.08 : 1));
   }
 
   /** Schicht mit leicht unregelmäßigen Grenzen */

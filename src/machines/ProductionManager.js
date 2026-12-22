@@ -7,7 +7,7 @@
  * Schritt simulieren (z. B. Offline-Produktion beim Laden einer Welt).
  */
 import { BLOCKS, FLUID, B, blockYield } from '../world/BlockRegistry.js';
-import { MACHINES, machineStats, machineDemand, storeCap, storeUsed, reachTier, DRILL_HEADS, HEAD_MIN_LEVEL } from './MachineRegistry.js';
+import { MACHINES, machineStats, machineDemand, storeCap, storeUsed, canReach, hardReason } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY, recipesFor, takeFrom } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw } from './Power.js';
@@ -232,7 +232,8 @@ export class ProductionManager {
     if (def.kind === 'smelter') return this.smelt(m, st, dt, maxBlocks);
     const world = this.state.world;
     const prev = m.status + m.headY + m.reason;
-    let mined = 0;
+    let mined = 0,
+      need = 0; // HP des Blocks, an dem gerade gearbeitet wird
     m.progress = (m.progress || 0) + st.power * dt;
 
     while (mined < maxBlocks) {
@@ -244,11 +245,7 @@ export class ProductionManager {
         m.status = 'blocked';
         m.reason = b.unbreakable
           ? 'Unzerstörbares Gestein'
-          : b.tier > reachTier(def)
-            ? `${b.name} zu hart (Stufe ${b.tier}) – für diese Maschine zu hart`
-            : b.tier > def.maxTier
-              ? `${b.name} zu hart (Stufe ${b.tier}) – ${DRILL_HEADS[b.tier - def.maxTier - 1].name} nötig${(m.level || 0) < HEAD_MIN_LEVEL ? ` (ab Maschinenstufe ${HEAD_MIN_LEVEL})` : ''}`
-              : `${b.name} zu hart (Stufe ${b.tier}) – Upgrade auf Stufe ${(b.tier - def.tier) * 2} nötig`;
+          : hardReason(m, def, b, target.tier);
         m.progress = 0;
         break;
       }
@@ -263,8 +260,10 @@ export class ProductionManager {
       }
       m.status = 'active';
       m.reason = '';
-      if (m.progress < block.hp) break;
-      m.progress -= block.hp;
+      const hp = world.gen.hpAt(target.x, target.y, target.z, target.id);
+      need = hp;
+      if (m.progress < hp) break;
+      m.progress -= hp;
       this.hooks.setBlock(target.x, target.y, target.z, 0);
       const out = blockYield(block);
       this.hooks.addOutput(out, block, m);
@@ -273,7 +272,7 @@ export class ProductionManager {
     }
     if (m.status !== 'active') m.progress = 0;
     // Fortschritt nicht unbegrenzt ansparen
-    m.progress = Math.min(m.progress, 1000);
+    m.progress = Math.min(m.progress, Math.max(1000, need));
     if (mined || prev !== m.status + m.headY + m.reason) this.hooks.machineChanged(m);
     return mined;
   }
@@ -338,7 +337,8 @@ export class ProductionManager {
         m.reason = `Maximale Tiefe (${def.maxDepth} m) erreicht`;
         return null;
       }
-      let hard = null;
+      let hard = null,
+        hardTier = 0;
       // Erzbohrer: sucht im Umkreis nur Erze, alles andere bleibt stehen
       if (def.oresOnly) {
         const r = def.scan || 0;
@@ -350,14 +350,15 @@ export class ProductionManager {
             const id = world.getBlock(x, m.headY, z);
             const b = id && BLOCKS[id];
             if (!b || b.type !== 'ore') continue;
-            if (b.tier > tier) {
+            const h = world.gen.hardnessAt(x, m.headY, z, id);
+            if (h > tier) {
               // zu hart: warten, wenn ein Upgrade hilft – sonst (über der Höchststufe) stehen lassen
-              if (b.tier <= reachTier(def)) hard = hard || b;
+              if (canReach(def, h) && h > hardTier) (hard = b), (hardTier = h);
               continue;
             }
             return { x, y: m.headY, z, id };
           }
-        if (hard) return { blocked: hard };
+        if (hard) return { blocked: hard, tier: hardTier };
         m.headY--;
         continue;
       }
@@ -378,13 +379,14 @@ export class ProductionManager {
           const id = world.getBlock(x, m.headY, z);
           if (!id || FLUID[id]) continue;
           const b = BLOCKS[id];
-          if (b.unbreakable || b.tier > tier) {
-            hard = hard || b;
+          const h = b.unbreakable ? 99 : world.gen.hardnessAt(x, m.headY, z, id);
+          if (h > tier) {
+            if (h > hardTier) (hard = b), (hardTier = h);
             continue;
           }
           return { x, y: m.headY, z, id };
         }
-      if (hard) return { blocked: hard };
+      if (hard) return { blocked: hard, tier: hardTier };
       m.headY--; // Schicht fertig -> eine tiefer
     }
     return null;

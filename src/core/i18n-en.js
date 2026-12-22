@@ -78,7 +78,7 @@ Weiche für Förderbänder: Passende Items (z. B. Erze, Barren, Kohle) gehen zur
 Erzsortierer in der Schnellleiste wählen, an das Ende eines Bandes setzen, Filter mit [E].|select the ore sorter in the hotbar, place it at the end of a belt, set the filter with [E].
 unter 10.000 m baust du jetzt wieder mit voller Kraft ab.|below 10,000 m you now mine at full power again.
 auch in den Magmakammern baust du jetzt mit voller Kraft ab.|you now mine at full power even in the magma chambers.
-[G] werfen: sprengt nach 2,5 s einen Krater (Radius 2,6 m) bis Härtestufe 3. Die Ausbeute landet im Rucksack.|[G] to throw: blasts a crater after 2.5 s (radius 2.6 m) up to hardness 3. The yield goes into your backpack.
+[G] werfen: sprengt nach 2,5 s einen Krater (Radius 2,6 m) bis Härtestufe 4. Die Ausbeute landet im Rucksack.|[G] to throw: blasts a crater after 2.5 s (radius 2.6 m) up to hardness 4. The yield goes into your backpack.
 Taste [8] oder [G] zum Werfen.|key [8] or [G] to throw.
 Kritische Treffer|Critical hits
 +20 % Abbaukraft pro Stufe|+20 % mining power per level
@@ -1157,7 +1157,7 @@ Eisenhart|Iron hard
 Kaufe ein Eisenwerkzeug.|Buy an iron tool.
 Bohrturm|Derrick
 Felsbrecher|Rock breaker
-Verbessert einen Automatischen Bagger auf Stufe 2 – dann bricht er auch Kalkstein, Gestein, Kohle und Kupfer.|Upgrade an automatic excavator to level 2 – then it also breaks limestone, stone, coal and copper.
+Verbessert einen Automatischen Bagger auf Stufe 2 – dann bricht er auch Gestein, Kohle und Kupfer.|Upgrade an automatic excavator to level 2 – then it also breaks stone, coal and copper.
 Stammkunde|Regular customer
 Erfüllt als Team 5 Lieferaufträge.|Complete 5 delivery contracts as a team.
 Edelmetallsucher|Precious metal seeker
@@ -1402,11 +1402,11 @@ Leistung|Output
 Brennstoff|Fuel
 Verbrannt|Burned
 Unzerstörbares Gestein|Indestructible rock
-Gräbt eine 3×3-Fläche Schicht für Schicht ab. Startet in Erde, Sand und Lehm – Upgrades durchbrechen härtere Gesteinsschichten (+1 Härtestufe je 2 Stufen, bis Basalt).|Digs a 3×3 area layer by layer. Starts in dirt, sand and clay – upgrades break through harder rock layers (+1 hardness tier per 2 levels, down to basalt).
+Gräbt eine 3×3-Fläche Schicht für Schicht ab. Startet in Erde, Lehm und Kalkstein – Upgrades durchbrechen härtere Gesteinsschichten (+1 Härtestufe je 2 Stufen, bis Basalt).|Digs a 3×3 area layer by layer. Starts in dirt, clay and limestone – upgrades break through harder rock layers (+1 hardness tier per 2 levels, down to basalt).
 Aus dem Spiel genommen – der Automatische Bagger übernimmt (vorhandene werden erstattet).|Retired – the automatic excavator takes over (existing ones are refunded).
 Bohrt einen 1×1-Schacht durch Gestein. Upgrades erhöhen Kraft und Härtestufe.|Drills a 1×1 shaft through rock. Upgrades increase power and hardness tier.
 Bohrt sich nach unten und holt im Umkreis von 3 m nur Erze & Funde heraus – taubes Gestein bleibt stehen.|Drills down and extracts only ores & finds within 3 m – barren rock stays in place.
-Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung. Ab Stufe 6 lassen sich Bohrköpfe aus den Erzen der Tiefe einbauen (Härte bis 14).|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed. From level 6 you can install drill heads made from deep ores (hardness up to 14).
+Riesiger Bohrkopf: trägt eine 5×5-Fläche Schicht für Schicht bis zum Planetenkern ab. Braucht viel Strom für volle Leistung. Ab Stufe 6 lassen sich Bohrköpfe aus den Erzen der Tiefe einbauen (Härte bis 15), danach helfen Beschichtungen.|Huge drill head: removes a 5×5 area layer by layer down to the planet core. Needs a lot of power for full speed. From level 6 you can install drill heads made from deep ores (hardness up to 15), after that coatings help.
 Die Ausbeute landet in Kisten direkt neben der Maschine (je 1.000 Items) oder auf einem wegführenden Förderband. Ohne Kiste oder wenn alle voll sind, stoppt die Maschine. Upgrades: doppelte Kraft, +1 Härtestufe je 2 Stufen.|The yield goes into chests right next to the machine (1,000 items each) or onto an outgoing conveyor. Without a chest, or when all are full, the machine stops. Upgrades: double power, +1 hardness tier every 2 levels.
 Kabel verbinden sich von selbst: Maschine ↔ Maschine bis 10 m, über Strommasten weiter (Mast ↔ Maschine 12 m, Mast ↔ Mast 20 m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Maschinen und Generatoren arbeiten nur, solange jemand aktiv spielt.|Cables connect automatically: machine ↔ machine up to 10 m, further via power poles (pole ↔ machine 12 m, pole ↔ pole 20 m). Each grid only supplies the machines connected to it. Machines and generators only work while someone is actively playing.
 Stellt 10 Barren her – füllt Erz und Kohle in die Slots des Ofens ([E] am Ofen).|Make 10 bars – fill ore and coal into the furnace slots ([E] at the furnace).
@@ -1690,6 +1690,41 @@ Stromerzeugung|Power generation
 Maschine|Machine
 Basis versetzen?|Move the base?
 Versionswarnung|Version warning
+Museum für Erdgeschichte|Museum of Earth History
+Gibt's im Shop [E].|Available in the shop [E].
+Beschich­tungen|Coa­tings
+Beschichtungen|Coatings
+Superlegierung|Superalloy
+Schwefelhärtung|Sulfur hardening
+Schlackenkeramik|Slag ceramic
+Rubinstaub|Ruby dust
+Kobaltkarbid|Cobalt carbide
+Urantitanat|Uranium titanate
+Manganchrom|Manganese chrome
+Iridiumglut|Iridium ember
+Osmiumrubin|Osmium ruby
+Glutkern|Ember core
+Frostquarz|Frost quartz
+Packeiskeramik|Pack ice ceramic
+Lithiumsilber|Lithium silver
+Saphirglas|Sapphire glass
+Seltenerdmagnet|Rare earth magnet
+Methankühlung|Methane cooling
+Borkarbid|Boron carbide
+Tiefseekeramik|Deep sea ceramic
+Hochdruckdiamant|High-pressure diamond
+Eiskern|Ice core
+Sporenpanzer|Spore armour
+Resonanz|Resonance
+Aufgetragen|Applied
+Auftragen|Apply
+Jede Schicht ist eine Stufe härter als die davor. Beschichtungen führen den letzten Bohrer durch den Xeno-Kern und weiter nach Ignis, Glacius und Nexaris. Sie gelten für die ganze Welt.|Every layer is one tier harder than the one before. Coatings take the last drill through the xeno core and on to Ignis, Glacius and Nexaris. They apply to the whole world.
+Diese Beschichtung ist schon aufgetragen oder noch nicht an der Reihe.|This coating has already been applied or is not next in line.
+Kalkstein, Gestein, Kohle, Kupfer, Quarz|limestone, stone, coal, copper, quartz
+alles bis Basalt, Platin & Titan|everything up to basalt, platinum & titanium
++ Abyssit, Uran, Seltene Erden|+ abyssite, uranium, rare earths
++ Gneis, Marmor, Wolfram, Graphit|+ gneiss, marble, tungsten, graphite
++ Glutfels, Iridium, Osmium – trägt Beschichtungen|+ glowrock, iridium, osmium – takes coatings
 Einheitlich|Uniform
 Wächst mit|Grows with you
 wie alle anderen Fenster|like all other windows
@@ -1722,6 +1757,24 @@ export const EN_PATTERNS = [
   [/^(.+) · Windstille$/, (w) => `${t(w)} · calm`],
   [/^Stufe (\d+)\/(\d+)$/, 'Level $1/$2'],
   [/^🛒 Stufe (\d+) kaufen$/, '🛒 Buy level $1'],
+  [/^Härte (\d+)$/, 'Hardness $1'],
+  [/^Härte: (\d+)$/, 'Hardness: $1'],
+  [/^Härte (\d+)–(\d+)$/, 'Hardness $1–$2'],
+  [/^(.+) · Härte (\d+)$/, (l, n) => `${t(l)} · hardness ${n}`],
+  [/^Kraft \+(\d+) %$/, 'Power +$1%'],
+  [/^(Terra|Ignis|Glacius|Nexaris): (.+)$/, (p, l) => `${p}: ${t(l)}`],
+  [/^Härtet alle (.+) der Welt und voll ausgebaute Abbaumaschinen auf Stufe (\d+)\.$/, (d, n) => `Hardens every ${t(d)} in this world and fully upgraded mining machines to tier ${n}.`],
+  [/^Erst den (.+) kaufen$/, (d) => `Buy the ${t(d)} first`],
+  [/^Erst den (.+) kaufen – nur er trägt Beschichtungen\.$/, (d) => `Buy the ${t(d)} first – only it takes coatings.`],
+  [/^Benötigt Härte (\d+): Beschichtung „(.+)“ \(Shop → Werkzeuge\)\.$/, (n, c) => `Requires hardness ${n}: coating “${t(c)}” (Shop → Tools).`],
+  [/^Beschichtung „(.+)“ aufgetragen – ihr schafft jetzt Härte (\d+)\.$/, (c, n) => `Coating “${t(c)}” applied – you can now handle hardness ${n}.`],
+  [/^(.+) hat die Beschichtung „(.+)“ aufgetragen: Härte (\d+) für alle\.$/, (p, c, n) => `${p} applied the coating “${t(c)}”: hardness ${n} for everyone.`],
+  [/^(.+) braucht mindestens: Beschichtung „(.+)“\.(.*)$/, (b, c, r) => `${t(b)} needs at least the coating “${t(c)}”.${r ? ' ' + t(r.trim()) : ''}`],
+  [/^(.+) braucht eine Beschichtung „(.+)“ – (Schaufel|Axt) geht nicht\.(.*)$/, (b, c, k, r) => `${t(b)} needs the coating “${t(c)}” – ${k === 'Axt' ? 'an axe' : 'a shovel'} won't do.${r ? ' ' + t(r.trim()) : ''}`],
+  [/^(.+) braucht mindestens: (.+?)\.( .*)?$/, (b, w, r) => `${t(b)} needs at least: ${t(w)}.${r ? ' ' + t(r.trim()) : ''}`],
+  [/^benötigt Beschichtung „(.+)“$/, (c) => `requires coating “${t(c)}”`],
+  [/^(.+) zu hart \(Stufe (\d+)\) – Beschichtung „(.+)“ nötig$/, (b, n, c) => `${t(b)} too hard (tier ${n}) – coating “${t(c)}” needed`],
+  [/^(.+) zu hart \(Stufe (\d+)\) – erst Maschine voll ausbauen$/, (b, n) => `${t(b)} too hard (tier ${n}) – fully upgrade the machine first`],
   [/^Vorherige Stufe nötig(?: \((.+)\))?$/, (n) => `Previous level required${n ? ` (${t(n)})` : ''}`],
   [/^Baut ab: (.+)$/, (x) => `Mines: ${t(x)}`],
   [/^Kraft: (.+)$/, 'Power: $1'],

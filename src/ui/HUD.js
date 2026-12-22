@@ -63,6 +63,9 @@ function heatLine(g, depth) {
   return `<div style="font-size:12px;color:#ff8a5c;font-weight:600">${t} · Hitze: Abbau −${Math.round((1 - f) * 100)} %</div><div class="muted" style="font-size:11px">${g.playerState.gear?.coolsuit ? 'Kühlanzug II nötig' : 'Kühlanzug nötig (Shop → Ausrüstung)'}</div>`;
 }
 
+/** Schicht mit ihrer Härte: „Granulit · Härte 10“ */
+const layerLabel = (l) => (l.hard ? `${l.name} · Härte ${l.hard}` : l.name);
+
 export class HUD {
   constructor(game) {
     this.game = game;
@@ -114,7 +117,7 @@ export class HUD {
       pz = g.player.pos.z;
     const atBase = g.env.nearBase(px, pz);
     // im Canyon oder am Berg zählt das Biom, unter der Erde die Gesteinsschicht
-    const layer = depth > 0 && g.player.cover > 0 ? layerAtDepth(depth, g.state.world?.gen?.layers || g.planet?.layers).name : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const layer = depth > 0 && g.player.cover > 0 ? layerLabel(layerAtDepth(depth, g.state.world?.gen?.layers || g.planet?.layers)) : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
     const alt = g.player.altitude;
     this.set(
       'hud-tr',
@@ -294,7 +297,7 @@ export class HUD {
     } else if (m.info) {
       const b = m.info.block;
       html = `<b>${escapeHtml(b.name)}</b>${b.value ? ` <span class="muted">· ${b.value} ¢</span>` : ''}<br>
-        ${m.info.tooHard ? `<span class="bad">${escapeHtml(m.info.need)}</span>` : `<span class="muted">Härte ${b.tier}${m.info.slow ? ' · langsam – Schaufel [1] ist schneller' : ''}</span>`}
+        ${m.info.tooHard ? `<span class="bad">${escapeHtml(m.info.need)}</span>` : `<span class="muted">Härte ${m.info.hard}${m.info.slow ? ' · langsam – Schaufel [1] ist schneller' : ''}</span>`}
         ${m.info.progress > 0 ? `<div class="bar"><div style="width:${(m.info.progress * 100).toFixed(0)}%"></div></div>` : ''}`;
     }
     if (this.cache.target !== html) {

@@ -13,6 +13,7 @@ import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
 import { sanitizeLook } from '../player/AvatarModel.js';
 import { uid } from '../core/util.js';
 import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
+import { COATINGS } from '../progression/Coatings.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR, RETIRED_UPGRADES, retiredRefund } from '../progression/UpgradeManager.js';
 import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, DRILL_HEADS, HEAD_MIN_LEVEL } from '../machines/MachineRegistry.js';
@@ -587,7 +588,7 @@ export class HostManager {
           if (Math.hypot(x + 0.5 - lx, y + 0.5 - ly, z + 0.5 - lz) > r) continue;
           const id = w.getBlock(x, y, z);
           const bl = BLOCKS[id];
-          if (!id || !bl.solid || bl.unbreakable || bl.tier > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
+          if (!id || !bl.solid || bl.unbreakable || w.gen.hardnessAt(x, y, z, id) > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
           this.setBlock(x, y, z, 0);
           if (bl.loot) for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
           else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
@@ -1172,6 +1173,8 @@ export class HostManager {
           return this.onChestShip(pl, msg);
         case 'research':
           return this.onResearch(pl, msg);
+        case 'coat':
+          return this.onCoat(pl, msg);
         case 'retireUpgrade':
           return this.onRetireUpgrade(pl, msg);
         case 'waypoint':
@@ -1271,7 +1274,7 @@ export class HostManager {
     const rejected = (why) => this.reply(pl.id, { t: 'mineFail', x, y, z, why });
     if (!id || block.unbreakable) return rejected('');
     if (baseProtected(x, y, z)) return rejected(BASE_MSG);
-    const check = mineCheck(stats.tool, block);
+    const check = mineCheck(stats.tool, block, world.gen.hardnessAt(x, y, z, id));
     if (!check.ok) return rejected(check.why);
     const ex = pl.p[0],
       ey = pl.p[1] + GameConfig.player.eye,
@@ -1309,8 +1312,9 @@ export class HostManager {
     for (const [cx, cy, cz] of cells) {
       const bid = world.getBlock(cx, cy, cz);
       const b = BLOCKS[bid];
-      if (bid && SOLID[bid] && !b.unbreakable && !mineCheck(stats.tool, b).ok) hard = bid;
-      if (!bid || !mineCheck(stats.tool, b).ok || !world.gen.inBounds(cx, cz) || baseProtected(cx, cy, cz)) continue;
+      const can = !!bid && mineCheck(stats.tool, b, world.gen.hardnessAt(cx, cy, cz, bid)).ok;
+      if (bid && SOLID[bid] && !b.unbreakable && !can) hard = bid;
+      if (!can || !world.gen.inBounds(cx, cz) || baseProtected(cx, cy, cz)) continue;
       if (this.isMachineCell(cx, cy, cz)) continue;
       const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
       this.setBlock(cx, cy, cz, 0);
@@ -2107,6 +2111,28 @@ export class HostManager {
     this.game.snapshots?.requestSave('Wegpunkt');
   }
 
+  /** Nächste Beschichtung kaufen (gilt für alle Fusionsbohrer und voll ausgebauten Abbaumaschinen der Welt) */
+  onCoat(pl, msg) {
+    const st = this.state;
+    const c = COATINGS[st.research.coating | 0];
+    if (!c || c.level !== (msg.level | 0)) return this.fail(pl.id, 'Diese Beschichtung ist schon aufgetragen oder noch nicht an der Reihe.');
+    if (pl.loadout.tools.power < maxLevel('power')) return this.fail(pl.id, `Erst den ${toolFor('power', maxLevel('power')).name} kaufen – nur er trägt Beschichtungen.`);
+    const pack = msg.pack ? tradeable(this.sanitizeItems(msg.pack)) : null;
+    if (pack) addItems(st.economy.storage, pack);
+    const missing = missingFor(st.economy, c.cost);
+    if (missing.length) {
+      if (pack) for (const [k, n] of Object.entries(pack)) if ((st.economy.storage[k] -= n) <= 0) delete st.economy.storage[k];
+      return this.fail(pl.id, 'Nicht genug: ' + costLabel(Object.fromEntries(missing.map((m) => [m.key, m.need - m.have]))));
+    }
+    pay(st.economy, c.cost);
+    st.research.coating = c.level;
+    setResearch(st.research);
+    this.econDirty = true;
+    this.events.push(['rs', { ...st.research }]);
+    this.reply(pl.id, { t: 'bought', kind: 'coat', level: c.level, pack: pack && itemsCount(pack) ? pack : undefined });
+    this.notice(`${pl.name} hat die Beschichtung „${c.name}“ aufgetragen: Härte ${c.hard} für alle.`, pl.id);
+    this.game.snapshots?.requestSave('Beschichtung');
+  }
   onResearch(pl, msg) {
     const r = RESEARCH_BY_ID[String(msg.id)];
     if (!r) return;
