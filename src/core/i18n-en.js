@@ -1251,6 +1251,18 @@ Edelsteinhandel|Gem trading
 Weitere +20 % auf alle Verkaufspreise.|Another +20 % on all sale prices.
 Diamantsiebe|Diamond sieves
 Weitere +8 % Chance auf doppelte Ausbeute.|Another +8 % chance of double yield.
+Legierungswerk|Alloy works
+🔥 Legierungswerk|🔥 Alloy works
+Hochofen-Turm für die Metalle der Tiefe: schmilzt mit Strom statt Kohle Wolfram, Nickel, Molybdän, Chrom, Iridium und Osmium zu Legierungsbarren – die braucht ihr für die Bohrer, Bohrköpfe und Kühlanzüge der tiefen Schichten.|Blast-furnace tower for the metals of the deep: melts tungsten, nickel, molybdenum, chrome, iridium and osmium into alloy bars using power instead of coal – you need them for the drills, drill heads and cooling suits of the deep layers.
+Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Legierungswerk schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.|Fill the deep ores (and iron bars for chrome steel) into the slots – from the backpack, the storage or by conveyor. The alloy works melts with power, no coal needed. Finished alloys go onto an outgoing conveyor or into its own storage.
+Wolframkarbid-Barren|Tungsten carbide bar
+Nickel-Molybdän-Barren|Nickel-molybdenum bar
+Chromstahl-Barren|Chrome steel bar
+Superlegierungs-Barren|Superalloy bar
+Keine passenden Erze oder Barren in den Slots|No matching ores or bars in the slots
+Auf diesem Planeten gibt es dafür keine Rohstoffe.|There are no raw materials for this on this planet.
+Legierungen|Alloys
+Kauft ein Legierungswerk (Shop → Maschinen) und stellt es auf – Wolfram + Graphit ergeben Wolframkarbid.|Buy an alloy works (Shop → Machines) and set it up – tungsten + graphite make tungsten carbide.
 `;
 
 export const EN = {};

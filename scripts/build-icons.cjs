@@ -49,6 +49,20 @@ const SHEETS = {
     cols: 2,
     names: ['m_solar -', '- m_gridbattery', '- -'],
   },
+  // Seit 0.10: neue Bohrer (Variante A), Kühlanzüge, Legierungswerk (Variante B), Legierungsbarren, Wärmetauscher
+  'icons-5': {
+    cols: 7,
+    names: [
+      'wolframdrill tantaldrill molydrill diamonddrill thermodrill fusiondrill coolsuit',
+      'coolsuit2 m_alloyworks carbide_bar nimo_bar chromsteel_bar superalloy_bar r_heat1',
+    ],
+  },
+  'tools-hand-2': {
+    cols: 6,
+    hand: true,
+    turn: 'wolframdrill tantaldrill molydrill diamonddrill thermodrill fusiondrill',
+    names: ['wolframdrill tantaldrill molydrill diamonddrill thermodrill fusiondrill'],
+  },
   'tools-hand': {
     cols: 6,
     hand: true,

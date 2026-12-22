@@ -6,7 +6,7 @@
 import { PICKUP_GROUPS, PICKUP_PRESETS, pickupAllowed, pickupKeys, presetSkip } from '../player/PickupFilter.js';
 import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, batteryCap, batteryKw, DRILL_HEADS, HEAD_MIN_LEVEL, HEAD_POWER } from '../machines/MachineRegistry.js';
 import { windSpeed, solarFactor, WIND_CUT_IN } from '../world/WeatherState.js';
-import { RECIPES, RECIPE_BY_KEY, recipeGain } from '../machines/Smelting.js';
+import { RECIPE_BY_KEY, recipeGain, recipesFor } from '../machines/Smelting.js';
 import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
@@ -21,7 +21,7 @@ const icon = (k) => `<img class="ci" src="${resIcon(k) || ''}" alt="">`;
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   const kind = m0 && MACHINES[m0.type]?.kind;
-  const title = { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
+  const title = MACHINES[game.state.machines.get(machineId)?.type]?.recipes === 'alloy' ? '🔥 Legierungswerk' : { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
     title,
@@ -437,8 +437,14 @@ function smelterHtml(game, m) {
   const can = (r) => Object.entries(r.in).every(([k, n]) => (sl[k] || 0) >= n);
   const batches = (r) => Math.min(...Object.entries(r.in).map(([k, n]) => Math.floor((sl[k] || 0) / n)));
   const status = statusTxt(game, m, `schmilzt${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`);
-  const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in) : ['coal'];
-  return `<p class="muted" style="margin-top:0">Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren gehen auf ein wegführendes Förderband oder in den eigenen Speicher des Ofens. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.</p>
+  const list = recipesFor(m.type);
+  const alloy = st.def.recipes === 'alloy';
+  const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in) : alloy ? [] : ['coal'];
+  return `<p class="muted" style="margin-top:0">${
+    alloy
+      ? 'Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Legierungswerk schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.'
+      : 'Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren gehen auf ein wegführendes Förderband oder in den eigenen Speicher des Ofens. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.'
+  }</p>
     <table class="list">
       <tr><td>Status</td><td class="num">${status}</td></tr>
       <tr><td>Dauer pro Durchgang</td><td class="num">${fmtDec(st.cycle)} s · Stufe ${m.level || 0}</td></tr>
@@ -452,7 +458,7 @@ function smelterHtml(game, m) {
       <div class="recipes">
         <button class="recipe ${choice === 'auto' ? 'active' : ''}" data-act="recipe" data-arg="auto">
           <span class="r-name">⚙ Automatisch</span><span class="r-in muted">wählt das lohnendste Rezept, für das alles in den Slots ist</span></button>
-        ${RECIPES.map(
+        ${list.map(
           (r) => `<button class="recipe ${choice === r.key ? 'active' : ''} ${can(r) ? '' : 'dim'}" data-act="recipe" data-arg="${r.key}">
             <span class="r-name"><img src="${resIcon(r.key) || ''}" alt="">${r.out > 1 ? r.out + '× ' : ''}${escapeHtml(resourceName(r.key))}</span>
             <span class="r-in muted">${ing(r.in)}</span>

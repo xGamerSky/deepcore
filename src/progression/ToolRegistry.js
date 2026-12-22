@@ -60,13 +60,12 @@ export const TOOLS = [
   T('axe', 4, 'steel_axe', 'Stahlaxt', 1, 7, 4.8, 0, { credits: 8000, iron: 30, coal: 25 }, '#7f9bb3', { mat: 'steel' }),
 
   // Tiefe Schichten (seit 0.10) – immer am Ende anhängen, die Reihenfolge ergibt die Netzwerk-Nummer.
-  // art: vorläufige Grafik, bis eigene Entwürfe da sind
-  T('power', 6, 'wolframdrill', 'Wolframkarbid-Bohrer', 9, 420, 9.5, 2, { credits: 25e6, wolfram: 30, graphite: 20 }, '#5d6b7a', { energy: 120, art: 'laserdrill' }),
-  T('power', 7, 'tantaldrill', 'Tantal-Schlagbohrer', 10, 750, 10, 2, { credits: 45e6, tantalum: 30, emerald: 10 }, '#6f8fb0', { energy: 170, art: 'laserdrill' }),
-  T('power', 8, 'molydrill', 'Molybdän-Kernbohrer', 11, 1300, 10, 2, { credits: 80e6, molybdenum: 30, nickel: 30 }, '#9fb2c8', { energy: 240, art: 'plasmadrill' }),
-  T('power', 9, 'diamonddrill', 'Diamantbohrkrone', 12, 2200, 10.5, 2, { credits: 140e6, diamond: 25 }, '#e8f8ff', { energy: 330, art: 'plasmadrill' }),
-  T('power', 10, 'thermodrill', 'Chrom-Thermobohrer', 13, 3600, 11, 2, { credits: 250e6, chromite: 30, peridot: 15 }, '#ff7a3a', { energy: 450, art: 'plasmadrill' }),
-  T('power', 11, 'fusiondrill', 'Rutil-Fusionsbohrer', 14, 6000, 11, 2, { credits: 450e6, rutile: 25, garnet: 25, energyCores: 10 }, '#ffd54a', { energy: 600, art: 'plasmadrill' }),
+  T('power', 6, 'wolframdrill', 'Wolframkarbid-Bohrer', 9, 420, 9.5, 2, { credits: 25e6, carbide_bar: 15, graphite: 10 }, '#5d6b7a', { energy: 120 }),
+  T('power', 7, 'tantaldrill', 'Tantal-Schlagbohrer', 10, 750, 10, 2, { credits: 45e6, tantalum: 30, emerald: 10 }, '#6f8fb0', { energy: 170 }),
+  T('power', 8, 'molydrill', 'Molybdän-Kernbohrer', 11, 1300, 10, 2, { credits: 80e6, nimo_bar: 20, molybdenum: 10 }, '#9fb2c8', { energy: 240 }),
+  T('power', 9, 'diamonddrill', 'Diamantbohrkrone', 12, 2200, 10.5, 2, { credits: 140e6, diamond: 25 }, '#e8f8ff', { energy: 330 }),
+  T('power', 10, 'thermodrill', 'Chrom-Thermobohrer', 13, 3600, 11, 2, { credits: 250e6, chromsteel_bar: 20, peridot: 15 }, '#ff7a3a', { energy: 450 }),
+  T('power', 11, 'fusiondrill', 'Rutil-Fusionsbohrer', 14, 6000, 11, 2, { credits: 450e6, superalloy_bar: 10, chromsteel_bar: 20, garnet: 25, energyCores: 10 }, '#ffd54a', { energy: 600 }),
 ];
 TOOLS.forEach((t, i) => (t.code = i + 1)); // kompakte Nummer fürs Netzwerk
 

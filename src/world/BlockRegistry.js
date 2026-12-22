@@ -312,7 +312,14 @@ export const BARS = [
   { key: 'platinum_bar', name: 'Platinbarren', color: '#c8f0ee', in: { platinum: 2, coal: 2 }, out: 1 },
   { key: 'titanium_bar', name: 'Titanbarren', color: '#8ab4ff', in: { titanium: 2, coal: 2 }, out: 1 },
 ];
-for (const b of BARS) {
+/** Legierungen aus dem Legierungswerk (Strom statt Kohle, seit 0.10) */
+export const ALLOYS = [
+  { key: 'carbide_bar', name: 'Wolframkarbid-Barren', color: '#4d5560', in: { wolfram: 2, graphite: 1 }, out: 1 },
+  { key: 'nimo_bar', name: 'Nickel-Molybdän-Barren', color: '#a9c2dc', in: { nickel: 2, molybdenum: 1 }, out: 1 },
+  { key: 'chromsteel_bar', name: 'Chromstahl-Barren', color: '#e4e9ef', in: { chromite: 2, iron_bar: 1 }, out: 1 },
+  { key: 'superalloy_bar', name: 'Superlegierungs-Barren', color: '#6b4fd8', in: { iridium: 1, osmium: 1, rutile: 1 }, out: 1 },
+];
+for (const b of [...BARS, ...ALLOYS]) {
   const inV = Object.entries(b.in).reduce((s, [k, n]) => s + (RESOURCES[k]?.value || (k === 'coal' ? coalV : 0)) * n, 0);
   RESOURCES[b.key] = { key: b.key, name: b.name, value: Math.round((inV * 1.4) / b.out), color: b.color, bar: true };
 }

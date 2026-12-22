@@ -38,7 +38,7 @@ import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
 import { RESEARCH_BY_ID, researchBlocker, setResearch } from '../progression/Research.js';
-import { RECIPE_BY_KEY } from '../machines/Smelting.js';
+import { RECIPE_BY_KEY, recipesFor } from '../machines/Smelting.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
@@ -1324,6 +1324,7 @@ export class HostManager {
     } else if (msg.kind === 'machine') {
       const def = MACHINES[msg.type];
       if (!def || !def.available) return this.fail(pl.id, 'Diese Maschine ist noch nicht verfügbar.');
+      if (def.minCore && (this.state.world?.gen?.coreDepth || 0) < def.minCore) return this.fail(pl.id, 'Auf diesem Planeten gibt es dafür keine Rohstoffe.');
       cost = def.cost;
       result = { t: 'bought', kind: 'machine', type: msg.type };
       label = def.name;
@@ -1621,7 +1622,7 @@ export class HostManager {
     const m = this.state.machines.get(msg.id);
     if (!m || MACHINES[m.type].kind !== 'smelter') return;
     const r = String(msg.recipe || 'auto');
-    if (r !== 'auto' && !RECIPE_BY_KEY[r]) return;
+    if (r !== 'auto' && !recipesFor(m.type).includes(RECIPE_BY_KEY[r])) return;
     m.recipe = r;
     m.status = 'active';
     this.changedMachines.add(m.id);

@@ -71,6 +71,21 @@ export const MACHINES = {
     demand: 4,
     available: true,
   },
+  alloyworks: {
+    key: 'alloyworks',
+    kind: 'smelter',
+    recipes: 'alloy',
+    name: 'Legierungswerk',
+    desc: 'Hochofen-Turm für die Metalle der Tiefe: schmilzt mit Strom statt Kohle Wolfram, Nickel, Molybdän, Chrom, Iridium und Osmium zu Legierungsbarren – die braucht ihr für die Bohrer, Bohrköpfe und Kühlanzüge der tiefen Schichten.',
+    size: 3,
+    cycle: 40,
+    cost: { credits: 1.5e6, iron_bar: 40, titanium_bar: 10 },
+    upgradeBase: 250000,
+    color: '#d0632c',
+    demand: 30,
+    minCore: 5000,
+    available: true,
+  },
   generator: {
     key: 'generator',
     kind: 'generator',
@@ -192,13 +207,13 @@ export const SMELT_UPGRADE = 1.5;
  * und die Maschine auf Stufe 6 (Härte 7).
  */
 export const DRILL_HEADS = [
-  { name: 'Wolframkarbid-Bohrkopf', cost: { credits: 4e6, wolfram: 40, graphite: 30 } },
+  { name: 'Wolframkarbid-Bohrkopf', cost: { credits: 4e6, carbide_bar: 20 } },
   { name: 'Tantal-Bohrkopf', cost: { credits: 9e6, tantalum: 40, emerald: 15 } },
-  { name: 'Molybdän-Bohrkopf', cost: { credits: 18e6, molybdenum: 40, nickel: 40 } },
+  { name: 'Molybdän-Bohrkopf', cost: { credits: 18e6, nimo_bar: 25 } },
   { name: 'Diamant-Bohrkopf', cost: { credits: 35e6, diamond: 30 } },
-  { name: 'Chrom-Bohrkopf', cost: { credits: 70e6, chromite: 40, peridot: 20 } },
+  { name: 'Chrom-Bohrkopf', cost: { credits: 70e6, chromsteel_bar: 25, peridot: 20 } },
   { name: 'Rutil-Bohrkopf', cost: { credits: 140e6, rutile: 35, garnet: 35 } },
-  { name: 'Osmium-Bohrkopf', cost: { credits: 280e6, osmium: 25, iridium: 25 } },
+  { name: 'Osmium-Bohrkopf', cost: { credits: 280e6, superalloy_bar: 25 } },
 ];
 export const HEAD_POWER = 1.6;
 /** Stufe, ab der Bohrköpfe eingebaut werden können */

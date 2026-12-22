@@ -1,10 +1,19 @@
 /**
  * Schmelzofen-Rezepte und Auswahl (gemeinsam für Host-Simulation und Anzeige).
  */
-import { BARS, RESOURCES, resourceName } from '../world/BlockRegistry.js';
+import { BARS, ALLOYS, RESOURCES, resourceName } from '../world/BlockRegistry.js';
+import { MACHINES } from './MachineRegistry.js';
 
 export const RECIPES = BARS;
-export const RECIPE_BY_KEY = Object.fromEntries(BARS.map((b) => [b.key, b]));
+export const RECIPE_BY_KEY = Object.fromEntries([...BARS, ...ALLOYS].map((b) => [b.key, b]));
+/** Rezepte eines Ofentyps (Schmelzofen: Barren, Legierungswerk: Legierungen) */
+export const recipesFor = (type) => (MACHINES[type]?.recipes === 'alloy' ? ALLOYS : BARS);
+/** Was darf in die Slots dieses Ofentyps? */
+const ING = new Map();
+export function ingredientsFor(type) {
+  if (!ING.has(type)) ING.set(type, new Set(recipesFor(type).flatMap((r) => Object.keys(r.in))));
+  return ING.get(type);
+}
 
 const hasAll = (storage, need) => Object.entries(need).every(([k, n]) => (storage[k] || 0) >= n);
 
@@ -18,9 +27,9 @@ export function recipeGain(r) {
  * Nächstes Rezept für einen Ofen. choice = 'auto' oder Barren-Schlüssel.
  * @returns {{recipe?:object, reason?:string}}
  */
-export function pickRecipe(choice, storage) {
+export function pickRecipe(choice, storage, list = RECIPES) {
   if (choice && choice !== 'auto') {
-    const r = RECIPE_BY_KEY[choice];
+    const r = list.includes(RECIPE_BY_KEY[choice]) && RECIPE_BY_KEY[choice];
     if (!r) return { reason: 'Unbekanntes Rezept' };
     if (hasAll(storage, r.in)) return { recipe: r };
     const miss = Object.entries(r.in)
@@ -29,8 +38,8 @@ export function pickRecipe(choice, storage) {
     return { reason: `In den Slots fehlt: ${miss.join(', ')}` };
   }
   let best = null;
-  for (const r of RECIPES) if (hasAll(storage, r.in) && (!best || recipeGain(r) > recipeGain(best))) best = r;
+  for (const r of list) if (hasAll(storage, r.in) && (!best || recipeGain(r) > recipeGain(best))) best = r;
   if (best) return { recipe: best };
-  if (!(storage.coal > 0)) return { reason: 'Keine Kohle in den Slots' };
-  return { reason: 'Keine passenden Erze in den Slots' };
+  if (list === RECIPES && !(storage.coal > 0)) return { reason: 'Keine Kohle in den Slots' };
+  return { reason: list === RECIPES ? 'Keine passenden Erze in den Slots' : 'Keine passenden Erze oder Barren in den Slots' };
 }

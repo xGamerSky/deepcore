@@ -290,7 +290,8 @@ function machineStatsLine(d) {
 
 function machineSections(game) {
   const eco = game.state.economy;
-  const defs = Object.values(MACHINES).filter((d) => !d.retired);
+  const core = game.state.world?.gen?.coreDepth || 0;
+  const defs = Object.values(MACHINES).filter((d) => !d.retired && !(d.minCore && core < d.minCore));
   return MACHINE_GROUPS.map((g) => {
     const items = defs.filter(g.test).map((d) => {
       const pack = packFor(game, d.cost);

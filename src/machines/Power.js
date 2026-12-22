@@ -14,7 +14,7 @@
  * Abbaumaschinen legen ihre Ausbeute in Kisten direkt neben der Maschine (oder auf ein Band).
  */
 import { MACHINES, machineDemand, GRID_BOOST, batteryCap, batteryKw } from './MachineRegistry.js';
-import { RECIPES } from './Smelting.js';
+import { ingredientsFor } from './Smelting.js';
 import { bonus } from '../progression/Research.js';
 import { windFactor, solarFactor } from '../world/WeatherState.js';
 
@@ -28,7 +28,6 @@ export const CHEST_CAP = 1000;
 /** Kabel-Reichweiten (m) */
 export const REACH = { pole: 20, poleOther: 12, direct: 10 };
 
-const INGREDIENTS = new Set(RECIPES.flatMap((r) => Object.keys(r.in)));
 
 export const kindOf = (m) => MACHINES[m.type]?.kind || 'miner';
 /** verbraucht Strom (Abbaumaschinen, Schmelzofen, Wallbox) */
@@ -61,7 +60,7 @@ export function slotSpec(m) {
     accepts(key) {
       if (bat && key === 'akku') return 10;
       if (k === 'generator' && !def.fuelless) return key === 'coal' ? 50 : 0;
-      if (k === 'smelter') return INGREDIENTS.has(key) ? 100 : 0;
+      if (k === 'smelter') return ingredientsFor(m.type).has(key) ? 100 : 0;
       if (k === 'wallbox') return key === 'akku_leer' ? 20 : 0;
       return 0;
     },
