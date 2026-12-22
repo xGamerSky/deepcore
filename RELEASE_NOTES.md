@@ -1,6 +1,8 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in 0.10.0 – Tiefe Schichten bis 25.000 m**
+**Neu in 0.10.0 – Tiefe Schichten, Raumfahrt, Bauen und neue Tiere**
+
+*Tiefe Schichten bis 25.000 m*
 - **Der Kern von Terra liegt jetzt in 25.000 m Tiefe.** Unter dem Abyss folgen acht neue Schichten, jede mit eigenem Gestein und eigenen Erzen:
   - *Gneis & Marmor* (2.500 m) – Wolfram und Graphit
   - *Pegmatit* (4.500 m) – Lithium, Smaragd und Tantal
@@ -15,7 +17,33 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Bohrköpfe für die Großbohranlage:** Ab Maschinenstufe 6 lassen sich sieben Bohrköpfe aus den neuen Erzen einbauen. Jeder hebt die Härte um eine Stufe (bis 14) und bohrt 60 % schneller. Wird die Anlage abgebaut, kommt das Material der Bohrköpfe zurück ins Lager
 - **Forschung Stufe IV:** Wolframkarbid-Schneiden, Graphit-Anoden, Wärmetauscher (halbiert die Hitzebremse), Tantal-Kondensatoren, Edelsteinhandel und Diamantsiebe
 - **Neue Aufträge und Erfolge** für 5.000, 10.000, 15.000 und 20.000 m, den ersten Diamanten und das schwerste Metall
-- Bestehende Welten behalten ihre Schichten bis 3.000 m; darunter geht es jetzt ebenfalls bis 25.000 m weiter. Die anderen Planeten bleiben bei 3.000 m
+- **Auch Ignis, Glacius und Nexaris reichen jetzt bis 25.000 m**, jeweils mit eigenen Schichten und 22 neuen Blöcken:
+  - *Ignis:* Tuffstein mit Feueropal → Magmatit mit Chrom und Mangan → Glutmantel mit Wolfram und Iridium → Schmelzzone mit Osmium und Lavataschen
+  - *Glacius:* Blaueis mit Methanhydrat → Salzstock mit Kalisalz und Borax → Kryo-Schiefer mit Aquamarin → unterirdischer Ozean mit großen Wassertaschen → Hochdruckeis mit Diamanten
+  - *Nexaris:* Leuchtkristall-Höhlen → Myzelgestein mit Sporenkapseln → Resonanzstein mit Resonanzkristall und Meteoreisen → Plasma-Adern
+- Bestehende Welten behalten auf allen Planeten ihre Schichten bis 3.000 m; darunter geht es jetzt ebenfalls bis 25.000 m weiter
+- **Legierungswerk** (Hochofen-Turm, Strom statt Kohle): Wolframkarbid, Nickel-Molybdän, Chromstahl und Superlegierung aus den neuen Erzen
+
+*Raumfahrt*
+- **Startrampe mit begehbarer Rakete:** Die Rakete entsteht in drei Etappen – Triebwerk, Treibstofftank, Kapsel. Mehrere Startrampen = mehrere Raketen
+- **Treibstoff-Raffinerie:** macht aus 4 Kohle 1 Raketentreibstoff. Ein voller Tank (20) reicht für Hin- und Rückflug (je 10)
+- **Einsteigen und Abheben:** Bis zu vier Spieler nehmen in der Kapsel Platz, wählen das Ziel und starten. Nach 10 Sekunden Countdown mit Piepen hebt die Rakete mit Flammen und Rauch ab und landet am Ziel
+- **Landeplatz:** Auf dem Zielplanet setzt die Rakete auf einem Landeplatz auf. Gibt es noch keinen, sucht sie sich einen ebenen Platz neben der Basis und baut ihn selbst. Von dort geht es mit dem Rest im Tank wieder zurück
+- Die erste Reise zu einem Planeten kostet wie bisher die Freischaltung; danach kostet jede Reise nur Treibstoff. Das alte Reisen übers Menü gibt es nicht mehr
+- Noch gilt: Der Host muss mitfliegen, und die Mitspieler reisen mit ihm zum neuen Planeten (ohne Platz in der Kapsel landen sie an der Basis)
+
+*Bauen*
+- **Glas aus dem Schmelzofen** (2 Sand + 1 Kohle = 2 Glas) – durchsichtig, man sieht durch Fenster nach draußen
+- **Sägewerk:** Helle und dunkle Bretter aus Holz, Steinziegel aus Gestein, Holz- und Steintreppen und Holztüren
+- **Treppen** werden in Blickrichtung gesetzt und lassen sich ohne Springen hinaufgehen. **Türen** sind zwei Blöcke hoch und öffnen mit Rechtsklick
+- **Setzlinge:** Laub lässt manchmal einen Setzling fallen. Auf Erde oder Gras gepflanzt wächst daraus nach einigen Minuten ein Baum, passend zum Biom
+
+*Natur*
+- **Neue Tiere:** Wolf, Braunbär, Pinguin, Krokodil und Panda; Lavakäfer auf Ignis, Eis-Yeti auf Glacius und Xeno-Quallen auf Nexaris
+- **Fische** in Flüssen und Seen (Forelle, Karpfen, Tropenfisch, Eis- und Leuchtfisch) und Magmafische in Lavaseen
+- **Höhlentiere:** Fledermäuse und Leuchtfalter in Höhlen
+- **Haustiere:** Im Charakter-Editor einen Begleiter wählen – Hund, Katze, Fuchs, Pinguin oder Roboter. Er folgt dir überall hin
+- **Bambuswald** (nur neue Welten): hohe Bambushaine in warmen, feuchten Gegenden, mit Pandas
 
 **Neu in 0.9.7 – Maschinen schalten und Strom-Vorrang**
 - **Ein/Aus-Schalter für jede Maschine:** Ausgeschaltete Maschinen stehen still und verbrauchen weder Strom noch Brennstoff – auch Generatoren, Windräder, Solaranlagen und Batteriespeicher lassen sich abschalten

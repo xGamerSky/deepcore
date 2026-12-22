@@ -143,7 +143,9 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 - **Kisten:** zeigen ihren Füllstand (max. 1.000). Mit dem Rohrpost-Upgrade schickt ein Knopf alle Rohstoffe der Kiste direkt ins gemeinsame Lager.
 - **Förderbänder & Erzsortierer:** Bänder verbinden Gebäude und transportieren Items sichtbar von Maschine zu Maschine (z. B. Bagger → Schmelzofen) oder in Kisten. Sortierer leiten nach Filter (Erze, Metalle, Barren, Kohle oder einzelne Rohstoffe) ab.
 - **Forschung (Shop → Forschung):** 16 Teamforschungen in 3 Stufen (Abbau, Rucksack, Handel, Maschinen, Strom, Aufträge, Raumfahrt) gegen Credits und Barren – gelten für alle Mitspieler.
-- **Planeten (Menü → Planeten):** Nach der Forschung *Raumfahrt* fliegt der Host das Team mit der Rakete zu **Ignis** (Asche, Lava, Rubin, Kobalt), **Glacius** (Schnee, Eis, Lithium, Saphir) und **Nexaris** (Xeno-Boden, Nexium, Plasmakristall). Jeder Planet ist eine eigene Welt mit eigenen Schichten, Biome und Himmel; Maschinen und Wegpunkte bleiben pro Planet erhalten.
+- **Planeten und Raumfahrt (Shop → Maschinen → Raumfahrt):** Nach der Forschung *Raumfahrt* baut ihr eine **Startrampe** und darauf in drei Etappen eine Rakete (Triebwerk, Tank, Kapsel). Die **Treibstoff-Raffinerie** macht aus 4 Kohle 1 Raketentreibstoff; ein voller Tank (20) reicht für Hin- und Rückflug. Bis zu vier Spieler steigen ein, wählen das Ziel – **Ignis** (Asche, Lava, Rubin, Kobalt), **Glacius** (Schnee, Eis, Lithium, Saphir) oder **Nexaris** (Xeno-Boden, Nexium, Plasmakristall) – und starten nach 10 s Countdown. Am Ziel landet die Rakete auf einem **Landeplatz** (fehlt einer, baut sie ihn neben der Basis). Die erste Reise zu einem Planeten kostet die Freischaltung, danach nur Treibstoff. Noch muss der Host mitfliegen; die Mitspieler reisen mit. Jeder Planet ist eine eigene Welt mit eigenen Schichten bis 25.000 m, Biomen und Himmel; Maschinen und Wegpunkte bleiben pro Planet erhalten.
+- **Bauen:** Der **Schmelzofen** macht Glas aus Sand. Das **Sägewerk** sägt Bretter, Steinziegel, Holz- und Steintreppen und Holztüren (Rechtsklick öffnet). **Setzlinge** fallen manchmal aus Laub und wachsen auf Erde oder Gras zu einem Baum des Bioms heran. Das **Legierungswerk** stellt mit Strom Wolframkarbid, Nickel-Molybdän, Chromstahl und Superlegierung her.
+- **Tiere:** Je Biom eigene Tiere (u. a. Wolf, Braunbär, Pinguin, Krokodil, Panda im Bambuswald), Fische in Flüssen und Seen, Fledermäuse und Leuchtfalter in Höhlen, eigene Tiere auf den anderen Planeten und ein Haustier als Begleiter (Charakter-Editor).
 - **Karte [M]:** Oberfläche oder die eigene Schicht, drei Zoomstufen, Maschinen (Rahmenfarbe = Status, 🔋 = Akkubetrieb), Stromkabel, Basis, Mitspieler und gemeinsame Wegpunkte mit Navigation im Kompass.
 - **Klangkulisse (src/core/SoundScape.js):** räumliche Maschinengeräusche (bis 4 Stimmen, 24 m), Wasserplätschern, Grillen und Frösche bei Nacht; Höhlenhall per Faltung mit erzeugter Raumantwort (Effects.js).
 - **Licht/Effekte (src/core/GraphicsFx.js):** Hoch = FXAA + Farbabstimmung (DefaultRenderingPipeline), Ultra = zusätzlich Schattenkarte 4096 um die Kamera (auf Texel eingerastet) und Bloom. Niedrig/Mittel ohne Effekte.
@@ -206,7 +208,19 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 | 20500–24000 m | Magmakammern | Iridium, Osmium, Lavataschen | 14 |
 | 24000–25000 m | Xeno-Kern | Xenit, Kernkristalle (+ Energiekerne) | 14 |
 
-Welten, die vor 0.10 angelegt wurden, behalten bis 3.000 m die alte Abfolge (Xeno-Kern 2.500–3.000 m); darunter folgen Gneis bis Xeno-Kern wie oben. Ab 10.000 m bremst die Hitze das Abbauen – dagegen helfen Kühlanzug, Kühlanzug II und die Forschung *Wärmetauscher*. Die Großbohranlage erreicht Härte 8–14 mit Bohrköpfen aus den neuen Erzen.
+Welten, die vor 0.10 angelegt wurden, behalten bis 3.000 m die alte Abfolge (Xeno-Kern 2.500–3.000 m); darunter folgen Gneis bis Xeno-Kern wie oben.
+
+**Tiefe Schichten der anderen Planeten** (src/progression/PlanetManager.js):
+
+| Tiefe | Ignis | Glacius | Nexaris |
+|---|---|---|---|
+| 2500–5500 m | Tuffstein: Feueropal, Schwefel | Blaueis: Methanhydrat, Frostkristall | (ab 1500 m) Leuchtkristall-Höhlen: Leuchtkristall, Nexium |
+| 5500–10000 m | Magmatit: Chrom, Mangan | Salzstock: Kalisalz, Borax | (ab 5000 m) Myzelgestein: Sporenkapseln, Plasmakristall |
+| 10000–17000 m | Glutmantel: Wolfram, Iridium | Kryo-Schiefer (bis 15000 m): Aquamarin, Saphir; danach unterirdischer Ozean | Resonanzstein: Resonanzkristall, Meteoreisen |
+| 17000–24000 m | Schmelzzone: Osmium, Rubin, Lava | Hochdruckeis (ab 19000 m): Diamant | Plasma-Adern: Plasmaader, Osmium |
+| 24000–25000 m | Xeno-Kern | Xeno-Kern | Xeno-Kern |
+
+Auch hier behalten ältere Welten alles bis 3.000 m. Ab 10.000 m bremst die Hitze das Abbauen – dagegen helfen Kühlanzug, Kühlanzug II und die Forschung *Wärmetauscher*. Die Großbohranlage erreicht Härte 8–14 mit Bohrköpfen aus den neuen Erzen.
 
 ---
 
