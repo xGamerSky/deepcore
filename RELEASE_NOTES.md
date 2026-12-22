@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.10.7 – Steinmetz, flüssigeres Graben und Tiere mit Bodenhaftung**
 
 - **Flüssiger beim Graben:** Höhlen, Schächte und Stollen hinter massivem Gestein werden nicht mehr gezeichnet, und die ferne Landschaft wird beim Graben nicht mehr ständig neu berechnet
 - **Kein Stocken beim Speichern:** Auch Welten mit sehr vielen abgebauten Blöcken speichern ohne sichtbare Pause. Vorhandene Spielstände bleiben erhalten
