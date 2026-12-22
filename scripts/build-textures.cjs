@@ -333,6 +333,25 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
     add(name, K.w, K.h, d);
   }
 
+  // Glas als Block: Rahmen deckend, Scheibe halbdurchsichtig, helle Spiegelstreifen etwas kräftiger
+  {
+    const src = byName.glass.data,
+      d = src.slice(),
+      F = Math.round(PX * 0.085);
+    let mean = 0;
+    for (let i = 0; i < d.length; i += 4) mean += src[i] + src[i + 1] + src[i + 2];
+    mean /= (d.length / 4) * 3;
+    for (let y = 0; y < PX; y++)
+      for (let x = 0; x < PX; x++) {
+        const o = (y * PX + x) * 4,
+          e = Math.min(x, y, PX - 1 - x, PX - 1 - y);
+        if (e < F) continue;
+        const lum = (src[o] + src[o + 1] + src[o + 2]) / 3;
+        d[o + 3] = Math.max(60, Math.min(190, 75 + (lum - mean) * 1.6));
+      }
+    add('glass_clear', 1, 1, d);
+  }
+
   // Erze: je Block ein Brocken, der weich in das umgebende Gestein übergeht.
   // Das Gestein liegt genau wie beim normalen Block, dadurch läuft es um das Erz herum weiter.
   const UPRIGHT = new Set(['corecrystal', 'quartz', 'fossil', 'uranium', 'amber', 'emerald', 'diamond', 'rutile']);

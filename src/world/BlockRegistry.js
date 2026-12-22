@@ -110,6 +110,11 @@ const DEFS = [
   [146, 'rutile',      'Rutil',             'ore',     5600, 13,   8200,  '#6e7a6e', 'crystal', { spot: '#e0a83a' }],
   [147, 'iridium',     'Iridiumerz',        'ore',     8800, 14,   10500, '#2a2422', 'ore',     { spot: '#e8ecf2', metal: true, core: 0.06 }],
   [148, 'osmium',      'Osmiumerz',         'ore',     9200, 14,   12000, '#2a2422', 'ore',     { spot: '#8aa6c8', metal: true, core: 0.08 }],
+  // Bauen (seit 0.10): Bretter und Steinziegel aus dem Sägewerk, Glas aus dem Schmelzofen
+  [149, 'planks',      'Helle Bretter',     'wood',    1.5,  1,    3,     '#c08a4e', 'decor',   { decor: 'planks' }],
+  [150, 'planks_dark', 'Dunkle Bretter',    'wood',    1.5,  1,    3,     '#7a4a2a', 'decor',   { decor: 'planks_dark' }],
+  [151, 'stonebrick',  'Steinziegel',       'rock',    3.0,  2,    4,     '#8b8d92', 'decor',   { decor: 'stonebrick' }],
+  [152, 'glass',       'Glas',              'rock',    0.6,  1,    6,     '#bfe6f5', null,      { see: 'glass_clear' }],
   [74, 'plasmaore',    'Plasmakristall',       'ore',     150,  6,    5200,  '#2b2238', 'crystal', { spot: '#ff4df0', glow: true, core: 0.03 }],
 ];
 
@@ -212,6 +217,8 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     level: extra.level ?? 0,
     /** fällt wie in Minecraft, wenn darunter nichts Festes ist (Sand, Kies) */
     gravity: !!extra.gravity,
+    /** durchsichtig (Glas): eigene Kachel mit Alphakanal, verdeckt Nachbarflächen nicht */
+    see: extra.see || null,
     solid: id !== 0 && !extra.fluid,
   };
   BLOCKS[id] = b;
@@ -228,7 +235,10 @@ export const FLUID = new Uint8Array(256);
 export const FLUID_LEVEL = new Uint8Array(256);
 /** 1 = fällt herunter (Sand, Kies) */
 export const GRAVITY = new Uint8Array(256);
+/** 1 = fest, aber durchsichtig (Glas) */
+export const SEE = new Uint8Array(256);
 for (const b of BLOCKS) {
+  SEE[b.id] = b.see ? 1 : 0;
   GRAVITY[b.id] = b.gravity ? 1 : 0;
   SOLID[b.id] = b.solid ? 1 : 0;
   FLUID[b.id] = b.fluid === 'water' ? 1 : b.fluid === 'lava' ? 2 : 0;
@@ -311,6 +321,19 @@ export const BARS = [
   { key: 'gold_bar', name: 'Goldbarren', color: '#ffd23f', in: { gold: 2, coal: 1 }, out: 1 },
   { key: 'platinum_bar', name: 'Platinbarren', color: '#c8f0ee', in: { platinum: 2, coal: 2 }, out: 1 },
   { key: 'titanium_bar', name: 'Titanbarren', color: '#8ab4ff', in: { titanium: 2, coal: 2 }, out: 1 },
+  // kein Barren, sondern ein Block zum Bauen
+  { key: 'glass', name: 'Glas', color: '#bfe6f5', in: { sand: 2, coal: 1 }, out: 2, block: true },
+];
+/** Holzgruppen fürs Sägewerk: jede Holzart passt in das Rezept ihrer Gruppe */
+export const GROUPS = {
+  '@wood_light': { name: 'Holz (hell)', keys: ['oak_log', 'birch_log', 'aspen_log', 'acacia_log', 'baobab_log', 'dead_log', 'palm_log', 'willow_log'] },
+  '@wood_dark': { name: 'Holz (dunkel)', keys: ['dark_oak_log', 'redwood_log', 'mangrove_log', 'cherry_log'] },
+};
+/** Sägewerk: Holz zu Brettern, Gestein zu Steinziegeln (Blöcke zum Bauen) */
+export const SAWS = [
+  { key: 'planks', name: 'Helle Bretter', color: '#c08a4e', in: { '@wood_light': 1 }, out: 4, block: true },
+  { key: 'planks_dark', name: 'Dunkle Bretter', color: '#7a4a2a', in: { '@wood_dark': 1 }, out: 4, block: true },
+  { key: 'stonebrick', name: 'Steinziegel', color: '#8b8d92', in: { stone: 2 }, out: 2, block: true },
 ];
 /** Legierungen aus dem Legierungswerk (Strom statt Kohle, seit 0.10) */
 export const ALLOYS = [
@@ -320,11 +343,12 @@ export const ALLOYS = [
   { key: 'superalloy_bar', name: 'Superlegierungs-Barren', color: '#6b4fd8', in: { iridium: 1, osmium: 1, rutile: 1 }, out: 1 },
 ];
 for (const b of [...BARS, ...ALLOYS]) {
+  if (b.block) continue; // Glas bleibt ein Block-Rohstoff
   const inV = Object.entries(b.in).reduce((s, [k, n]) => s + (RESOURCES[k]?.value || (k === 'coal' ? coalV : 0)) * n, 0);
   RESOURCES[b.key] = { key: b.key, name: b.name, value: Math.round((inV * 1.4) / b.out), color: b.color, bar: true };
 }
 // Nicht verkaufbare Sonderressource (gemeinsam): Energiekerne werden separat geführt
-export const resourceName = (k) => RESOURCES[k]?.name || k;
+export const resourceName = (k) => GROUPS[k]?.name || RESOURCES[k]?.name || k;
 export const resourceValue = (k) => RESOURCES[k]?.value || 0;
 export const resourceColor = (k) => RESOURCES[k]?.color || '#888';
 

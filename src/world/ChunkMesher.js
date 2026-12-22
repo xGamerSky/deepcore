@@ -11,7 +11,10 @@
 import { CS, CS2 } from './Chunk.js';
 import { pushUV, faceTile } from './AtlasLayout.js';
 import { hash3 } from './Noise.js';
-import { SOLID, FLUID, FLUID_LEVEL } from './BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, SEE } from './BlockRegistry.js';
+
+/** verdeckt Flächen und wirft Ecken-Schatten: fest und nicht durchsichtig */
+const OCC = SOLID.map((v, i) => (v && !SEE[i] ? 1 : 0));
 
 const P = CS + 2; // gepolsterte Größe
 const P2 = P * P;
@@ -80,11 +83,8 @@ export function buildChunkGeometry(world, cx, cy, cz, tiles) {
 /** Reine Geometrieberechnung aus dem Puffer – ohne Welt/Babylon, läuft auch im Worker */
 export function meshPad(padBuf, ox, oy, oz, tiles) {
   pad = padBuf;
-  const positions = [],
-    normals = [],
-    uvs = [],
-    colors = [],
-    indices = [];
+  const opaque = { positions: [], normals: [], uvs: [], colors: [], indices: [] };
+  const clear = { positions: [], normals: [], uvs: [], colors: [], indices: [] };
   const c = [0, 0, 0];
   const q = [0, 0, 0];
   let hasFluid = false;
@@ -98,6 +98,8 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
           hasFluid = true;
           continue;
         }
+        const see = SEE[id];
+        const { positions, normals, uvs, colors, indices } = see ? clear : opaque;
         const tileSet = tiles[id];
         const front = tileSet[3] ? (tileSet[3].dir ?? openSide(x, y, z, hash3(ox + x, oy + y, oz + z, 77))) : 0;
         // leichte Farbvariation pro Block
@@ -108,7 +110,9 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
           const nx = x + F.n[0],
             ny = y + F.n[1],
             nz = z + F.n[2];
-          if (SOLID[pad[pIndex(nx, ny, nz)]]) continue; // verdeckt
+          const nid = pad[pIndex(nx, ny, nz)];
+          // verdeckt: Glas von allem Festen, alles andere nur von Undurchsichtigem
+          if (see ? SOLID[nid] : OCC[nid]) continue;
 
           const tile = tiles.rects[faceTile(tileSet, f, front)];
           const base = positions.length / 3;
@@ -130,11 +134,11 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
             const du = cu ? 1 : -1,
               dv = cv ? 1 : -1;
             q[F.u] += du;
-            const s1 = SOLID[pad[pIndex(q[0], q[1], q[2])]];
+            const s1 = OCC[pad[pIndex(q[0], q[1], q[2])]];
             q[F.v] += dv;
-            const cr = SOLID[pad[pIndex(q[0], q[1], q[2])]];
+            const cr = OCC[pad[pIndex(q[0], q[1], q[2])]];
             q[F.u] -= du;
-            const s2 = SOLID[pad[pIndex(q[0], q[1], q[2])]];
+            const s2 = OCC[pad[pIndex(q[0], q[1], q[2])]];
             const aoLevel = s1 && s2 ? 0 : 3 - (s1 + s2 + cr);
             ao[k] = aoLevel;
             const b = AO_CURVE[aoLevel] * tint;
@@ -156,9 +160,11 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
       }
 
   const fluids = hasFluid ? buildFluids(ox, oy, oz) : { water: null, lava: null, lavaLights: [] };
-  if (!indices.length && !fluids.water && !fluids.lava) return null;
+  const pack = (g) => (g.indices.length ? packGeo(g.positions, g.normals, g.uvs, g.colors, g.indices) : null);
+  if (!opaque.indices.length && !clear.indices.length && !fluids.water && !fluids.lava) return null;
   return {
-    solid: indices.length ? packGeo(positions, normals, uvs, colors, indices) : null,
+    solid: pack(opaque),
+    glass: pack(clear),
     water: fluids.water,
     lava: fluids.lava,
     lavaLights: fluids.lavaLights,

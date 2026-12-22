@@ -9,7 +9,7 @@
 import { BLOCKS, FLUID, B, blockYield } from '../world/BlockRegistry.js';
 import { MACHINES, machineStats, machineDemand, storeCap, storeUsed, reachTier, DRILL_HEADS, HEAD_MIN_LEVEL } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
-import { pickRecipe, RECIPE_BY_KEY, recipesFor } from './Smelting.js';
+import { pickRecipe, RECIPE_BY_KEY, recipesFor, takeFrom } from './Smelting.js';
 import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw } from './Power.js';
 import { batteryCap, batteryKw } from './MachineRegistry.js';
 import { windFactor, solarFactor } from '../world/WeatherState.js';
@@ -287,10 +287,7 @@ export class ProductionManager {
           m.progress = 0;
           break;
         }
-        for (const [k, n] of Object.entries(recipe.in)) {
-          sl[k] -= n;
-          if (sl[k] <= 0) delete sl[k];
-        }
+        for (const [k, n] of Object.entries(recipe.in)) takeFrom(sl, k, n);
         m.cur = recipe.key;
       }
       m.status = 'active';

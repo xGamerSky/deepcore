@@ -63,6 +63,17 @@ export class ChunkRenderer {
     this.material.backFaceCulling = true;
     this.material.maxSimultaneousLights = 8; // Sonne, Himmel, Stirnlampe + Fackel-/Lavalichter
     this.material.freeze();
+    // Glas: dieselbe Atlas-Textur als eigenes Texturobjekt mit Alphakanal, halbdurchsichtig gemischt
+    const gt = blockTexture(scene).clone();
+    gt.hasAlpha = true;
+    this.glassMat = new StandardMaterial('glassMat', scene);
+    this.glassMat.diffuseTexture = gt;
+    this.glassMat.useAlphaFromDiffuseTexture = true;
+    this.glassMat.transparencyMode = 2; // ALPHABLEND
+    this.glassMat.specularColor = new Color3(0.35, 0.35, 0.35);
+    this.glassMat.specularPower = 64;
+    this.glassMat.backFaceCulling = false;
+    this.glassMat.maxSimultaneousLights = 8;
 
     // Wasser: eigener Shader mit Wellen, Spiegelung und Sonnenglanz (siehe WaterMaterial.js)
     this.waterTex = repeatTexture(scene, 'waterTex', 'water');
@@ -407,6 +418,7 @@ export class ChunkRenderer {
     const e = this.meshes.get(k);
     if (!e) return;
     e.solid?.dispose();
+    e.glass?.dispose();
     e.water?.dispose();
     e.lava?.dispose();
     this.meshes.delete(k);
@@ -492,8 +504,9 @@ export class ChunkRenderer {
       return;
     }
     let e = this.meshes.get(k);
-    if (!e) this.meshes.set(k, (e = { solid: null, water: null, lava: null }));
+    if (!e) this.meshes.set(k, (e = { solid: null, glass: null, water: null, lava: null }));
     e.solid = this.applyGeo(e.solid, geo.solid, `chunk_${cx}_${cy}_${cz}`, this.material);
+    e.glass = this.applyGeo(e.glass, geo.glass, `glass_${cx}_${cy}_${cz}`, this.glassMat);
     e.water = this.applyGeo(e.water, geo.water, `water_${cx}_${cy}_${cz}`, this.waterMat);
     e.lava = this.applyGeo(e.lava, geo.lava, `lava_${cx}_${cy}_${cz}`, this.lavaMat);
     if (geo.lavaLights.length) this.lavaLights.set(k, geo.lavaLights);
@@ -614,6 +627,7 @@ export class ChunkRenderer {
     this.ready = [];
     for (const k of [...this.meshes.keys()]) this.disposeEntry(k);
     this.material.dispose();
+    this.glassMat.dispose();
     this.reflection?.dispose();
     this.waterMat.dispose();
     this.waterTex.dispose();

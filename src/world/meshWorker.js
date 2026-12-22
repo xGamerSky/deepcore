@@ -26,7 +26,7 @@ self.onmessage = (e) => {
   const geo = meshPad(m.pad, m.ox, m.oy, m.oz, tiles);
   const transfer = [];
   if (geo)
-    for (const g of [geo.solid, geo.water, geo.lava])
+    for (const g of [geo.solid, geo.glass, geo.water, geo.lava])
       if (g) transfer.push(g.positions.buffer, g.normals.buffer, g.uvs.buffer, g.colors.buffer, g.indices.buffer);
   self.postMessage({ id: m.id, k: m.k, v: m.v, geo }, transfer);
 };

@@ -84,6 +84,10 @@ function blockFaces(b) {
     const top = tile(n + '_top');
     return [top, tile(n + '_side'), top, { front: tile(n), back: tile(n + '_back'), topX: tile(n + '_top', null, 4), dir: CHEST_FRONT[b.key] }];
   }
+  if (b.see) {
+    const t = tile(b.see);
+    return [t, t, t];
+  }
   if (b.decor) {
     const tex = DECOR[DECOR_ID[b.decor]].tex;
     return [decorTile(tex.top), decorTile(tex.side), decorTile(tex.bottom)];
