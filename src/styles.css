@@ -354,6 +354,67 @@ input:focus {
 #chat.open #chat-input {
   display: block;
 }
+#chat-log .note {
+  border-left: 3px solid var(--accent);
+}
+#chat-log .note.warn {
+  border-color: var(--warn);
+}
+#chat-log .note.bad {
+  border-color: var(--bad);
+}
+#chat-log code {
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+}
+/* Konsole: Vorschläge zu Befehlen mit „/“ */
+#chat-suggest {
+  margin-top: 6px;
+  padding: 5px;
+  background: rgba(12, 18, 26, 0.94);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+#chat:not(.open) #chat-suggest,
+#chat.open #chat-log:has(+ #chat-suggest:not(.hidden)) {
+  display: none;
+}
+.cs-row {
+  padding: 5px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cs-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.cs-row.sel {
+  background: rgba(var(--accent-rgb), 0.18);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.cs-name {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 14px;
+}
+.cs-name b {
+  color: var(--accent);
+}
+.cs-name i,
+.cs-name em {
+  font-style: normal;
+}
+.cs-name em {
+  color: var(--muted);
+}
+.cs-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
 
 /* Toasts */
 #toasts {

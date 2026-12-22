@@ -53,6 +53,7 @@ export const CONTROLS = [
   ['Leertaste im Wasser', 'Nach oben schwimmen'],
   ['V', 'Rohrpost: Rucksack von überall einlagern (Upgrade)'],
   ['Enter', 'Chat'],
+  ['/', 'Konsole: Befehle wie /planet ignis, Liste mit /hilfe'],
   ['F5', 'Speichern'],
   ['Esc', 'Menü'],
   ['F1', 'Diese Hilfe'],

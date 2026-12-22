@@ -101,11 +101,22 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | Leertaste im Wasser | Nach oben schwimmen |
 | V | Rohrpost: Rucksack von überall einlagern (Upgrade) |
 | Enter | Chat |
+| / | Konsole für Befehle (Liste unten) |
 | F5 | Speichern |
 | Esc | Menü (Spiel, Erfolge, Team, Multiplayer, Planeten, Einstellungen, Steuerung) |
 
 Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unter Einstellungen → Steuerung lässt sich außerdem das automatische Hochsteigen auf 1 Block hohe Stufen abschalten (dann nur per Sprung).
 | F1 | Steuerungshilfe |
+
+**Befehle** (Konsole mit `/` öffnen, Pfeiltasten wählen einen Vorschlag, Tab ergänzt ihn):
+
+| Befehl | Wirkung |
+|---|---|
+| `/planet <Name>` oder kurz `/terra`, `/ignis`, `/glacius`, `/nexaris` | Sofort zu einem anderen Planeten wechseln – ohne Rakete, Forschung und Kosten. Nur der Host; alle verbundenen Mitspieler kommen mit |
+| `/planeten` (`/planets`) | Alle Planeten auflisten |
+| `/home` | Zurück zum Startpunkt |
+| `/speichern` (`/save`) | Spiel speichern |
+| `/hilfe` (`/help`) | Alle Befehle anzeigen |
 
 ---
 

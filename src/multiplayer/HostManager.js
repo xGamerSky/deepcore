@@ -1795,6 +1795,17 @@ export class HostManager {
     if (why) this.notice('🚀 ' + why);
   }
 
+  /** Befehl /planet: alle verbundenen Spieler ziehen mit um. Liefert, wer umzieht (wer schon dort ist, bleibt stehen) */
+  bringEveryone(dest) {
+    const P = (this.state.planets.players ||= {});
+    const movers = [];
+    for (const pl of this.players.values()) {
+      if (this.planetOf(pl) !== dest) movers.push(pl.id);
+      if (pl.profileId) P[pl.profileId] = dest;
+    }
+    return movers;
+  }
+
   /** Countdown vorbei und Steigflug geschafft → Reise */
   updateRocket() {
     const r = this.rocketLaunch;

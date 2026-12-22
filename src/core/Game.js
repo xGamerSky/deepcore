@@ -613,6 +613,12 @@ export class Game extends Emitter {
       if (code === 'Tab') e.preventDefault();
       return;
     }
+    // „/“ öffnet die Konsole. Auf deutschen Tastaturen ist das Shift+7: beim Sprinten wählt es weiter Slot 7
+    if (e?.key === '/' && this.input.map(e.code) === e.code && !['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => this.input.keys.has(k))) {
+      e.preventDefault();
+      this.chat.openInput('/');
+      return;
+    }
     if (!this.input.locked) {
       // Maus nicht gefangen (z. B. Wiedereinfangen nach dem Menü vom Browser abgelehnt):
       // Esc öffnet das Menü, jede andere Taste fängt die Maus wieder ein
@@ -909,8 +915,11 @@ export class Game extends Emitter {
     if (retry && code) this.app.joinGame(code);
   }
 
-  /** Host: Rakete starten – Grundstück wechseln, speichern, Spiel mit dem neuen Planeten neu laden */
-  async travelTo(key, { rocket = null } = {}) {
+  /**
+   * Host: Grundstück wechseln, speichern, Spiel mit dem neuen Planeten neu laden.
+   * rocket: Flug mit der Rakete, nur die Crew kommt mit. everyone: Befehl /planet, alle Mitspieler kommen mit.
+   */
+  async travelTo(key, { rocket = null, everyone = false } = {}) {
     if (!this.net.isHost || this.exiting) return;
     const p = planetByKey(key);
     this.exiting = true;
@@ -920,6 +929,7 @@ export class Game extends Emitter {
     this.running = false;
     this.engine.stopRenderLoop();
     this.host.flush();
+    const crew = everyone ? this.host.bringEveryone(key) : rocket?.seats || [];
     this.state.switchPlanet(key);
     // Rakete: auf einem Landeplatz aufsetzen, die Crew steht daneben
     const pad = rocket ? this.host.landRocket(rocket) : null;
@@ -928,7 +938,7 @@ export class Game extends Emitter {
     this.state.meta.rev++;
     while (this.snapshots.saving) await new Promise((r) => setTimeout(r, 50));
     await this.snapshots.snapshot('Reise');
-    this.net.broadcast({ t: 'travel', planet: key, pad: padSpot, seats: rocket?.seats || [] });
+    this.net.broadcast({ t: 'travel', planet: key, pad: everyone ? { ...this.state.base.home, pitch: 0 } : padSpot, seats: crew });
     await new Promise((r) => setTimeout(r, 600));
     const worldId = this.state.meta.worldId;
     this.dispose();

@@ -412,7 +412,19 @@ Trotzdem hosten|Host anyway
 Trotzdem hosten?|Host anyway?
 [Esc] Menü · [F1] Steuerung|[Esc] Menu · [F1] Controls
 Rückkehr zur Basis…|Returning to base…
-Nachricht… (Enter)|Message… (Enter)
+Nachricht oder /Befehl… (Enter)|Message or /command… (Enter)
+<Name>|<name>
+Zu einem anderen Planeten wechseln (nur Host)|Switch to another planet (host only)
+Alle Planeten auflisten|List all planets
+Spiel speichern|Save the game
+Alle Befehle anzeigen|Show all commands
+Ihr seid hier|You are here
+Nur der Host kann den Planeten per Befehl wechseln.|Only the host can switch planets with a command.
+Es startet gerade eine Rakete – warte, bis sie weg ist.|A rocket is launching right now – wait until it is gone.
+Diesen Planeten gibt es nicht. Zur Auswahl stehen:|This planet does not exist. You can choose from:
+Welcher Planet? Zur Auswahl stehen:|Which planet? You can choose from:
+Diesen Befehl gibt es nicht. Alle Befehle zeigt|This command does not exist. For all commands type
+Konsole: Befehle wie /planet ignis, Liste mit /hilfe|Console: commands such as /planet ignis, list with /help
 
 Lobby öffnen|Open lobby
 Lobby schließen|Close lobby
@@ -1809,7 +1821,7 @@ export const EN_PATTERNS = [
   [/^von (.+)$/, 'by $1'],
   [/^Punkt (\d+)$/, 'Point $1'],
   [/^Erze: (.+)$/, (list) => 'Ores: ' + list.split(', ').map(t).join(', ')],
-  [/^(🚀 )?Reise nach (.+)$/, (m, r, n) => `${r || ''}Journey to ${n}`],
+  [/^(🚀 )?Reise nach (.+)$/, (r, n) => `${r || ''}Journey to ${n}`],
   [/^🚀 Start! Reise nach (.+)…$/, '🚀 Liftoff! Travelling to $1…'],
   [/^(.+) Willkommen auf (.+)!$/, '$1 Welcome to $2!'],
   [/^Errungenschaft: (.+)$/, (a) => 'Achievement: ' + t(a)],
