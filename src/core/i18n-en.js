@@ -820,9 +820,14 @@ Apfelbaumlaub|Apple leaves
 Espenlaub|Aspen leaves
 Kaktus|Cactus
 Das Lager ist leer.|The storage is empty.
-Das Lager gehört allen: Maschinen liefern hierher, jeder kann einlagern und entnehmen. Zum Verkaufen nimm die Rohstoffe heraus und bring sie zur|Storage belongs to everyone: machines deliver here, anyone can store and take items. To sell, take the resources out and bring them to the
-Einlagern & entnehmen am|Store & take at the
-in der Basis [E] – verkauft wird an der Verkaufsstation.|in the base [E] – selling happens at the sell station.
+Das Lager gehört allen: Maschinen liefern hierher, jeder kann einlagern, entnehmen und verkaufen.|Storage belongs to everyone: machines deliver here, anyone can store, take and sell items.
+Einlagern & Entnehmen|Store & take
+Im Lager|In storage
+Verkaufe direkt aus dem gemeinsamen Lager. Metalle werden für Werkzeuge und Maschinen gebraucht – verkaufe sie nicht alle!|Sell straight from the shared storage. Metals are needed for tools and machines – don't sell them all!
+Alle Rohstoffe und Metalle im gemeinsamen Lager werden für|All resources and metals in the shared storage will be sold for
+Mitspieler brauchen sie vielleicht für Werkzeuge und Maschinen.|Other players may need them for tools and machines.
+Einlagern, entnehmen & verkaufen am|Store, take & sell at the
+in der Basis [E].|in the base [E].
 Lager|Storage
 Ins Lager|To storage
 Lager komplett verkaufen|Sell entire storage
@@ -1821,6 +1826,8 @@ export const EN_PATTERNS = [
   [/^Abbaufläche umschalten mit \[(.+)\]$/, 'Toggle mining area with [$1]'],
   [/^· Kraft (.+)$/, '· Power $1'],
   [/^(.+) ist beigetreten\.$/, '$1 joined.'],
+  [/^(.+) hat Rohstoffe für (.+) ¢ verkauft\.$/, '$1 sold resources for $2 ¢.'],
+  [/^(.+) hat Lagerbestände für (.+) ¢ verkauft\.$/, '$1 sold storage stock for $2 ¢.'],
   [/^(.+) hat die Welt verlassen\.$/, '$1 left the world.'],
   [/^Willkommen in „(.+)“! Klicke ins Bild, um zu spielen\. \[F1\] Steuerung$/, 'Welcome to “$1”! Click the screen to play. [F1] Controls'],
   [/^Offline-Produktion: Maschinen haben (\d+) Blöcke abgebaut \((.+)\)\.$/, 'Offline production: machines mined $1 blocks ($2).'],

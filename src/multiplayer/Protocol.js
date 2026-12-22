@@ -8,6 +8,7 @@
  *   loadout      { toolTier, upgrades }
  *   mine         { x, y, z, nx, ny, nz, shaft?:[mitteX, mitteZ, ersteLage] }
  *   sell         { items }
+ *   sellStorage  { items }   (direkt aus dem gemeinsamen Lager verkaufen)
  *   deposit      { items, remote }
  *   withdraw     { items, room }   (aus dem gemeinsamen Lager nehmen)
  *   buy          { kind:'tool'|'upgrade'|'machine', tier?, key?, level?, type? }
@@ -25,7 +26,7 @@
  *   players         { l:[[id,x,y,z,yaw,pitch,mining], ...] }   (unzuverlässig)
  *   playerJoin      { player }   playerLeave { id, name }   pcolor { id, color }   plook { id, look }
  *   reward          { items, n }   mineFail { x,y,z }
- *   sold / deposited{ items, value }
+ *   sold / deposited{ items, value, storage? }
  *   bought          { kind, tier?, key?, level?, type? }
  *   fail            { msg }
  *   fx              { k, ... }    notice { text }    chat { from, color, text }

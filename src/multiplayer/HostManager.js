@@ -91,7 +91,7 @@ export class HostManager {
     };
     this.production = new ProductionManager(this.state, this.hooks);
     this.retireKits();
-    this.state.economy.autoSell = false; // Auto-Verkauf gibt es nicht mehr – verkauft wird nur an der Verkaufsstation
+    this.state.economy.autoSell = false; // Auto-Verkauf gibt es nicht mehr
 
     /** Wasser & Lava (nur der Host simuliert) */
     this.fluids = new FluidSim(this);
@@ -630,7 +630,7 @@ export class HostManager {
     for (const [k, n] of Object.entries(items)) this.spawnDrop(k, n, x, y, z);
   }
 
-  /** Ins gemeinsame Lager (verkauft wird nur noch an der Verkaufsstation) */
+  /** Ins gemeinsame Lager */
   toStorage(items) {
     addItems(this.state.economy.storage, items);
     this.econDirty = true;
@@ -1113,6 +1113,8 @@ export class HostManager {
           return this.onDropItems(pl, msg);
         case 'sell':
           return this.onSell(pl, msg);
+        case 'sellStorage':
+          return this.onSellStorage(pl, msg);
         case 'deliver':
           return this.onDeliver(pl, msg);
         case 'deposit':
@@ -1452,14 +1454,39 @@ export class HostManager {
     const items = tradeable(this.sanitizeItems(msg.items));
     const value = itemsValue(items);
     if (!value) return;
+    this.earn(pl, value);
+    this.reply(pl.id, { t: 'sold', items, value });
+    this.notice(`${pl.name} hat Rohstoffe für ${fmt(value)} ¢ verkauft.`, pl.id);
+  }
+
+  /** Direkt aus dem gemeinsamen Lager verkaufen (höchstens das, was wirklich noch dort liegt) */
+  onSellStorage(pl, msg) {
+    if (!this.nearStation(pl, 'storage')) return this.fail(pl.id, 'Du musst am Lager stehen.');
+    const store = this.state.economy.storage;
+    const items = {};
+    for (const [k, n] of Object.entries(tradeable(this.sanitizeItems(msg.items)))) {
+      const take = Math.min(n, store[k] || 0);
+      if (take > 0) items[k] = take;
+    }
+    const value = itemsValue(items);
+    if (!value) return this.fail(pl.id, 'Nichts zu verkaufen.');
+    for (const [k, n] of Object.entries(items)) {
+      store[k] -= n;
+      if (store[k] <= 0) delete store[k];
+    }
+    this.earn(pl, value);
+    this.reply(pl.id, { t: 'sold', items, value, storage: true });
+    this.notice(`${pl.name} hat Lagerbestände für ${fmt(value)} ¢ verkauft.`, pl.id);
+  }
+
+  /** Verkaufserlös in die gemeinsame Kasse (und auf das Konto des Teams) */
+  earn(pl, value) {
     const eco = this.state.economy;
     eco.credits += value;
     eco.totalEarned += value;
     this.econDirty = true;
-    const tms = this.teamOf(pl);
-    if (tms) tms.earned += value;
-    this.reply(pl.id, { t: 'sold', items, value });
-    this.notice(`${pl.name} hat Rohstoffe für ${fmt(value)} ¢ verkauft.`, pl.id);
+    const team = this.teamOf(pl);
+    if (team) team.earned += value;
   }
 
   onDeposit(pl, msg) {

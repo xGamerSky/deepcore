@@ -116,7 +116,7 @@ export class SyncManager {
         g.mining.onFail(msg);
         break;
       case 'sold':
-        g.inventory.remove(msg.items);
+        if (!msg.storage) g.inventory.remove(msg.items);
         g.achievements?.onSold(msg.items);
         g.playerState.stats.earned += msg.value;
         g.ui.toast(`Verkauft für +${fmt(msg.value)} ¢`, 'good');
