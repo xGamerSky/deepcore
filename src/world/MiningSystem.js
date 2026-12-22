@@ -320,7 +320,8 @@ export class MiningSystem {
     return inside && d < 0 && !p.onGround ? 'wait' : null;
   }
 
-  update(dt, input, allowMining) {
+  /** allowUse: Maschinen anvisieren ([E]/[X]) – auch mit Leiter, Fackel oder Eimer in der Hand, wenn man nicht graben kann */
+  update(dt, input, allowMining, allowUse = allowMining) {
     const g = this.game;
     const ps = g.playerState;
     const stats = playerStats(ps);
@@ -328,10 +329,10 @@ export class MiningSystem {
 
     const eye = g.player.eye;
     const f = g.player.forward;
-    const hit = allowMining ? raycastVoxel(g.state.world, eye.x, eye.y, eye.z, f.x, f.y, f.z, stats.reach) : null;
+    const hit = allowUse ? raycastVoxel(g.state.world, eye.x, eye.y, eye.z, f.x, f.y, f.z, stats.reach) : null;
     // Maschinen verdecken Blöcke dahinter
-    const mHit = allowMining ? g.machines.pick(eye, f, stats.reach) : null;
-    this.target = hit && (!mHit || mHit.dist > hit.dist) ? hit : null;
+    const mHit = allowUse ? g.machines.pick(eye, f, stats.reach) : null;
+    this.target = allowMining && hit && (!mHit || mHit.dist > hit.dist) ? hit : null;
     this.machineTarget = mHit && (!hit || mHit.dist <= hit.dist) ? mHit.machine : null;
 
     // Ziel gewechselt -> Fortschritt zurücksetzen

@@ -398,6 +398,8 @@ export class Game extends Emitter {
     if (this.rocket.seat) return this.rocket.interaction();
     const p = this.player.pos;
     const mt = this.mining.machineTarget;
+    // fertige Rakete: [E] steigt direkt ein, Tank und Ziel gibt es am Steuerpult in der Kabine (oder [Shift+E])
+    if (mt && this.rocket.canBoard(mt)) return { kind: 'machine', board: true, id: mt.id, label: `<span class="key">E</span>Einsteigen · <span class="key">Shift+E</span>${escapeHtml(MACHINES[mt.type].name)} öffnen` };
     if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
     // Kiste im Blick?
     if (this.state.chests.size || this.state.sorters.size) {
@@ -438,7 +440,8 @@ export class Game extends Emitter {
     this.achievements.update(dt);
     this.updateDuck(dt);
     this.syncHand();
-    this.mining.update(dt, this.input, locked && !this.player.seatPos && !this.build.active && (!this.playerState.activeItem || this.playerState.activeItem === 'block'));
+    const free = locked && !this.player.seatPos && !this.build.active;
+    this.mining.update(dt, this.input, free && (!this.playerState.activeItem || this.playerState.activeItem === 'block'), free);
     this.gear.update(dt, this.input, locked && !this.player.seatPos && !this.build.active);
     // Einmaliger Tipp, wenn man sich tiefer eingegraben hat
     if (!this.stuckHintShown && this.player.cover >= 4) {
@@ -658,7 +661,9 @@ export class Game extends Emitter {
         const it = this.interaction;
         if (!it || it.kind === 'info') break;
         this.sound.play('ui');
-        if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
+        if (it.board && !e?.shiftKey) this.rocket.enter(it.id);
+        else if (it.board) openMachine(this, it.id);
+        else if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
         else if (it.kind === 'cabin') this.rocket.interact(it.act);
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);

@@ -290,7 +290,7 @@ export class HUD {
       const mt = m.machineTarget;
       const live = g.state.machines.get(mt.id) || mt;
       const brief = machineBrief(g, live);
-      html = `<b>${escapeHtml(MACHINES[mt.type].name)}</b> · Stufe ${mt.level || 0}${brief ? `<br>${brief}` : ''}<br><span class="muted">[E] Details${slotSpec(live).any ? ' · [Shift+E] Rucksack einfüllen' : ''}</span>`;
+      html = `<b>${escapeHtml(MACHINES[mt.type].name)}</b> · Stufe ${mt.level || 0}${brief ? `<br>${brief}` : ''}<br><span class="muted">${g.rocket?.canBoard(live) ? '[E] Einsteigen · [Shift+E] Details' : '[E] Details'}${slotSpec(live).any ? ' · [Shift+E] Rucksack einfüllen' : ''}</span>`;
     } else if (m.info) {
       const b = m.info.block;
       html = `<b>${escapeHtml(b.name)}</b>${b.value ? ` <span class="muted">· ${b.value} ¢</span>` : ''}<br>

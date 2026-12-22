@@ -1643,6 +1643,10 @@ Kein Raketentreibstoff im Lager oder Rucksack (Treibstoff-Raffinerie).|No rocket
 Hier steht gerade keine Rakete. Raketen landen automatisch auf freien Landeplätzen.|No rocket here right now. Rockets land automatically on free landing pads.
 Nur wer an Bord ist, fliegt mit – alle anderen bleiben auf diesem Planeten und spielen hier weiter. In der Kabine könnt ihr herumlaufen; hinaus geht es an der Luke mit [E].|Only those on board fly along – everyone else stays on this planet and keeps playing here. You can walk around in the cabin; leave through the hatch with [E].
 Aufstehen|Stand up
+Einsteigen ·|Board ·
+Startrampe öffnen|Open launch pad
+Landeplatz öffnen|Open landing pad
+[E] Einsteigen · [Shift+E] Details|[E] Board · [Shift+E] Details
 Hinsetzen|Sit down
 Autopilot fliegt|Autopilot is flying
 Luke während des Flugs verriegelt|Hatch locked during flight

@@ -3,6 +3,9 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 **Neu in der nächsten Version**
 
 - **Mitspieler fallen nicht mehr aus der Rakete:** Die ganze Crew bleibt vom Start bis nach der Landung an Bord und sieht sich auch im Weltall. Vorher sackten Figuren beim Steigflug durch den Boden, die Leertaste warf einen hinaus, und wer nach dem Host ankam, verpasste die Landung
+- **Einsteigen mit [E]:** An der fertigen Rakete bringt dich [E] direkt in die Kabine. Tank, Ziel und Start findest du dort am Steuerpult; das Fenster der Rampe öffnet [Shift+E]
+- **[E] an Maschinen klappt jetzt immer:** Bisher reagierten Maschinen und Rakete nicht, solange man Leiter, Fackel, Dynamit, Enterhaken oder Eimer in der Hand hielt
+- **Kein hängender Ladebildschirm mehr, wenn Spieler auf verschiedenen Planeten sind:** Flog jemand allein weg, blieb bei einem Mitspieler „Empfange Weltstand… 100 %“ stehen, obwohl das Spiel dahinter weiterlief. Dasselbe konnte nach einem kurzen Verbindungsabbruch passieren
 - **Größere Rakete:** 21 statt 13 m hoch und fast doppelt so breit, mit neuem Startturm und Zugangsbrücke zur Luke. Vorhandene Startrampen und Landeplätze werden automatisch umgestellt
 - **Begehbare Kabine:** Lauft und springt während des Flugs herum, schaut aus sechs Fenstern, setzt euch auf einen der vier Sitze und startet am Steuerpult. Ausgestiegen wird an der Luke mit [E], auch nach der Landung
 

@@ -122,7 +122,9 @@ class App {
       queue.push(m);
       waiter?.();
     });
-    net.on('progress', (p) => setLoading(`Empfange Weltstand… ${Math.round(p * 100)} %`));
+    // nur bis zum Beitritt: Auch im laufenden Spiel kommen große Nachrichten in Teilen an (z. B. der Stand anderer
+    // Planeten, sobald Spieler getrennt unterwegs sind) – die dürfen den Ladebildschirm nicht wieder einblenden
+    const offProgress = net.on('progress', (p) => setLoading(`Empfange Weltstand… ${Math.round(p * 100)} %`));
     const nextImportant = (timeoutMs = 60000) =>
       new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('Der Host antwortet nicht.')), timeoutMs);
@@ -186,6 +188,7 @@ class App {
       }
       if (msg.t === 'error') throw new Error(msg.msg);
       offDisc();
+      offProgress();
       const state = new WorldState(msg.world);
       const playerState = localPlayer || createPlayerState(state.meta.worldId, this.profile);
       await this.loadImages();
@@ -193,6 +196,7 @@ class App {
       this.game = new Game(this);
       const pending = queue.splice(0);
       await this.game.start({ state, playerState, net, pending, welcome: msg });
+      setLoading(null);
       this.ui.toast(`Beigetreten: „${state.meta.name}“ von ${msg.hostName}. Klicke ins Bild, um zu spielen.`, 'good', 6000);
       return true;
     } catch (e) {

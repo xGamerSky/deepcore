@@ -180,6 +180,18 @@ export class RocketClient {
     else this.flight.stop();
   }
 
+  /** Kann man in die Rakete auf dieser Rampe gerade einsteigen? */
+  canBoard(m) {
+    const d = m && this.game.state.machines.get(m.id);
+    if (!d || MACHINES[d.type]?.kind !== 'rocket' || !rocketReady(d)) return false;
+    const left = countdownLeft(d);
+    return (d.seats || []).length < SEATS && !(left !== null && left <= 0) && !this.game.machines?.views.get(d.id)?.landing;
+  }
+
+  enter(id) {
+    this.game.net.sendToHost({ t: 'rseat', id, on: true });
+  }
+
   /** [E] in der Kabine: Steuerpult, Luke oder Sitz, je nachdem, wohin man schaut */
   interaction() {
     const s = this.seat,
