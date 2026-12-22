@@ -106,7 +106,7 @@ export const SPECIES = {
       ...legs(0.1, 0.32, 0.13, 0.27, '#3C302A'),
       ['body', 0.38, 0.36, 0.8, 0, 0.5, 0, '#D66A28'],
       ['body', 0.3, 0.06, 0.6, 0, 0.32, 0, '#E9D5B7'],
-      ['head', 0.36, 0.32, 0.34, 0, 0.62, -0.52, '#D66A28', { eyes: true }],
+      ['head', 0.36, 0.32, 0.34, 0, 0.62, -0.52, '#D66A28', { eyes: true, iris: '#5a3a10' }],
       ['head', 0.18, 0.14, 0.22, 0, 0.56, -0.78, '#E9D5B7'],
       ['head', 0.07, 0.07, 0.05, 0, 0.6, -0.9, '#222222'],
       ...pair('head', 0.09, 0.16, 0.06, 0.11, 0.85, -0.5, '#D66A28'),
@@ -260,7 +260,7 @@ export const SPECIES = {
       ['body', 0.44, 0.44, 0.95, 0, 0.66, 0, '#7d8087'],
       ['body', 0.48, 0.5, 0.36, 0, 0.72, -0.3, '#8b8e95'],
       ['body', 0.32, 0.08, 0.7, 0, 0.42, 0.02, '#c9cbcf'],
-      ['head', 0.38, 0.36, 0.38, 0, 0.86, -0.62, '#7d8087', { eyes: true }],
+      ['head', 0.38, 0.36, 0.38, 0, 0.86, -0.62, '#7d8087', { eyes: true, iris: '#5a3a10' }],
       ['head', 0.2, 0.16, 0.26, 0, 0.78, -0.9, '#b9bcc1'],
       ['head', 0.08, 0.07, 0.05, 0, 0.83, -1.04, '#1e1e1e'],
       ...pair('head', 0.1, 0.16, 0.07, 0.12, 1.1, -0.58, '#5d5f63'),
@@ -276,7 +276,7 @@ export const SPECIES = {
       ...legs(0.28, 0.55, 0.28, 0.5, '#4a3222'),
       ['body', 0.95, 0.85, 1.45, 0, 1.0, 0, '#6a4630'],
       ['body', 0.8, 0.25, 0.5, 0, 1.5, -0.35, '#5e3e2a'],
-      ['head', 0.6, 0.55, 0.52, 0, 1.15, -0.95, '#6a4630', { eyes: true }],
+      ['head', 0.6, 0.55, 0.52, 0, 1.15, -0.95, '#6a4630', { eyes: true, iris: '#5a3a10' }],
       ['head', 0.3, 0.24, 0.24, 0, 1.03, -1.3, '#a77f5c'],
       ['head', 0.12, 0.09, 0.05, 0, 1.1, -1.43, '#1e1e1e'],
       ...pair('head', 0.16, 0.16, 0.1, 0.22, 1.5, -0.88, '#4a3222'),
@@ -292,8 +292,9 @@ export const SPECIES = {
       ...legs(0.26, 0.5, 0.26, 0.45, '#1e1e22'),
       ['body', 0.85, 0.75, 1.25, 0, 0.9, 0, '#f2f0ea'],
       ['body', 0.9, 0.79, 0.36, 0, 0.9, -0.3, '#1e1e22'],
-      ['head', 0.56, 0.5, 0.48, 0, 1.02, -0.82, '#f2f0ea', { eyes: true }],
-      ...pair('head', 0.14, 0.12, 0.04, 0.13, 1.06, -1.06, '#1e1e22'),
+      ['head', 0.56, 0.5, 0.48, 0, 1.02, -0.82, '#f2f0ea', { eyes: true, sclera: '#1e1e22', iris: '#4a3a30' }],
+      // schwarze Augenflecken, leicht schräg nach außen unten
+      ...pair('head', 0.19, 0.16, 0.02, 0.15, 1.08, -1.052, '#1e1e22'),
       ['head', 0.24, 0.18, 0.16, 0, 0.92, -1.12, '#f2f0ea'],
       ['head', 0.1, 0.07, 0.05, 0, 0.98, -1.21, '#1e1e22'],
       ...pair('head', 0.2, 0.2, 0.12, 0.24, 1.33, -0.76, '#1e1e22'),
@@ -327,7 +328,7 @@ export const SPECIES = {
       ['body', 0.1, 0.08, 1.4, -0.14, 0.5, 0, '#3f4f26'],
       ['body', 0.1, 0.08, 1.4, 0.14, 0.5, 0, '#3f4f26'],
       ['body', 0.52, 0.06, 1.3, 0, 0.17, 0, '#b4b27a'],
-      ['head', 0.46, 0.24, 0.45, 0, 0.36, -1.0, '#4f6230', { eyes: true }],
+      ['head', 0.46, 0.24, 0.45, 0, 0.36, -1.0, '#4f6230', { eyes: true, iris: '#5a3a10' }],
       ['head', 0.36, 0.14, 0.55, 0, 0.29, -1.45, '#4f6230'],
       ...pair('head', 0.03, 0.05, 0.4, 0.15, 0.22, -1.45, '#ecebd8'),
       ['tail', 0.36, 0.22, 0.8, 0, 0.3, 1.18, '#4f6230'],
@@ -1158,15 +1159,30 @@ export class Animals {
         [parent, px, py, pz] = [pivot, 0, -h / 2, 0];
       }
       this.inst(key, w, h, d, mat, parent, px, py, pz);
-      if (opt.eyes) this.eyes(id + 'e' + i, w, h, d, parent, px, py, pz);
+      if (opt.eyes) this.eyes(id + 'e' + i, w, h, d, parent, px, py, pz, opt);
     });
     return v;
   }
-  /** zwei Pixelaugen vorne an einen Kopf setzen */
-  eyes(key, w, h, d, parent, x, y, z) {
-    const s = Math.max(0.04, w * 0.14);
-    const mat = this.material('#1b1b1b');
-    for (const sx of [-1, 1]) this.inst(key, s, s, 0.02, mat, parent, x + sx * w * 0.28, y + h * 0.12, z - d / 2 - 0.006);
+  /**
+   * Gesicht vorne an einem Kopf: zwei Augen aus Augenweiß, dunkler Pupille (leicht zur Mitte und nach unten
+   * versetzt, wirkt lebendig) und einem hellen Lichtpunkt; darunter ein dunkler Nasenpunkt.
+   * Kleine Köpfe (Fische, Käfer) bekommen nur Pupille und Lichtpunkt.
+   */
+  eyes(key, w, h, d, parent, x, y, z, opt = {}) {
+    const zf = z - d / 2;
+    const s = Math.max(0.045, Math.min(w, h) * 0.2);
+    const small = Math.min(w, h) < 0.22;
+    const ex = w * 0.27,
+      ey = y + h * 0.14;
+    const white = this.material(opt.sclera || '#f4f1ea'),
+      pupil = this.material(opt.iris || '#1a1412'),
+      shine = this.material('#ffffff', { glow: true });
+    for (const sx of [-1, 1]) {
+      if (!small) this.inst(key + 'w', s, s * 1.05, 0.02, white, parent, x + sx * ex, ey, zf - 0.004);
+      const ps = small ? s : s * 0.62;
+      this.inst(key + 'p', ps, ps * (small ? 1 : 1.15), 0.02, pupil, parent, x + sx * (ex - (small ? 0 : s * 0.16)), ey - (small ? 0 : s * 0.12), zf - 0.008);
+      this.inst(key + 'h', ps * 0.38, ps * 0.38, 0.02, shine, parent, x + sx * (ex - (small ? 0 : s * 0.16)) - sx * ps * 0.18, ey + ps * 0.22 - (small ? 0 : s * 0.12), zf - 0.012);
+    }
   }
   buildBird(id, sp) {
     const root = new TransformNode('bird_' + id, this.scene);
@@ -1190,7 +1206,7 @@ export class Animals {
         this.inst(key, w, h, d, mat, pivot, side * (w / 2), 0, 0);
       } else {
         this.inst(key, w, h, d, mat, root, x, y, z);
-        if (opt.eyes) this.eyes(key + 'e', w, h, d, root, x, y, z);
+        if (opt.eyes) this.eyes(key + 'e', w, h, d, root, x, y, z, opt);
       }
     });
     return v;

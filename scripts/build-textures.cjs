@@ -361,29 +361,25 @@ async function build(sheets, recipe, KIND, grassColors, HOST, CHESTS) {
       }
     add('glass_clear', 1, 1, d);
   }
-  // Farbglas: die Scheibe der klaren Glaskachel eingefärbt, Rahmen bleibt
+  // Farbglas: jede Seite durchgehend in einer Farbe (ohne Lichtstreifen), nur ein schmaler dunklerer Rand
   for (const [name, rgb, alpha] of [
-    ['glass_red', [216, 67, 58], 0],
-    ['glass_yellow', [242, 197, 58], 0],
-    ['glass_green', [79, 174, 74], 0],
-    ['glass_cyan', [58, 194, 192], 0],
-    ['glass_blue', [58, 110, 224], 0],
-    ['glass_purple', [154, 79, 208], 0],
-    ['glass_white', [238, 242, 245], 70],
-    ['glass_smoke', [62, 66, 74], 40],
+    ['glass_red', [216, 67, 58], 150],
+    ['glass_yellow', [242, 197, 58], 150],
+    ['glass_green', [79, 174, 74], 150],
+    ['glass_cyan', [58, 194, 192], 150],
+    ['glass_blue', [58, 110, 224], 150],
+    ['glass_purple', [154, 79, 208], 150],
+    ['glass_white', [238, 242, 245], 205],
+    ['glass_smoke', [62, 66, 74], 185],
   ]) {
-    const src = byName.glass_clear.data,
-      d = src.slice(),
-      F = Math.round(PX * 0.085);
+    const d = new Float32Array(PX * PX * 4),
+      F = Math.max(2, Math.round(PX * 0.03));
     for (let y = 0; y < PX; y++)
       for (let x = 0; x < PX; x++) {
         const o = (y * PX + x) * 4,
-          e = Math.min(x, y, PX - 1 - x, PX - 1 - y);
-        if (e < F) continue;
-        // Helligkeit der Scheibe (Spiegelstreifen) behalten, Farbe übernehmen
-        const lum = (src[o] + src[o + 1] + src[o + 2]) / 3 / 255;
-        for (let k = 0; k < 3; k++) d[o + k] = Math.min(255, rgb[k] * (0.55 + lum * 0.6));
-        d[o + 3] = Math.min(235, src[o + 3] + 35 + alpha);
+          edge = Math.min(x, y, PX - 1 - x, PX - 1 - y) < F;
+        for (let k = 0; k < 3; k++) d[o + k] = rgb[k] * (edge ? 0.7 : 1);
+        d[o + 3] = edge ? Math.min(255, alpha + 60) : alpha;
       }
     add(name, 1, 1, d);
   }
