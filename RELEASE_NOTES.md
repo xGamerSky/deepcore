@@ -38,7 +38,8 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Glas aus dem Schmelzofen** (2 Sand + 1 Kohle = 2 Glas) – durchsichtig, man sieht durch Fenster nach draußen
 - **Kreissäge:** Helle und dunkle Bretter aus Holz, Steinziegel aus Gestein, Holz- und Steintreppen und Holztüren
 - **Farbglas:** Der Schmelzofen färbt Glas mit Erz – Rot (Kupfer), Gelb (Gold), Grün (Eisen), Türkis (Eisen + Kobalt), Blau (Kobalt), Violett (Kobalt + Kupfer), Milchglas (Zinn) und Rauchglas (mehr Kohle). Rezept im Schmelzofen auswählen; jede Seite ist durchgehend gefärbt
-- **Tiergesichter:** Augen mit Augenweiß, Pupille und Lichtpunkt statt schwarzer Quadrate; Raubtiere mit dunklen Bernsteinaugen, Pandas mit echten Augenflecken
+- **Alle Tiere neu gestaltet:** Über 50 Arten im handgemalten Klötzchen-Stil – gemaltes Fell, Wolle, Federn und Schuppen, ausgefranste Farbübergänge, Fellzacken an Brust, Backen und Schwanz, richtige Hufe und Pfoten, neue Gesichter. Auch Vögel, Fische, Haustiere und die Tiere der anderen Planeten
+- **Weichere Bewegungen:** Beine mit Knien, Schritte passend zur Beinlänge, weiches Anlaufen und Anhalten, Grasen mit Kauen, Umschauen, zweiteiliger Flügelschlag
 - **Neue Wolken:** Statt flacher Klötzchen eine weiche Wolkenschicht mit Shader, die mit dem Wind zieht – hell zur Sonne und bläulich im Schatten, Abendrot, nachts dunkel. **Die Wolken folgen dem Wetter:** bei Regen grau, dichter und größer, bei Gewitter dunkel und hoch aufgetürmt, von Blitzen erhellt; Asche-, Sand- und Xeno-Wetter auf anderen Planeten färben sie passend ein
 - **Schöneres Wasser:** ruhigere Wellen, tiefes Blaugrün statt milchiger Fläche, schärfere und weniger verzerrte Spiegelung (höhere Auflösung)
 - **Treppen** werden in Blickrichtung gesetzt und lassen sich ohne Springen hinaufgehen. **Türen** sind zwei Blöcke hoch und öffnen mit Rechtsklick
@@ -71,7 +72,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 *Leistung*
 - **Mehr FPS bei gleicher Grafik:** Kantenglättung und Farbabstimmung laufen jetzt in einem einzigen Durchgang statt in zwei über einen doppelt so großen Bildpuffer – das Bild bleibt gleich, auf hochauflösenden Bildschirmen gibt es rund 15 % mehr FPS und weniger Grafikspeicher
-- **Tiere kosten kaum noch Rechenzeit:** Tiere außerhalb des Blickfelds werden komplett übersprungen (auch ihre Animation), Augen und Gesichtsdetails gibt es nur aus der Nähe. Halb so viele Zeichenaufrufe, die Rechenzeit pro Bild sinkt um rund 40 %
+- **Tiere kosten kaum noch Rechenzeit:** Tiere außerhalb des Blickfelds werden komplett übersprungen (auch ihre Animation), jedes bewegliche Körperteil ist nur noch ein Netz statt vieler Einzelteile
 
 **Neu in 0.9.7 – Maschinen schalten und Strom-Vorrang**
 - **Ein/Aus-Schalter für jede Maschine:** Ausgeschaltete Maschinen stehen still und verbrauchen weder Strom noch Brennstoff – auch Generatoren, Windräder, Solaranlagen und Batteriespeicher lassen sich abschalten

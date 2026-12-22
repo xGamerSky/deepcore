@@ -5,23 +5,25 @@
  * ist also überall gleich). Jeder Fund bekommt einen kleinen Schwarm, der durch das Wasser zieht,
  * an Ufern umkehrt und vor Spielern davonschwimmt. Auf Ignis schwimmen Glutfische in der Lava.
  */
-import { MeshBuilder, TransformNode, StandardMaterial, Color3 } from '../core/babylon.js';
+import { TransformNode } from '../core/babylon.js';
 import { hash3, seedFrom } from './Noise.js';
 import { FLUID } from './BlockRegistry.js';
+import { MODELS } from './AnimalModels.js';
+import { PaintedAnimal } from './AnimalPaint.js';
 
 const CELL = 16,
   SPAWN_R = 64,
   DROP_R = 90;
 
-/** Arten: Körper [Länge, Höhe, Breite], Farben, Leuchten, Planeten */
+/** Arten: gemaltes Modell (AnimalModels.js), Größe, Eigenhelligkeit unter Wasser, Planeten */
 export const FISH = {
-  trout: { name: 'Forelle', size: [0.42, 0.13, 0.08], body: '#6f7f4f', belly: '#d9c7a4', stripe: '#d77a78', fin: '#5c6a40', planets: ['terra'] },
-  carp: { name: 'Karpfen', size: [0.5, 0.2, 0.11], body: '#b8873a', belly: '#e7c98a', stripe: '#9c6a28', fin: '#a2652c', planets: ['terra'] },
-  perch: { name: 'Barsch', size: [0.32, 0.14, 0.07], body: '#8ea24a', belly: '#e4dca0', stripe: '#3f4a22', fin: '#d36a32', planets: ['terra'] },
-  pike: { name: 'Hecht', size: [0.7, 0.12, 0.08], body: '#5f7a3e', belly: '#d8d6a8', stripe: '#c9c98a', fin: '#6b5a30', planets: ['terra'] },
-  icefish: { name: 'Eisfisch', size: [0.38, 0.12, 0.07], body: '#bcd6ea', belly: '#f2f8fc', stripe: '#8fb4d4', fin: '#9cc4e0', planets: ['glacius'] },
-  glowfish: { name: 'Glutfisch', size: [0.4, 0.15, 0.09], body: '#ff7a1a', belly: '#ffd36a', stripe: '#c43c0a', fin: '#ffb03a', glow: true, planets: ['ignis'] },
-  lumifish: { name: 'Leuchtfisch', size: [0.36, 0.14, 0.08], body: '#7b4fd6', belly: '#c8a8ff', stripe: '#3fe0d0', fin: '#5fe8ff', glow: true, planets: ['nexaris'] },
+  trout: { name: 'Forelle', model: 'trout', size: 0.8, planets: ['terra'] },
+  carp: { name: 'Karpfen', model: 'carp', size: 0.85, planets: ['terra'] },
+  perch: { name: 'Barsch', model: 'perch', size: 0.75, planets: ['terra'] },
+  pike: { name: 'Hecht', model: 'pike', size: 0.9, planets: ['terra'] },
+  icefish: { name: 'Eisfisch', model: 'icefish', size: 0.7, planets: ['glacius'] },
+  glowfish: { name: 'Glutfisch', model: 'magmafish', size: 0.75, planets: ['ignis'] },
+  lumifish: { name: 'Leuchtfisch', model: 'glowfish', size: 0.8, planets: ['nexaris'] },
 };
 
 export class Fish {
@@ -31,8 +33,8 @@ export class Fish {
     this.seed = seedFrom('fish:' + (game.env?.seed ?? ''));
     /** Rasterzelle -> Schwarm { cx, cz, fish } (ohne Fische = kein Wasser dort) */
     this.schools = new Map();
-    this.mats = new Map();
-    this.src = new Map();
+    /** gemalte Modelle je Art */
+    this.models = new Map();
     this.t = 0;
     this.scanT = 0;
   }
@@ -46,70 +48,32 @@ export class Fish {
     return FLUID[this.world?.gen.surf.lake] || 1;
   }
 
-  mat(hex, glow) {
-    const k = hex + (glow ? 'g' : '');
-    let m = this.mats.get(k);
-    if (!m) {
-      m = new StandardMaterial('fish_' + k, this.scene);
-      const c = Color3.FromHexString(hex);
-      m.diffuseColor = c;
-      m.specularColor = new Color3(0.25, 0.25, 0.25);
-      m.emissiveColor = glow ? c.scale(0.7) : c.scale(0.15);
-      this.mats.set(k, m);
-    }
-    return m;
-  }
-
-  /** gemeinsame Ausgangs-Boxen einer Art (Instanzen kosten kaum Leistung) */
-  parts(id) {
-    let p = this.src.get(id);
-    if (p) return p;
-    const sp = FISH[id];
-    const [L, H, W] = sp.size;
-    const box = (name, w, h, d, hex) => {
-      const m = MeshBuilder.CreateBox(`fish_${id}_${name}`, { width: w, height: h, depth: d }, this.scene);
-      m.material = this.mat(hex, sp.glow);
-      m.isPickable = false;
-      m.isVisible = false;
-      return m;
-    };
-    p = {
-      body: box('body', W, H, L * 0.72, sp.body),
-      belly: box('belly', W * 0.92, H * 0.35, L * 0.6, sp.belly),
-      stripe: box('stripe', W * 1.04, H * 0.18, L * 0.5, sp.stripe),
-      head: box('head', W * 0.9, H * 0.8, L * 0.2, sp.body),
-      eye: box('eye', W * 1.08, H * 0.18, H * 0.18, '#151515'),
-      fin: box('fin', W * 0.3, H * 0.45, L * 0.3, sp.fin),
-      tail: box('tail', W * 0.3, H * 1.1, L * 0.22, sp.fin),
-    };
-    this.src.set(id, p);
-    return p;
-  }
-
-  /** Modell eines Fischs (Kopf zeigt nach +z) */
+  /** Modell eines Fischs (Kopf zeigt nach +z, die gemalten Modelle blicken nach -z) */
   build(id) {
-    const sp = FISH[id];
-    const [L, H] = sp.size;
-    const p = this.parts(id);
-    const root = new TransformNode('fish', this.scene);
-    const put = (src, x, y, z, parent = root) => {
-      const m = src.createInstance('fishPart');
-      m.parent = parent;
-      m.position.set(x, y, z);
-      m.isPickable = false;
-      return m;
+    const { model, size } = FISH[id];
+    const m = MODELS[model];
+    let p = this.models.get(id);
+    if (!p) this.models.set(id, (p = new PaintedAnimal(this.scene, 'see_' + id, m, 0.45)));
+    const node = (parent, x, y, z) => {
+      const n = new TransformNode('fish', this.scene);
+      n.parent = parent;
+      n.position.set(x, y, z);
+      return n;
     };
-    put(p.body, 0, 0, 0);
-    put(p.belly, 0, -H * 0.36, 0.02);
-    put(p.stripe, 0, H * 0.05, 0);
-    put(p.head, 0, -H * 0.02, L * 0.44);
-    put(p.eye, 0, H * 0.12, L * 0.47);
-    put(p.fin, 0, H * 0.6, -L * 0.02);
-    const tail = new TransformNode('fishTail', this.scene);
-    tail.parent = root;
-    tail.position.z = -L * 0.36;
-    put(p.tail, 0, 0, -L * 0.11, tail);
-    return { root, tail };
+    const root = node(null, 0, 0, 0);
+    const turn = node(root, 0, 0, 0);
+    turn.rotation.y = Math.PI;
+    turn.scaling.setAll(size);
+    p.attach('body', m.body, [0, 0, 0], turn);
+    const tail = node(turn, ...m.tail.at);
+    p.attach('tail', m.tail.parts, m.tail.at, tail);
+    const fins = [-1, 1].map((side) => {
+      const [x, y, z] = m.wing.at;
+      const f = node(turn, side * x, y, z);
+      p.attach('wing', m.wing.parts, m.wing.at, f, side < 0);
+      return f;
+    });
+    return { root, tail, fins };
   }
 
   /** Wassersäule an (x,z): [unterste, oberste Flüssigkeits-Y] oder null */
@@ -234,6 +198,7 @@ export class Fish {
         const wig = Math.sin(this.t * (4 + f.speed * 6) + f.phase);
         v.root.rotation.y = f.yaw + wig * 0.08;
         v.tail.rotation.y = wig * 0.6;
+        v.fins.forEach((n, i) => (n.rotation.z = (i ? 1 : -1) * (Math.sin(this.t * 5 + f.phase) * 0.35 - 0.2)));
       }
     }
   }
@@ -247,7 +212,7 @@ export class Fish {
   dispose() {
     for (const s of this.schools.values()) for (const f of s.fish) f.view.root.dispose(false, false);
     this.schools.clear();
-    for (const p of this.src.values()) for (const m of Object.values(p)) m.dispose();
-    for (const m of this.mats.values()) m.dispose();
+    for (const p of this.models.values()) p.dispose();
+    this.models.clear();
   }
 }
