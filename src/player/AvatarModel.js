@@ -4,10 +4,11 @@
  *
  * Der Look ist ein kleines Objekt mit Indizes in die Listen unten. Er wird im Profil
  * gespeichert, beim Beitreten an den Host geschickt und an alle Mitspieler verteilt.
- * Alle Teile eines Körperteils werden mit Vertexfarben zu EINEM Mesh verschmolzen –
+ * Handgemalter Klötzchen-Stil wie bei den Tieren: ein Texturblatt je Figur und je Körperteil EIN Netz –
  * so kostet eine Figur nur wenige Draw-Calls.
  */
-import { MeshBuilder, StandardMaterial, Color3, Color4, TransformNode, Mesh } from '../core/babylon.js';
+import { MeshBuilder, StandardMaterial, Color3, TransformNode, Mesh } from '../core/babylon.js';
+import { buildPainted } from './AvatarPaint.js';
 
 export const LOOK_OPTIONS = {
   build: ['Normal', 'Schlank', 'Kräftig'],
@@ -52,21 +53,259 @@ export function randomLook(rand = Math.random) {
   return out;
 }
 
-const hex = (h) => Color3.FromHexString(h);
-const shade = (c, f) => new Color3(Math.min(1, c.r * f), Math.min(1, c.g * f), Math.min(1, c.b * f));
-const mix = (a, b, t) => new Color3(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
+const toRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const toHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+/** Farbe heller/dunkler bzw. zwei Farben mischen */
+const tone = (h, f) => toHex(toRgb(h).map((v) => v * f));
+const blend = (a, b, t) => toHex(toRgb(a).map((v, i) => v + (toRgb(b)[i] - v) * t));
 
-/** Gemeinsames Material (Vertexfarben) je Szene */
-function sharedMats(scene) {
-  if (scene.__avatarMats && !scene.__avatarMats.body.isDisposed?.()) return scene.__avatarMats;
-  const body = new StandardMaterial('avatarBody', scene);
-  body.diffuseColor = Color3.White();
-  body.specularColor = new Color3(0.06, 0.06, 0.06);
-  const glow = new StandardMaterial('avatarGlow', scene);
-  glow.diffuseColor = hex('#fff6c8');
-  glow.emissiveColor = hex('#fff1b0');
-  glow.specularColor = Color3.Black();
-  return (scene.__avatarMats = { body, glow });
+/** Gelenke der Figur: Hüfte, Schultern und Hals (m über dem Boden) */
+const JOINT = { leg: 0.64, arm: 1.1, head: 1.14 };
+
+/**
+ * Alle Klötze der Figur, je bewegliches Körperteil eine Gruppe (Koordinaten relativ zum Gelenk, Blick nach +z).
+ * Kurze, kräftige Beine und ein großer Kopf – Charakter-Entwurf B.
+ */
+function avatarParts(L, main) {
+  const O = LOOK_OPTIONS;
+  const c2 = O.color2[L.c2],
+    skin = O.skin[L.sk],
+    hairC = O.hairColor[L.hc],
+    headC = O.headColor[L.gc],
+    eyeC = O.eyes[L.ey];
+  const of = L.of;
+  const leather = '#5a3a28',
+    dark = '#2f333b',
+    metal = '#c3cad2',
+    reflect = '#dfe7ed';
+  const W = [1, 0.88, 1.14][L.b]; // Statur: Breite von Rumpf und Beinen
+  const A = [1, 0.9, 1.14][L.b];
+
+  // Kleidung je Outfit: Hemd, Hose, Stiefel, Handschuhe
+  const shirt = of === 1 || of === 3 ? main : c2;
+  const pants = of === 0 || of === 3 ? main : of === 1 ? tone(c2, 0.75) : '#3d4a5c';
+  const boot = of === 3 ? '#d9dde2' : '#5b3b28';
+  const glove = of === 3 ? '#e8eaed' : of === 2 ? '#c9803a' : leather;
+
+  const groups = new Map(['root', 'legL', 'legR', 'head', 'armR', 'armL'].map((k) => [k, []]));
+  const box = (g, w, h, d, col, x, y, z, o) => groups.get(g).push([w, h, d, x, y, z, col, o]);
+
+  // ---------------------------------------------------------------- Beine & Stiefel
+  for (const g of ['legL', 'legR']) {
+    const lw = 0.262 * W;
+    box(g, lw, 0.42, 0.28, pants, 0, -0.21, 0, of === 0 ? { kind: 'cloth', d: 'knee', dc: tone(main, 1.18) } : { kind: 'cloth', d: of === 3 ? 'rings' : of === 2 ? 'band' : 'knee' });
+    box(g, lw + 0.03, 0.09, 0.32, tone(boot, 1.32), 0, -0.44, 0, { kind: 'leather', d: 'flap', b: 0.016 });
+    box(g, lw + 0.012, 0.13, 0.37, boot, 0, -0.545, 0.03, { kind: 'leather', d: 'laces', b: 0.018 });
+    box(g, lw + 0.03, 0.035, 0.395, tone(boot, 0.52), 0, -0.6225, 0.032, { kind: 'leather' });
+  }
+
+  // ---------------------------------------------------------------- Rumpf
+  const tw = 0.56 * W,
+    fz = 0.16;
+  const R = 'root';
+  box(R, tw, 0.42, 0.32, shirt, 0, 0.93, 0, { kind: 'cloth', d: of === 1 ? 'zip' : of === 3 ? 'rings' : 'collar', skin });
+  box(R, tw + 0.012, 0.13, 0.33, pants, 0, 0.675, 0, { kind: 'cloth', d: 'hips' });
+  box(R, tw + 0.03, 0.075, 0.35, of === 3 ? '#aab3bd' : leather, 0, 0.755, 0, { kind: 'leather' });
+  box(R, 0.13, 0.1, 0.03, metal, 0, 0.755, 0.18, { kind: 'plate', d: 'buckle' });
+  if (of === 0) {
+    // Latzhose: Latz mit Tasche, Träger über die Schultern, Metallschnallen
+    box(R, tw * 0.68, 0.24, 0.035, main, 0, 0.905, fz + 0.012, { kind: 'cloth', d: 'bib' });
+    box(R, tw * 0.6, 0.2, 0.03, main, 0, 0.88, -fz - 0.01, { kind: 'cloth' });
+    for (const s of [-1, 1]) {
+      const x = s * tw * 0.28;
+      box(R, 0.078, 0.17, 0.03, tone(main, 0.9), x, 1.07, fz + 0.008, { kind: 'cloth' });
+      box(R, 0.078, 0.025, 0.35, tone(main, 0.95), x, 1.148, 0, { kind: 'cloth' });
+      box(R, 0.078, 0.2, 0.03, tone(main, 0.9), x, 1.055, -fz - 0.008, { kind: 'cloth' });
+      box(R, 0.09, 0.075, 0.03, '#d8b04a', x, 1.005, fz + 0.03, { kind: 'plate', d: 'buckle' });
+    }
+  } else if (of === 1) {
+    // Arbeitsjacke: Kragen, Saum, Reflexstreifen
+    box(R, tw + 0.03, 0.06, 0.36, reflect, 0, 0.845, 0, { kind: 'plate' });
+    box(R, tw * 0.62, 0.075, 0.34, tone(main, 0.82), 0, 1.15, 0.01, { kind: 'cloth', st: 1 });
+  } else if (of === 2) {
+    // Warnweste über dem Hemd
+    box(R, tw + 0.03, 0.35, 0.355, main, 0, 0.965, 0, { kind: 'cloth', d: 'vest', dc: c2 });
+  } else {
+    // Raumanzug: Brustgerät, Schläuche, Halsring
+    box(R, tw * 0.72, 0.22, 0.05, '#eceff1', 0, 0.965, fz + 0.02, { kind: 'plate', d: 'chest', k: 1.4 });
+    box(R, tw * 0.86, 0.07, 0.4, metal, 0, 1.145, 0, { kind: 'plate' });
+    for (const s of [-1, 1]) box(R, 0.045, 0.2, 0.045, dark, s * tw * 0.42, 0.97, fz + 0.015, { kind: 'cloth', d: 'rings' });
+  }
+  // Werkzeugtasche am Gürtel
+  if (of !== 3) {
+    box(R, 0.13, 0.17, 0.08, tone(leather, 1.18), -tw * 0.34, 0.665, 0.195, { kind: 'leather', d: 'flap' });
+    box(R, 0.14, 0.055, 0.09, tone(leather, 0.92), -tw * 0.34, 0.735, 0.197, { kind: 'leather' });
+  }
+
+  // ---------------------------------------------------------------- Rücken
+  if (L.bp === 1) {
+    const bag = '#8a6236';
+    box(R, tw * 0.8, 0.4, 0.18, bag, 0, 0.93, -0.27, { kind: 'leather', d: 'flap', b: 0.02 });
+    box(R, tw * 0.84, 0.13, 0.2, tone(bag, 0.8), 0, 1.09, -0.275, { kind: 'leather', d: 'flap', b: 0.02 });
+    box(R, tw * 0.52, 0.17, 0.07, tone(bag, 1.15), 0, 0.85, -0.385, { kind: 'leather', d: 'flap' });
+    for (const s of [-1, 1]) box(R, 0.045, 0.16, 0.025, '#d8b04a', s * tw * 0.22, 1.03, -0.375, { kind: 'plate' });
+    box(R, tw * 0.94, 0.12, 0.13, '#4f6f8f', 0, 1.215, -0.265, { kind: 'cloth', st: 1, b: 0.03 }); // Schlafrolle
+  } else if (L.bp === 2) {
+    for (const s of [-1, 1]) {
+      box(R, 0.17, 0.44, 0.17, '#dfe4e9', s * 0.1, 0.94, -0.265, { kind: 'plate', b: 0.03 });
+      box(R, 0.1, 0.06, 0.1, dark, s * 0.1, 1.19, -0.265, { kind: 'plate' });
+    }
+    box(R, 0.4, 0.055, 0.19, main, 0, 1.03, -0.265, { kind: 'plate' });
+    box(R, 0.4, 0.055, 0.19, main, 0, 0.83, -0.265, { kind: 'plate' });
+    box(R, 0.26, 0.04, 0.04, '#d8453c', 0, 1.225, -0.265, { kind: 'plate' });
+  }
+  if (L.bp && of !== 0 && of !== 3) for (const s of [-1, 1]) box(R, 0.07, 0.34, 0.025, tone(leather, 0.95), s * tw * 0.36, 0.98, fz + 0.022, { kind: 'leather', d: 'flap' });
+
+  // ---------------------------------------------------------------- Arme
+  for (const g of ['armL', 'armR']) {
+    if (of === 1 || of === 3) {
+      box(g, 0.2 * A, 0.37, 0.25, shirt, 0, -0.165, 0, { kind: 'cloth', d: of === 3 ? 'rings' : 'band' });
+    } else {
+      // kurze Ärmel mit Umschlag, freier Unterarm
+      box(g, 0.2 * A, 0.2, 0.25, shirt, 0, -0.08, 0, { kind: 'cloth' });
+      box(g, 0.216 * A, 0.055, 0.268, tone(shirt, 1.12), 0, -0.185, 0, { kind: 'cloth', st: 2 });
+      box(g, 0.17 * A, 0.16, 0.2, skin, 0, -0.275, 0, { kind: 'person' });
+    }
+    box(g, 0.212 * A, 0.07, 0.248, tone(glove, 1.2), 0, -0.375, 0, { kind: 'leather', d: 'flap' });
+    box(g, 0.196 * A, 0.15, 0.226, glove, 0, -0.475, 0.004, { kind: 'leather', b: 0.02 });
+    box(g, 0.07, 0.09, 0.05, tone(glove, 1.08), g === 'armL' ? 0.06 : -0.06, -0.45, 0.13, { kind: 'leather' }); // Daumen
+  }
+
+  // ---------------------------------------------------------------- Kopf
+  const H = 'head',
+    hw = 0.54,
+    hh = 0.5,
+    hf = hw / 2;
+  const hat = L.hg !== 4;
+  const stub = L.bd === 4 ? { sb: hairC } : {};
+  box(H, hw, hh, hw, skin, 0, 0.25, 0, { kind: 'person', ey: eyeC, br: L.h === 0 && L.hc > 7 ? '#5a4030' : hairC, k: 1.9, b: 0.014, ...stub });
+  box(H, 0.105, 0.08, 0.06, tone(skin, 0.95), 0, 0.187, hf + 0.024, { kind: 'person', b: 0.014 }); // Nase
+  for (const s of [-1, 1]) box(H, 0.06, 0.13, 0.11, tone(skin, 0.93), s * (hf + 0.02), 0.225, -0.01, { kind: 'person' });
+
+  const hr = { kind: 'hair' };
+  const hair = (w, h, d, x, y, z, f = 1, o = hr) => box(H, w, h, d, f === 1 ? hairC : tone(hairC, f), x, y, z, o);
+
+  // Bart (der Mund bleibt frei)
+  if (L.bd === 1 || L.bd === 2 || L.bd === 3) {
+    hair(0.24, 0.05, 0.035, 0, 0.152, hf + 0.014, 0.95);
+    for (const s of [-1, 1]) hair(0.055, 0.075, 0.03, s * 0.125, 0.125, hf + 0.012, 0.95);
+  }
+  if (L.bd === 2) {
+    hair(hw + 0.04, 0.075, 0.07, 0, 0.025, hf - 0.012);
+    hair(0.36, 0.06, 0.09, 0, -0.035, hf - 0.02, 0.9);
+    for (const s of [-1, 1]) {
+      hair(0.115, 0.17, 0.04, s * 0.215, 0.085, hf + 0.002);
+      hair(0.045, 0.3, 0.26, s * (hf + 0.005), 0.13, 0.13);
+    }
+  } else if (L.bd === 3) {
+    hair(0.18, 0.08, 0.05, 0, 0.022, hf + 0.004);
+    hair(0.12, 0.07, 0.06, 0, -0.04, hf - 0.01, 0.92);
+  }
+
+  // Frisur: Seiten und Hinterkopf sieht man auch unter dem Helm, die Oberseite nur ohne
+  const hs = L.h;
+  if (hs >= 1) {
+    const top = (h = 0.1) => {
+      if (!hat) hair(hw + 0.05, h, hw + 0.05, 0, hh + h / 2 - 0.02, -0.005);
+    };
+    const back = (h) => hair(hw + 0.045, h, 0.07, 0, hh - h / 2, -hf - 0.008);
+    const sides = (h, d, z) => {
+      for (const s of [-1, 1]) hair(0.05, h, d, s * (hf + 0.006), hh - h / 2, z);
+    };
+    const fringe = (list) => {
+      for (const [x, w, h] of list) hair(w, h, 0.05, x, hh - h / 2 + 0.01, hf + 0.01, 1.05);
+    };
+    if (hs === 1) {
+      top();
+      back(0.34);
+      sides(0.2, 0.42, -0.08);
+      sides(0.27, 0.07, 0.1);
+      fringe([[-0.18, 0.19, 0.1], [0.01, 0.2, 0.075], [0.19, 0.18, 0.115]]);
+      if (!hat) for (const [x, z, w, r] of [[-0.12, 0.13, 0.2, 0.1], [0.12, 0.05, 0.22, -0.12], [-0.06, -0.13, 0.24, 0.06]]) hair(w, 0.07, 0.22, x, hh + 0.09, z, 1.06, { kind: 'hair', r: [0, 0, r] });
+    } else if (hs === 2) {
+      top();
+      back(0.62);
+      sides(0.58, 0.36, -0.1);
+      sides(0.44, 0.08, 0.12);
+      fringe([[-0.17, 0.2, 0.09], [0.13, 0.28, 0.07]]);
+    } else if (hs === 3) {
+      top(0.085);
+      back(0.36);
+      sides(0.2, 0.4, -0.08);
+      fringe([[-0.14, 0.26, 0.07], [0.14, 0.26, 0.095]]);
+      box(H, 0.13, 0.07, 0.08, '#d8453c', 0, 0.36, -hf - 0.075, { kind: 'cloth' });
+      hair(0.14, 0.2, 0.12, 0, 0.27, -hf - 0.1);
+      hair(0.1, 0.18, 0.09, 0, 0.1, -hf - 0.1, 0.92);
+    } else if (hs === 4) {
+      for (const [h, d, z] of hat ? [] : [[0.2, 0.17, 0.2], [0.27, 0.19, 0.03], [0.24, 0.19, -0.15]]) hair(0.12, h, d, 0, hh + h / 2 - 0.03, z, 1.06);
+      hair(0.13, 0.26, 0.07, 0, 0.38, -hf - 0.012);
+      for (const s of [-1, 1]) box(H, 0.02, 0.17, 0.42, blend(skin, hairC, 0.42), s * (hf + 0.002), 0.41, -0.05, { kind: 'hair' }); // rasierte Seiten
+    } else if (hs === 5) {
+      top(0.12);
+      back(0.42);
+      sides(0.34, 0.46, -0.05);
+      const curl = (x, y, z, f) => hair(0.17, 0.13, 0.17, x, y, z, f, { kind: 'hair', b: 0.03 });
+      if (!hat) for (const [x, z, f] of [[-0.2, 0.19, 1.1], [0, 0.21, 1], [0.2, 0.18, 1.12], [-0.21, 0, 1], [0.02, 0.02, 1.12], [0.21, 0, 0.96], [-0.18, -0.19, 1.1], [0.02, -0.2, 0.98], [0.2, -0.19, 1.08]]) curl(x, hh + 0.12, z, f);
+      for (const s of [-1, 1]) for (const [y, z, f] of [[0.37, 0.12, 1.08], [0.24, 0, 1], [0.36, -0.14, 1.1], [0.2, -0.19, 0.95]]) curl(s * (hf + 0.02), y, z, f);
+    } else if (hs === 6) {
+      top(0.085);
+      back(0.34);
+      sides(0.18, 0.42, -0.07);
+      fringe([[-0.13, 0.28, 0.065], [0.15, 0.24, 0.065]]);
+      hair(0.24, 0.2, 0.2, 0, hat ? 0.32 : 0.5, -hf - 0.08, 1.05, { kind: 'hair', b: 0.03 });
+      box(H, 0.17, 0.05, 0.05, '#e0b04a', 0, hat ? 0.32 : 0.5, -hf + 0.005, { kind: 'cloth' });
+    }
+  }
+
+  // Brille
+  if (L.gl === 1) {
+    box(H, hw + 0.05, 0.05, hw + 0.05, dark, 0, 0.27, 0, { kind: 'leather' });
+    for (const s of [-1, 1]) {
+      box(H, 0.2, 0.16, 0.05, '#4a4f58', s * 0.115, 0.27, hf + 0.03, { kind: 'plate' });
+      box(H, 0.145, 0.105, 0.03, '#ffb33c', s * 0.115, 0.27, hf + 0.052, { kind: 'lens' });
+    }
+  } else if (L.gl === 2) {
+    for (const s of [-1, 1]) {
+      for (const y of [0.205, 0.335]) box(H, 0.17, 0.02, 0.025, dark, s * 0.115, y, hf + 0.024, { kind: 'plate' });
+      for (const x of [0.04, 0.19]) box(H, 0.02, 0.15, 0.025, dark, s * x, 0.27, hf + 0.024, { kind: 'plate' });
+      box(H, 0.018, 0.025, 0.24, dark, s * (hf + 0.012), 0.31, 0.16, { kind: 'plate' });
+    }
+    box(H, 0.06, 0.02, 0.025, dark, 0, 0.29, hf + 0.024, { kind: 'plate' });
+  }
+
+  // Kopfbedeckung
+  const pl = { kind: 'plate', b: 0.018 };
+  if (L.hg === 0 || L.hg === 1) {
+    box(H, 0.66, 0.05, 0.68, tone(headC, 0.94), 0, 0.465, 0.02, pl); // Krempe
+    box(H, 0.5, 0.035, 0.1, tone(headC, 0.9), 0, 0.455, 0.39, pl);
+    box(H, 0.605, 0.15, 0.605, headC, 0, 0.56, 0, pl);
+    box(H, 0.48, 0.07, 0.48, tone(headC, 1.04), 0, 0.665, 0, pl);
+    box(H, 0.13, 0.055, 0.6, tone(headC, 0.9), 0, 0.7, 0, pl); // Grat
+    if (L.hg === 0) {
+      box(H, 0.62, 0.05, 0.62, '#4b3a2c', 0, 0.525, 0, { kind: 'leather' }); // Lampenband
+      box(H, 0.23, 0.2, 0.09, '#4a4f58', 0, 0.585, 0.335, { kind: 'plate', b: 0.02 });
+      box(H, 0.15, 0.13, 0.03, '#ffe9a0', 0, 0.585, 0.385, { kind: 'lamp', glow: true });
+    } else {
+      for (const s of [-1, 1]) box(H, 0.06, 0.06, 0.46, tone(headC, 0.9), s * 0.17, 0.655, 0, pl);
+      box(H, 0.12, 0.09, 0.02, '#f4f6f8', 0, 0.57, 0.308, { kind: 'plate' });
+    }
+  } else if (L.hg === 2) {
+    // Strickmütze mit Umschlag und Bommel
+    box(H, 0.6, 0.16, 0.6, headC, 0, 0.56, 0, { kind: 'cloth', d: 'rings', b: 0.03 });
+    box(H, 0.5, 0.07, 0.5, tone(headC, 0.95), 0, 0.665, 0, { kind: 'cloth', b: 0.02 });
+    box(H, 0.62, 0.11, 0.62, tone(headC, 0.78), 0, 0.455, 0, { kind: 'cloth', st: 2, b: 0.02 });
+    box(H, 0.17, 0.15, 0.17, blend(headC, '#ffffff', 0.55), 0, 0.765, 0, { kind: 'wool', b: 0.03, sl: 0.06 });
+  } else if (L.hg === 3) {
+    box(H, 0.6, 0.13, 0.6, headC, 0, 0.52, 0, { kind: 'cloth', st: 1, b: 0.02 });
+    box(H, 0.5, 0.07, 0.5, tone(headC, 1.04), 0, 0.615, -0.01, { kind: 'cloth', b: 0.02 });
+    box(H, 0.5, 0.035, 0.26, tone(headC, 0.8), 0, 0.465, 0.4, { kind: 'cloth' });
+    box(H, 0.07, 0.03, 0.07, tone(headC, 0.7), 0, 0.66, -0.01, { kind: 'cloth' });
+    box(H, 0.16, 0.09, 0.02, blend(headC, '#ffffff', 0.75), 0, 0.535, 0.306, { kind: 'cloth', st: 1 });
+  }
+
+  // Werkzeugstiel in der rechten Hand
+  box('armR', 0.055, 0.055, 0.78, '#8a5a32', 0, -0.48, 0.27, { kind: 'leather', stiel: 1 });
+  return groups;
 }
 
 /**
@@ -75,288 +314,68 @@ function sharedMats(scene) {
  * @param {import('@babylonjs/core').Scene} scene
  * @param {object} lookRaw  gespeicherter Look (Kurzschlüssel)
  * @param {string} colorHex Spielerfarbe (Hauptfarbe der Kleidung)
+ * @param {{ tool?:boolean, sheet?:object }} opts  tool: mit Spitzhacke · sheet: Auflösung des Texturblatts (siehe paintSheet)
  */
-export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar') {
+export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar', { tool = true, sheet = {} } = {}) {
   const L = sanitizeLook(lookRaw);
-  const mats = sharedMats(scene);
-  const O = LOOK_OPTIONS;
-  const main = hex(colorHex || '#ffb347');
-  const c2 = hex(O.color2[L.c2]);
-  const skin = hex(O.skin[L.sk]);
-  const hairC = hex(O.hairColor[L.hc]);
-  const headC = hex(O.headColor[L.gc]);
-  const eyeC = hex(O.eyes[L.ey]);
-  const dark = hex('#2b2f36');
-  const boot = hex('#4a3426');
-  const metal = hex('#9aa3ad');
-  const reflect = hex('#e6edf2');
-  const W = [1, 0.88, 1.14][L.b]; // Breite des Oberkörpers je Statur
-  const AW = [1, 0.9, 1.15][L.b];
+  const W = [1, 0.88, 1.14][L.b],
+    A = [1, 0.9, 1.14][L.b];
+  const groups = avatarParts(L, /^#[0-9a-f]{6}$/i.test(colorHex) ? colorHex : '#ffb347');
+  if (!tool) groups.get('armR').pop();
+  const painted = buildPainted(scene, name, groups, sheet);
 
-  // Kleidung je Outfit: Oberteil, Ärmel, Hose, Hände
-  const of = L.of;
-  const shirt = of === 1 || of === 3 ? main : c2;
-  const sleeve = of === 1 || of === 3 ? main : c2;
-  const pants = of === 0 ? main : of === 1 ? shade(c2, 0.75) : of === 2 ? hex('#3a4656') : main;
-  const hand = of === 3 ? hex('#e8e8e8') : of === 1 ? hex('#7a6248') : skin;
-  const bootC = of === 3 ? hex('#d9dde2') : boot;
-
-  const groups = new Map(); // Gruppe -> [Meshes]
   const nodes = {};
   const root = (nodes.root = new TransformNode(name, scene));
-  const pivot = (key, x, y, z, parent = root) => {
-    const n = new TransformNode(name + '_' + key, scene);
-    n.parent = parent;
-    n.position.set(x, y, z);
+  const ax = 0.28 * W + 0.1 * A + 0.004;
+  for (const [key, x, y] of [['legL', -0.138 * W, JOINT.leg], ['legR', 0.138 * W, JOINT.leg], ['head', 0, JOINT.head], ['armR', ax, JOINT.arm], ['armL', -ax, JOINT.arm]]) {
+    const n = new TransformNode(name + '_' + key + 'J', scene);
+    n.parent = root;
+    n.position.set(x, y, 0);
     nodes[key] = n;
-    groups.set(key, []);
-    return n;
-  };
-  groups.set('root', []);
-  pivot('legL', -0.13 * W, 0.75, 0);
-  pivot('legR', 0.13 * W, 0.75, 0);
-  pivot('head', 0, 1.45, 0);
-  pivot('armR', (0.28 * W + 0.085 * AW), 1.4, 0);
-  pivot('armL', -(0.28 * W + 0.085 * AW), 1.4, 0);
-
-  /** Quader in Gruppenkoordinaten; Oberseite heller, Unterseite dunkler (wirkt plastischer) */
-  const box = (g, w, h, d, col, x, y, z) => {
-    const c = (f) => new Color4(Math.min(1, col.r * f), Math.min(1, col.g * f), Math.min(1, col.b * f), 1);
-    const m = MeshBuilder.CreateBox('p', { width: w, height: h, depth: d, faceColors: [c(1), c(0.97), c(0.9), c(0.9), c(1.08), c(0.7)] }, scene);
-    m.position.set(x, y, z);
-    groups.get(g).push(m);
-    return m;
-  };
-
-  // ---------------------------------------------------------------- Beine & Stiefel
-  for (const side of ['legL', 'legR']) {
-    box(side, 0.22 * W, 0.6, 0.24, pants, 0, -0.3, 0);
-    box(side, 0.24 * W, 0.16, 0.3, bootC, 0, -0.67, 0.03);
-    box(side, 0.245 * W, 0.03, 0.305, shade(bootC, 0.6), 0, -0.735, 0.03);
-    if (of === 0) box(side, 0.16 * W, 0.12, 0.02, shade(main, 0.8), 0, -0.36, 0.125); // Knieschoner
-    if (of === 2) box(side, 0.225 * W, 0.04, 0.245, reflect, 0, -0.42, 0);
-    if (of === 3) box(side, 0.225 * W, 0.05, 0.245, shade(main, 0.7), 0, -0.48, 0);
   }
-
-  // ---------------------------------------------------------------- Oberkörper
-  const tw = 0.56 * W;
-  box('root', tw, 0.7, 0.3, shirt, 0, 1.1, 0);
-  box('root', tw + 0.02, 0.08, 0.32, dark, 0, 0.8, 0); // Gürtel
-  box('root', 0.08, 0.06, 0.02, hex('#d4a640'), 0, 0.8, 0.165); // Schnalle
-  if (of === 0) {
-    // Latzhose: Latz, Träger, Tasche
-    box('root', tw * 0.66, 0.34, 0.02, main, 0, 1.0, 0.155);
-    box('root', 0.06, 0.28, 0.02, main, -tw * 0.27, 1.3, 0.155);
-    box('root', 0.06, 0.28, 0.02, main, tw * 0.27, 1.3, 0.155);
-    box('root', 0.06, 0.62, 0.02, main, -tw * 0.27, 1.12, -0.155);
-    box('root', 0.06, 0.62, 0.02, main, tw * 0.27, 1.12, -0.155);
-    box('root', 0.15, 0.1, 0.01, shade(main, 0.82), 0, 1.04, 0.168);
-    box('root', 0.04, 0.04, 0.01, metal, -tw * 0.27, 1.17, 0.168);
-    box('root', 0.04, 0.04, 0.01, metal, tw * 0.27, 1.17, 0.168);
-  } else if (of === 1) {
-    // Arbeitsjacke: Reißverschluss, Reflexstreifen, Kragen, Brusttasche
-    box('root', 0.03, 0.62, 0.01, dark, 0, 1.12, 0.155);
-    box('root', tw + 0.012, 0.05, 0.31, reflect, 0, 0.98, 0);
-    box('root', tw + 0.03, 0.08, 0.33, shade(main, 0.82), 0, 1.43, 0);
-    box('root', 0.13, 0.1, 0.01, shade(main, 0.85), tw * 0.24, 1.28, 0.156);
-  } else if (of === 2) {
-    // Warnweste über Hemd
-    const vest = mix(main, hex('#ffffff'), 0.08);
-    box('root', tw + 0.016, 0.56, 0.316, vest, 0, 1.06, 0);
-    box('root', tw * 0.28, 0.12, 0.318, c2, 0, 1.28, 0); // Ausschnitt
-    box('root', tw + 0.02, 0.05, 0.32, reflect, 0, 0.94, 0);
-    box('root', tw + 0.02, 0.05, 0.32, reflect, 0, 1.1, 0);
-  } else {
-    // Raumanzug: Brustplatte mit Anzeigen, Halsring
-    box('root', tw * 0.7, 0.3, 0.02, hex('#eceff1'), 0, 1.18, 0.155);
-    box('root', 0.06, 0.04, 0.01, hex('#4fc3f7'), -0.06, 1.24, 0.168);
-    box('root', 0.06, 0.04, 0.01, hex('#81c784'), 0.04, 1.24, 0.168);
-    box('root', 0.12, 0.04, 0.01, hex('#ff7043'), -0.01, 1.14, 0.168);
-    box('root', tw * 0.84, 0.06, 0.34, metal, 0, 1.45, 0);
-  }
-
-  // ---------------------------------------------------------------- Rucksack / Sauerstoff
-  if (L.bp === 1) {
-    const bag = hex('#6b5a3e');
-    box('root', tw * 0.72, 0.44, 0.16, bag, 0, 1.1, -0.23);
-    box('root', tw * 0.74, 0.12, 0.17, shade(bag, 0.8), 0, 1.28, -0.235);
-    box('root', tw * 0.5, 0.14, 0.05, shade(bag, 1.1), 0, 0.98, -0.33);
-  } else if (L.bp === 2) {
-    const tank = hex('#d8dde3');
-    box('root', 0.13, 0.5, 0.13, tank, -0.08, 1.12, -0.23);
-    box('root', 0.13, 0.5, 0.13, tank, 0.08, 1.12, -0.23);
-    box('root', 0.06, 0.06, 0.06, dark, -0.08, 1.4, -0.23);
-    box('root', 0.06, 0.06, 0.06, dark, 0.08, 1.4, -0.23);
-    box('root', 0.32, 0.05, 0.15, main, 0, 1.05, -0.23);
-  }
-
-  // ---------------------------------------------------------------- Arme
-  for (const side of ['armL', 'armR']) {
-    box(side, 0.17 * AW, 0.48, 0.2, sleeve, 0, -0.22, 0);
-    box(side, 0.175 * AW, 0.06, 0.205, of === 1 ? shade(main, 0.82) : shade(sleeve, 0.88), 0, -0.44, 0);
-    box(side, 0.15 * AW, 0.13, 0.17, hand, 0, -0.535, 0);
-    if (of === 1) box(side, 0.172 * AW, 0.04, 0.202, reflect, 0, -0.3, 0);
-  }
-
-  // ---------------------------------------------------------------- Kopf
-  const H = 'head';
-  box(H, 0.42, 0.42, 0.42, skin, 0, 0.21, 0);
-  box(H, 0.05, 0.09, 0.08, shade(skin, 0.9), -0.235, 0.2, 0); // Ohren
-  box(H, 0.05, 0.09, 0.08, shade(skin, 0.9), 0.235, 0.2, 0);
-  // Gesicht (Vorderseite +z)
-  const fz = 0.212;
-  for (const sx of [-1, 1]) {
-    box(H, 0.085, 0.065, 0.01, hex('#f5f5f0'), sx * 0.09, 0.235, fz);
-    box(H, 0.04, 0.065, 0.012, eyeC, sx * 0.09 + sx * -0.02, 0.235, fz + 0.001);
-    box(H, 0.02, 0.025, 0.014, hex('#111111'), sx * 0.09 + sx * -0.02, 0.235, fz + 0.002);
-    box(H, 0.095, 0.025, 0.012, shade(hairC, 0.9), sx * 0.09, 0.295, fz); // Augenbrauen
-  }
-  box(H, 0.06, 0.07, 0.04, shade(skin, 0.92), 0, 0.17, fz + 0.01); // Nase
-  box(H, 0.11, 0.025, 0.01, hex('#8a3b32'), 0, 0.095, fz);
-
-  // Bart
-  const bd = L.bd;
-  if (bd === 1) box(H, 0.17, 0.04, 0.02, hairC, 0, 0.13, fz + 0.01);
-  else if (bd === 2) {
-    box(H, 0.42, 0.12, 0.03, hairC, 0, 0.06, fz + 0.005);
-    box(H, 0.03, 0.2, 0.36, hairC, -0.213, 0.1, 0.02);
-    box(H, 0.03, 0.2, 0.36, hairC, 0.213, 0.1, 0.02);
-    box(H, 0.17, 0.04, 0.02, hairC, 0, 0.13, fz + 0.015);
-    box(H, 0.26, 0.06, 0.04, hairC, 0, -0.02, 0.17);
-    box(H, 0.11, 0.025, 0.012, hex('#8a3b32'), 0, 0.095, fz + 0.022);
-  } else if (bd === 3) {
-    box(H, 0.12, 0.12, 0.03, hairC, 0, 0.02, fz + 0.005);
-    box(H, 0.17, 0.04, 0.02, hairC, 0, 0.13, fz + 0.01);
-  } else if (bd === 4) {
-    const st = mix(skin, hairC, 0.35);
-    box(H, 0.42, 0.11, 0.012, st, 0, 0.055, fz);
-    box(H, 0.11, 0.025, 0.012, hex('#8a3b32'), 0, 0.095, fz + 0.004);
-  }
-
-  // Haare (unter der Kopfbedeckung sieht man Seiten und Hinterkopf)
-  const hs = L.h;
-  const hair = (w, h, d, x, y, z, f = 1) => box(H, w, h, d, f === 1 ? hairC : shade(hairC, f), x, y, z);
-  if (hs >= 1) {
-    if (hs !== 4) hair(0.44, 0.08, 0.44, 0, 0.45, 0); // Scheitel
-    if (hs === 1 || hs === 3 || hs === 6) {
-      hair(0.44, 0.24, 0.05, 0, 0.32, -0.205);
-      hair(0.03, 0.12, 0.3, -0.213, 0.36, -0.05);
-      hair(0.03, 0.12, 0.3, 0.213, 0.36, -0.05);
-      hair(0.44, 0.06, 0.03, 0, 0.41, 0.205, 1.05); // Pony
+  const meshes = [];
+  for (const [g, list] of painted.meshes)
+    for (const m of list) {
+      m.parent = nodes[g];
+      meshes.push(m);
     }
-    if (hs === 2) {
-      hair(0.44, 0.5, 0.06, 0, 0.18, -0.21);
-      hair(0.04, 0.4, 0.34, -0.22, 0.22, -0.04);
-      hair(0.04, 0.4, 0.34, 0.22, 0.22, -0.04);
-      hair(0.44, 0.07, 0.03, 0, 0.405, 0.205, 1.05);
-    }
-    if (hs === 3) {
-      hair(0.1, 0.08, 0.08, 0, 0.32, -0.26, 0.8); // Haargummi
-      hair(0.11, 0.3, 0.1, 0, 0.12, -0.27);
-    }
-    if (hs === 4) {
-      hair(0.1, 0.16, 0.46, 0, 0.5, -0.01);
-      hair(0.44, 0.18, 0.04, 0, 0.32, -0.205, 0.85);
-    }
-    if (hs === 5) {
-      hair(0.46, 0.12, 0.46, 0, 0.46, 0);
-      hair(0.46, 0.3, 0.06, 0, 0.3, -0.21);
-      for (const [x, z] of [[-0.16, 0.12], [0.14, 0.1], [0, -0.15], [-0.18, -0.12], [0.17, -0.14], [0.02, 0.16]]) hair(0.12, 0.08, 0.12, x, 0.53, z, 1.08);
-      hair(0.04, 0.2, 0.36, -0.22, 0.32, -0.03);
-      hair(0.04, 0.2, 0.36, 0.22, 0.32, -0.03);
-    }
-    if (hs === 6) hair(0.18, 0.14, 0.14, 0, 0.42, -0.26); // Dutt
-  }
 
-  // Brille
-  if (L.gl === 1) {
-    box(H, 0.44, 0.05, 0.44, dark, 0, 0.24, 0);
-    box(H, 0.13, 0.1, 0.03, hex('#ffb74d'), -0.09, 0.24, fz + 0.015);
-    box(H, 0.13, 0.1, 0.03, hex('#ffb74d'), 0.09, 0.24, fz + 0.015);
-  } else if (L.gl === 2) {
-    for (const sx of [-1, 1]) {
-      box(H, 0.12, 0.018, 0.012, dark, sx * 0.09, 0.28, fz + 0.012);
-      box(H, 0.12, 0.018, 0.012, dark, sx * 0.09, 0.19, fz + 0.012);
-      box(H, 0.018, 0.1, 0.012, dark, sx * 0.145, 0.235, fz + 0.012);
-      box(H, 0.018, 0.1, 0.012, dark, sx * 0.035, 0.235, fz + 0.012);
-      box(H, 0.012, 0.02, 0.22, dark, sx * 0.215, 0.26, 0.1);
-    }
-  }
-
-  // Kopfbedeckung
-  let lamp = null;
-  if (L.hg === 0 || L.hg === 1) {
-    box(H, 0.47, 0.17, 0.47, headC, 0, 0.5, 0);
-    box(H, 0.4, 0.05, 0.4, shade(headC, 1.05), 0, 0.6, 0);
-    box(H, 0.08, 0.04, 0.44, shade(headC, 0.92), 0, 0.63, 0); // Grat
-    box(H, 0.53, 0.035, 0.53, shade(headC, 0.95), 0, 0.42, 0.02); // Krempe
-    box(H, 0.44, 0.035, 0.08, shade(headC, 0.95), 0, 0.42, 0.29);
-    if (L.hg === 0) {
-      box(H, 0.14, 0.12, 0.06, dark, 0, 0.5, 0.25);
-      lamp = MeshBuilder.CreateBox('lamp', { width: 0.1, height: 0.08, depth: 0.02 }, scene);
-      lamp.position.set(0, 0.5, 0.285);
-      lamp.material = mats.glow;
-      lamp.parent = nodes.head;
-      lamp.isPickable = false;
-      box(H, 0.48, 0.03, 0.48, dark, 0, 0.455, 0); // Lampenband
-    }
-  } else if (L.hg === 2) {
-    box(H, 0.46, 0.17, 0.46, headC, 0, 0.5, 0);
-    box(H, 0.47, 0.07, 0.47, shade(headC, 0.8), 0, 0.42, 0);
-    box(H, 0.11, 0.1, 0.11, mix(headC, hex('#ffffff'), 0.5), 0, 0.62, 0);
-  } else if (L.hg === 3) {
-    box(H, 0.45, 0.12, 0.45, headC, 0, 0.47, 0);
-    box(H, 0.38, 0.03, 0.18, shade(headC, 0.85), 0, 0.42, 0.29);
-    box(H, 0.06, 0.03, 0.06, shade(headC, 0.7), 0, 0.545, 0);
-  }
-
-  // ---------------------------------------------------------------- Werkzeug (Spitzhacke in der rechten Hand)
-  box('armR', 0.05, 0.05, 0.72, hex('#7a5230'), 0, -0.55, 0.28);
+  // Kopf der Spitzhacke: Mittelstück + zwei zum Griff hin gebogene Spitzen, eingefärbt nach Werkzeugstufe
   const toolMat = new StandardMaterial(name + '_tool', scene);
-  toolMat.diffuseColor = hex('#888888');
+  toolMat.diffuseColor = Color3.FromHexString('#888888');
   toolMat.specularColor = new Color3(0.35, 0.35, 0.35);
-  // Kopf der Spitzhacke: Mittelstück + zwei zum Griff hin gebogene Spitzen
-  const tp = [
-    [0.08, 0.1, 0.1, 0, -0.55, 0.62, 0],
-    [0.065, 0.22, 0.07, 0, -0.42, 0.6, -0.4],
-    [0.065, 0.22, 0.07, 0, -0.68, 0.6, 0.4],
-    [0.04, 0.08, 0.05, 0, -0.32, 0.555, -0.75],
-    [0.04, 0.08, 0.05, 0, -0.78, 0.555, 0.75],
-  ].map(([w, h, d, x, y, z, rx]) => {
-    const b = MeshBuilder.CreateBox('th', { width: w, height: h, depth: d }, scene);
-    b.position.set(x, y, z);
-    b.rotation.x = rx;
-    return b;
-  });
-  const toolHead = Mesh.MergeMeshes(tp, true, true);
-  toolHead.name = name + '_toolHead';
-  toolHead.material = toolMat;
-  toolHead.parent = nodes.armR;
-  toolHead.isPickable = false;
-
-  // ---------------------------------------------------------------- verschmelzen
-  const meshes = [toolHead];
-  if (lamp) meshes.push(lamp);
-  for (const [g, list] of groups) {
-    if (!list.length) continue;
-    const m = Mesh.MergeMeshes(list, true, true);
-    m.name = name + '_' + g;
-    m.material = mats.body;
-    m.hasVertexAlpha = false;
-    m.isPickable = false;
-    m.parent = nodes[g];
-    meshes.push(m);
+  if (tool) {
+    const tp = [
+      [0.09, 0.11, 0.11, 0, -0.48, 0.64, 0],
+      [0.07, 0.24, 0.08, 0, -0.34, 0.615, -0.4],
+      [0.07, 0.24, 0.08, 0, -0.62, 0.615, 0.4],
+      [0.045, 0.09, 0.055, 0, -0.23, 0.565, -0.75],
+      [0.045, 0.09, 0.055, 0, -0.73, 0.565, 0.75],
+    ].map(([w, h, d, x, y, z, rx]) => {
+      const b = MeshBuilder.CreateBox('th', { width: w, height: h, depth: d }, scene);
+      b.position.set(x, y, z);
+      b.rotation.x = rx;
+      return b;
+    });
+    const toolHead = Mesh.MergeMeshes(tp, true, true);
+    toolHead.name = name + '_toolHead';
+    toolHead.material = toolMat;
+    toolHead.parent = nodes.armR;
+    toolHead.isPickable = false;
+    meshes.push(toolHead);
   }
 
   return {
     ...nodes,
     meshes,
     toolMat,
+    light: painted.light,
     setToolColor(h) {
-      toolMat.diffuseColor = hex(h);
+      toolMat.diffuseColor = Color3.FromHexString(h);
     },
     dispose() {
       for (const m of meshes) m.dispose();
+      painted.dispose();
       toolMat.dispose();
       for (const k of ['legL', 'legR', 'head', 'armR', 'armL']) nodes[k].dispose();
       root.dispose();

@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version – Charakter-Editor**
+
+- **Neuer Charakter-Editor:** große Figur in einer Umkleide, Symbol-Reiter und Vorschaubilder deiner eigenen Figur statt Textknöpfen
+- **Neue Spielfigur** im handgemalten Klötzchen-Stil der Tiere, mit großem Kopf, Stofffalten, Nähten, Handschuhen und Werkzeugtasche. Mitspieler sehen sie genauso, gespeicherte Figuren bleiben erhalten
+- **Begleiter** stehen im Editor neben dir, und das Hauptmenü zeigt ein echtes Porträt
+
 **Neu in 0.10.2 – Fehlerbehebungen**
 
 - **Deutlich mehr FPS am Wasser:** Die Spiegelungen haben bisher in jedem Bild die ganze Umgebung neu vorbereitet. Neben vielen Maschinen fiel das Spiel dadurch auf etwa 35 FPS

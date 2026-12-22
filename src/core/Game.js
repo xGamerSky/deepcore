@@ -462,7 +462,7 @@ export class Game extends Emitter {
     if (!this.host) this.clientMachineTimers(dt);
     this.drops.update(dt);
     this.falling.update(dt);
-    this.remotePlayers.update(dt);
+    this.remotePlayers.update(dt, this.animals?.day);
     this.effects.update(dt, this.sceneManager.camera.position);
     this.worldFx.update(dt);
     this.ambience.update(dt);

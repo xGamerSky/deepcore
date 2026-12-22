@@ -30,7 +30,7 @@ function rgb(hex) {
   return c;
 }
 /** f > 1 heller (warm), f < 1 dunkler (warmes Dunkelbraun) – wie mit gemischter Farbe gemalt */
-function shade(hex, f, a = 1) {
+export function shade(hex, f, a = 1) {
   const c = rgb(hex);
   const to = f > 1 ? [255, 236, 190] : c[2] > c[0] ? [20, 24, 60] : [64, 18, 8];
   const k = Math.min(1, Math.abs(f - 1));
@@ -40,7 +40,7 @@ function shade(hex, f, a = 1) {
 
 // --- Malen -------------------------------------------------------------------
 /** Pinselstrich: spitz zulaufendes Blatt von (x, y) in Richtung ang */
-function stroke(ctx, x, y, ang, len, w, bend) {
+export function stroke(ctx, x, y, ang, len, w, bend) {
   const dx = Math.cos(ang),
     dy = Math.sin(ang);
   const mx = x + dx * len * 0.45 - dy * bend,
@@ -211,10 +211,15 @@ function paintEyes(ctx, W, H, o, face, ppm) {
   }
 }
 
+/** Weitere Malarten (Stoff, Leder, Helm … aus player/AvatarPaint.js): Name → (ctx, W, H, Fläche, ppm, Zufall, Teil) */
+export const EXTRA_KINDS = new Map();
+
 /** Eine Fläche bemalen; Ursprung ist die linke obere Ecke, W × H in Pixeln */
 function paintFace(ctx, W, H, p, face, ppm, R) {
   const [w, h, d, , , , c, o = {}] = p;
   const kind = o.kind || 'fur';
+  const extra = EXTRA_KINDS.get(kind);
+  if (extra) return extra(ctx, W, H, face, ppm, R, p);
   const tall = h > Math.max(w, d) * 1.5;
   const PAD = 3;
   const col = (u, v) => colorAt(o, c, face, u, v);
@@ -414,7 +419,11 @@ function pack(items, size, ppm) {
   return rects;
 }
 
-function paintSheet(scene, id, parts) {
+/**
+ * Texturblatt für alle Teile malen. opts: ppm (Pixel je Meter), low (darunter wird das Blatt verdoppelt), size/max (Kantenlänge),
+ * stable (Zufall je Fläche statt je Blatt: ändert sich ein Teil, bleiben die übrigen gleich gemalt)
+ */
+export function paintSheet(scene, id, parts, { ppm: want = 150, low = 105, size: first = 256, max = 512, stable = false } = {}) {
   const uniq = new Map();
   for (const p of parts) if (!uniq.has(sig(p))) uniq.set(sig(p), p);
   const items = [];
@@ -422,25 +431,26 @@ function paintSheet(scene, id, parts) {
     for (const f of FACES) {
       const [a, b] = faceSize(p, f);
       const eye = p[7]?.eyes && (f === 'front' || f === 'side');
-      items.push({ key, p, f, a, b, k: eye ? 1.7 : f === 'bottom' ? 0.5 : 1 });
+      items.push({ key, p, f, a, b, k: eye ? 1.7 : f === 'bottom' ? 0.5 : (f === 'front' && p[7]?.k) || 1 });
     }
-  let size = 256,
-    ppm = 150,
+  let size = first,
+    ppm = want,
     rects = null;
   while (!(rects = pack(items, size, ppm))) {
     ppm *= 0.93;
-    if (size === 256 && ppm < 105) {
-      size = 512;
-      ppm = 150;
+    if (size < max && ppm < low) {
+      size *= 2;
+      ppm = want;
     }
   }
   const t = new DynamicTexture('animalTex_' + id, { width: size, height: size }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
   t.anisotropicFilteringLevel = 4;
   t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE;
   const ctx = t.getContext();
-  const R = treeRng(seedFrom('paint:' + id));
+  let R = treeRng(seedFrom('paint:' + id));
   const uv = new Map();
   for (const r of rects) {
+    if (stable) R = treeRng(seedFrom(r.key + r.f));
     ctx.save();
     ctx.beginPath();
     ctx.rect(r.X - 3, r.Y - 3, r.W + 6, r.H + 6);
@@ -487,7 +497,7 @@ function curve(sec, k, t, def) {
  * Klotz mit abgeschrägten Kanten. Flächen bleiben eben, Kanten scharf. Mit `sec` besteht er entlang einer Achse aus mehreren geraden Stücken:
  * la 'z' (Standard, von vorne nach hinten): [Breite ×, Höhe ×, Versatz y], la 'y' (von unten nach oben): [Breite ×, Tiefe ×, Versatz z]
  */
-function addBox(out, p, uv, origin, mirror) {
+export function addBox(out, p, uv, origin, mirror) {
   const [w, h, d, x, y, z, , o = {}] = p;
   const H = [w / 2, h / 2, d / 2];
   const min = Math.min(w, h, d);

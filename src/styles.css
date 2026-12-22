@@ -2791,29 +2791,58 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 }
 
 /* ---------------------------------------------------------------- Charakter-Editor */
-.panel.char-editor { width: min(980px, 96vw); }
-.ce-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
-.ce-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 8px; }
-.ce-preview canvas {
-  width: 340px; height: 430px; border-radius: 12px; cursor: grab; touch-action: none;
-  background: radial-gradient(ellipse at 50% 30%, #2f3d58 0%, #1a2233 60%, #121722 100%);
-  border: 1px solid var(--line);
+.panel.char-editor { width: min(1120px, 96vw); }
+.panel.char-editor .body { overflow: hidden; }
+.ce-wrap { display: grid; grid-template-columns: minmax(0, 43fr) 62px minmax(0, 57fr); gap: 14px; height: min(540px, calc(100vh - 230px)); }
+.ce-stage { position: relative; min-width: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--d-line); background: #20252e; }
+.ce-stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.ce-stage canvas:active { cursor: grabbing; }
+.ce-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px rgba(8, 10, 16, 0.65); border-radius: inherit; }
+.ce-tools { position: absolute; bottom: 10px; left: 0; right: 0; z-index: 1; display: flex; gap: 8px; justify-content: center; }
+.ce-tabs { display: flex; flex-direction: column; gap: 8px; }
+.panel.d .ce-tab,
+.panel.d .ce-tile {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(180deg, #2b313d, #1c212a);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3);
 }
-.ce-preview canvas:active { cursor: grabbing; }
-.ce-hint { text-align: center; }
-.ce-options .section-title:first-child { margin-top: 0; }
-.ce-row { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.ce-row:last-child { border-bottom: 0; }
-.ce-label { color: var(--muted); font-size: 13px; }
-.ce-opts { display: flex; flex-wrap: wrap; gap: 5px; }
-.ce-row .color-pick { margin-top: 0; gap: 6px; }
-.ce-row .color-pick .swatch { width: 26px; height: 26px; }
-@media (max-width: 760px) {
-  .ce-wrap { grid-template-columns: 1fr; }
-  .ce-preview { position: static; align-items: center; }
-  .ce-row { grid-template-columns: 1fr; }
+.panel.d .ce-tab { flex: 1 1 0; max-height: 76px; display: grid; place-items: center; }
+.ce-tab svg { width: 34px; height: 34px; }
+.panel.d .ce-tab:hover,
+.panel.d .ce-tile:hover { border-color: rgba(var(--accent-rgb), 0.55); background: linear-gradient(180deg, #343c4a, #232934); }
+.panel.d .ce-tab.on,
+.panel.d .ce-tile.on { border-color: var(--accent); background: linear-gradient(180deg, #1f5c5e, #193b42); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.45), 0 0 14px rgba(var(--accent-rgb), 0.28); }
+.ce-options { overflow-y: auto; padding: 0 6px 8px 7px; }
+.ce-sec h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: #c5cedb; }
+.ce-sec + .ce-sec { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--d-line); }
+.ce-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 9px; }
+.ce-tile canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.ce-tile span { display: block; padding: 0 4px 7px; margin-top: -4px; font-size: 12.5px; font-weight: 700; color: #dfe5ee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-colors { display: flex; flex-wrap: wrap; gap: 9px; }
+.panel.d .ce-color {
+  width: 42px;
+  height: 42px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 9px;
+  border: 2px solid rgba(0, 0, 0, 0.5);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.16)), var(--c);
 }
-.avatar.portrait { padding: 0; min-width: 0; border: 0; cursor: pointer; position: relative; background-size: cover; image-rendering: pixelated; }
+.panel.d .ce-color:hover { filter: brightness(1.12); }
+.panel.d .ce-color.on { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ce-note { margin: 14px 0 0; font-size: 12.5px; color: var(--muted); }
+.d-ico svg { width: 54px; height: 54px; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5)); }
+@media (max-width: 820px) {
+  .panel.char-editor .body { overflow: auto; }
+  .ce-wrap { grid-template-columns: 1fr; height: auto; }
+  .ce-stage { height: 340px; }
+  .ce-tabs { flex-direction: row; }
+  .panel.d .ce-tab { height: 52px; }
+}
+.avatar.portrait { padding: 0; min-width: 0; border: 0; cursor: pointer; position: relative; background-size: cover; }
 .avatar.portrait .edit { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 11px; background: var(--accent); color: #1a1a1a; border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; text-shadow: none; opacity: 0; transition: opacity 0.15s; }
 .avatar.portrait:hover .edit { opacity: 1; }
 .avatar.portrait { background-color: #26324a; }
@@ -2890,11 +2919,11 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .panel.d header + .body { padding-top: 6px; }
 .panel.d footer { padding: 12px 18px 16px; border-top: 1px solid var(--d-line); }
 .panel.d button { border-radius: 11px; }
-.panel.d button:not(.primary):not(.danger):not(.ghost):not(.active):not(.on):not(.swatch):not([data-tab]):not(.islot):not([data-close]):not(.pf-item):not(.pf-ico):not(.pf-gbtn) {
+.panel.d button:not(.primary):not(.danger):not(.ghost):not(.active):not(.on):not(.swatch):not([data-tab]):not(.islot):not([data-close]):not(.pf-item):not(.pf-ico):not(.pf-gbtn):not(.ce-tile):not(.ce-tab):not(.ce-color) {
   background: linear-gradient(180deg, #465062, #343c4b);
   border-color: rgba(255, 255, 255, 0.15);
 }
-.panel.d button:not(.primary):not(.danger):not(.ghost):not(.active):not(.on):not(.swatch):not([data-tab]):not(.islot):not([data-close]):not(.pf-item):not(.pf-ico):not(.pf-gbtn):hover:not(:disabled) {
+.panel.d button:not(.primary):not(.danger):not(.ghost):not(.active):not(.on):not(.swatch):not([data-tab]):not(.islot):not([data-close]):not(.pf-item):not(.pf-ico):not(.pf-gbtn):not(.ce-tile):not(.ce-tab):not(.ce-color):hover:not(:disabled) {
   background: linear-gradient(180deg, #535e72, #3e4757);
 }
 /* Innenflächen: eingelassene Felder mit feinem Rand */

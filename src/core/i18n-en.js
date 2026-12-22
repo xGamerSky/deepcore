@@ -628,11 +628,14 @@ Charakter gestalten|Customize character
 Charakter gespeichert.|Character saved.
 Spielfigur|Character
 Aussehen deiner Figur, wie Mitspieler sie sehen.|How other players see your character.
-Ziehen zum Drehen · Doppelklick: Schwung|Drag to rotate · double-click: swing
+Ziehen zum Drehen|Drag to rotate
+Nach links drehen|Rotate left
+Nach rechts drehen|Rotate right
+Zum Aussuchen ist die Kopfbedeckung kurz abgenommen.|Headwear is taken off while you choose.
 🎲 Zufällig|🎲 Random
 ⛏ Schwingen|⛏ Swing
 ✔ Speichern|✔ Save
-Mitspieler sehen deine Figur so. Ist die Spielerfarbe in einer Welt schon vergeben, bekommst du dort eine freie.|Other players see your character like this. If the player color is taken in a world, you get a free one there.
+Ist die Spielerfarbe in einer Welt schon vergeben, bekommst du dort eine freie.|If the player color is already taken in a world, you get a free one there.
 Körper|Body
 Statur|Build
 Hautfarbe|Skin tone

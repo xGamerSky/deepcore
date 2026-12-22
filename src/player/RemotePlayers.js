@@ -176,8 +176,12 @@ export class RemotePlayers {
     this.avatars.get(id)?.setLook(look);
   }
 
-  update(dt) {
-    for (const a of this.avatars.values()) a.update(dt);
+  /** day: 0 (Nacht) bis 1 (Tag) – Grundhelle der Figuren an der Oberfläche, wie bei den Tieren */
+  update(dt, day = 1) {
+    for (const a of this.avatars.values()) {
+      a.update(dt);
+      a.av.light(a.root.position.y > -3 ? day : 0);
+    }
   }
 
   list() {

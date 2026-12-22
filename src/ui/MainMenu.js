@@ -6,7 +6,7 @@ import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { controlsHtml } from './MultiplayerUI.js';
-import { openCharacterEditor, portraitUrl } from './CharacterEditor.js';
+import { openCharacterEditor, profilePortrait } from './CharacterEditor.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
 
 const TIPS = [
@@ -67,7 +67,7 @@ export class MainMenu {
           </div>
         </div>
         <div class="profile-chip">
-          <button class="avatar portrait" data-act="character" title="Charakter gestalten" style="background-image:url(${portraitUrl(p.look, p.settings?.color)})"><i class="edit">✎</i></button>
+          <button class="avatar portrait" data-act="character" title="Charakter gestalten" style="background-image:url(${profilePortrait(p.look, p.settings?.color || undefined, (url) => { const el = document.querySelector('.avatar.portrait'); if (el) el.style.backgroundImage = `url(${url})`; })})"><i class="edit">✎</i></button>
           <div class="field"><label>Spielername</label><input id="nameInput" maxlength="20" value="${escapeHtml(p.name)}" spellcheck="false"/></div>
           <button class="small" data-act="character">🧑‍🚀 Charakter</button>
           <div class="lang-switch">${LANGUAGES.map((l) => `<button class="small ${language() === l.key ? 'primary' : ''}" data-act="lang" data-arg="${l.key}">${l.key.toUpperCase()}</button>`).join('')}</div>
