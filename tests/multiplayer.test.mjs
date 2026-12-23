@@ -5,7 +5,7 @@ import { HostManager } from '../src/multiplayer/HostManager.js';
 import { PROTOCOL_VERSION } from '../src/multiplayer/Protocol.js';
 import { WorldState } from '../src/world/WorldState.js';
 import { BLOCKS, SOLID, BLOCK_BY_KEY, RESOURCES } from '../src/world/BlockRegistry.js';
-import { RESEARCH } from '../src/progression/Research.js';
+import { RESEARCH, setResearch } from '../src/progression/Research.js';
 import { powerNetworks } from '../src/machines/Power.js';
 import { Emitter } from '../src/core/util.js';
 
@@ -312,4 +312,22 @@ test('Lava-Kraftwerk erholt sich nach Überlast', () => {
   for (const m of plants) delete m.off;
   s.run(20);
   assert.ok(plants.every((m) => m.flow > 0.95), `Neustart: ${plants.map((m) => m.flow)}`);
+});
+
+test('Fernsteuerung: be- und entladen von überall erst nach der Forschung', () => {
+  const s = setup(),
+    g = s.join(1);
+  rich(s);
+  delete s.state.research.remote;
+  setResearch(s.state.research);
+  pad(s, 100, 30, 100);
+  const m = build(s, g, 'assembler', 102, 30, 104);
+  g.send({ t: 'pos', p: [102, -900, 104], yaw: 0, pitch: 0 });
+  g.send({ t: 'mslot', id: m.id, op: 'put', key: 'iron_bar', n: 5, src: 'storage' });
+  assert.ok(!m.slots?.iron_bar, 'zu weit weg');
+  g.send({ t: 'research', id: 'remote' });
+  assert.ok(s.state.research.remote, 'erforscht');
+  g.send({ t: 'mslot', id: m.id, op: 'put', key: 'iron_bar', n: 5, src: 'storage' });
+  assert.equal(m.slots.iron_bar, 5);
+  setResearch({});
 });

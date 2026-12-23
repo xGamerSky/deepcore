@@ -12,6 +12,7 @@ import { PLANETS, travelBlocker, planetByKey } from '../progression/PlanetManage
 import { GameConfig, QUALITY, VIEW_RANGES, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
 import { pathHtml } from './PathUI.js';
+import { sourcesHtml } from './SourcesUI.js';
 import { openShop } from './ShopUI.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
@@ -362,7 +363,7 @@ export function openPauseMenu(game, tab = 'game') {
             <div class="desc">${p.desc}</div>
             <div class="stats small-note">Härte ${p.layers[0].hard}–${p.layers.at(-1).hard}</div>
             <div class="stats muted small-note">Erze: ${escapeHtml(ores)}</div>
-            ${cost ? `<div class="stats">Erstflug: <b>${escapeHtml(costLabel(cost))}</b></div>` : ''}
+            ${cost ? `<div class="stats">Erstflug: <b>${escapeHtml(costLabel(cost))}</b></div>${sourcesHtml(game, cost)}` : ''}
             <div class="stats">${action}</div>
           </div>`;
         }).join('')}</div>`;

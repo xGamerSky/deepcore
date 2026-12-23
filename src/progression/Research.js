@@ -28,6 +28,7 @@ export const RESEARCH = [
   { id: 'mining3',   tier: 3, name: 'Platinlegierung',      desc: 'Weitere +20 % Abbaukraft.',                                cost: { credits: 80000, gold_bar: 5, platinum_bar: 3 },   needs: ['mining2'],   effect: { mining: 0.2 } },
   { id: 'backpack2', tier: 3, name: 'Titanrahmen',          desc: 'Weitere +40 Rucksackplätze.',                              cost: { credits: 50000, titanium_bar: 2 },                needs: ['backpack1'], effect: { backpack: 40 } },
   { id: 'machines2', tier: 3, name: 'Präzisionslager',      desc: 'Alle Maschinen arbeiten weitere 25 % schneller.',          cost: { credits: 100000, gold_bar: 10 },                  needs: ['smelt1', 'grid1'], effect: { machines: 0.25 } },
+  { id: 'remote',    tier: 3, icon: 'm_terminal',  name: 'Fernsteuerung',           desc: 'Maschinen von überall be- und entladen (Inventar → Maschinen).', cost: { credits: 75000, gold_bar: 6, copper_bar: 20 }, needs: ['machines2'], effect: {} },
   // Stufe 4 – Materialien der tiefen Schichten (nur auf Planeten mit tiefem Kern)
   { id: 'mining4',   tier: 4, icon: 'r_mining3',   name: 'Wolframkarbid-Schneiden', desc: 'Weitere +25 % Abbaukraft.',                       cost: { credits: 3e6, carbide_bar: 15, platinum_bar: 5 },     needs: ['mining3'],   effect: { mining: 0.25 } },
   { id: 'battery3',  tier: 4, icon: 'r_battery2',  name: 'Graphit-Anoden',          desc: 'Weitere +150 % Akkukapazität.',                   cost: { credits: 5e6, graphite: 40, lithium: 30 },        needs: ['battery2'],  effect: { battery: 1.5 } },

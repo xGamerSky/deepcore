@@ -26,6 +26,7 @@ import { resourceName } from '../world/BlockRegistry.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 import { iconImg, itemIcon, toolIcon } from './Icons.js';
 import { resIcon } from './InventoryUI.js';
+import { sourcesHtml } from './SourcesUI.js';
 
 // ------------------------------------------------------------------ Ausbaustufen
 
@@ -453,7 +454,7 @@ function detailHtml(game, it) {
     <div class="badge center">${escapeHtml(it.badge)}</div>
     ${it.stats.length ? `<div class="dstats">${it.stats.map(([s, t]) => `<div><i>${s}</i> ${t}</div>`).join('')}</div>` : ''}
     <p class="ddesc">${escapeHtml(it.desc)}</p>
-    ${it.cost && it.state !== 'owned' ? `<div class="dcost"><div class="lbl">Kosten:</div>${costLines(game, it.cost)}${packHint(it.pack)}</div>` : ''}
+    ${it.cost && it.state !== 'owned' ? `<div class="dcost"><div class="lbl">Kosten:</div>${costLines(game, it.cost)}${packHint(it.pack)}</div>${sourcesHtml(game, it.cost)}` : ''}
     <div class="dact">${actionHtml(it, true)}</div>
     <div class="stamp st-${it.state}">${STATE_LABEL[it.state]}</div>`;
 }

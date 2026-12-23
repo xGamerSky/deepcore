@@ -6,8 +6,10 @@ import { PLANETS } from '../progression/PlanetManager.js';
 import { TOOLS, toolFor, toolHardness, toolsOfKind, KIND_ORDER } from '../progression/ToolRegistry.js';
 import { COATINGS, COAT_BASE, MAX_HARD } from '../progression/Coatings.js';
 import { coatingLevel } from '../progression/Research.js';
+import { layersFor } from '../progression/Sources.js';
 import { BLOCK_BY_KEY, resourceName } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
+import { sourcesHtml } from './SourcesUI.js';
 import { toolIcon } from './Icons.js';
 import { fmt, escapeHtml } from '../core/util.js';
 
@@ -50,7 +52,7 @@ export function pathHtml(game) {
     <div class="pa-now"><div class="label">Du schaffst</div><div class="pa-big">Härte ${reach}</div><div class="muted">${reach} von ${total} Schichten</div><div class="bar"><div style="width:${(reach / total) * 100}%"></div></div></div>
     ${step
       ? `<div class="pa-next"><div class="row"><img class="pa-ico" src="${step.icon || ''}" alt=""><div class="grow"><div class="label">Nächster Schritt</div><b>${escapeHtml(step.name)}</b><div class="muted">öffnet ${nx ? `${escapeHtml(nx.l.name)} (${nx.p.name})` : 'die nächste Schicht'}</div></div><button class="small primary" data-act="pathShop">Zum Shop</button></div>
-          <div class="pa-costs">${Object.entries(step.cost).map(([k, n]) => costRow(game, k, n)).join('')}</div></div>`
+          <div class="pa-costs">${Object.entries(step.cost).map(([k, n]) => costRow(game, k, n)).join('')}</div>${sourcesHtml(game, step.cost)}</div>`
       : '<div class="pa-next"><b>Geschafft!</b><p class="muted">Du kannst jede Schicht auf allen Planeten abbauen.</p></div>'}
   </div>`;
   const here = game.state.meta.planet || 'terra';
@@ -60,9 +62,11 @@ export function pathHtml(game) {
       <div class="pa-ph"><span>${p.icon}</span><b>${p.name}</b>${p.key === here ? '<span class="chip">Hier bist du</span>' : ''}<span class="grow"></span><span class="muted">${done} / ${p.layers.length}</span></div>
       ${p.layers
         .map((l) => {
+          // alte Welten: dieselbe Schicht liegt teils in anderer Tiefe
+          const real = layersFor(p, game.state.meta.gen).find((x) => x.name === l.name && x.hard === l.hard) || l;
           const st = l.hard <= reach ? 'done' : step && l.hard === step.hard ? 'next' : 'locked';
           const ores = (l.ores || []).map(([k]) => BLOCK_BY_KEY[k]?.drop).filter(Boolean);
-          return `<div class="pa-layer ${st}"><span class="pa-h">${l.hard}</span><img src="${resIcon(BLOCK_BY_KEY[l.base].drop) || ''}" alt=""><div class="grow"><b>${escapeHtml(l.name)}</b><div class="muted">${l.from.toLocaleString("de-DE")}–${l.to.toLocaleString("de-DE")} m</div></div>
+          return `<div class="pa-layer ${st}"><span class="pa-h">${l.hard}</span><img src="${resIcon(BLOCK_BY_KEY[l.base].drop) || ''}" alt=""><div class="grow"><b>${escapeHtml(l.name)}</b><div class="muted">${real.from.toLocaleString("de-DE")}–${real.to.toLocaleString("de-DE")} m</div></div>
             <span class="pa-ores">${ores.map((k) => `<img src="${resIcon(k) || ''}" title="${escapeHtml(resourceName(k))}" alt="">`).join('')}</span><span class="pa-st">${st === 'done' ? '✔' : st === 'next' ? '➜' : '🔒'}</span></div>`;
         })
         .join('')}</div>`;

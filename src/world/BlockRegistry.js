@@ -105,8 +105,8 @@ const DEFS = [
   [140, 'nickel',      'Nickelerz',         'ore',     1200, 10,   4800,  '#55504e', 'ore',     { spot: '#cfc79a', metal: true }],
   [141, 'molybdenum',  'Molybdänerz',       'ore',     1250, 10,   5200,  '#55504e', 'ore',     { spot: '#9fb2c8', metal: true }],
   [142, 'diamond',     'Diamant',           'ore',     2100, 11,   7000,  '#3f5a5c', 'crystal', { spot: '#e8f8ff', core: 0.03 }],
-  [143, 'chromite',    'Chromit',           'ore',     3400, 12,   6000,  '#6b7a2e', 'ore',     { spot: '#3a332e', metal: true }],
-  [144, 'peridot',     'Peridot',           'ore',     3300, 12,   6600,  '#6b7a2e', 'crystal', { spot: '#b5d33a' }],
+  [143, 'chromite',    'Chromit',           'ore',     3400, 12,   7200,  '#6b7a2e', 'ore',     { spot: '#3a332e', metal: true }],
+  [144, 'peridot',     'Peridot',           'ore',     3300, 12,   7400,  '#6b7a2e', 'crystal', { spot: '#b5d33a' }],
   [145, 'garnet',      'Granat',            'ore',     5400, 13,   7600,  '#6e7a6e', 'crystal', { spot: '#9c1b2e' }],
   [146, 'rutile',      'Rutil',             'ore',     5600, 13,   8200,  '#6e7a6e', 'crystal', { spot: '#e0a83a' }],
   [147, 'iridium',     'Iridiumerz',        'ore',     8800, 14,   10500, '#2a2422', 'ore',     { spot: '#e8ecf2', metal: true, core: 0.06 }],
@@ -610,10 +610,30 @@ export const ASSEMBLY = [
 ];
 /** Raketentreibstoff aus der Raffinerie (Kohleverflüssigung, seit 0.10) */
 export const FUELS = [{ key: 'rocket_fuel', name: 'Raketentreibstoff', color: '#ff8a2a', in: { coal: 4 }, out: 1 }];
-for (const b of [...BARS, ...ALLOYS, ...ASSEMBLY, ...FUELS]) {
-  if (b.block) continue; // Glas bleibt ein Block-Rohstoff
-  const inV = Object.entries(b.in).reduce((s, [k, n]) => s + (RESOURCES[k]?.value || (k === 'coal' ? coalV : 0)) * n, 0);
-  RESOURCES[b.key] = { key: b.key, name: b.name, value: Math.round((inV * 1.4) / b.out), color: b.color, bar: true };
+const MADE = [...BARS, ...ALLOYS, ...ASSEMBLY, ...FUELS].filter((b) => !b.block); // Glas bleibt ein Block-Rohstoff
+for (const b of MADE) RESOURCES[b.key] = { key: b.key, name: b.name, value: 0, color: b.color, bar: true };
+function valueMade() {
+  for (const b of MADE) {
+    const inV = Object.entries(b.in).reduce((s, [k, n]) => s + (RESOURCES[k]?.value || (k === 'coal' ? coalV : 0)) * n, 0);
+    RESOURCES[b.key].value = Math.round((inV * 1.4) / b.out);
+  }
+}
+valueMade();
+
+/**
+ * Welten von vor 0.10 (meta.gen < 4) haben den wertvollen Xeno-Kern schon bei 2.500 m. Damit sich das Weitergraben
+ * lohnt, sind dort die Erze der tieferen Schichten mehr wert: je Härtestufe 2 % über dem Kernkristall.
+ * Zahl = Härte der Schicht, in der das Erz zuerst vorkommt.
+ */
+// prettier-ignore
+const LEGACY_DEEP = { wolfram: 8, graphite: 8, emerald: 9, tantalum: 9, nickel: 10, molybdenum: 10, diamond: 11, chromite: 12, peridot: 12,
+  garnet: 13, rutile: 13, iridium: 14, osmium: 14, sulfur: 16, ruby: 18, cobalt: 19, fireopal: 21 };
+const BASE_VALUES = Object.fromEntries(Object.keys(LEGACY_DEEP).map((k) => [k, RESOURCES[k].value]));
+/** Verkaufswerte passend zur Welt einstellen (beim Laden einer Welt, auf Host und Clients gleich) */
+export function setWorldValues(gen) {
+  for (const [k, hard] of Object.entries(LEGACY_DEEP))
+    RESOURCES[k].value = gen >= 4 ? BASE_VALUES[k] : Math.max(BASE_VALUES[k], Number((RESOURCES.corecrystal.value * Math.pow(1.02, hard - 7)).toPrecision(3)));
+  valueMade();
 }
 // Nicht verkaufbare Sonderressource (gemeinsam): Energiekerne werden separat geführt
 export const resourceName = (k) => GROUPS[k]?.name || RESOURCES[k]?.name || k;

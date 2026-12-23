@@ -11,6 +11,7 @@ import { FLUID_NAMES, COOL_LPS, COOL_BOOST, coolable, pumpRate } from '../machin
 import { machinePower, burns, fuelOf, FUEL_SLOT, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
+import { sourcesHtml } from './SourcesUI.js';
 import { itemIcon, iconImg } from './Icons.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
@@ -390,7 +391,7 @@ function headHtml(game, m, st) {
       .join('');
     const lvlOk = (m.level || 0) >= HEAD_MIN_LEVEL;
     body = `<div><b>${escapeHtml(next.name)}</b> <span class="muted">→ Härte ${st.def.maxTier + n + 1}, Bohrtempo ×${HEAD_POWER}</span></div>
-      <div style="margin:4px 0">${cost}</div>
+      <div style="margin:4px 0">${cost}</div>${sourcesHtml(game, next.cost)}
       <button class="small" data-act="head" ${lvlOk && !miss.size ? '' : 'disabled'}>${lvlOk ? (miss.size ? 'Material fehlt im Lager' : 'Bohrkopf einbauen') : `Erst ab Maschinenstufe ${HEAD_MIN_LEVEL}`}</button>`;
   }
   return `<div class="box" style="margin:8px 0;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:8px">
@@ -630,6 +631,7 @@ function rocketHtml(game, m) {
       html += `<tr><td>${icon(s.icon)} ${escapeHtml(s.name)}</td><td class="num">${done ? '<span class="good">✔ gebaut</span>' : next ? `<button class="small ${miss.length ? '' : 'primary'}" data-act="rstage" ${miss.length ? 'disabled' : ''}>Bauen · ${escapeHtml(costLabel(s.cost))}</button>` : '<span class="muted">später</span>'}</td></tr>`;
     });
     html += '</table>';
+    if (def.pad === 'launch' && ROCKET_STAGES[stage]) html += sourcesHtml(game, ROCKET_STAGES[stage].cost);
   }
   if (!ready) {
     if (def.pad === 'landing') html += '<p class="muted">Hier steht gerade keine Rakete. Raketen landen automatisch auf freien Landeplätzen.</p>';

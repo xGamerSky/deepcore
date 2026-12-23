@@ -412,6 +412,21 @@ Trotzdem hosten|Host anyway
 Trotzdem hosten?|Host anyway?
 [Esc] Menü · [F1] Steuerung|[Esc] Menu · [F1] Controls
 Rückkehr zur Basis…|Returning to base…
+[H] bricht ab|[H] cancels
+Rückkehr abgebrochen.|Return cancelled.
+Zurück zur letzten Stelle|Back to the last spot
+So bekommt ihr es|How to get it
+Bäume fällen|Chop down trees
+Einschalten|Switch on
+Ausschalten|Switch off
+Fernsteuerung|Remote control
+Maschinen von überall be- und entladen (Inventar → Maschinen).|Load and unload machines from anywhere (inventory → machines).
+Fernsteuerung aktiv|Remote control active
+Unter „Steuern“ könnt ihr jede Maschine von hier aus be- und entladen.|Use “Control” to load and unload any machine from here.
+Fernsteuerung noch nicht erforscht|Remote control not researched yet
+Ein- und Ausschalten geht schon von hier. Be- und entladen von überall schaltet ihr im Shop unter „Forschung“ frei.|You can already switch machines on and off from here. Unlock loading and unloading from anywhere in the shop under “Research”.
+Steuern|Control
+Du bist zu weit von der Maschine weg. Mit der Forschung „Fernsteuerung“ geht es von überall.|You are too far away from the machine. With the research “Remote control” it works from anywhere.
 Nachricht oder /Befehl… (Enter)|Message or /command… (Enter)
 <Name>|<name>
 Zu einem anderen Planeten wechseln (nur Host)|Switch to another planet (host only)
@@ -2268,6 +2283,9 @@ export const EN_PATTERNS = [
   [/^(\+\d+ % .+) · ([\d.]+ ¢)$/, (a, b) => `${t(a)} · ${b}`],
   [/^(.+) · (\d+) m entfernt$/, (a, n) => `${t(a)} · ${n} m away`],
   [/^leuchtet (\d+) m weit$/, 'lights up $1 m'],
+  [/^Zurück in die Tiefe \(([\d.]+) m\)$/, 'Back into the depths ($1 m)'],
+  [/^(Terra|Ignis|Glacius|Nexaris) · ([\d.]+–[\d.]+ m) · (.+)$/, (p, d, l) => `${p} · ${d} · ${t(l)}`],
+  [/^(Schmelzofen|Legierungsofen|Montagewerk|Kreissäge|Steinmetz|Treibstoff-Raffinerie): (.+)$/, (m, l) => `${t(m)}: ${l.replace(/(\d+× )([^+]+?)(?= \+ |$)/g, (a, n, k) => n + t(k))}`],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

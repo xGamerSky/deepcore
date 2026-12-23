@@ -9,6 +9,7 @@ import { blockIconUrl } from '../world/TextureAtlas.js';
 import { iconImg, itemIcon, toolIcon } from './Icons.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
+import { isResearched } from '../progression/Research.js';
 import { gridSummary, machinePower, powerNetworks } from '../machines/Power.js';
 import { openMachine, machineBrief } from './MachineUI.js';
 import { tierLabel } from '../resources/Contracts.js';
@@ -314,6 +315,11 @@ export function openInventory(game, tab = 'inv') {
         game.ui.toast('Wegpunkt gesetzt – der Kompass zeigt den Weg.', 'good');
       },
       mopen: (id) => openMachine(game, id),
+      mtog: (id) => {
+        const m = game.state.machines.get(id);
+        if (m) game.net.sendToHost({ t: 'mpower', id, off: !m.off });
+        game.sound.playFx('click', 0.6);
+      },
       drop1: () => dropItems(game, selected, 1),
       dropAll: () => dropItems(game, selected, game.playerState.inventory[selected] || 0),
       pfPreset: (k) => setPickupSkip(game, presetSkip(k)),
@@ -720,6 +726,9 @@ function machinesOverview(game) {
   list.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
   const poles = game.state.machines.size - list.length;
   return `<p class="muted" style="margin-top:0">${list.length} Maschinen${poles ? ` · ${poles} Strommasten` : ''}. Probleme stehen oben.</p>
+    <div class="remote ${isResearched('remote') ? 'on' : ''}">${iconImg('m_terminal')}<div>${isResearched('remote')
+      ? '<b>Fernsteuerung aktiv</b><span>Unter „Steuern“ könnt ihr jede Maschine von hier aus be- und entladen.</span>'
+      : '<b>Fernsteuerung noch nicht erforscht</b><span>Ein- und Ausschalten geht schon von hier. Be- und entladen von überall schaltet ihr im Shop unter „Forschung“ frei.</span>'}</div></div>
     <table class="list mach-table">${list
       .map((m) => {
         const dist = Math.round(Math.hypot(m.x - p.x, m.baseY - p.y, m.z - p.z));
@@ -728,7 +737,7 @@ function machinesOverview(game) {
           <td><span class="${dot}">●</span> <b>${escapeHtml(MACHINES[m.type].name)}</b> <span class="muted">Stufe ${m.level || 0}${m.ug ? ' · unter Tage' : ''}</span><br>
             <span class="small-note">${machineBrief(game, m) || '<span class="good">läuft</span>'}</span></td>
           <td class="num muted">${dist} m</td>
-          <td class="num" style="white-space:nowrap"><button class="small" data-act="mwp" data-arg="${m.id}" title="Wegpunkt setzen">📍</button> <button class="small" data-act="mopen" data-arg="${m.id}">Details</button></td>
+          <td class="num" style="white-space:nowrap"><button class="small" data-act="mwp" data-arg="${m.id}" title="Wegpunkt setzen">📍</button> ${['rocket', 'switch', 'tank'].includes(MACHINES[m.type].kind) ? '' : `<button class="small ${m.off ? '' : 'primary'}" data-act="mtog" data-arg="${m.id}" title="${m.off ? 'Einschalten' : 'Ausschalten'}">⏻</button> `}<button class="small" data-act="mopen" data-arg="${m.id}">${isResearched('remote') ? 'Steuern' : 'Details'}</button></td>
         </tr>`;
       })
       .join('')}</table>`;

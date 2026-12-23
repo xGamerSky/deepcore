@@ -44,7 +44,7 @@ import { WorldEvents } from './WorldEvents.js';
 import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
-import { RESEARCH_BY_ID, researchBlocker, setResearch } from '../progression/Research.js';
+import { RESEARCH_BY_ID, researchBlocker, setResearch, isResearched } from '../progression/Research.js';
 import { RECIPE_BY_KEY, recipesFor } from '../machines/Smelting.js';
 import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, rocketReady, ROCKET_TOP } from '../machines/Rocket.js';
 
@@ -2449,7 +2449,9 @@ export class HostManager {
     const m = this.state.machines.get(msg.id);
     if (!m) return;
     const s = MACHINES[m.type].size;
-    if (Math.hypot(m.x + s / 2 - pl.p[0], m.baseY + 2 - (pl.p[1] + 1), m.z + s / 2 - pl.p[2]) > 9 + s / 2) return this.fail(pl.id, 'Du bist zu weit von der Maschine weg.');
+    const far = Math.hypot(m.x + s / 2 - pl.p[0], m.baseY + 2 - (pl.p[1] + 1), m.z + s / 2 - pl.p[2]) > 9 + s / 2;
+    if (far && MACHINES[m.type].kind === 'rocket') return this.fail(pl.id, 'Du bist zu weit von der Maschine weg.');
+    if (far && !isResearched('remote')) return this.fail(pl.id, 'Du bist zu weit von der Maschine weg. Mit der Forschung „Fernsteuerung“ geht es von überall.');
     const key = String(msg.key || '');
     let n = Math.max(0, Math.floor(+msg.n || 0));
     if (!n || !RESOURCES[key]) return;

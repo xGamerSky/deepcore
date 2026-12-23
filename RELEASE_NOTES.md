@@ -2,6 +2,12 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
+- **Höhlenportal:** Wer mit [H] zur Basis zurückkehrt, findet neben dem Startpunkt ein Portal, das genau an die alte Stelle zurückführt. Es gilt für eine Reise und bleibt auch nach dem Beenden stehen
+- **Rückkehr abbrechen:** Noch einmal [H] drücken, solange der Balken läuft
+- **Fundorte:** Shop, Wegkarte, Rakete und Bohrköpfe zeigen zu jedem Material, auf welchem Planeten und in welcher Tiefe es liegt oder in welcher Maschine es entsteht
+- **Fernsteuerung:** In der Maschinenliste im Inventar lässt sich jede Maschine ein- und ausschalten. Mit der neuen Forschung „Fernsteuerung“ könnt ihr sie von überall be- und entladen
+- **Kein Zittern mehr in der Tiefe:** Ab etwa 7.000 m sprang das Werkzeug und der Rahmen um den Block flackerte
+- **Erzpreise:** In Welten von vor 0.10 waren Erze unter 3.000 m weniger wert als der Xeno-Kern darüber. Jetzt bringt dort jede tiefere Schicht mehr. Chromit und Peridot sind in allen Welten etwas mehr wert
 - **Schmelzofen und Kohlegenerator neu gebaut:** Beide sind jetzt aus roten Ofenziegeln gemauert und passen zu Steinmetz und Montagewerk – mit flackernder Glut, Gießrinne, Dampfkessel und Schwungrad
 - **Lava-Kraftwerk:** Bei Überlast brach das ganze Stromnetz zusammen und lief nicht wieder an. Lavapumpen bekommen jetzt immer zuerst Strom, und ein Kraftwerk am selben Kabel wirft seine Pumpe selbst an
 - **Recht „Lager“:** Es gilt jetzt auch für Maschinen und die Rohrpost. Der Speicherausbau braucht das Recht „Kaufen“

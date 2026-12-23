@@ -8,6 +8,7 @@
 import { Pings } from '../ui/Pings.js';
 import { openTrader } from '../ui/TraderUI.js';
 import { EventsFx } from '../world/EventsFx.js';
+import { ReturnPortal } from '../world/ReturnPortal.js';
 import { buildRemap } from './KeyBindings.js';
 import { Color3 } from './babylon.js';
 import { planetByKey } from '../progression/PlanetManager.js';
@@ -56,7 +57,7 @@ import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
-import { BLOCKS, BLOCK_BY_KEY, isChest } from '../world/BlockRegistry.js';
+import { BLOCKS, BLOCK_BY_KEY, isChest, setWorldValues } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { Ambience } from '../world/Ambience.js';
 import { Music } from './Music.js';
@@ -119,6 +120,7 @@ export class Game extends Emitter {
     this.sceneManager.cloudLayer = this.env.cloudLayer || null;
     if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
     setResearch(state.research);
+    setWorldValues(state.meta.gen || 1);
     setWeatherKind(state.meta.weather?.k);
     this.chunks = new ChunkRenderer(this.scene, state.world);
     this.gfx = new GraphicsFx(this.sceneManager);
@@ -131,6 +133,7 @@ export class Game extends Emitter {
     this.gear = new Gear(this);
     this.pings = new Pings(this);
     this.eventsFx = new EventsFx(this);
+    this.portal = new ReturnPortal(this);
     this.applySettings();
     this.sound = new Sound();
     this.sound.volume = this.profile.settings.volume ?? DEFAULT_VOLUME;
@@ -350,6 +353,14 @@ export class Game extends Emitter {
   startRecall() {
     if (this.rocket.seat) return this.ui.toast('Steig erst aus der Rakete aus.', 'bad');
     if (this.recallT < 0) this.recallT = 0;
+    else this.cancelRecall();
+  }
+
+  /** [H] noch einmal: Rückkehr abbrechen */
+  cancelRecall() {
+    this.recallT = -1;
+    document.getElementById('recall').classList.add('hidden');
+    this.ui.toast('Rückkehr abgebrochen.', 'info', 2000);
   }
 
   sendLoadout() {
@@ -447,6 +458,7 @@ export class Game extends Emitter {
     }
     const shopman = this.state.meta.trader;
     if (shopman && shopman.planet === this.state.meta.planet && Math.hypot(shopman.x - p.x, shopman.z - p.z) < 3.5 && Math.abs(shopman.y - p.y) < 3) return { kind: 'trader', label: '<span class="key">E</span>Mit dem Händler handeln' };
+    if (this.portal.near(p)) return { kind: 'portal', label: `<span class="key">E</span>${this.portal.label}` };
     let best = null;
     for (const k of STATION_KEYS) {
       const d = this.env.stationDist(k, p.x, p.z, p.y);
@@ -497,6 +509,7 @@ export class Game extends Emitter {
       el.classList.remove('hidden');
       el.querySelector('.bar > div').style.width = Math.min(100, f * 100) + '%';
       if (f >= 1) {
+        this.portal.remember();
         this.goHome();
         this.recallT = -1;
         el.classList.add('hidden');
@@ -528,6 +541,7 @@ export class Game extends Emitter {
     this.remotePlayers.update(dt, this.animals?.day, this.rocket);
     this.effects.update(dt, this.sceneManager.camera.position);
     this.eventsFx.update(dt);
+    this.portal.update(dt);
     this.worldFx.update(dt);
     this.pings.update(dt);
     this.lookForPlaces(dt);
@@ -608,6 +622,7 @@ export class Game extends Emitter {
     else this.heat = Math.max(0, this.heat - dt * 0.7);
     if (this.heat >= 2.2) {
       this.heat = 0;
+      this.portal.remember();
       this.goHome();
       this.recallT = -1;
       document.getElementById('recall').classList.add('hidden');
@@ -709,6 +724,7 @@ export class Game extends Emitter {
         else if (it.toggle !== undefined) openMachine(this, it.id);
         else if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
         else if (it.kind === 'cabin') this.rocket.interact(it.act);
+        else if (it.kind === 'portal') this.portal.enter();
         else if (it.kind === 'trader') openTrader(this);
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
@@ -767,7 +783,8 @@ export class Game extends Emitter {
         break;
       }
       case 'KeyH':
-        if (this.recallT < 0) this.recallT = 0;
+        // gehaltene Taste nicht mehrfach werten, sonst bricht sie die eigene Rückkehr ab
+        if (!e?.repeat) this.startRecall();
         break;
       case 'KeyC':
         this.cycleArea();
@@ -1113,6 +1130,7 @@ export class Game extends Emitter {
     this.gear.dispose();
     this.pings.dispose();
     this.eventsFx.dispose();
+    this.portal.dispose();
     this.worldFx?.dispose();
     this.ambience?.dispose();
     this.soundscape?.dispose();
