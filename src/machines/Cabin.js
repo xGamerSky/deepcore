@@ -42,8 +42,7 @@ export function moveInCabin(c, input, yaw, dt) {
   let fx = 0,
     fz = 0;
   if (input) {
-    fz = (input.isDown('KeyW') ? 1 : 0) - (input.isDown('KeyS') ? 1 : 0);
-    fx = (input.isDown('KeyD') ? 1 : 0) - (input.isDown('KeyA') ? 1 : 0);
+    [fx, fz] = input.moveAxes();
   }
   const jump = !!input?.isDown('Space');
   if (c.sit >= 0) {
@@ -51,11 +50,10 @@ export function moveInCabin(c, input, yaw, dt) {
     standUp(c);
     return;
   }
-  const len = Math.hypot(fx, fz) || 1,
-    sin = Math.sin(yaw),
+  const sin = Math.sin(yaw),
     cos = Math.cos(yaw);
-  c.vx = ((fz * sin + fx * cos) / len) * SPEED;
-  c.vz = ((fz * cos - fx * sin) / len) * SPEED;
+  c.vx = (fz * sin + fx * cos) * SPEED;
+  c.vz = (fz * cos - fx * sin) * SPEED;
   if (jump && c.y <= 0) c.vy = JUMP;
   c.vy -= GRAVITY * dt;
   c.y += c.vy * dt;

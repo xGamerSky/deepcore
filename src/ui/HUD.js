@@ -185,7 +185,7 @@ export class HUD {
 
     // Interaktionshinweis
     const prompt = g.interaction?.label || (g.input.locked && !g.ui.panelOpen && !g.build.active && !g.rocket.seat ? g.gear.hint() : '');
-    this.set('prompt', prompt);
+    this.set('prompt', g.app.pad?.hint(prompt) ?? prompt);
   }
 
   hotbarHtml(stats) {

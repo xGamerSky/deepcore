@@ -4,6 +4,7 @@
  * Zeigt eine Vorschau (grün = möglich, rot = nicht möglich). Die eigentliche
  * Platzierung entscheidet der Host mit denselben Regeln (Placement.js).
  */
+import { okColor, badColor } from '../ui/Display.js';
 import { Mesh, MeshBuilder, StandardMaterial, Color3, Color4, Vector3 } from '../core/babylon.js';
 import { previewConnection } from './Power.js';
 import { MACHINES } from './MachineRegistry.js';
@@ -146,7 +147,7 @@ export class BuildSystem {
     const err = this._err;
     this.ghost.setEnabled(true);
     this.ghost.position.set(p.x, p.y + 0.02, p.z);
-    this.mat.diffuseColor = err ? new Color3(1, 0.25, 0.2) : new Color3(0.2, 1, 0.4);
+    this.mat.diffuseColor = new Color3(...(err ? badColor() : okColor()));
     this.mat.emissiveColor = this.mat.diffuseColor.scale(0.6);
     this.placement = { ...p, err };
     if (!input.mouse.leftPressed) return;
@@ -250,7 +251,7 @@ export class BuildSystem {
     const s = MACHINES[this.type].size;
     this.ghost.isVisible = true;
     this.ghost.position.set(o.x + s / 2, by + 1 + 1.95, o.z + s / 2);
-    this.mat.diffuseColor = err ? new Color3(1, 0.25, 0.2) : new Color3(0.2, 1, 0.4);
+    this.mat.diffuseColor = new Color3(...(err ? badColor() : okColor()));
     this.mat.emissiveColor = this.mat.diffuseColor.scale(0.6);
     // Stromanschluss-Vorschau (nur neu berechnen, wenn sich die Position ändert)
     const pk = `${this.type}:${o.x}:${by}:${o.z}:${g.state.machines.size}`;

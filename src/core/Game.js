@@ -15,6 +15,7 @@ import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
 import { tr } from './i18n.js';
+import { applyDisplay, uiZoom } from '../ui/Display.js';
 import { GraphicsFx } from './GraphicsFx.js';
 import { SoundScape } from './SoundScape.js';
 import { InputManager } from './InputManager.js';
@@ -381,7 +382,8 @@ export class Game extends Emitter {
     const view = VIEW_RANGES[s.view];
     GameConfig.render.surfaceRadius = view?.surf || q.surf;
     GameConfig.render.deepRadius = view?.deep || q.deep;
-    this.engine.setHardwareScalingLevel(q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale);
+    applyDisplay(s);
+    this.applyScale();
     if (this.weather) this.weather.density = q.precip;
     this.sceneManager.skyDetail = q.sky ?? 1;
     this.chunks?.setWaterQuality(q.water ?? 2, s.waterMirror ?? (q.water ?? 2) >= 2);
@@ -391,6 +393,12 @@ export class Game extends Emitter {
     this.showFps = !!s.fps;
     // Tastenbelegung
     this.input.setRemap(buildRemap(s.keys));
+  }
+
+  /** Auflösung des 3D-Bilds: Der Seitenzoom vergrößert nur die Oberfläche und wird herausgerechnet */
+  applyScale() {
+    const q = QUALITY[this.profile.settings.quality] || QUALITY.high;
+    this.engine.setHardwareScalingLevel(q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale / uiZoom());
   }
 
   updateSettings(patch) {
@@ -544,7 +552,7 @@ export class Game extends Emitter {
     this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day, this.playerState.lavaproof);
     const sm = this.sceneManager;
     this.chunks.setWaterEnv(sm, sm.camera.position, [sm.sky, sm.sunMesh, sm.moonMesh, sm.stars, ...(this.env?.cloudTiles || [])]);
-    this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid, this.chunks.solids());
+    this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid, this.chunks);
     this.snapshots.update(dt);
     this.hud.update(dt);
     this.tutorial.update(dt);
@@ -775,6 +783,9 @@ export class Game extends Emitter {
         }
         break;
       }
+      case 'Escape':
+        openPauseMenu(this);
+        break;
       case 'Enter':
         this.chat.openInput();
         break;

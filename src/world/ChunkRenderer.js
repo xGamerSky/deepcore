@@ -109,6 +109,8 @@ export class ChunkRenderer {
 
     /** @type {Map<number, Mesh>} */
     this.meshes = new Map();
+    /** zählt jede Änderung am gezeichneten Gelände (Schattenkarte) */
+    this.geoVersion = 0;
     /** Chunks, die (neu) gebaut werden müssen */
     this.dirty = new Set();
     /** Chunks im aktuellen Sichtbereich */
@@ -519,6 +521,7 @@ export class ChunkRenderer {
   }
 
   showEntry(e, on) {
+    if (e.on !== on) this.geoVersion++;
     e.on = on;
     for (const m of [e.solid, e.glass, e.water, e.lava]) if (m && m.isEnabled(false) !== on) m.setEnabled(on);
   }
@@ -531,6 +534,7 @@ export class ChunkRenderer {
   }
 
   disposeEntry(k) {
+    this.geoVersion++;
     const e = this.meshes.get(k);
     if (!e) return;
     e.solid?.dispose();
@@ -620,6 +624,7 @@ export class ChunkRenderer {
   }
 
   applyEntry(k, cx, cy, cz, geo) {
+    this.geoVersion++;
     if (!geo) {
       this.disposeEntry(k);
       return;

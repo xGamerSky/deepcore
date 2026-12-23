@@ -2,7 +2,7 @@
  * Gemalte Icons (Werkzeuge, Ausrüstung, Upgrades, Maschinen, Forschung, Barren) aus public/assets/textures/icons.webp.
  * Bild und Lagetabelle (iconSheet.json) entstehen mit "npm run icons" aus art/icons.
  */
-import SHEET from './iconSheet.json';
+import SHEET from './iconSheet.json' with { type: 'json' };
 import { blockIconUrl } from '../world/TextureAtlas.js';
 
 let image = null,

@@ -223,15 +223,7 @@ export class Player {
     this.unstuck();
     this.senseFluids();
     // Eingabe -> gewünschte Bewegung
-    let fx = 0,
-      fz = 0;
-    if (input.isDown('KeyW')) fz += 1;
-    if (input.isDown('KeyS')) fz -= 1;
-    if (input.isDown('KeyA')) fx -= 1;
-    if (input.isDown('KeyD')) fx += 1;
-    const len = Math.hypot(fx, fz) || 1;
-    fx /= len;
-    fz /= len;
+    const [fx, fz] = input.moveAxes();
     const sprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     const fluidSlow = this.inFluid === 2 ? 0.4 : this.inFluid === 1 ? 0.6 : 1;
     const speed = (sprint ? cfg.sprintSpeed : cfg.walkSpeed) * fluidSlow;
@@ -293,7 +285,7 @@ export class Player {
     } else if (ladder) {
       // Leiter: [W]/[Leertaste] = hoch, [Shift] = festhalten, sonst langsam herunterrutschen.
       // Nach oben geht es höchstens bis zum Ende der Leitersäule – nie darüber hinaus.
-      const up = input.isDown('KeyW') || input.isDown('Space');
+      const up = fz > 0.3 || input.isDown('Space');
       const hold = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
       const room = ladder.top - this.pos.y; // Abstand bis zum oberen Leiterende
       if (up) this.vel.y = room > 0 ? Math.min(3.6, room / dt) : 0;

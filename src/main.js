@@ -23,6 +23,8 @@ import { MultiplayerManager } from './multiplayer/MultiplayerManager.js';
 import { PROTOCOL_VERSION } from './multiplayer/Protocol.js';
 import { escapeHtml } from './core/util.js';
 import { RecoveryManager } from './save/RecoveryManager.js';
+import { applyDisplay } from './ui/Display.js';
+import { Pad } from './core/Pad.js';
 import { sanitizeLook } from './player/AvatarModel.js';
 
 class App {
@@ -34,7 +36,11 @@ class App {
     this.saveManager = new SaveManager(slot.replace(/[^a-z0-9_-]/gi, '').slice(0, 12));
     this.recovery = new RecoveryManager(this.saveManager);
     this.game = null;
-    window.addEventListener('resize', () => this.engine.resize());
+    window.addEventListener('resize', () => {
+      this.engine.resize();
+      // der Seitenzoom ändert die Pixeldichte: Auflösung neu festlegen
+      this.game?.applyScale();
+    });
   }
 
   async init() {
@@ -46,6 +52,8 @@ class App {
     }
     this.profile = await this.saveManager.loadProfile();
     setLanguage(this.profile.settings?.lang || 'de');
+    applyDisplay(this.profile.settings);
+    this.pad = new Pad(this);
     this.menu = new MainMenu(this);
     // Bilder schon im Menü laden, damit sie beim Weltstart bereitliegen
     this.loadImages().catch(() => {});

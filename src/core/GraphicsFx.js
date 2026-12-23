@@ -43,7 +43,7 @@ const PRESETS = {
   0: null,
   1: null,
   2: { map: 0, bloom: 0 },
-  3: { map: 4096, size: 120, bloom: 0.22, every: 1 },
+  3: { map: 4096, size: 120, bloom: 0.22 },
 };
 
 export class GraphicsFx {
@@ -55,7 +55,11 @@ export class GraphicsFx {
     this.shadow = null;
     this.pipeline = null;
     this.casters = [];
-    this.tick = 0;
+    /** Standort, Lichtrichtung, Geländestand und Zeit der letzten Schattenkarte */
+    this.at = null;
+    this.dir = null;
+    this.geo = -1;
+    this.shotAt = 0;
   }
 
   /** Chunk-Renderer, dessen Meshes Schatten empfangen */
@@ -90,7 +94,7 @@ export class GraphicsFx {
       this.shadow = sg;
       this.size = P.size;
       this.mapSize = P.map;
-      this.every = P.every;
+      this.at = null;
     }
     this.post?.dispose(this.sm.camera);
     this.post = null;
@@ -159,31 +163,41 @@ export class GraphicsFx {
   }
 
   /**
-   * Jedes Bild: Schattenkarte um die Kamera ausrichten, Werfer-Liste ab und zu erneuern.
+   * Jedes Bild. Die Werfer sind nur Gelände, deshalb wird die Schattenkarte nicht laufend neu gezeichnet, sondern erst,
+   * wenn man weitergeht, sich Blöcke ändern oder die Sonne merklich weiterzieht (auf Ultra spart das rund ein Drittel
+   * der Bildzeit). Dazwischen bleiben Lichtposition und -richtung stehen, sonst passten Karte und Schatten nicht zusammen.
    * @param {Vector3} camPos
    * @param {boolean} surface  Kamera an der Oberfläche (unter Tage: keine Schatten nötig)
-   * @param {Iterable<import('@babylonjs/core').Mesh>} meshes  Chunk-Meshes
+   * @param {import('../world/ChunkRenderer.js').ChunkRenderer} chunks
    */
-  update(camPos, surface, meshes) {
+  update(camPos, surface, chunks) {
     const sg = this.shadow;
-    if (!sg) return;
-    const map = sg.getShadowMap();
-    map.refreshRate = surface ? this.every : 0;
-    if (!surface) return;
-    if (--this.tick <= 0) {
-      this.tick = 15;
-      const r = this.size * 0.6;
-      const L = this.casters;
-      L.length = 0;
-      for (const m of meshes) {
-        if (!m || m.isDisposed()) continue;
-        const c = m.getBoundingInfo().boundingBox.centerWorld;
-        if (Math.abs(c.x - camPos.x) < r && Math.abs(c.z - camPos.z) < r && c.y > camPos.y - 60) L.push(m);
-      }
+    if (!sg || !surface) return;
+    const map = sg.getShadowMap(),
+      sun = this.sm.sun,
+      now = performance.now();
+    const dir = sun.direction.normalizeToNew();
+    const at = this.at;
+    const moved = !at || Math.abs(at.x - camPos.x) + Math.abs(at.y - camPos.y) + Math.abs(at.z - camPos.z) > 3;
+    const turned = !at || Vector3.Dot(this.dir, dir) < 0.999998; // gut 0,1 Grad
+    const changed = chunks.geoVersion !== this.geo && now - this.shotAt > 90;
+    if (!moved && !turned && !changed) {
+      sun.direction.copyFrom(this.dir);
+      return;
+    }
+    this.at = camPos.clone();
+    this.dir = dir;
+    this.geo = chunks.geoVersion;
+    this.shotAt = now;
+    const r = this.size * 0.6,
+      L = this.casters;
+    L.length = 0;
+    for (const m of chunks.solids()) {
+      if (!m || m.isDisposed()) continue;
+      const c = m.getBoundingInfo().boundingBox.centerWorld;
+      if (Math.abs(c.x - camPos.x) < r && Math.abs(c.z - camPos.z) < r && c.y > camPos.y - 60) L.push(m);
     }
     // Lichtposition auf Texel einrasten (sonst „wandern“ die Schattenkanten beim Laufen)
-    const sun = this.sm.sun;
-    const dir = sun.direction.normalizeToNew();
     const up = Math.abs(dir.y) > 0.99 ? Vector3.Right() : Vector3.Up();
     const view = Matrix.LookAtLH(Vector3.Zero(), dir, up);
     const p = Vector3.TransformCoordinates(camPos, view);
@@ -191,7 +205,9 @@ export class GraphicsFx {
     p.x = Math.round(p.x / texel) * texel;
     p.y = Math.round(p.y / texel) * texel;
     const center = Vector3.TransformCoordinates(p, view.invert());
+    sun.direction.copyFrom(dir);
     sun.position.copyFrom(center.subtract(dir.scale(200)));
+    map.refreshRate = 0; // genau einmal zeichnen (das Setzen löst es aus)
   }
 
   dispose() {

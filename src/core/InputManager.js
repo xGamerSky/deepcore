@@ -12,6 +12,10 @@ export class InputManager extends Emitter {
     this.pressed = new Set(); // nur in diesem Frame gedrückt
     this.mouse = { left: false, right: false, dx: 0, dy: 0, wheel: 0, leftPressed: false, rightPressed: false };
     this.locked = false;
+    /** Controller: Spiel ist aktiv, ohne dass der Mauszeiger gefangen ist */
+    this.virtual = false;
+    /** Analoger Stick { x: rechts, y: vorwärts }, sonst null */
+    this.move = null;
     this.enabled = true;
     /** Tastenbelegung: physische Taste -> Standard-Taste ('' = ohne Funktion), siehe KeyBindings.js */
     this.remap = {};
@@ -28,7 +32,7 @@ export class InputManager extends Emitter {
     };
     this._onKeyUp = (e) => this.keys.delete(this.map(e.code));
     this._onMouseMove = (e) => {
-      if (!this.locked) return;
+      if (!this.locked || this.virtual) return;
       this.mouse.dx += e.movementX || 0;
       this.mouse.dy += e.movementY || 0;
     };
@@ -51,8 +55,10 @@ export class InputManager extends Emitter {
       if (this.locked) this.mouse.wheel += Math.sign(e.deltaY);
     };
     this._onLockChange = () => {
-      const was = this.locked;
-      this.locked = document.pointerLockElement === canvas;
+      const was = this.locked,
+        real = document.pointerLockElement === canvas;
+      if (real) this.virtual = false;
+      this.locked = real || this.virtual;
       if (!this.locked) {
         this.keys.clear();
         this.mouse.left = this.mouse.right = false;
@@ -86,8 +92,24 @@ export class InputManager extends Emitter {
     this.keys.clear();
   }
 
+  /** Eingaben annehmen, ohne die Maus zu fangen (Controller) */
+  lockVirtual() {
+    this.virtual = this.locked = true;
+    this.emit('lock', true);
+  }
+
+  /** Bewegungswunsch aus Tasten oder Stick: [rechts, vorwärts], höchstens Länge 1 */
+  moveAxes() {
+    const down = (c) => (this.isDown(c) ? 1 : 0);
+    let x = down('KeyD') - down('KeyA'),
+      y = down('KeyW') - down('KeyS');
+    if (!x && !y && this.move && this.enabled && this.locked) ({ x, y } = this.move);
+    const l = Math.max(1, Math.hypot(x, y));
+    return [x / l, y / l];
+  }
+
   requestLock() {
-    if (this.locked) return;
+    if (this.locked && !this.virtual) return;
     try {
       // Muss synchron in einer Nutzergeste (Klick/Taste) aufgerufen werden
       const p = this.canvas.requestPointerLock();
@@ -96,6 +118,12 @@ export class InputManager extends Emitter {
   }
 
   releaseLock() {
+    if (this.virtual) {
+      this.virtual = this.locked = false;
+      this.move = null;
+      this.keys.clear();
+      this.mouse.left = this.mouse.right = false;
+    }
     if (document.pointerLockElement) document.exitPointerLock();
   }
 

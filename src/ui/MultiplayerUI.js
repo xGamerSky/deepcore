@@ -1,6 +1,8 @@
 /**
  * Pausemenü mit Multiplayer-Lobby, Planetenübersicht, Einstellungen und Steuerung.
  */
+import { UI_SIZES, UI_COLORS, canZoom } from './Display.js';
+import { PAD_CONTROLS } from '../core/Pad.js';
 import { RIGHTS, allowed } from '../multiplayer/Rights.js';
 import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
@@ -103,8 +105,9 @@ export function controlsHtml(game = null) {
   const swap = {};
   for (const a of ACTIONS) if (custom[a.id] && custom[a.id] !== a.def) swap[keyLabel(a.def)] = keyLabel(custom[a.id]);
   const relabel = (x) => x.split(' ').map((t) => swap[t] || t).join(' ');
-  const keys = (k) => k.split(/ (·|\/) /).filter((x) => x !== '·' && x !== '/').map((x) => `<span class="key">${relabel(x)}</span>`).join('');
-  return `<div class="kbd-grid">${CONTROLS.map(([k, d]) => `<div class="kk">${keys(k)}</div><div>${d}</div>`).join('')}</div>`;
+  const keys = (k, own = relabel) => k.split(/ (·|\/) /).filter((x) => x !== '·' && x !== '/').map((x) => `<span class="key">${own(x)}</span>`).join('');
+  const grid = (list, own) => `<div class="kbd-grid">${list.map(([k, d]) => `<div class="kk">${keys(k, own)}</div><div>${d}</div>`).join('')}</div>`;
+  return `${grid(CONTROLS)}<div class="section-title" style="margin-top:18px">Controller</div>${grid(PAD_CONTROLS, (x) => x)}`;
 }
 
 const PAUSE_TABS = [
@@ -373,6 +376,18 @@ export function openPauseMenu(game, tab = 'game') {
           <label class="setting toggle"><span class="grow">Maus-Y invertieren</span><input type="checkbox" data-act="invert" ${s.invertY ? 'checked' : ''}/><i class="sw"></i></label>
           <label class="setting toggle"><span class="grow">Automatisch auf Blöcke steigen<span class="muted small-note" style="display:block">Beim Laufen gegen eine 1 Block hohe Stufe automatisch hinauf. Aus: nur per Sprung.</span></span><input type="checkbox" data-act="autoStep" ${s.autoStep !== false ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="setting"><div class="row"><span class="grow">Tastenbelegung</span><button class="small" data-act="keysOpen">⌨ ${keysOpen ? 'Schließen' : 'Ändern'}</button></div>${keysOpen ? keysHtml(s) : ''}</div>
+          <div class="section-title">Anzeige</div>
+          <div class="setting"><div class="row"><span class="grow">Größe der Anzeige</span></div>
+            ${
+              canZoom()
+                ? `<div class="seg" style="display:flex;gap:6px;margin-top:6px">${UI_SIZES.map((v) => `<button class="small ${(s.uiSize || 100) === v ? 'primary' : ''}" style="flex:1" data-act="uiSize" data-arg="${v}">${v} %</button>`).join('')}</div>
+            <div class="muted small-note" style="margin-top:6px">Vergrößert Schrift, Fenster und Anzeigen. Auf kleinen Bildschirmen wird sie begrenzt, damit alles hineinpasst.</div>`
+                : '<div class="muted small-note">Im Browser: Strg und + oder −.</div>'
+            }</div>
+          <div class="setting"><div class="row"><span class="grow">Farben<span class="muted small-note" style="display:block">Farbenblind: Blau und Orange statt Grün und Rot, auch in der Bauvorschau.</span></span>${Object.entries(UI_COLORS)
+            .map(([k, c]) => `<button class="small ${(s.uiColors || 'normal') === k ? 'primary' : ''}" data-act="uiColors" data-arg="${k}">${c.name}</button>`)
+            .join(' ')}</div></div>
+          <label class="setting toggle"><span class="grow">Hoher Kontrast<span class="muted small-note" style="display:block">Dunklere Flächen, hellere Schrift und deutliche Ränder.</span></span><input type="checkbox" data-act="uiContrast" ${s.uiContrast ? 'checked' : ''}/><i class="sw"></i></label>
           <div class="section-title">Grafik & Ton</div>
           <div class="setting"><div class="row"><span class="grow">Grafikqualität</span></div>
             <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(QUALITY).map(([k, q]) => `<button class="small ${(s.quality || 'high') === k ? 'primary' : ''}" style="flex:1" data-act="quality" data-arg="${k}">${q.name}</button>`).join('')}</div>
@@ -466,6 +481,9 @@ export function openPauseMenu(game, tab = 'game') {
         const [pid, right] = arg.split('|');
         game.net.sendToHost({ t: 'rights', pid, right, on: el.checked });
       },
+      uiSize: (v) => game.updateSettings({ uiSize: +v }),
+      uiColors: (k) => game.updateSettings({ uiColors: k }),
+      uiContrast: (_, el) => game.updateSettings({ uiContrast: el.checked }),
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       autoStep: (_, el) => game.updateSettings({ autoStep: el.checked }),
       quality: (k) => game.updateSettings({ quality: k }),

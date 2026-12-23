@@ -3173,3 +3173,12 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .trade-row img { width: 40px; height: 40px; image-rendering: auto; }
 .rights th, .rights td { text-align: center; }
 .rights th:first-child, .rights td:first-child { text-align: left; }
+
+/* Anzeige: Farben für Farbenblinde, hoher Kontrast; Zeiger des Controllers (seit 0.11) */
+:root[data-colors='cb'] { --good: #4aa8ff; --bad: #ff9a1f; --warn: #ffe14d; --sh-own: #2f8fe8; --sh-bad: #ff9a1f; }
+:root[data-colors='cb'] .panel.shop[data-theme] .cl.bad { color: #ffb04a; }
+:root[data-colors='cb'] .pa-cost.ok b, :root[data-colors='cb'] .pa-st { color: #6fbcff; }
+:root[data-contrast='high'] { --bg: rgba(4, 6, 10, 0.92); --bg-solid: #05070b; --panel: #070a10; --line: rgba(255, 255, 255, 0.34); --text: #fff; --muted: #cdd5e2; }
+#padcursor { position: fixed; left: 0; top: 0; z-index: 9999; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.65), inset 0 0 0 2px rgba(0, 0, 0, 0.4); pointer-events: none; }
+#padcursor::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--accent); }
+.padhover { outline: 2px solid var(--accent); outline-offset: 2px; }
