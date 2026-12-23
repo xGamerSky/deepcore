@@ -350,28 +350,30 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
 
 export const AIR = 0;
 
+/** Platz für Block-IDs (seit 0.10.10 zwei Byte pro Block statt einem) */
+export const MAX_BLOCK_IDS = 1024;
 /** Schnelle Nachschlagetabellen (Index = Block-ID) */
-export const SOLID = new Uint8Array(256);
+export const SOLID = new Uint8Array(MAX_BLOCK_IDS);
 /** 0 = keine, 1 = Wasser, 2 = Lava */
-export const FLUID = new Uint8Array(256);
+export const FLUID = new Uint8Array(MAX_BLOCK_IDS);
 /** Fluid-Level (0 Quelle … 7, 8 = fallend) */
-export const FLUID_LEVEL = new Uint8Array(256);
+export const FLUID_LEVEL = new Uint8Array(MAX_BLOCK_IDS);
 /** 1 = fällt herunter (Sand, Kies) */
-export const GRAVITY = new Uint8Array(256);
+export const GRAVITY = new Uint8Array(MAX_BLOCK_IDS);
 /** 1 = fest, aber durchsichtig (Glas) */
-export const SEE = new Uint8Array(256);
+export const SEE = new Uint8Array(MAX_BLOCK_IDS);
 /**
  * Teilblöcke: Quader [x0,y0,z0,x1,y1,z1,Teil] im Block (Teil 1 = zweite Kachel, z. B. Stamm des Setzlings).
  * SHAPE_BOXES = Darstellung, SHAPE_HIT = Kollision (Setzling: keine).
  */
 export const SHAPE_BOXES = [];
 /** 1 = Teilblock (Treppe, Tür, Setzling) */
-export const SHAPE = new Uint8Array(256);
+export const SHAPE = new Uint8Array(MAX_BLOCK_IDS);
 /** 1 = füllt den Block ganz und verdeckt die Nachbarflächen (fest, nicht durchsichtig, kein Teilblock) */
-export const OCC = new Uint8Array(256);
+export const OCC = new Uint8Array(MAX_BLOCK_IDS);
 export const SHAPE_HIT = [];
 /** 1 = fest, aber ohne Kollision (Pflanzen, Setzling): Tiere und Spieler laufen hindurch */
-export const SOFT = new Uint8Array(256);
+export const SOFT = new Uint8Array(MAX_BLOCK_IDS);
 /** Quader für Blickrichtung n entwerfen, für e/s/w um die Blockmitte drehen */
 const turnBox = ([x0, y0, z0, x1, y1, z1, part = 0], dir) => {
   const p = (x, z) => (dir === 'e' ? [z, 1 - x] : dir === 's' ? [1 - x, 1 - z] : dir === 'w' ? [1 - z, x] : [x, z]);

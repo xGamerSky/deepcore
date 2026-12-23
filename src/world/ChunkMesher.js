@@ -58,7 +58,7 @@ export function fillPad(world, cx, cy, cz) {
       break;
     }
   if (!any) return null;
-  const out = new Uint8Array(PAD_SIZE);
+  const out = new Uint16Array(PAD_SIZE);
   // Inneres zeilenweise kopieren
   for (let y = 0; y < CS; y++)
     for (let z = 0; z < CS; z++) out.set(data.subarray(z * CS + y * CS2, z * CS + y * CS2 + CS), pIndex(0, y, z));

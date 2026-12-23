@@ -1,6 +1,6 @@
 /**
  * Chunk-Hilfsfunktionen. Ein Chunk umfasst 16×16×16 Blöcke und speichert
- * Material-IDs in einem Uint8Array (Index = x + z*16 + y*256).
+ * Material-IDs in einem Uint16Array (Index = x + z*16 + y*256).
  */
 import { GameConfig } from '../core/GameConfig.js';
 

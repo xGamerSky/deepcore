@@ -17,7 +17,7 @@
  * "depth" bleibt die Tiefe unter der Grundoberfläche (y = -1); Berge liegen darüber (depth < 0).
  */
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
-import { B, BLOCKS, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
+import { B, BLOCKS, MAX_BLOCK_IDS, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { BiomeMap, GEN5 } from './Biomes.js';
@@ -36,13 +36,13 @@ const PATCHY = new Set(['plains', 'sulfur_flats', 'alpine', 'badlands']);
 /** Richtungen für den Abstand der Bäume zur Biomgrenze (gen 6) */
 const BORDER_CHECK = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
 /** Deko-ID (Baum-Baukasten) -> Terrain-Block-ID */
-const DECOR_TO_BLOCK = new Uint8Array(256);
+const DECOR_TO_BLOCK = new Uint16Array(256);
 for (const [id, , , decor] of TREE_BLOCKS) DECOR_TO_BLOCK[DECOR_ID[decor]] = id;
 /** Block-ID -> ist Laub (alles andere aus TREE_BLOCKS ist tragend: Holz, Kaktus) */
-const IS_LEAF = new Uint8Array(256);
+const IS_LEAF = new Uint8Array(MAX_BLOCK_IDS);
 for (const [id, , , , type] of TREE_BLOCKS) if (type === 'leaves') IS_LEAF[id] = 1;
 /** Block-ID -> ist Erz */
-const IS_ORE = new Uint8Array(256);
+const IS_ORE = new Uint8Array(MAX_BLOCK_IDS);
 for (const b of Object.values(BLOCK_BY_KEY)) if (b.type === 'ore') IS_ORE[b.id] = 1;
 /** Nachbarn über Fläche oder Kante (Laub, das nur mit einer Ecke hängt, wirkt lose) */
 const N18 = [];
@@ -591,7 +591,7 @@ export class TerrainGenerator {
 
   /** Erzeugt die Rohdaten eines Chunks (Index = x + z*16 + y*256) */
   generateChunk(cx, cy, cz) {
-    const data = new Uint8Array(CS * CS * CS);
+    const data = new Uint16Array(CS * CS * CS);
     const ox = cx * CS,
       oy = cy * CS,
       oz = cz * CS;
