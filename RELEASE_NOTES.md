@@ -2,11 +2,52 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
+**Weg durchs Spiel**
+
+- **Wegkarte [N]:** Zeigt alle 44 Schichten, was ihr schon schafft und was der nächste Schritt kostet
+- **Aufträge bis zum Ende:** Die Auftragsliste führt jetzt über Ignis und Glacius bis zur letzten Schicht auf Nexaris
+- **Preise nach Härte:** Gestein und Erze auf den anderen Planeten bringen mehr ein, je härter sie sind
+- **Schutzausrüstung:** Aschemaske für Ignis, Thermoanzug für Glacius, Sporenfilter für Nexaris. Ohne sie baut ihr dort nur mit halber Kraft ab
+
+**Fabrik**
+
+- **Pumpe, Rohre und Tank:** Wasser oder Lava aus einem See pumpen und weiterleiten. Mit Wasser gekühlte Maschinen laufen 25 % schneller
+- **Lava-Kraftwerk (120 kW) und Uranreaktor (500 kW)**
+- **Montagewerk:** baut Zahnräder, Kabel und Platinen, dazu Rohre, schnelle Förderbänder, Metallzäune und Fenster
+- **Schnelles Förderband und Turbo-Förderband, Verkaufsterminal** am Ende eines Bands
+- **Übersicht „Produktion“ im Inventar:** Was wird pro Minute hergestellt und verbraucht, und wo hakt es?
+- **Licht und Reisen:** Laterne, Flutlicht, Lichtschalter und Teleporter zwischen Basis und Mine
+
+**Bauen**
+
+- **Neue Bauteile:** Halbstufen, Zäune, Fenster, beschreibbare Schilder, Tisch, Stuhl, Regal, Fass und Holzkiste
+- **Bauplaner:** Gebäude bis 16 × 16 × 16 Blöcke kopieren, drehen und woanders wieder aufbauen
+
+**Welt**
+
+- **Besondere Orte in neuen Welten:** verlassene Minen, Kristallhöhlen und Ruinen mit Schatztruhen
+- **Weltereignisse:** Meteoriten bringen Erz an die Oberfläche, Erdbeben legen Adern frei, und ein Händler besucht die Basis. Gebautes bleibt dabei heil
+- **Angeln** auf jedem Planeten, auf Ignis in der Lava
+- **Tiere zähmen:** Mit Futter wird jedes Tier zum Begleiter
+- **Felder:** Weizen, Karotten und Kürbisse anbauen, mit Wasser in der Nähe wachsen sie doppelt so schnell
+
+**Gemeinsames Lager**
+
 - **Gemeinsames Lager neu aufgebaut:** Statt einer langen Liste seht ihr alle Rohstoffe als Raster mit Bildern, links den Rucksack, rechts das Lager
 - **Kategorien zum Einklappen:** Barren, Erze, Edelsteine, Gestein, Böden, Holz, Baumaterial und Ausrüstung – sortiert nach Wert, Menge, Name oder von Hand
 - **Eigene Ordnung:** Zieht jeden Stapel in ein beliebiges Fach. Jeder Spieler hat seine eigene Ordnung, sie bleibt gespeichert
 - **Schneller umräumen:** Stapel zwischen Rucksack und Lager ziehen oder mit Shift + Klick ganz verschieben. Die Suche findet jeden Rohstoff sofort
 - **Verkaufen aus dem Lager** ist nach denselben Kategorien gegliedert, mit einem Knopf je Kategorie
+
+**Zusammen spielen und Bedienung**
+
+- **Stelle markieren [T]:** Alle Mitspieler sehen die Markierung im Bild und auf dem Kompass
+- **Rechte (Menü → Multiplayer):** Der Host legt für jeden Mitspieler fest, ob er abbauen, bauen, kaufen, verkaufen, aus dem Lager nehmen und die Rakete steuern darf
+- **Controller:** Xbox-, PlayStation- und andere Controller funktionieren im Spiel und in allen Fenstern. Die Belegung steht im Menü unter „Steuerung“
+- **Größe der Anzeige** von 80 bis 150 %, **Farben für Farbenblinde** und **hoher Kontrast** (Einstellungen → Anzeige)
+- **Mehr FPS auf Ultra:** Schatten werden nur noch neu berechnet, wenn sich etwas ändert. Im Test stieg die Bildrate von 31 auf 53 FPS
+
+Zum Zusammenspielen brauchen alle dieselbe Version. Bestehende Welten behalten ihr Gelände; die besonderen Orte gibt es nur in neu erstellten Welten.
 
 **Neu in 0.10.9 – Härte-Pfad mit Beschichtungen und klar getrennte Biome**
 

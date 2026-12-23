@@ -2006,6 +2006,25 @@ Fertig|Done
 Linksklick|Left-click
 Energiekern|Energy core
 Oberfläche|Surface
+⏻ An · Ausschalten|⏻ On · Switch off
+⏻ Aus · Einschalten|⏻ Off · Switch on
+Maschine wieder einschalten|Switch the machine back on
+● pumpt|● pumping
+● nimmt Waren an|● accepting goods
+● leuchtet|● lit
+● ausgeschaltet|● switched off
+⏻ aus|⏻ off
+💡 Lampen einschalten|💡 Switch lamps on
+💡 Lampen ausschalten|💡 Switch lamps off
+Teleportieren|Teleport
+Kein Strom|No power
+Nächster Schritt|Next step
+Zum Shop|To the shop
+Wassergekühlt|Water-cooled
+öffnet die nächste Schicht|opens the next layer
+Geschafft!|Done!
++40 % Fördermenge|+40 % flow rate
++50 % Fassungsvermögen|+50 % capacity
 `;
 
 export const EN = {};
@@ -2242,6 +2261,13 @@ export const EN_PATTERNS = [
   [/^Alle \((.+)\)$/, 'All ($1)'],
   [/^Station (\d+)$/, 'Station $1'],
   [/^1 (.+) je (.+) · noch (.+)$/, (k, a, b) => `1 ${t(k)} per ${a} · ${b} left`],
+  [/^öffnet (.+) \((.+)\)$/, (l, p) => `opens ${t(l)} (${p})`],
+  [/^([\d.,]+ [KMB]) Blöcke$/, '$1 blocks'],
+  [/^💧 Wasser per Rohr an eine Seite anschließen: läuft dann (\d+) % schneller \((.+)\)$/, '💧 Connect water to one side by pipe: then runs $1 % faster ($2)'],
+  [/^– läuft (\d+) % schneller$/, '– runs $1 % faster'],
+  [/^(\+\d+ % .+) · ([\d.]+ ¢)$/, (a, b) => `${t(a)} · ${b}`],
+  [/^(.+) · (\d+) m entfernt$/, (a, n) => `${t(a)} · ${n} m away`],
+  [/^leuchtet (\d+) m weit$/, 'lights up $1 m'],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

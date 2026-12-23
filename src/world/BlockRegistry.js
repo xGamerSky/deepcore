@@ -442,9 +442,15 @@ export function joinedId(world, x, y, z, id, fluidMachine = null) {
   return mask === b.mask ? id : BLOCK_BY_KEY[mask ? `${b.drop}_${mask}` : b.drop].id;
 }
 
-/** Beute einer Schatztruhe */
-export function lootItems(rand = Math.random) {
+/** Beute einer Schatztruhe; auf anderen Planeten Erze aus deren ersten drei Schichten (gen: Geländegenerator) */
+export function lootItems(rand = Math.random, gen = null) {
   const r = (a, b) => a + Math.floor(rand() * (b - a + 1));
+  if (gen && gen.planet.key !== 'terra') {
+    const ores = [...new Set(gen.layers.slice(0, 3).flatMap((l) => l.oreIds.map((o) => BLOCKS[o.id].drop)))].filter((k) => k !== 'none');
+    const out = { gold: r(2, 5) };
+    for (let i = 0; i < 3 && ores.length; i++) out[ores.splice(Math.floor(rand() * ores.length), 1)[0]] = r(2, 5);
+    return out;
+  }
   return { copper: r(3, 8), silver: r(1, 4), gold: r(1, 3), quartz: r(2, 6) };
 }
 

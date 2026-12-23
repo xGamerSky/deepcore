@@ -667,7 +667,7 @@ export class HostManager {
           const bl = BLOCKS[id];
           if (!id || !bl.solid || bl.unbreakable || w.gen.hardnessAt(x, y, z, id) > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
           this.setBlock(x, y, z, 0);
-          if (bl.loot) for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
+          if (bl.loot) for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen))) items[k] = (items[k] || 0) + v;
           else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
           if (bl.key === 'treasure' || bl.key === 'duck' || bl.key === 'fossil') found.push(bl.key);
           if (bl.coreChance && Math.random() < bl.coreChance) cores++;
@@ -1471,7 +1471,7 @@ export class HostManager {
       }
       if (b.loot) {
         // Schatztruhe: Beute statt Block
-        for (const [k, v] of Object.entries(lootItems())) items[k] = (items[k] || 0) + v;
+        for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen))) items[k] = (items[k] || 0) + v;
         if (Math.random() < 0.3) cores++;
       } else {
         const amount = b.type === 'loot' ? 1 : 1 + Math.floor(stats.yieldChance) + (Math.random() < stats.yieldChance % 1 ? 1 : 0);

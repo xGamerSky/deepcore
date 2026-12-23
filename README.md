@@ -31,7 +31,7 @@ Man braucht nichts weiter zu installieren, der Spielserver steckt in der App.
    ```bash
    npm run release:win
    ```
-   Das baut `DEEPCORE-Setup.exe` und legt sie samt `latest.yml` per `gh` als GitHub-Release an (Text aus `RELEASE_NOTES.md`).
+   Zuerst laufen die automatischen Tests (`npm test`); schlägt einer fehl, wird nichts veröffentlicht. Danach baut der Befehl `DEEPCORE-Setup.exe` und legt sie samt `latest.yml` per `gh` als GitHub-Release an (Text aus `RELEASE_NOTES.md`).
 3. Alle installierten Spiele holen sich das Update beim nächsten Start.
 
 ---
@@ -86,6 +86,8 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | E | Interagieren (Verkaufsstation, Shop, Lager, Maschine, Kiste) |
 | Tab / I | Inventar & gemeinsames Lager |
 | J | Aufträge & Erfolge |
+| N | Wegkarte: alle Schichten und der nächste Schritt |
+| T | Stelle für alle Mitspieler markieren |
 | 1 – 9 · Mausrad | Slot der Schnellleiste wählen (unten, 9 frei belegbare Slots; leerer Slot = leere Hand) |
 | Inventar: Ziehen auf Slot | Werkzeuge, Leiter, Fackel, Dynamit, Haken, Eimer und Blöcke in die Schnellleiste ziehen · auf einen belegten Slot = tauschen · aus der Leiste herausziehen = leeren · Maus über ein Item + 1–9 = direkt belegen |
 | Rechtsklick | Je nach Slot: Block setzen, Leiter/Fackel setzen, Enterhaken, Eimer schöpfen/ausgießen, Kiste öffnen |
@@ -96,7 +98,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | X | Anvisierte Maschine abbauen (Bausatz zurück ins Lager) |
 | H | Zurück zum Startpunkt (auch im Menü [Esc]) |
 | C | Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauft |
-| R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) |
+| R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) · mit dem Bauplaner: Plan drehen |
 | M | Karte & Wegpunkte (Klick auf die Karte setzt einen Wegpunkt, 🧭 = Navigation im Kompass) |
 | Leertaste im Wasser | Nach oben schwimmen |
 | V | Rohrpost: Rucksack von überall einlagern (Upgrade) |
@@ -116,6 +118,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 | `/planeten` (`/planets`) | Alle Planeten auflisten |
 | `/tp <Spieler>` | Zu einem Mitspieler auf demselben Planeten teleportieren (für alle, der Anfang des Namens genügt) |
 | `/lava` (auch `/lava an`, `/lava aus`) | Lava-Schutz: Lava schickt dich nicht mehr zur Basis zurück. Gilt nur für dich und bleibt gespeichert |
+| `/ereignis meteorit`, `erdbeben` oder `haendler` (`/event`) | Ein Weltereignis auslösen (nur Host) |
 | `/home` | Zurück zum Startpunkt |
 | `/speichern` (`/save`) | Spiel speichern |
 | `/hilfe` (`/help`) | Alle Befehle anzeigen |
@@ -129,7 +132,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 - **Holz:** Stämme fällt man am schnellsten mit der **Axt** (Holz, Stein, Eisen, Stahl; ohne Axt geht es mit 40 % Tempo) und ergeben Holz der jeweiligen Baumart – Eiche, Birke, Espe, Akazie, Affenbrotbaum, Kirsche, Dunkeleiche, Totholz, Mangrove, Palme, Mammutbaum, Weide. Holzblöcke lassen sich wie andere Blöcke wieder setzen. Laub zerfällt ohne Ertrag.
 - **Tiere:** In der ganzen Welt leben Herden je nach Biom (sie entstehen rund um den Spieler und laufen auf dem echten Gelände) – Rehe, Wildschweine, Füchse, Hasen, Eichhörnchen und Elche in Wäldern, Schneehasen in der Kälte, Zebras, Giraffen, Elefanten und Erdmännchen in der Savanne, Capybaras an Küsten und Sümpfen; auf anderen Planeten eigene Arten. Sie grasen und wandern friedlich umher, auch wenn man ihnen nahe kommt. Am Himmel kreisen Singvögel, Gänse in V-Formation, Papageien und nachts Eulen.
 - **Tutorial:** Neue Spieler bekommen 7 kurze Tipps (Laufen, Springen, Graben, Rucksack, Verkaufen, Shop, Aufträge), die sich selbst abhaken. Abschalten oder neu starten in den Einstellungen.
-- **Aufträge:** 45 aufeinander aufbauende Aufträge führen vom ersten Spatenstich über Verkauf, Werkzeuge, Höhlen, Bagger, Windrad, Strommast, Dynamit und Eisen weiter zu Schmelzofen, Barren, Kisten, Steinbohrer, Wallbox, Akkubetrieb, voller Kiste, Gold, Platin, Maschinenwerkzeugen und bis zum Planetenkern. Der aktuelle Auftrag steht links oben im HUD. Jeder Auftrag bringt Credits.
+- **Aufträge:** 68 aufeinander aufbauende Aufträge führen vom ersten Spatenstich über Verkauf, Werkzeuge, Höhlen, Bagger, Windrad, Strommast, Dynamit und Eisen weiter zu Schmelzofen, Barren, Kisten, Steinbohrer, Wallbox, Akkubetrieb, voller Kiste, Gold, Platin, Maschinenwerkzeugen und bis zum Planetenkern. Der aktuelle Auftrag steht links oben im HUD. Jeder Auftrag bringt Credits.
 - **Lieferaufträge (Verkaufsstation → Tab „Aufträge“):** Jeden Spieltag bestellen Kunden drei Rohstoffe (leicht / mittel / schwer) passend zur bisher erreichten Tiefe und zahlen das 1,6- bis 2,6-Fache des Verkaufspreises, teils mit Bonus (Fackeln, Dynamit). Geliefert wird aus dem Rucksack; fehlt etwas, kann der Rest nach Rückfrage aus dem gemeinsamen Lager kommen. Mit Schmelzofen werden auch Barren bestellt.
 - **Schmelzofen (Shop → Maschinen):** Hat Slots wie in Satisfactory: Erz und Kohle füllt ihr von Hand (aus Rucksack oder Lager) oder per Förderband ein, die Barren (Kupfer, Zinn, Eisen, Bronze, Silber, Gold, Platin, Titan) liegen im eigenen Speicher des Ofens (100, ausbaubar) oder laufen aufs Band – rund 40 % mehr wert als die Zutaten. Rezept wählbar oder automatisch das lohnendste. Upgrades machen ihn schneller.
 - **Bauen [9]:** Abgebaute Blöcke wieder setzen, z. B. um Löcher zu schließen oder Treppen zu bauen. Selbst gesetzte Blöcke ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus).
@@ -143,12 +146,21 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
   - Regionen mit mehr oder weniger Höhlen.
 
   Auf Höhlenböden liegen gelegentlich Schatztruhen, im Lehm und Kalk stecken Fossilien.
-- **Errungenschaften:** 49 Stück, davon 14 versteckte **Easter Eggs**. Sie erscheinen im Menü nur als „???“ mit einem Rätsel-Hinweis, die Lösung wird hier nicht verraten. Jede Errungenschaft zahlt Credits in die gemeinsame Kasse.
+- **Errungenschaften:** 62 Stück, davon 14 versteckte **Easter Eggs**. Sie erscheinen im Menü nur als „???“ mit einem Rätsel-Hinweis, die Lösung wird hier nicht verraten. Jede Errungenschaft zahlt Credits in die gemeinsame Kasse.
 - Abgebaute Blöcke verschwinden wirklich, der Schacht wird sichtbar tiefer, neue Schichten und Erzadern tauchen auf.
 - **Aufnahme-Filter (Inventar → Tab „🧲 Aufnahme-Filter“):** Jeder Spieler wählt, welche abgebauten Blöcke in seinen Rucksack kommen – einzeln, pro Gruppe oder per Schnellwahl („Ohne Erde & Gestein“, „Nur Erze & Funde“). Ausgeschlossenes wird beim Abbauen (auch Flächenabbau und Dynamit) weder aufgenommen noch liegen gelassen; Ausrüstung, Kisten und selbst gesetzte Blöcke kommen immer zurück. Abbaumaschinen (Bagger, Erzbohrer, Großbohranlage) haben im Maschinenfenster einen eigenen Aufnahme-Filter: Ausgeschlossenes verwerfen sie, statt es aufs Band oder in ihren Speicher zu legen.
 - **Verkaufsstation:** Rucksack → gemeinsame Credits. **Lager:** Rohstoffe gemeinsam einlagern und wieder entnehmen oder im Reiter „Verkaufen“ direkt zu Credits machen (Metalle werden für Werkzeuge und Maschinen gebraucht).
 - **Lager-Ansicht (src/ui/StorageView.js):** Raster mit zwei Ansichten, die jeder Spieler für sich einstellt (`playerState.storeView`): *Kategorien* (acht einklappbare Gruppen, sortiert nach Wert, Menge, Name oder von Hand) und *Eigene Ordnung* (feste Fächer, frei per Ziehen belegbar). Dazu Suche, Ziehen zwischen Rucksack und Lager und Shift + Klick für ganze Stapel.
 - **Werkzeuge wie in Minecraft:** Schaufel (weiche Böden, 4 Stufen: Holz/Stein/Eisen/Stahl), Spitzhacke (Gestein & Erze, 4 Stufen – das Material bestimmt, welche Erze gehen) Axt (Holz & Kakteen, 4 Stufen) und ab 600 m Maschinenwerkzeuge (Presslufthammer bis Plasmabohrer). Gekaufte Werkzeuge landen in der Schnellleiste (1–9 oder Mausrad).
+- **Wegkarte [N] und Schutzausrüstung (seit 0.11):** `ui/PathUI.js` zeigt alle 44 Schichten mit dem nächsten Schritt. Ohne Aschemaske, Thermoanzug oder Sporenfilter baut man auf Ignis, Glacius und Nexaris nur mit halber Kraft ab.
+- **Flüssigkeiten (seit 0.11, `machines/FluidNet.js`):** Pumpen (Wasser 40 l/s, Lava 12 l/s), Rohre und Tanks bilden Rohrnetze mit je einer Flüssigkeit. Wassergekühlte Maschinen laufen 25 % schneller, das Lava-Kraftwerk macht aus 4 l/s Lava 120 kW. Der Uranreaktor liefert 500 kW ohne Kühlung.
+- **Montagewerk, schnelle Bänder, Verkaufsterminal, Laternen, Flutlicht, Lichtschalter, Teleporter (seit 0.11).** Die Übersicht „Produktion“ steht im Inventar.
+- **Bauplaner (seit 0.11, `player/Planner.js`, `multiplayer/BuildPlans.js`):** kopiert Gebautes bis 16³ Blöcke; der Host prüft, bezahlt und setzt.
+- **Angeln, Felder, Zähmen (seit 0.11, `resources/Nature.js`):** eigene Fische je Planet, Weizen/Karotten/Kürbisse in vier Wachstumsstufen, Tiere werden mit Futter zahm.
+- **Besondere Orte (neue Welten, gen 7, `world/Places.js`):** verlassene Minen, Kristallhöhlen und Ruinen mit Schatztruhen.
+- **Weltereignisse (seit 0.11, `multiplayer/WorldEvents.js`):** alle 12 bis 22 Minuten Meteorit, Erdbeben oder reisender Händler; Gebautes und die Basis bleiben verschont.
+- **Rechte (seit 0.11, `multiplayer/Rights.js`):** Der Host sperrt je Mitspieler Abbauen, Bauen, Kaufen, Verkaufen, Lager oder Rakete.
+- **Controller (`core/Pad.js`) und Anzeige (`ui/Display.js`):** Sticks und Tasten werden in normale Eingaben übersetzt, in Fenstern gibt es einen Zeiger. Anzeigegröße 80–150 %, Farben für Farbenblinde, hoher Kontrast.
 - **Shop:** Werkzeuge, Ausrüstung, 5 Upgrades (Geschwindigkeit, Ertrag, Rucksack, Abbaufläche 3×3/5×5 – mit [C] umschaltbar bis auf einzelne Blöcke, Anzeige AN/AUS neben der Schnellleiste, Rohrpost), Maschinen-Bausätze und Forschung – links Kategorien, in der Mitte die Artikel (grün = gekauft, gold = kaufbar, grau mit Schloss = gesperrt), rechts Details mit großem Bild, Werten und Kosten. Der Shop wächst mit eurer Welt: **Bergbau-Händler** (Holz & Laternen) zu Beginn, **Handelskontor** (Pixel-Inventar mit großen Slots und Stufenleiste) ab 150 m Tiefe oder 3 Forschungen, **Mining Corporation** (Industrie-Terminal) ab 600 m oder 10 Forschungen. Einmal freigeschaltete Designs bleiben für den Spieler in allen Welten verfügbar; unter **Einstellungen → Shop-Design** wählt jeder selbst „Automatisch“ (immer die neueste Stufe) oder ein festes Design (auch über A/B/C oben im Shop). **Verkaufsstation:** frei wählen, was und wie viel verkauft wird.
 - **Voller Rucksack:** Abgebaute Blöcke bleiben als kleine Items liegen (für alle sichtbar) und werden beim Drüberlaufen aufgehoben, sobald Platz ist. Sie verschwinden nach 20 Minuten Spielzeit.
 - **Maschinen:** *Automatischer Bagger* (3×3, startet in Erde/Lehm, Upgrades durchbrechen härteres Gestein bis Härte 6 und 1.000 m), *Erzbohrer* (holt nur Erze im Umkreis von 3 m), *Großbohranlage* (5×5 bis zum Kern) und *Schmelzofen*. Abbaumaschinen haben einen **eigenen Speicher** (500 Items, jede Ausbaustufe verdoppelt ihn, bis Stufe 5) und brauchen keine Kisten. Ihre Ausbeute geht auf ein wegführendes Förderband – ein **Band-Filter** im Maschinenfenster legt fest, was darauf darf (z. B. „Nur Erze & Funde“ für den Schmelzofen) – und sonst in den Speicher; ist er voll, stoppen sie. Entnehmen in den Rucksack oder mit dem Rohrpost-Upgrade direkt ins Lager. Sie starten langsam und werden mit jedem Upgrade deutlich stärker (doppelte Kraft je Stufe, +1 Härtestufe alle 2 Stufen). Sie arbeiten sichtbar, aber **nur solange jemand aktiv spielt**: Offline gibt es keine Produktion, und sind alle Spieler 3 Minuten untätig, pausieren die Maschinen, bis wieder jemand spielt. Zu harte Blöcke umgeht der Bagger; blockiert ist er erst, wenn eine ganze Schicht zu hart ist.
@@ -303,6 +315,15 @@ art/textures/         Ausgangsbilder der Block-Texturen
 art/icons/            Ausgangsbilder der Icons und Werkzeuge (gemalte Blätter auf Magenta)
 scripts/              build-textures.cjs: baut den Texturatlas aus art/textures (`npm run textures`); build-icons.cjs: baut Icons und Werkzeuge aus art/icons (`npm run icons`)
 ```
+
+### Automatische Tests
+
+`npm test` prüft in wenigen Sekunden, ohne Fenster:
+
+- **Gelände:** Alle Generationen auf allen Planeten sehen noch genauso aus (`tests/terrain.json`). Für eine neue Generation ergänzt `npm run test:terrain` die fehlenden Fingerabdrücke.
+- **Spielweg:** Von der Holzschaufel bis zur letzten Beschichtung gibt es keine Sackgasse, jede Maschine ist bezahlbar.
+- **Mehrspieler:** Vier Spieler an einem echten `HostManager` (Graben, Rechte, Markierungen, Händler, Weltereignisse).
+- **Daten und Englisch:** eindeutige Nummern, gültige Rezepte und Kosten, vorhandene Bilder, übersetzte Texte.
 
 ### Performance-Grundsätze
 

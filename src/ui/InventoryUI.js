@@ -97,7 +97,8 @@ function startDrag(game, ev, el) {
 /** Icon (Data-URL) einer Ressource bzw. eines Gegenstands */
 export function resIcon(key) {
   if (RESOURCES[key]?.item || RESOURCES[key]?.bar || RESOURCES[key]?.icon) return itemIcon(key);
-  if (BLOCK_BY_KEY[key]) return blockIconUrl(key);
+  // auch Bauteile, deren Gegenstand kein eigener Block ist (Stuhl, Schild, Fenster …)
+  if (BLOCK_BY_KEY[key] || isPlaceable(key)) return blockIconUrl(key);
   return null;
 }
 
