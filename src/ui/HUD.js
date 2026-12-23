@@ -261,6 +261,8 @@ export class HUD {
       if (Math.hypot(wx, wz) < 2) continue;
       put(deg(Math.atan2(wx, -wz)), `<b style="color:${w.c}">${w === act ? '📍' : '•'}</b>`, w === act ? 'wp active' : 'wp');
     }
+    // Markierungen der Spieler, Meteoriten
+    for (const p of g.pings.list) put(deg(Math.atan2(p.x - pl.pos.x, -(p.z - pl.pos.z))), `<b style="color:${escapeHtml(p.c)}">◆</b>`, 'wp');
     let target = `Basis ${dist > 3 ? fmt(Math.round(dist)) + ' m' : 'hier'}`;
     if (act) {
       const dd = Math.round(Math.hypot(act.x + 0.5 - pl.pos.x, act.z + 0.5 - pl.pos.z));

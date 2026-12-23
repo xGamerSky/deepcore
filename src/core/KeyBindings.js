@@ -24,6 +24,7 @@ export const ACTIONS = [
   { id: 'hook', label: 'Enterhaken', def: 'KeyF' },
   { id: 'dynamite', label: 'Dynamit werfen', def: 'KeyG' },
   { id: 'scan', label: 'Erzscanner', def: 'KeyR' },
+  { id: 'ping', label: 'Stelle markieren', def: 'KeyT' },
   { id: 'pneumatic', label: 'Rohrpost', def: 'KeyV' },
   { id: 'chat', label: 'Chat', def: 'Enter' },
 ];

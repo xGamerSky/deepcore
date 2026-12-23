@@ -5,12 +5,16 @@
  * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
+import { Pings } from '../ui/Pings.js';
+import { openTrader } from '../ui/TraderUI.js';
+import { EventsFx } from '../world/EventsFx.js';
 import { buildRemap } from './KeyBindings.js';
 import { Color3 } from './babylon.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout } from '../progression/ToolRegistry.js';
 import { SceneManager } from './SceneManager.js';
+import { tr } from './i18n.js';
 import { GraphicsFx } from './GraphicsFx.js';
 import { SoundScape } from './SoundScape.js';
 import { InputManager } from './InputManager.js';
@@ -124,6 +128,8 @@ export class Game extends Emitter {
     if (playerState.position) this.player.setPosition(playerState.position);
     else this.goHome(0);
     this.gear = new Gear(this);
+    this.pings = new Pings(this);
+    this.eventsFx = new EventsFx(this);
     this.applySettings();
     this.sound = new Sound();
     this.sound.volume = this.profile.settings.volume ?? DEFAULT_VOLUME;
@@ -394,6 +400,22 @@ export class Game extends Emitter {
     this.ui.refresh();
   }
 
+  /** Besonderen Ort betreten: einmal je Welt melden und als Wegpunkt vorschlagen */
+  lookForPlaces(dt) {
+    const places = this.state.world.gen.places;
+    if (!places || (this.placeT = (this.placeT || 0) - dt) > 0) return;
+    this.placeT = 1;
+    const p = this.player.pos,
+      here = places.here(p.x, p.y, p.z);
+    if (!here) return;
+    const k = `${this.state.meta.planet}:${here.kind}:${here.x},${here.z}`,
+      seen = (this.playerState.places ||= []);
+    if (seen.includes(k)) return;
+    seen.push(k);
+    this.sound.play('coin', 0.7);
+    this.ui.toast(`Entdeckt: ${tr(here.name)}! Schau dich nach Truhen um.`, 'good', 6000);
+  }
+
   /** Nächstgelegene Station / Maschine für [E] */
   computeInteraction() {
     if (this.rocket.seat) return this.rocket.interaction();
@@ -415,6 +437,8 @@ export class Game extends Emitter {
       if (hit && BLOCKS[hit.id]?.shape === 'sign') return { kind: 'sign', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Schild beschriften' };
       if (hit && hit.id === BLOCK_BY_KEY.sorter.id) return { kind: 'sorter', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Sortierer einstellen' };
     }
+    const shopman = this.state.meta.trader;
+    if (shopman && shopman.planet === this.state.meta.planet && Math.hypot(shopman.x - p.x, shopman.z - p.z) < 3.5 && Math.abs(shopman.y - p.y) < 3) return { kind: 'trader', label: '<span class="key">E</span>Mit dem Händler handeln' };
     let best = null;
     for (const k of STATION_KEYS) {
       const d = this.env.stationDist(k, p.x, p.z, p.y);
@@ -495,7 +519,10 @@ export class Game extends Emitter {
     this.falling.update(dt);
     this.remotePlayers.update(dt, this.animals?.day, this.rocket);
     this.effects.update(dt, this.sceneManager.camera.position);
+    this.eventsFx.update(dt);
     this.worldFx.update(dt);
+    this.pings.update(dt);
+    this.lookForPlaces(dt);
     this.ambience.update(dt);
     this.soundscape.update(dt, this);
     this.weather.update(dt);
@@ -641,7 +668,7 @@ export class Game extends Emitter {
       if (/^Digit[1-9]$/.test(code) && this.ui.current?.onDigit) return this.ui.current.onDigit(+code.slice(5) - 1);
       if (code === 'Escape') this.ui.closePanel();
       else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
-      else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine'].includes(this.ui.current?.key)) this.ui.closePanel();
+      else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine', 'trader'].includes(this.ui.current?.key)) this.ui.closePanel();
       else if (code === 'KeyJ' && this.ui.isPanel('pause') && this.ui.current.tab === 'ach') this.ui.closePanel();
       else if (code === 'KeyN' && this.ui.isPanel('pause') && this.ui.current.tab === 'path') this.ui.closePanel();
       else if (code === 'KeyM' && this.ui.isPanel('map')) this.ui.closePanel();
@@ -674,6 +701,7 @@ export class Game extends Emitter {
         else if (it.toggle !== undefined) openMachine(this, it.id);
         else if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
         else if (it.kind === 'cabin') this.rocket.interact(it.act);
+        else if (it.kind === 'trader') openTrader(this);
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);
@@ -700,6 +728,9 @@ export class Game extends Emitter {
         if (this.build.active && this.build.rotate()) break;
         if (this.gear.planner.rotate()) break;
         this.gear.scan();
+        break;
+      case 'KeyT':
+        this.pings.send();
         break;
       case 'KeyG':
         this.gear.throwDynamite();
@@ -1069,6 +1100,8 @@ export class Game extends Emitter {
     this.drops.dispose();
     this.falling.dispose();
     this.gear.dispose();
+    this.pings.dispose();
+    this.eventsFx.dispose();
     this.worldFx?.dispose();
     this.ambience?.dispose();
     this.soundscape?.dispose();

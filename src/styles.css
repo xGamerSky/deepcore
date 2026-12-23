@@ -3160,3 +3160,16 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .mc-cool.on { color: #c9efff; background: rgba(67, 185, 232, 0.2); border-color: rgba(67, 185, 232, 0.5); }
 .tp-name { width: 190px; padding: 5px 9px; text-align: right; font: inherit; color: inherit; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; }
 .prod-table td { white-space: nowrap; }
+
+/* Markierungen und Handel (seit 0.11) */
+#pings { position: fixed; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.ping { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 6px; margin: -14px 0 0 -9px; font-size: 13px; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+.ping i { width: 14px; height: 14px; background: var(--c); border: 2px solid #fff; transform: rotate(45deg); box-shadow: 0 0 10px var(--c); animation: pingpop 1.2s ease-in-out infinite; }
+.ping b { color: var(--c); }
+.ping span { opacity: 0.85; }
+.ping.edge b { display: none; }
+@keyframes pingpop { 50% { transform: rotate(45deg) scale(1.25); } }
+.trade-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.trade-row img { width: 40px; height: 40px; image-rendering: auto; }
+.rights th, .rights td { text-align: center; }
+.rights th:first-child, .rights td:first-child { text-align: left; }

@@ -161,6 +161,9 @@ export class SyncManager {
       case 'planBuilt':
         g.gear.planner.onBuilt(msg);
         break;
+      case 'ping':
+        g.pings.add(msg);
+        break;
       case 'fishBite':
         g.gear.fishing.onBite();
         break;
@@ -223,7 +226,8 @@ export class SyncManager {
         g.chat?.add(msg.from, msg.color, msg.text);
         break;
       case 'fx':
-        if (msg.k === 'teleport') {
+        if (msg.k === 'meteor' || msg.k === 'impact' || msg.k === 'quake' || msg.k === 'vein') g.eventsFx.onFx(msg);
+        else if (msg.k === 'teleport') {
           g.effects.burst(msg.x, msg.y + 1, msg.z, '#b18cff', 26, 1.4);
           g.sound.playFx('slotout', 0.7);
         } else if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
@@ -297,6 +301,14 @@ export class SyncManager {
           break;
         case 'sg':
           st.signs.set(e[1], e[2]);
+          break;
+        case 'tr':
+          st.meta.trader = e[1];
+          g.ui.refresh();
+          break;
+        case 'rt':
+          st.meta.rights = e[1];
+          g.ui.refresh();
           break;
         case 'sg-':
           st.signs.delete(e[1]);

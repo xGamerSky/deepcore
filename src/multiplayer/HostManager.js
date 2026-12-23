@@ -28,7 +28,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { baseProtected, BASE_MSG, STATIONS, updateGate, homeInFrontOf, setBaseLayout, stationRect } from '../world/BaseZone.js';
+import { baseProtected, BASE_MSG, STATIONS, STATION_KEYS, updateGate, homeInFrontOf, setBaseLayout, stationRect } from '../world/BaseZone.js';
 import { checkStation, levelSite } from '../machines/StationPlacement.js';
 import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 
@@ -40,6 +40,8 @@ import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, PLACE_AS, BLO
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { ROD_RANGE, BITE_S, STAGES, GROW_DRY, GROW_WET, WATER_REACH, biteWait, rollCatch, harvest } from '../resources/Nature.js';
 import { buildPlan } from './BuildPlans.js';
+import { WorldEvents } from './WorldEvents.js';
+import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
 import { RESEARCH_BY_ID, researchBlocker, setResearch } from '../progression/Research.js';
@@ -80,6 +82,7 @@ export class HostManager {
     this.home = this.state.meta.planet || 'terra';
     /** Planet, dessen Daten gerade in this.state und den Laufzeitfeldern stehen */
     this.cur = this.home;
+    this.worldEvents = new WorldEvents(this);
     /** Laufzeitdaten der übrigen geladenen Planeten: key -> { …PLANET_RUNTIME } */
     this.pctx = {};
     /** Ereignisse für alle Planeten (Wirtschaft, Statistik …) */
@@ -191,6 +194,38 @@ export class HostManager {
       if (pl.id === this.net.localId || pl.id === except || this.planetOf(pl) !== this.cur) continue;
       this.net.sendTo(pl.id, msg, unreliable);
     }
+  }
+
+  /** Meldung an alle auf dem aktuellen Planeten */
+  planetNotice(text) {
+    this.bcast({ t: 'notice', text }, { includeLocal: true });
+  }
+  /** Mindestens d Meter von allen Gebäuden der Basis entfernt? */
+  offStations(x, z, d) {
+    return STATION_KEYS.every((k) => this.stationDist(k, x, z) > d);
+  }
+
+  /** Markierung eines Spielers an alle auf seinem Planeten */
+  onPing(pl, msg) {
+    const p = [msg.x, msg.y, msg.z].map(Number);
+    if (!p.every(Number.isFinite) || Math.hypot(p[0] - pl.p[0], p[1] - pl.p[1], p[2] - pl.p[2]) > 120) return;
+    const now = performance.now();
+    if (now - (pl.pingAt || 0) < 400) return;
+    pl.pingAt = now;
+    this.bcast({ t: 'ping', x: p[0], y: p[1], z: p[2], n: String(msg.n || '').slice(0, 30), from: pl.name, c: pl.color }, { includeLocal: true });
+  }
+
+  /** Rechte eines Mitspielers ändern (nur der Host) */
+  onRights(pl, msg) {
+    if (pl.id !== this.net.localId || !Object.hasOwn(RIGHTS, String(msg.right))) return;
+    const pid = String(msg.pid || '').slice(0, 40);
+    if (!pid) return;
+    const all = (this.state.meta.rights ||= {}),
+      r = (all[pid] ||= {});
+    if (msg.on) delete r[msg.right];
+    else r[msg.right] = 0;
+    if (!Object.keys(r).length) delete all[pid];
+    this.events.push(['rt', { ...all }]);
   }
 
   /** Abstand zu einer Station der Basis des aktuellen Planeten (wie Environment.stationDist) */
@@ -1108,6 +1143,7 @@ export class HostManager {
     this.fluids.update(dt);
     this.growSaplings(dt);
     this.updateFishing(dt);
+    this.worldEvents.update(dt);
     this.updateRocket();
     // Dynamit
     for (let i = this.blasts.length - 1; i >= 0; i--) {
@@ -1156,6 +1192,15 @@ export class HostManager {
 
   handle(id, msg, pl) {
     try {
+      const right = rightFor(msg.t);
+      if (right && id !== this.net.localId && !allowed(this.state.meta, pl.profileId, right)) {
+        const why = `Der Host hat dir „${RIGHTS[right].name}“ nicht erlaubt.`;
+        // wer weitergräbt, soll nicht mit Meldungen überschüttet werden
+        const quiet = performance.now() - (pl.deniedAt || -1e9) < 3000;
+        if (!quiet) pl.deniedAt = performance.now();
+        if (msg.t === 'mine') return this.reply(id, { t: 'mineFail', x: msg.x, y: msg.y, z: msg.z, why: quiet ? '' : why });
+        return quiet ? undefined : this.fail(id, why);
+      }
       switch (msg.t) {
         case 'pos':
           // aktiv = bewegt sich, sieht sich um oder baut ab
@@ -1233,6 +1278,12 @@ export class HostManager {
           return this.onPlaceBlock(pl, msg);
         case 'door':
           return this.onDoor(pl, msg);
+        case 'ping':
+          return this.onPing(pl, msg);
+        case 'rights':
+          return this.onRights(pl, msg);
+        case 'trade':
+          return this.worldEvents.trade(pl, msg);
         case 'planBuild':
           return buildPlan(this, pl, msg);
         case 'fishCast':

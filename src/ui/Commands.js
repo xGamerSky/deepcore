@@ -55,6 +55,13 @@ function gotoPlanet(game, p, chat) {
   game.travelTo(p.key, { everyone: true });
 }
 
+/** [Name, Beschreibung, Art] */
+const EVENTS = [
+  ['meteorit', 'Ein Meteorit schlägt in der Nähe ein', 'meteor'],
+  ['erdbeben', 'Die Erde bebt, unter Tage kommt Erz zum Vorschein', 'quake'],
+  ['haendler', 'Ein Händler kommt zur Basis', 'trader'],
+];
+
 export const COMMANDS = [
   {
     name: 'planet',
@@ -98,6 +105,22 @@ export const COMMANDS = [
       game.snapshots?.savePlayer();
       if (ps.lavaproof) chat.note('Lava-Schutz ist an: Lava macht dir nichts mehr aus.', 'good');
       else chat.note('Lava-Schutz ist aus: Lava ist wieder heiß.', 'warn');
+    },
+  },
+  {
+    name: 'ereignis',
+    en: 'event',
+    icon: '☄',
+    usage: '<Name>',
+    desc: 'Ein Weltereignis auslösen (nur Host)',
+    args: () => EVENTS.map(([value, label]) => ({ value, label })),
+    run: (game, arg, chat) => {
+      if (!game.net.isHost) return chat.note('Nur der Host kann Ereignisse auslösen.', 'bad');
+      const q = norm(arg);
+      const e = q && EVENTS.find((x) => x[0].startsWith(q));
+      if (!e) return chat.note('Welches Ereignis? Zur Auswahl stehen:', 'warn', EVENTS.map((x) => `/ereignis ${x[0]}`).join(' · '));
+      const kind = e[2];
+      if (!game.host.withPlanet(game.state.meta.planet, () => game.host.worldEvents.start(kind))) chat.note('Das geht hier gerade nicht.', 'warn');
     },
   },
   { name: 'home', desc: 'Zurück zum Startpunkt', run: (game) => game.startRecall() },

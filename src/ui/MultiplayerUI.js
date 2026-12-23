@@ -1,6 +1,7 @@
 /**
  * Pausemenü mit Multiplayer-Lobby, Planetenübersicht, Einstellungen und Steuerung.
  */
+import { RIGHTS, allowed } from '../multiplayer/Rights.js';
 import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS, questsFor } from '../progression/Achievements.js';
@@ -53,7 +54,8 @@ export const CONTROLS = [
   ['W / Leertaste', 'An einer Leiter: hoch bis zum Leiterende, [Shift] festhalten'],
   ['F', 'Enterhaken schießen (bis 24 m), [Leertaste] lässt los'],
   ['G', 'Dynamit werfen (Zündzeit 2,5 s)'],
-  ['R', 'Erzscanner (Erze durch Wände sehen)'],
+  ['R', 'Erzscanner (Erze durch Wände sehen), mit dem Bauplaner: Plan drehen'],
+  ['T', 'Stelle für alle markieren'],
   ['Leertaste im Wasser', 'Nach oben schwimmen'],
   ['V', 'Rohrpost: Rucksack von überall einlagern (Upgrade)'],
   ['Enter', 'Chat'],
@@ -233,6 +235,22 @@ export function achievementsHtml(game) {
     <div class="ach-grid">${eggs.map(card).join('')}</div>`;
 }
 
+/** Rechte der Mitspieler: Tabelle zum An- und Ausschalten (nur beim Host) */
+function rightsHtml(game) {
+  const meta = game.state.meta,
+    me = game.profile.profileId;
+  const known = new Map([...game.host.players.values()].filter((p) => p.profileId !== me).map((p) => [p.profileId, p.name]));
+  for (const pid of Object.keys(meta.rights || {})) if (!known.has(pid)) known.set(pid, game.state.team?.[pid]?.name || 'Spieler');
+  if (!known.size) return '';
+  const keys = Object.keys(RIGHTS);
+  return `<div class="section-title" style="margin-top:16px">Rechte der Mitspieler</div>
+    <table class="list rights"><tr><th>Name</th>${keys.map((k) => `<th title="${escapeHtml(RIGHTS[k].desc)}">${escapeHtml(RIGHTS[k].name)}</th>`).join('')}</tr>
+    ${[...known]
+      .map(([pid, name]) => `<tr><td>${escapeHtml(name)}</td>${keys.map((k) => `<td><input type="checkbox" ${allowed(meta, pid, k) ? 'checked' : ''} data-act="right" data-arg="${escapeHtml(pid)}|${k}"></td>`).join('')}</tr>`)
+      .join('')}</table>
+    <p class="muted small-note">Gilt sofort und bleibt in der Welt gespeichert.</p>`;
+}
+
 export function openPauseMenu(game, tab = 'game') {
   const net = game.net;
   const elsewhere = elsewhereOf(game);
@@ -306,6 +324,7 @@ export function openPauseMenu(game, tab = 'game') {
                   <td class="num">${local ? '' : `<button class="small danger" data-act="kick" data-arg="${escapeHtml(p.id)}" title="Aus dieser Sitzung entfernen">Entfernen</button>`}</td></tr>`;
               })
               .join('')}</table>
+            ${rightsHtml(game)}
             <div class="row" style="margin-top:12px">${net.lobbyOpen ? '<button data-act="closeLobby">Lobby schließen</button>' : ''}<button data-act="netTest">🔌 Verbindung testen</button></div>
             ${netTestHtml(netTestResult)}`;
         }
@@ -442,6 +461,10 @@ export function openPauseMenu(game, tab = 'game') {
       trackSkip: () => {
         game.music?.skip();
         setTimeout(() => game.ui.refresh(), 2200);
+      },
+      right: (arg, el) => {
+        const [pid, right] = arg.split('|');
+        game.net.sendToHost({ t: 'rights', pid, right, on: el.checked });
       },
       invert: (_, el) => game.updateSettings({ invertY: el.checked }),
       autoStep: (_, el) => game.updateSettings({ autoStep: el.checked }),
