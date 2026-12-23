@@ -779,6 +779,7 @@ export class Animals {
     p.attach('head', m.head.parts, m.head.at, v.head);
     if (m.horns && horns) p.attach('horns', m.horns, m.head.at, v.head);
     p.attach('tail', m.tail.parts, m.tail.at, v.tail);
+    v.reach = p.reach();
     m.legs.forEach((l, i) =>
       l.at.forEach(([x, z]) => {
         const hip = this.joint(body, x, l.y, z);
@@ -1214,13 +1215,17 @@ export class Animals {
     const p = a.phase,
       t = a.breath,
       go = a.go;
-    v.root.position.set(a.x, a.y || 0, a.z);
+    if (v.reach) this.ground.tuck(a, v.reach, moving, dt);
+    const back = a.tuck || 0;
+    v.root.position.set(a.x + Math.sin(a.yaw) * back, a.y || 0, a.z + Math.cos(a.yaw) * back);
     v.root.rotation.y = a.yaw;
     // Grasen: Kopf langsam senken, dabei kauen und ab und zu aufschauen
-    const grazeTarget = !moving && a.state === 'idle' && Math.sin(t * 0.35 + a.x) > 0.2 ? 1 : 0;
+    const shy = a.tk?.shy;
+    const grazeTarget = !moving && !shy && a.state === 'idle' && Math.sin(t * 0.35 + a.x) > 0.2 ? 1 : 0;
     a.graze += (grazeTarget - a.graze) * Math.min(1, dt * 1.6);
     const g = a.graze * a.graze * (3 - 2 * a.graze);
-    const look = Math.sin(t * 0.43 + a.z) * Math.sin(t * 0.17); // umschauen, mit Pausen
+    a.look = (a.look ?? 1) + ((shy ? 0 : 1) - (a.look ?? 1)) * Math.min(1, dt * 4);
+    const look = Math.sin(t * 0.43 + a.z) * Math.sin(t * 0.17) * a.look; // umschauen, mit Pausen
     if (sp.upright) {
       v.head.rotation.y = look * 1.1 * (1 - go * 0.7);
       v.head.rotation.x = Math.sin(t * 0.9) * 0.04;

@@ -109,3 +109,27 @@ test('Schräg vor einer Tür stellt sich ein Tier mittig und kommt durch', () =>
   }
   assert.equal(w.body.center({ x: 3.2, y: 1, z: 4.4, base: 1 }, 0, 1, 0.1), null, 'vor einer Wand kein Seitenschritt');
 });
+
+test('Schnauze und Schwanz ragen nicht in Stämme', () => {
+  const R = { front: { len: 1.2, w: 0.2, lo: 0.6, hi: 1.5 }, back: { len: 0.7, w: 0.05, lo: 0.6, hi: 1 } };
+  const settle = (w, a) => {
+    for (let i = 0; i < 200; i++) w.body.tuck(a, R, false, 0.03);
+    return w.body.inside(a, a.yaw, a.tuck, R);
+  };
+  const w = flat();
+  for (const y of [1, 2, 3]) w.set(5, y, 5, 'oak_log');
+  // yaw 0 = Blick nach -z: der Stamm steht 0,8 m vor der Mitte, die Schnauze reicht 1,2 m weit
+  const a = { x: 5.5, y: 1, z: 6.8, yaw: 0 };
+  assert.ok(w.body.inside(a, 0, 0, R) > 0);
+  assert.equal(settle(w, a), 0);
+  assert.ok(a.tuck > 0.3 && a.tuck < 0.7, `rückt zurück: ${a.tuck}`);
+  // freies Feld: nichts verschiebt sich
+  const b = { x: 20, y: 1, z: 20, yaw: 1 };
+  assert.equal(settle(w, b), 0);
+  assert.equal(b.tuck, 0);
+  // quer im schmalen Gang: dreht sich in Gangrichtung
+  const g = flat();
+  for (let z = 0; z < 14; z++) for (const x of [4, 6]) for (const y of [1, 2]) g.set(x, y, z, 'stone');
+  const c = { x: 5.5, y: 1, z: 7, yaw: 1.2 };
+  assert.equal(settle(g, c), 0);
+});

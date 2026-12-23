@@ -28,6 +28,8 @@ const GRAVITY = 22;
 const CLIMB = 5; // m/s beim Hochsteigen einer Stufe
 const DROP_SCAN = 48; // so weit wird nach unten nach Boden gesucht
 const EPS = 0.01;
+const TUCK_POINTS = 6; // Prüfpunkte je Körperende
+const TUCK_MAX = 0.72; // so weit rückt das Modell höchstens (m)
 
 export class AnimalBody {
   constructor(game) {
@@ -126,6 +128,64 @@ export class AnimalBody {
     const by = Math.floor(y + EPS);
     for (const [ox, oz] of POINTS) for (const d of [1, 2]) if (FENCE[this.world.getBlock(Math.floor(x + ox * r), by - d, Math.floor(z + oz * r))]) return true;
     return false;
+  }
+
+  /** Wie viele Prüfpunkte von Kopf und Schwanz stecken in Blöcken, wenn das Modell um shift nach hinten rückt? */
+  inside(a, yaw, shift, R) {
+    const sx = Math.sin(yaw),
+      sz = Math.cos(yaw),
+      y = a.y || 0;
+    let n = 0;
+    for (const [dir, e] of [[-1, R.front], [1, R.back]]) {
+      const y0 = Math.floor(y + e.lo + 0.12),
+        y1 = Math.floor(y + e.hi - 0.08);
+      for (let k = 0; k <= TUCK_POINTS; k++) {
+        const d = dir * (0.3 + ((e.len - 0.3) * k) / TUCK_POINTS) + shift;
+        for (const w of [0, e.w, -e.w]) for (let by = y0; by <= y1; by++) if (this.cell(Math.floor(a.x + sx * d + sz * w), by, Math.floor(a.z + sz * d - sx * w)) === 1) n++;
+      }
+    }
+    return n;
+  }
+
+  /**
+   * Schnauze, Geweih und Schwanz ragen über den Rumpf hinaus. Statt in einen Stamm oder eine Wand zu ragen, rückt das
+   * Modell ein Stück vor oder zurück (a.tuck in m, nur Darstellung); ein stehendes Tier dreht sich, wenn das nicht reicht.
+   */
+  tuck(a, R, moving, dt) {
+    const T = (a.tk ??= { t: 0, x: NaN, z: 0, y: 0, yaw: 0, to: 0, goal: null });
+    T.t -= dt;
+    if (!this.world) return;
+    if (moving) T.goal = null;
+    if (T.goal !== null) {
+      // dreht sich gerade in eine freie Richtung
+      const d = T.goal - a.yaw;
+      a.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * 2);
+      if (Math.abs(d) < 0.01) T.goal = null;
+    } else if (!(Math.abs(a.x - T.x) + Math.abs(a.z - T.z) + Math.abs((a.y || 0) - T.y) + Math.abs(a.yaw - T.yaw) < 0.04) || T.t <= 0) {
+      Object.assign(T, { t: 0.4 + Math.random() * 0.2, x: a.x, z: a.z, y: a.y || 0, yaw: a.yaw });
+      const best = (yaw) => {
+        let n = this.inside(a, yaw, 0, R),
+          to = 0;
+        for (let d = 0.12; n && d <= TUCK_MAX; d += 0.12)
+          for (const q of [d, -d]) {
+            const k = this.inside(a, yaw, q, R);
+            if (k < n) [n, to] = [k, q];
+          }
+        return [n, to];
+      };
+      let [n, to] = best(a.yaw);
+      T.to = to;
+      if (n && !moving)
+        for (let d = 0.3; n && d < 3.2; d += 0.3)
+          for (const q of [d, -d]) {
+            const [k, t] = best(a.yaw + q);
+            if (k < n) [n, T.goal, T.to] = [k, a.yaw + q, t];
+          }
+      // steht vor der Schnauze etwas, bleibt der Kopf oben und schaut geradeaus
+      T.shy = this.inside(a, T.goal ?? a.yaw, T.to - 0.15, { ...R, front: { ...R.front, w: R.front.w + 0.2, lo: 0 } }) > 0;
+    }
+    const off = T.to - (a.tuck || 0);
+    a.tuck = Math.abs(off) < 0.002 ? T.to : (a.tuck || 0) + off * Math.min(1, dt * (Math.abs(T.to) > Math.abs(a.tuck || 0) ? 16 : 5));
   }
 
   /** Freie Linie zwischen zwei Stellen (keine Wand, kein Zaun, keine geschlossene Tür)? */

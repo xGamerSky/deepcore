@@ -703,6 +703,27 @@ export class PaintedAnimal {
     }
     return m;
   }
+  /** Wie weit Kopf (mit Geweih) und Schwanz vom Mittelpunkt wegragen: Länge, halbe Breite, Höhe von/bis (m) */
+  reach() {
+    if (this._reach) return this._reach;
+    const m = this.model,
+      end = (sign, groups) => {
+        const e = { len: 0.3, w: 0.05, lo: Infinity, hi: 0.4 };
+        for (const [key, at, k] of groups)
+          for (const suffix of ['', 'g']) {
+            const b = this.meshes.get(key + suffix)?.getBoundingInfo().boundingBox;
+            if (!b) continue;
+            e.len = Math.max(e.len, sign * (at[2] + (sign < 0 ? b.minimum.z : b.maximum.z) * k));
+            e.w = Math.max(e.w, Math.min(0.95, b.maximum.x * k * 0.95));
+            e.lo = Math.min(e.lo, at[1] + b.minimum.y * k);
+            e.hi = Math.max(e.hi, at[1] + b.maximum.y * k);
+          }
+        e.lo = Math.max(0, Math.min(e.lo, e.hi - 0.2));
+        return e;
+      };
+    const k = m.headScale || 1;
+    return (this._reach = { front: end(-1, [['head', m.head.at, k], ['horns', m.head.at, k]]), back: end(1, [['tail', m.tail.at, 1]]) });
+  }
   /** Körpergruppe als Instanz(en) an einen Knoten hängen */
   attach(key, parts, origin, parent, mirror = false) {
     for (const glow of [false, true]) {
