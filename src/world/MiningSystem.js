@@ -185,6 +185,36 @@ export class MiningSystem {
       b.material = this.game.chunks.material;
       b.position.set(0.02, 0, 0.32);
       b.rotation.set(0.2, 0.6, 0);
+    } else if (item === 'rod') {
+      // Angel: Griff, Rute, Rolle
+      const box = (w, h, d, mat, x, y, z, p) => {
+        const m = add(MeshBuilder.CreateBox('vmRod', { width: w, height: h, depth: d }, scene));
+        m.material = mat;
+        m.position.set(x, y, z);
+        if (p) m.parent = p;
+        return m;
+      };
+      const grip = box(0.035, 0.2, 0.035, this.vmMat('rodGrip', '#2f2a26'), 0, -0.04, 0.3);
+      grip.rotation.set(0.85, 0, 0.12);
+      box(0.018, 0.62, 0.018, this.vmMats.handle, 0, 0.4, 0, grip);
+      box(0.06, 0.05, 0.05, this.vmMat('rodReel', '#aeb7c0'), 0.03, 0.11, 0, grip);
+      box(0.012, 0.03, 0.012, this.vmMat('rodTip', '#e84d3d'), 0, 0.7, 0, grip);
+    } else if (item === 'planner' || item === 'feed') {
+      // Bauplan bzw. Futterbeutel
+      const plan = item === 'planner';
+      const b = add(MeshBuilder.CreateBox('vmPl', plan ? { width: 0.26, height: 0.19, depth: 0.01 } : { width: 0.14, height: 0.17, depth: 0.09 }, scene));
+      b.material = this.vmMat(plan ? 'planBlue' : 'feedBag', plan ? '#2d6fc4' : '#b88d5a');
+      b.position.set(0, 0.02, 0.32);
+      b.rotation.set(plan ? 0.7 : 0.15, plan ? 0.15 : 0.5, 0);
+      const deco = plan
+        ? [[0.16, 0.006, 0, 0.05], [0.16, 0.006, 0, -0.05], [0.006, 0.1, -0.08, 0], [0.006, 0.1, 0.08, 0]].map((q) => [...q, '#ffffff', -0.007])
+        : [[0.09, 0.09, 0, -0.01, '#f0e2c4', -0.047], [0.04, 0.03, 0, -0.03, '#8a4f2a', -0.05], [0.018, 0.02, -0.025, 0.005, '#8a4f2a', -0.05], [0.018, 0.02, 0, 0.014, '#8a4f2a', -0.05], [0.018, 0.02, 0.025, 0.005, '#8a4f2a', -0.05]];
+      for (const [w, h, x, y, c, z] of deco) {
+        const m = add(MeshBuilder.CreateBox('vmPd', { width: w, height: h, depth: 0.004 }, scene));
+        m.material = this.vmMat('pd' + c, c);
+        m.parent = b;
+        m.position.set(x, y, z);
+      }
     } else if (item === 'dynamite') {
       const d = add(MeshBuilder.CreateCylinder('vmD', { diameter: 0.06, height: 0.24, tessellation: 8 }, scene));
       d.material = this.vmMat('dyn', '#d32f2f');

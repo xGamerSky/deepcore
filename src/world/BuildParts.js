@@ -14,6 +14,8 @@ export const SIDES = [
   [0, 1, 0],
   [0, -1, 0],
 ];
+import { CROPS, STAGES } from '../resources/Nature.js';
+
 const DIRS = ['n', 'e', 's', 'w'];
 
 /** [Schlüssel, Name, Sorte, Härte, Stufe, Wert, Farbe, Kacheln] */
@@ -137,6 +139,37 @@ for (const [key, name, color] of [['belt2', 'Schnelles Förderband', '#e0a53a'],
     PARTS.push([id++, `${key}_${dir}`, name, 'soil', 0.6, 1, 0, color, 'belt', { drop: key }]);
   }
 
+// ------------------------------------------------------------------ Feldfrüchte (vier Stufen, 0 = frisch gesät)
+const stalk = (x, z, h, w = 0.05, y = 0, p = 1) => [x - w, y, z - w, x + w, h, z + w, p];
+const SPOTS = [[0.2, 0.24], [0.5, 0.18], [0.8, 0.26], [0.24, 0.54], [0.54, 0.5], [0.82, 0.58], [0.18, 0.82], [0.48, 0.8], [0.78, 0.84]];
+/** Blätter am Boden, Größe s */
+const leaves = (x, z, s, y = 0.04) => [[x - s, y, z - 0.05, x + s, y + 0.07, z + 0.05, 1], [x - 0.05, y + 0.05, z - s, x + 0.05, y + 0.12, z + s, 1]];
+const CROP_LOOK = {
+  // [Farbe, Kacheln (Frucht, Grün) je Stufe, Quader je Stufe]
+  wheat: ['#e2b63e', (s) => [{ t: 'blossom', c: '#f0c64a' }, { t: s > 1 ? 'blossom' : 'leaf', c: s === 3 ? '#c9a23c' : s === 2 ? '#a8ae42' : '#6fae3e' }], (s) =>
+    SPOTS.flatMap(([x, z], i) => {
+      const h = [0.16, 0.38, 0.62, 0.68][s] + (i % 3) * 0.05;
+      return s < 2 ? [stalk(x, z, h, 0.035)] : [stalk(x, z, h, 0.03), [x - 0.06, h - 0.04, z - 0.06, x + 0.06, h + (s === 3 ? 0.24 : 0.12), z + 0.06, s === 3 ? 0 : 1]];
+    })],
+  carrot: ['#ff8c28', () => [{ t: 'blossom', c: '#ff8c28' }, { t: 'leaf', c: '#4fae3a' }], (s) =>
+    [[0.26, 0.28], [0.74, 0.26], [0.5, 0.52], [0.24, 0.76], [0.76, 0.76]].flatMap(([x, z], i) => {
+      const h = [0.12, 0.24, 0.36, 0.46][s] + (i % 2) * 0.05;
+      const top = [stalk(x, z, h, 0.03, s === 3 ? 0.12 : 0), ...(s ? leaves(x, z, 0.06 + s * 0.035, h * 0.6) : [])];
+      return s === 3 ? [...top, [x - 0.08, 0, z - 0.08, x + 0.08, 0.13, z + 0.08, 0]] : top;
+    })],
+  pumpkin: ['#e07a1a', () => [{ t: 'blossom', c: '#ec821e' }, { t: 'leaf', c: '#4f8f34' }], (s) => [
+    ...(s === 0 ? [stalk(0.5, 0.5, 0.16, 0.04), ...leaves(0.5, 0.5, 0.14, 0.08)] : []),
+    ...(s > 0 ? [[0.08, 0, 0.46, 0.92, 0.07, 0.54, 1], ...leaves(0.2, 0.24, 0.08 + s * 0.04), ...leaves(0.8, 0.78, 0.08 + s * 0.04)] : []),
+    ...(s === 2 ? [[0.38, 0, 0.38, 0.62, 0.2, 0.62, 0]] : []),
+    ...(s === 3 ? [[0.2, 0.04, 0.26, 0.8, 0.5, 0.74, 0], [0.26, 0.02, 0.2, 0.74, 0.52, 0.8, 0], [0.46, 0.52, 0.46, 0.54, 0.64, 0.54, 1]] : []),
+  ]],
+};
+for (const [crop, c] of Object.entries(CROPS))
+  for (let s = 0; s < STAGES; s++) {
+    const [color, tiles, boxes] = CROP_LOOK[crop];
+    PARTS.push([id++, `${crop}_${s}`, c.name, 'plant', 0.1, 1, 1, color, 'decor', { part: true, shape: 'plant', crop, stage: s, drop: s === STAGES - 1 ? crop : c.seed, tiles: tiles(s), boxes: boxes(s) }]);
+  }
+
 /** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
 export const PART_PLACE = {
   sign: (d) => `sign_${d}`,
@@ -144,6 +177,7 @@ export const PART_PLACE = {
   shelf: (d) => `shelf_${d}`,
   belt2: (d) => `belt2_${d}`,
   belt3: (d) => `belt3_${d}`,
+  ...Object.fromEntries(Object.entries(CROPS).map(([k, c]) => [c.seed, () => `${k}_0`])),
   ...Object.fromEntries(['planks', 'planks_dark', 'metal'].map((m) => [`window_${m}`, (d) => `window_${m}_${d === 'n' || d === 's' ? 'n' : 'e'}`])),
 };
 /** Rezepte für die Kreissäge (Holz) und den Steinmetz (Stein) */

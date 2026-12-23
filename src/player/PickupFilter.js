@@ -23,6 +23,7 @@ const ALWAYS = new Set(['chest', 'sorter']);
 /** Gruppe eines Rohstoffs (null = nicht filterbar) */
 export function pickupGroupOf(key) {
   if (ALWAYS.has(key) || isGearItem(key) || RESOURCES[key]?.bar) return null;
+  if (RESOURCES[key]?.food) return null;
   const t = BLOCK_BY_KEY[key]?.type;
   if (t === 'soil') return 'soil';
   if (t === 'rock') return 'rock';

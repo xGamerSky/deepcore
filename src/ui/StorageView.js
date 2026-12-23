@@ -21,6 +21,7 @@ export const STORE_CATS = [
   { key: 'rock', name: 'Gestein', icon: 'stone' },
   { key: 'soil', name: 'Böden', icon: 'dirt' },
   { key: 'wood', name: 'Holz & Pflanzen', icon: 'oak_log' },
+  { key: 'food', name: 'Ernte & Fische', icon: 'wheat' },
   { key: 'build', name: 'Baumaterial', icon: 'stonebrick' },
   { key: 'part', name: 'Bauteile', icon: 'cog' },
   { key: 'gear', name: 'Ausrüstung & Technik', icon: 'torch' },
@@ -36,6 +37,7 @@ const PARTS = new Set(['cog', 'cable', 'circuit', 'pipe']);
 export function storeCat(key) {
   const r = RESOURCES[key];
   if (!r || r.item || key === 'rocket_fuel') return 'gear';
+  if (r.food) return 'food';
   if (PARTS.has(key)) return 'part';
   if (BUILD.test(key)) return 'build';
   if (r.bar) return 'bar';

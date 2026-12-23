@@ -85,7 +85,7 @@ const decorTile = (name) => (LEAF[name] ? tile(...LEAF[name]) : tile(DECOR_ALIAS
 function blockFaces(b) {
   if (b.tiles) {
     // Bauteil: Teil 0, dann (Ausrichtung) und die Kacheln der übrigen Teile
-    const set = (t) => (Array.isArray(t) ? t.map((n) => tile(n)) : [tile(t), tile(t), tile(t)]);
+    const set = (t) => (Array.isArray(t) ? t.map((n) => tile(n)) : Array(3).fill(t.t ? tile(t.t, t.c) : tile(t)));
     const [a, ...rest] = b.tiles.map(set);
     return [...a, null, ...rest];
   }

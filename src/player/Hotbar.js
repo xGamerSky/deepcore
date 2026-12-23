@@ -97,7 +97,7 @@ export function autoAdd(ps) {
     }
   };
   for (const k of KIND_ORDER) offer({ t: 'tool', k });
-  for (const k of Object.keys(ITEM)) offer({ t: 'item', k });
+  for (const k of Object.keys(ITEM)) if (k !== 'feed' || ps.inventory?.feed > 0) offer({ t: 'item', k });
   return added;
 }
 

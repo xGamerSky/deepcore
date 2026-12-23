@@ -95,7 +95,8 @@ const GEAR_GROUPS = [
   { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner'] },
   { key: 'climb', label: 'Klettern & Sprengen', keys: ['ladders', 'hook', 'bucket', 'dynamite'] },
   { key: 'heat', label: 'Schutz vor Hitze, Kälte & Sporen', keys: ['coolsuit', 'coolsuit2', 'ashmask', 'thermosuit', 'sporefilter'] },
-  { key: 'logistics', label: 'Logistik & Strom', keys: [] }, // alles Übrige
+  { key: 'nature', label: 'Angeln, Felder & Tiere', keys: ['rod', 'seed_wheat', 'seed_carrot', 'seed_pumpkin', 'feed'] },
+  { key: 'logistics', label: 'Bauen, Logistik & Strom', keys: [] }, // alles Übrige
 ];
 const MACHINE_GROUPS = [
   { key: 'mining', label: 'Abbau', test: (d) => !d.kind },

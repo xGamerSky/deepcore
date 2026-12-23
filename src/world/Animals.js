@@ -35,7 +35,7 @@ const VOX_CELL = 30,
 // Modelle: AnimalModels.js, gemalt und gebaut in AnimalPaint.js
 // ---------------------------------------------------------------------------
 /** Halbe Körperlänge einer Art (aus dem Modell, zwischengespeichert) */
-function bodyRadius(sp) {
+export function bodyRadius(sp) {
   if (!sp) return 0.4;
   if (sp._r === undefined) sp._r = sp.model ? modelRadius(sp.model) : 0.4;
   return sp._r;
@@ -233,6 +233,8 @@ export const SPECIES = {
 
 /** Haustiere (Charakter-Editor, look.pt): Index → Art; Hund, Katze und Roboter gibt es nur als Begleiter */
 export const PET_SPECIES = [null, 'dog', 'cat', 'fox', 'penguin', 'robot'];
+/** Begleiter eines Spielers: gezähmtes Tier, sonst das gewählte Haustier */
+export const petKind = (look) => (look?.tp && Object.hasOwn(SPECIES, look.tp) ? look.tp : PET_SPECIES[look?.pt | 0]);
 Object.assign(SPECIES, {
   dog: {
     name: 'Hund', biomes: [], pet: true,
@@ -932,11 +934,10 @@ export class Animals {
     if (!this.world) return;
     const g = this.game;
     const owners = [];
-    if (g.player?.pos) owners.push(['me', g.player.pos, g.profile?.look?.pt | 0, g.player.yaw || 0]);
-    for (const [id, av] of g.remotePlayers?.avatars || []) if (av.root) owners.push([id, av.root.position, av.look?.pt | 0, av.target?.yaw || 0]);
+    if (g.player?.pos) owners.push(['me', g.player.pos, petKind(g.profile?.look), g.player.yaw || 0]);
+    for (const [id, av] of g.remotePlayers?.avatars || []) if (av.root) owners.push([id, av.root.position, petKind(av.look), av.target?.yaw || 0]);
     const seen = new Set();
-    for (const [id, p, pt, yaw] of owners) {
-      const kind = PET_SPECIES[pt];
+    for (const [id, p, kind, yaw] of owners) {
       if (!kind || !SPECIES[kind]) continue;
       seen.add(id);
       let pet = this.pets.get(id);
@@ -1258,6 +1259,35 @@ export class Animals {
         if (d < 40) this.game.sound.playFx(sp.sound, 0.5 * (1 - d / 40));
       }
     }
+  }
+
+  /** Tier im Blick (zum Füttern): nächstes innerhalb von range oder null */
+  aim(eye, f, range) {
+    let best = null;
+    for (const h of this.allHerds()) {
+      if (!h.active) continue;
+      const r = bodyRadius(h.sp) + 0.15,
+        size = bodySize(h.sp);
+      for (const a of h.animals) {
+        const dx = a.x - eye.x,
+          dy = (a.y || 0) + size.h / 2 - eye.y,
+          dz = a.z - eye.z;
+        const t = dx * f.x + dy * f.y + dz * f.z;
+        if (t < 0 || t > range + r || (best && t > best.dist)) continue;
+        const side = Math.hypot(dx - f.x * t, dz - f.z * t);
+        if (side < Math.max(0.4, r) && Math.abs(dy - f.y * t) < size.h / 2 + 0.35) best = { h, a, dist: Math.max(0, t - r) };
+      }
+    }
+    return best;
+  }
+
+  /** Ein gezähmtes Tier verlässt seine Herde */
+  takeAway(h, a) {
+    const i = h.animals.indexOf(a);
+    if (i < 0) return;
+    this.disposeView(a.view);
+    a.view = null;
+    h.animals.splice(i, 1);
   }
 
   /** Anzahl Tiere in Sichtweite (für Tests & HUD) */

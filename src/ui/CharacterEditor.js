@@ -192,7 +192,10 @@ export function openCharacterEditor({ ui, profile, onSave, onClose }) {
     const [name, i] = arg.split(':');
     if (+i === valueOf(name)) return;
     if (name === 'color') color = PLAYER_COLORS[+i] || color;
-    else look = { ...look, [LOOK_KEYS[name]]: +i };
+    else {
+      look = { ...look, [LOOK_KEYS[name]]: +i };
+      if (name === 'pet') delete look.tp; // statt des gezähmten Tiers wieder ein Haustier
+    }
     for (const b of root.querySelectorAll(`[data-set^="${name}:"]`)) {
       b.classList.toggle('on', b.dataset.set === arg);
       b.setAttribute('aria-pressed', b.dataset.set === arg);
@@ -237,7 +240,7 @@ export function openCharacterEditor({ ui, profile, onSave, onClose }) {
     },
     actions: {
       random: () => {
-        look = { ...randomLook(), pt: look.pt };
+        look = { ...randomLook(), pt: look.pt, ...(look.tp ? { tp: look.tp } : {}) };
         drawOptions();
         showFigure();
       },

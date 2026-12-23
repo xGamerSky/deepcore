@@ -78,6 +78,20 @@ const SHEETS = {
   },
   // Steinmetz: aus dem 3D-Modell des Spiels fotografiert
   'icons-10': { cols: 1, names: ['m_stonemason'] },
+  // Seit 0.11: Versorgungs-Gebäude, Schutzausrüstung, Bauteile, Bauplaner, Angel, Fische, Feldfrüchte (eigene Modelle)
+  'icons-11': {
+    cols: 5,
+    names: ['m_assembler m_terminal m_pump m_tank m_lavaplant', 'm_reactor m_lamppost m_floodlight m_switch m_teleporter'],
+  },
+  'icons-12': {
+    cols: 6,
+    names: [
+      'cog cable circuit ashmask thermosuit sporefilter',
+      'planner rod trout carp tropicalfish magmafish',
+      'icefish glowfish goldfish wheat carrot pumpkin',
+      'seed_wheat seed_carrot seed_pumpkin feed - -',
+    ],
+  },
   'tools-hand-2': {
     cols: 6,
     hand: true,

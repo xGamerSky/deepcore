@@ -10,7 +10,7 @@ import { loadBase } from '../world/BaseZone.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { WEATHERS, setWeatherKind } from '../world/WeatherState.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
-import { resourceName, isPlaceable } from '../world/BlockRegistry.js';
+import { resourceName, resourceValue, isPlaceable } from '../world/BlockRegistry.js';
 import { setResearch } from '../progression/Research.js';
 import { fmt } from '../core/util.js';
 import { toolFor } from '../progression/ToolRegistry.js';
@@ -147,6 +147,22 @@ export class SyncManager {
         if (msg.at) setTimeout(() => openSign(g, msg.at), 60);
         g.inventory.remove({ [msg.key]: 1 });
         g.gear?.onPlaced(msg.key);
+        break;
+      case 'caught': {
+        const over = g.inventory.add(msg.items);
+        if (Object.values(over).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: over });
+        const [k] = Object.keys(msg.items);
+        g.playerState.stats.fish = (g.playerState.stats.fish || 0) + 1;
+        g.sound.play('coin', 0.5);
+        g.ui.toast(`Gefangen: ${resourceName(k)} (${fmt(resourceValue(k))} ¢)`, 'good');
+        g.hud.flashItems(msg.items);
+        break;
+      }
+      case 'planBuilt':
+        g.gear.planner.onBuilt(msg);
+        break;
+      case 'fishBite':
+        g.gear.fishing.onBite();
         break;
       case 'rfueled':
         g.inventory.remove({ rocket_fuel: msg.n });

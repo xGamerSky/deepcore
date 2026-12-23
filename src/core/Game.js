@@ -698,6 +698,7 @@ export class Game extends Emitter {
         break;
       case 'KeyR':
         if (this.build.active && this.build.rotate()) break;
+        if (this.gear.planner.rotate()) break;
         this.gear.scan();
         break;
       case 'KeyG':

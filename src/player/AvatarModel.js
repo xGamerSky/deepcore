@@ -40,6 +40,8 @@ export function sanitizeLook(raw) {
     const v = raw[k];
     if (Number.isInteger(v) && v >= 0 && v < LOOK_OPTIONS[name].length) out[k] = v;
   }
+  // gezähmter Begleiter (Art aus Animals.js), geht dem Haustier vor
+  if (typeof raw.tp === 'string' && /^[a-z]{2,20}$/.test(raw.tp)) out.tp = raw.tp;
   return out;
 }
 

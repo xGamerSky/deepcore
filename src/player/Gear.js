@@ -16,6 +16,9 @@ import { openSorter } from '../ui/SorterUI.js';
 import { openSign, SignRenderer } from '../world/Signs.js';
 import { DYNAMITE } from './Dynamite.js';
 import { fmt } from '../core/util.js';
+import { Fishing } from './Fishing.js';
+import { Taming } from './Taming.js';
+import { Planner } from './Planner.js';
 
 export const ladderKey = (x, y, z) => `${x},${y},${z}`;
 export const HOOK_RANGE = 24;
@@ -85,6 +88,9 @@ export class Gear {
     this.game = game;
     this.renderer = new LadderRenderer(game.scene);
     this.signs = new SignRenderer(game);
+    this.fishing = new Fishing(game);
+    this.taming = new Taming(game);
+    this.planner = new Planner(game);
     this.rope = null;
     this.cooldown = 0;
     // Klettern: Spieler fragt, ob an einer Stelle eine Leiter hängt
@@ -116,6 +122,9 @@ export class Gear {
     if (locked && item === 'bucket' && input.mouse.rightPressed) this.useBucket();
     if (locked && item === 'block' && input.mouse.rightPressed) this.placeBlock();
     if (locked && item === 'dynamite' && (input.mouse.rightPressed || input.mouse.leftPressed)) this.throwDynamite();
+    this.fishing.update(dt, input, locked);
+    this.taming.update(input, locked);
+    this.planner.update(input, locked);
     this.scanCooldown = (this.scanCooldown || 0) - dt;
     this.dynCooldown = (this.dynCooldown || 0) - dt;
     this.updateRope();
@@ -358,9 +367,17 @@ export class Gear {
     this.rope.isPickable = false;
   }
 
+  /** Hinweis zur Benutzung dessen, was man in der Hand hält */
+  hint() {
+    const t = [this.fishing, this.taming, this.planner].find((x) => x.active);
+    return t ? t.hint() : '';
+  }
+
   dispose() {
     this.renderer.dispose();
     this.signs.dispose();
+    this.fishing.dispose();
+    this.planner.dispose();
     this.rope?.dispose();
   }
 }

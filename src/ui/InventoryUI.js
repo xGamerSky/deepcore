@@ -15,6 +15,8 @@ import { tierLabel } from '../resources/Contracts.js';
 import { DAY_LEN } from '../core/DayCycle.js';
 import { playerStats, UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
+import { FOODS } from '../resources/Nature.js';
+import { SPECIES } from '../world/Animals.js';
 import { parseSlot, setSlot, slotKey, slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
 import { hotSlotVisual } from './HotbarView.js';
 import { bagHtml, storeControls, storeGroups, toggleCat } from './StorageView.js';
@@ -23,7 +25,17 @@ import { PICKUP_GROUPS, PICKUP_PRESETS, pickupKeys, presetSkip, sanitizeSkip } f
 /** Was lässt sich aus dem Rucksack in die Schnellleiste ziehen? ('item:torch', 'block:dirt' …) */
 function dragOf(k) {
   if (k === 'ladder' || k === 'torch' || k === 'dynamite') return 'item:' + k;
+  if (FOODS.includes(k)) return 'item:feed';
   return isPlaceable(k) ? 'block:' + k : '';
+}
+
+/** Zahme Tiere: welches begleitet dich? */
+function petRow(game) {
+  const own = Object.keys(game.playerState.tamed || {}).filter((k) => SPECIES[k]);
+  if (!own.length) return '';
+  const now = game.profile.look?.tp || '';
+  const btn = (k, name) => `<button class="small ${now === k ? 'primary' : ''}" data-act="pet" data-arg="${k}">${escapeHtml(name)}</button>`;
+  return `<div class="section-title" style="margin-top:14px">Begleiter</div><div class="chips">${btn('', 'Ohne')}${own.map((k) => btn(k, SPECIES[k].name)).join('')}</div>`;
 }
 
 /** Schnellleiste im Inventar: 9 Ablageflächen */
@@ -107,6 +119,20 @@ function whereFound(key) {
     ladder: 'Shop → Ausrüstung',
     torch: 'Shop → Ausrüstung',
     dynamite: 'Shop → Ausrüstung',
+    feed: 'Shop → Ausrüstung',
+    wheat: 'Selbst anbauen (Saat im Shop)',
+    carrot: 'Selbst anbauen (Saat im Shop)',
+    pumpkin: 'Selbst anbauen (Saat im Shop)',
+    seed_wheat: 'Shop → Ausrüstung oder aus der Ernte',
+    seed_carrot: 'Shop → Ausrüstung oder aus der Ernte',
+    seed_pumpkin: 'Shop → Ausrüstung oder aus der Ernte',
+    trout: 'Angeln auf Terra',
+    carp: 'Angeln auf Terra',
+    tropicalfish: 'Angeln auf Terra',
+    goldfish: 'Angeln, überall sehr selten',
+    magmafish: 'Angeln in der Lava auf Ignis',
+    icefish: 'Angeln auf Glacius',
+    glowfish: 'Angeln auf Nexaris',
   }[key];
   return extra || out.join(' · ') || '–';
 }
@@ -180,13 +206,13 @@ export function openInventory(game, tab = 'inv') {
             <div><b>${tool ? escapeHtml(tool.name) : escapeHtml(TOOL_KINDS[k].name)}</b><div class="muted">${tool ? `Kraft ${fmtDec(tool.power)}` : k === 'power' ? 'ab 600 m im Shop' : 'im Shop erhältlich'}</div></div>
           </div>`;
         }).join('');
-        const gearKeys = ['compass', 'lamp', 'hook', 'bucket', 'scanner'];
+        const gearKeys = ['compass', 'lamp', 'hook', 'bucket', 'scanner', 'rod', 'planner'];
         const gear = gearKeys
           .map((k) => {
             const d = GEAR[k];
             const own = !!ps.gear?.[k];
             const ic = k === 'bucket' && ps.bucket ? 'bucket_' + ps.bucket : d.icon;
-            const drag = own && (k === 'hook' || k === 'bucket') ? `data-drag="item:${k}"` : '';
+            const drag = own && ['hook', 'bucket', 'rod', 'planner'].includes(k) ? `data-drag="item:${k}"` : '';
             return `<div class="gslot ${own ? '' : 'off'}" ${drag} title="${escapeHtml(d.name)}${own ? '' : ' (nicht gekauft)'} – ${escapeHtml(d.desc)}"><img src="${itemIcon(ic)}" alt=""><span>${escapeHtml(d.name)}</span></div>`;
           })
           .join('');
@@ -214,6 +240,7 @@ export function openInventory(game, tab = 'inv') {
             <div class="stack" style="gap:6px">${tools}</div>
             <div class="section-title" style="margin-top:14px">Ausrüstung</div>
             <div class="ggrid">${gear}</div>
+            ${petRow(game)}
             <div class="section-title" style="margin-top:14px">Upgrades</div>
             <div class="chips">${ups.length ? ups.map(([k, l]) => `<span class="chip">${escapeHtml(UPGRADES[k]?.name || k)} ${l}</span>`).join('') : '<span class="muted" style="font-size:13px">Noch keine – siehe Shop.</span>'}</div>
             <div class="muted" style="font-size:12.5px;margin-top:10px">Reichweite ${fmtDec(st.reach)} m · Kraft ${fmtDec(st.power)}</div>
@@ -263,6 +290,10 @@ export function openInventory(game, tab = 'inv') {
         </div>`;
     },
     actions: {
+      pet: (k) => {
+        game.gear.taming.choose(k || null);
+        game.ui.refresh();
+      },
       hotsel: (i) => {
         game.playerState.hotSel = +i;
         game.sound.playFx('click', 0.6);

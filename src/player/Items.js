@@ -2,6 +2,10 @@
  * Gegenstände für die Schnellleiste (siehe Hotbar.js) – gemeinsame Definition für HUD und Inventar.
  */
 import { isPlaceable, resourceName } from '../world/BlockRegistry.js';
+import { FOODS } from '../resources/Nature.js';
+
+/** Futter im Rucksack: das Tierfutter, sonst Ernte oder Fisch */
+export const foodInBag = (ps) => FOODS.find((k) => ps.inventory?.[k] > 0) || null;
 
 /** Setzbare Blöcke im Rucksack (in Rucksack-Reihenfolge) */
 export const placeableKeys = (ps) => Object.keys(ps.inventory || {}).filter((k) => ps.inventory[k] > 0 && isPlaceable(k));
@@ -12,6 +16,9 @@ export const HOT_ITEMS = [
   { key: 'torch', slot: 6, name: 'Fackel', icon: 'torch', has: (ps) => ps.inventory.torch > 0, info: (ps) => `${ps.inventory.torch || 0}`, count: true },
   { key: 'bucket', slot: 7, name: 'Eimer', icon: (ps) => (ps.bucket ? 'bucket_' + ps.bucket : 'bucket'), has: (ps) => !!ps.gear?.bucket, info: (ps) => (ps.bucket === 'water' ? 'Wasser' : ps.bucket === 'lava' ? 'Lava' : 'leer') },
   { key: 'dynamite', slot: 8, name: 'Dynamit', icon: 'dynamite', has: (ps) => ps.inventory.dynamite > 0, info: (ps) => `${ps.inventory.dynamite || 0}`, count: true },
+  { key: 'rod', slot: 9, name: 'Angel', icon: 'rod', has: (ps) => !!ps.gear?.rod, info: () => '' },
+  { key: 'feed', slot: 9, name: 'Futter', icon: (ps) => foodInBag(ps) || 'feed', has: (ps) => !!foodInBag(ps), info: (ps) => `${ps.inventory[foodInBag(ps)] || 0} Portionen` },
+  { key: 'planner', slot: 9, name: 'Bauplaner', icon: 'planner', has: (ps) => !!ps.gear?.planner, info: () => '' },
   {
     key: 'block',
     slot: 9,

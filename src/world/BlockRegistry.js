@@ -352,6 +352,9 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     mask: extra.mask || 0,
     /** Halbstufe: voller Block, der aus zwei Stufen entsteht */
     full: extra.full || null,
+    /** Feldfrucht: Sorte und Wachstumsstufe (Nature.js) */
+    crop: extra.crop || null,
+    stage: extra.stage || 0,
     solid: id !== 0 && !extra.fluid,
   };
   BLOCKS[id] = b;
@@ -471,6 +474,15 @@ RESOURCES.belt = { key: 'belt', name: 'Förderband', value: 5, color: '#2b2d33',
 RESOURCES.belt2 = { key: 'belt2', name: 'Schnelles Förderband', value: 12, color: '#e0a53a', item: true };
 RESOURCES.belt3 = { key: 'belt3', name: 'Turbo-Förderband', value: 60, color: '#4fb6ea', item: true };
 RESOURCES.sorter = { key: 'sorter', name: 'Erzsortierer', value: 5, color: '#5a6172', item: true };
+// Feldfrüchte und Fische (seit 0.11): normale Handelsware; Saat und Tierfutter sind Ausrüstung
+for (const [key, name, value, color] of [
+  ['wheat', 'Weizen', 14, '#e2b63e'], ['carrot', 'Karotte', 18, '#ff8c28'], ['pumpkin', 'Kürbis', 60, '#e07a1a'],
+  ['trout', 'Forelle', 60, '#8fa37a'], ['carp', 'Karpfen', 90, '#c08a3e'], ['tropicalfish', 'Tropenfisch', 420, '#ff8a2a'], ['goldfish', 'Goldfisch', 6000, '#ffc933'],
+  ['magmafish', 'Magmafisch', 9000, '#ff6a1f'], ['icefish', 'Eisfisch', 16000, '#a9dcf5'], ['glowfish', 'Leuchtfisch', 30000, '#5ff0d0'],
+])
+  RESOURCES[key] = { key, name, value, color, icon: true, food: true };
+for (const [key, name, value, color] of [['seed_wheat', 'Weizensaat', 1, '#d8b04a'], ['seed_carrot', 'Karottensaat', 1, '#e8842a'], ['seed_pumpkin', 'Kürbissaat', 2, '#e8c98a'], ['feed', 'Tierfutter', 5, '#b88d5a']])
+  RESOURCES[key] = { key, name, value, color, item: true };
 RESOURCES.akku = { key: 'akku', name: 'Akku (geladen)', value: 40, color: '#3dd66b', item: true };
 RESOURCES.akku_leer = { key: 'akku_leer', name: 'Akku (leer)', value: 20, color: '#8b9099', item: true };
 

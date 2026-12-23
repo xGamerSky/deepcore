@@ -38,6 +38,8 @@ const AFK_LIMIT = 3 * 60 * 1000;
 const PASSIVE_MSGS = new Set(['pos', 'snapAck', 'bye', 'achievement', 'questDone', 'pickup', 'loadout', 'dropItems']);
 import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, PLACE_AS, BLOCK_BY_KEY, BELT_DIR, BELT_SPEED, BELT_ID, CHEST_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
+import { ROD_RANGE, BITE_S, STAGES, GROW_DRY, GROW_WET, WATER_REACH, biteWait, rollCatch, harvest } from '../resources/Nature.js';
+import { buildPlan } from './BuildPlans.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
 import { RESEARCH_BY_ID, researchBlocker, setResearch } from '../progression/Research.js';
@@ -1105,6 +1107,7 @@ export class HostManager {
     }
     this.fluids.update(dt);
     this.growSaplings(dt);
+    this.updateFishing(dt);
     this.updateRocket();
     // Dynamit
     for (let i = this.blasts.length - 1; i >= 0; i--) {
@@ -1230,6 +1233,12 @@ export class HostManager {
           return this.onPlaceBlock(pl, msg);
         case 'door':
           return this.onDoor(pl, msg);
+        case 'planBuild':
+          return buildPlan(this, pl, msg);
+        case 'fishCast':
+          return this.onFishCast(pl, msg);
+        case 'fishPull':
+          return this.onFishPull(pl, msg);
         case 'rstage':
         case 'rfuel':
         case 'rseat':
@@ -1398,6 +1407,11 @@ export class HostManager {
       if (this.isMachineCell(cx, cy, cz)) continue;
       const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
       this.setBlock(cx, cy, cz, 0);
+      if (b.crop) {
+        addItems(back, harvest(b.crop, b.stage));
+        n++;
+        continue;
+      }
       if (wasPlaced) {
         // selbst gesetzter Block: genau 1 Stück zurück, keine Funde / Energiekerne (auch trotz Aufnahme-Filter)
         back[b.drop] = (back[b.drop] || 0) + 1;
@@ -1759,6 +1773,22 @@ export class HostManager {
 
   // ------------------------------------------------------------------ Blöcke setzen & Kisten
 
+  /** Kiste, Schild und Sortierer brauchen nach dem Setzen ihren Zustand */
+  afterPlace(k, key, block, pl) {
+    if (key === 'chest') {
+      this.state.chests.set(k, { items: {}, by: pl.name });
+      this.events.push(['ch', k, {}, pl.name]);
+    }
+    if (block.shape === 'sign') {
+      this.state.signs.set(k, '');
+      this.events.push(['sg', k, '']);
+    }
+    if (key === 'sorter') {
+      this.state.sorters.set(k, 'ores');
+      this.events.push(['so', k, 'ores']);
+    }
+  }
+
   onPlaceBlock(pl, msg) {
     const key = String(msg.key || '');
     // Förderband und Kiste: Richtung kommt vom Client (Blickrichtung beim Setzen); das Schloss zeigt zum Spieler
@@ -1793,6 +1823,7 @@ export class HostManager {
     const below = BLOCKS[w.getBlock(x, y - 1, z)];
     // Setzling nur auf Erde oder Gras, Tür braucht festen Boden und zwei freie Felder
     if (block.shape === 'sapling' && !(below && (below.key === 'dirt' || below.pattern === 'grass'))) return no('Setzlinge wachsen nur auf Erde oder Gras.');
+    if (block.crop && !(below && (below.key === 'dirt' || below.pattern === 'grass'))) return no('Säen kannst du nur auf Erde oder Gras.');
     if (block.shape === 'plant' && !(below && (below.key === 'dirt' || below.key === 'sand' || below.pattern === 'grass'))) return no('Pflanzen wachsen nur auf Erde, Gras oder Sand.');
     if (door) {
       const k2 = `${x},${y + 1},${z}`;
@@ -1812,18 +1843,7 @@ export class HostManager {
     this.state.placed.add(k);
     const tmp = this.teamOf(pl);
     if (tmp) tmp.placed++;
-    if (key === 'chest') {
-      this.state.chests.set(k, { items: {}, by: pl.name });
-      this.events.push(['ch', k, {}, pl.name]);
-    }
-    if (block.shape === 'sign') {
-      this.state.signs.set(k, '');
-      this.events.push(['sg', k, '']);
-    }
-    if (key === 'sorter') {
-      this.state.sorters.set(k, 'ores');
-      this.events.push(['so', k, 'ores']);
-    }
+    this.afterPlace(k, key, block, pl);
     if (block.gravity) this.fallChecks.push([x, y, z]);
     this.reply(pl.id, { t: 'placedBlock', key, at: block.shape === 'sign' ? k : undefined });
   }
@@ -2055,16 +2075,67 @@ export class HostManager {
   }
 
   /** Gesetzte Setzlinge wachsen nach einigen Minuten (im Mittel 5) zu einem Baum der Biom-Art */
+  /** Angel ausgeworfen: Der Host wartet den Biss ab … */
+  onFishCast(pl, msg) {
+    const w = this.state.world,
+      [x, y, z] = [msg.x | 0, msg.y | 0, msg.z | 0];
+    pl.fish = null;
+    if (!FLUID[w.getBlock(x, y, z)] || Math.hypot(x + 0.5 - pl.p[0], y - pl.p[1], z + 0.5 - pl.p[2]) > ROD_RANGE + 3) return;
+    pl.fish = { wait: biteWait(), bite: 0 };
+  }
+
+  /** … und gibt den Fang heraus, wenn rechtzeitig eingeholt wurde (mit Luft für die Leitung) */
+  onFishPull(pl, msg) {
+    const f = pl.fish;
+    pl.fish = null;
+    if (!f || !f.bite || msg.lost || f.bite > BITE_S + 0.8) return;
+    const k = rollCatch(this.cur);
+    this.reply(pl.id, { t: 'caught', items: { [k]: 1 } });
+    if (k === 'goldfish') this.notice(`${pl.name} hat einen Goldfisch gefangen!`, pl.id);
+  }
+
+  updateFishing(dt) {
+    for (const pl of this.players.values()) {
+      const f = pl.fish;
+      if (!f) continue;
+      if (f.bite) {
+        if ((f.bite += dt) > BITE_S + 1.5) pl.fish = null;
+      } else if ((f.wait -= dt) <= 0) {
+        f.bite = 0.001;
+        this.reply(pl.id, { t: 'fishBite' });
+      }
+    }
+  }
+
+  /** Feldfrucht eine Stufe weiter? Wasser im Umkreis verdoppelt das Tempo */
+  growCrop(x, y, z, b) {
+    if (b.stage >= STAGES - 1) return false;
+    const r = Math.random();
+    if (r > GROW_WET) return false;
+    if (r <= GROW_DRY) return true;
+    const w = this.state.world;
+    for (let dx = -WATER_REACH; dx <= WATER_REACH; dx++) for (let dz = -WATER_REACH; dz <= WATER_REACH; dz++) for (let dy = -1; dy <= 0; dy++) if (FLUID[w.getBlock(x + dx, y + dy, z + dz)] === 1) return true;
+    return false;
+  }
+
   growSaplings(dt) {
     this._growT = (this._growT ?? 10) - dt;
     if (this._growT > 0) return;
     this._growT = 10;
     const w = this.state.world,
       sid = BLOCK_BY_KEY.sapling.id;
-    const ready = [];
+    const ready = [],
+      crops = [];
     for (const k of this.state.placed) {
       const [x, y, z] = k.split(',').map(Number);
-      if (w.getBlock(x, y, z) === sid && Math.random() < 1 / 30) ready.push([x, y, z]);
+      const id = w.getBlock(x, y, z);
+      if (id === sid) {
+        if (Math.random() < 1 / 30) ready.push([x, y, z]);
+      } else if (BLOCKS[id]?.crop && this.growCrop(x, y, z, BLOCKS[id])) crops.push([x, y, z, id + 1]);
+    }
+    for (const [x, y, z, id] of crops) {
+      this.setBlock(x, y, z, id);
+      this.state.placed.add(`${x},${y},${z}`); // setBlock vergisst selbst Gesetztes – das Feld wächst weiter
     }
     for (const [x, y, z] of ready) {
       // Platz für den Stamm: drei freie Felder darüber
