@@ -637,6 +637,7 @@ export class Game extends Emitter {
       else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
       else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine'].includes(this.ui.current?.key)) this.ui.closePanel();
       else if (code === 'KeyJ' && this.ui.isPanel('pause') && this.ui.current.tab === 'ach') this.ui.closePanel();
+      else if (code === 'KeyN' && this.ui.isPanel('pause') && this.ui.current.tab === 'path') this.ui.closePanel();
       else if (code === 'KeyM' && this.ui.isPanel('map')) this.ui.closePanel();
       if (code === 'Tab') e.preventDefault();
       return;
@@ -679,6 +680,9 @@ export class Game extends Emitter {
         break;
       case 'KeyJ':
         openPauseMenu(this, 'ach');
+        break;
+      case 'KeyN':
+        openPauseMenu(this, 'path');
         break;
       case 'KeyM':
         openMap(this);

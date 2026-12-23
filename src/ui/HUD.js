@@ -10,8 +10,8 @@ import { weatherDef, windSpeed, WIND_CUT_IN } from '../world/WeatherState.js';
 import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
-import { playerStats } from '../progression/UpgradeManager.js';
-import { rockTemp, heatFactor } from '../progression/Heat.js';
+import { playerStats, GEAR } from '../progression/UpgradeManager.js';
+import { rockTemp, heatFactor, climateFactor, CLIMATE } from '../progression/Heat.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { gridSummary, slotSpec } from '../machines/Power.js';
 import { machineBrief } from './MachineUI.js';
@@ -61,6 +61,14 @@ function heatLine(g, depth) {
   const t = `🌡 ${rockTemp(depth)} °C`;
   if (f >= 1) return `<div class="muted" style="font-size:12px">${t}</div>`;
   return `<div style="font-size:12px;color:#ff8a5c;font-weight:600">${t} · Hitze: Abbau −${Math.round((1 - f) * 100)} %</div><div class="muted" style="font-size:11px">${g.playerState.gear?.coolsuit ? 'Kühlanzug II nötig' : 'Kühlanzug nötig (Shop → Ausrüstung)'}</div>`;
+}
+
+/** Klima des Planeten bremst ohne passende Ausrüstung */
+function climateLine(g) {
+  const c = CLIMATE[g.state.meta.planet];
+  const f = climateFactor(g.state.meta.planet, g.playerState.gear);
+  if (f >= 1) return '';
+  return `<div style="font-size:12px;color:#ffb45c;font-weight:600">${c.icon} ${c.label}: Abbau −${Math.round((1 - f) * 100)} %</div><div class="muted" style="font-size:11px">${GEAR[c.gear].name} nötig (Shop → Ausrüstung)</div>`;
 }
 
 /** Schicht mit ihrer Härte: „Granulit · Härte 10“ */
@@ -122,7 +130,7 @@ export class HUD {
     this.set(
       'hud-tr',
       `${alt > 2 ? `<div class="label">Höhe</div><div class="depth">+${alt} m</div>` : `<div class="label">Tiefe</div><div class="depth">${depth} m</div>`}
-       <div>${escapeHtml(layer)}</div>${heatLine(g, depth)}
+       <div>${escapeHtml(layer)}</div>${heatLine(g, depth)}${climateLine(g)}
        <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon}${wxIcon(g)} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>
        <div class="muted" style="font-size:12px">${escapeHtml(wxLine(g))}</div>${g.showFps ? `<div class="muted" style="font-size:12px">${Math.round(g.engine.getFps())} FPS</div>` : ''}`,
     );

@@ -8,6 +8,8 @@ import { researchCount } from '../progression/Research.js';
 import { PLANETS, travelBlocker, planetByKey } from '../progression/PlanetManager.js';
 import { GameConfig, QUALITY, VIEW_RANGES, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
+import { pathHtml } from './PathUI.js';
+import { openShop } from './ShopUI.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
@@ -41,6 +43,7 @@ export const CONTROLS = [
   ['E', 'Interagieren (Verkauf, Shop, Lager, Maschinen)'],
   ['Tab / I', 'Inventar & gemeinsames Lager'],
   ['J', 'Aufträge & Erfolge'],
+  ['N', 'Wegkarte: alle Schichten und der nächste Schritt'],
   ['M', 'Karte & Wegpunkte'],
   ['B', 'Bau-Modus (Maschinen platzieren), Mausrad wechselt'],
   ['X', 'Anvisierte Maschine abbauen'],
@@ -105,6 +108,7 @@ export function controlsHtml(game = null) {
 const PAUSE_TABS = [
   { key: 'game', label: 'Spiel', icon: '▶' },
   { key: 'ach', label: 'Erfolge', icon: '🏆' },
+  { key: 'path', label: 'Weg', icon: '⛏' },
   { key: 'team', label: 'Team', icon: '📊' },
   { key: 'mp', label: 'Multiplayer', icon: '👥' },
   { key: 'planets', label: 'Planeten', icon: '🪐' },
@@ -246,6 +250,7 @@ export function openPauseMenu(game, tab = 'game') {
       const meta = game.state.meta;
       const snap = game.snapshots.status;
       if (t === 'ach') return achievementsHtml(game);
+      if (t === 'path') return pathHtml(game);
       if (t === 'team') return teamHtml(game);
       if (t === 'game') {
         const ps = game.playerState;
@@ -384,6 +389,7 @@ export function openPauseMenu(game, tab = 'game') {
       return controlsHtml(game);
     },
     actions: {
+      pathShop: () => openShop(game, 'tools'),
       resume: () => game.resume(),
       recall: () => {
         game.resume();

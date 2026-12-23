@@ -15,6 +15,7 @@ export const ACTIONS = [
   { id: 'interact', label: 'Interagieren', def: 'KeyE' },
   { id: 'inventory', label: 'Inventar', def: 'KeyI' },
   { id: 'achievements', label: 'Aufträge & Erfolge', def: 'KeyJ' },
+  { id: 'path', label: 'Wegkarte', def: 'KeyN' },
   { id: 'map', label: 'Karte', def: 'KeyM' },
   { id: 'build', label: 'Bau-Modus', def: 'KeyB' },
   { id: 'remove', label: 'Maschine abbauen / Basis versetzen', def: 'KeyX' },

@@ -90,6 +90,8 @@ export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
  * progress(ps, game) -> [aktuell, Ziel]
  */
 const has = (ps, id) => !!ps.achievements?.[id];
+const coat = (g) => g.state.research?.coating | 0;
+const visited = (g, planet) => (g.state.planets?.unlocked?.includes(planet) ? 1 : 0);
 const machinesOf = (g, type) => [...g.state.machines.values()].filter((m) => m.type === type);
 // prettier-ignore
 export const QUESTS = [
@@ -151,6 +153,20 @@ export const QUESTS = [
   { id: 'depth20500', minCore: 20500, title: 'Magmakammern', text: 'Erreiche 20.500 m Tiefe – ohne Kühlanzug II wird es hier zäh.', reward: 5000000, progress: (ps) => [Math.min(20500, ps.stats.deepest), 20500] },
   { id: 'osmium', minCore: 20500, title: 'Schwerstes Metall', text: 'Baue Osmiumerz ab.', reward: 8000000, progress: (ps) => [ps.stats.mined?.osmium ? 1 : 0, 1] },
   { id: 'core', title: 'Reise zum Mittelpunkt', text: 'Berühre den Planetenkern ganz unten.', reward: 50000, progress: (ps) => [has(ps, 'bedrock') ? 1 : 0, 1] },
+  // --- Beschichtungen und die anderen Planeten --------------------------------
+  { id: 'coat1', minCore: 20500, title: 'Härter als hart', text: 'Tragt die erste Beschichtung auf den Rutil-Fusionsbohrer auf (Shop → Werkzeuge → Beschichtungen).', reward: 10e6, progress: (ps, g) => [Math.min(1, coat(g)), 1] },
+  { id: 'corecrystal', minCore: 20500, title: 'Herz des Planeten', text: 'Baue 10 Kernkristalle im Xeno-Kern ab.', reward: 12e6, progress: (ps) => [Math.min(10, ps.stats.mined?.corecrystal || 0), 10] },
+  { id: 'launchpad', minCore: 20500, title: 'Startklar', text: 'Erforscht „Raumfahrt“ und stellt eine Startrampe auf (Shop → Maschinen → Raumfahrt).', reward: 12e6, progress: (ps, g) => [g.state.planets.unlocked.length > 1 || machinesOf(g, 'launchpad').length ? 1 : 0, 1] },
+  { id: 'coat2', minCore: 20500, title: 'Bereit für Ignis', text: 'Tragt die Beschichtung „Kernkristall“ auf – ohne Härte 16 startet keine Rakete nach Ignis.', reward: 15e6, progress: (ps, g) => [Math.min(2, coat(g)), 2] },
+  { id: 'ignis', minCore: 20500, title: 'Flug zum Vulkan', text: 'Fliegt mit der Rakete nach Ignis.', reward: 20e6, progress: (ps, g) => [visited(g, 'ignis'), 1] },
+  { id: 'ruby', minCore: 20500, title: 'Rubinrot', text: 'Baue 30 Rubine ab – im Glutgestein auf Ignis ab 120 m.', reward: 25e6, progress: (ps) => [Math.min(30, ps.stats.mined?.ruby || 0), 30] },
+  { id: 'coat8', minCore: 20500, title: 'Feuerfest', text: 'Bringt die Beschichtung auf Stufe 8.', reward: 35e6, progress: (ps, g) => [Math.min(8, coat(g)), 8] },
+  { id: 'glacius', minCore: 20500, title: 'Ab ins Eis', text: 'Fliegt nach Glacius – dafür braucht ihr Härte 26.', reward: 50e6, progress: (ps, g) => [visited(g, 'glacius'), 1] },
+  { id: 'sapphire', minCore: 20500, title: 'Blaues Eis', text: 'Baue 40 Saphire ab – auf Glacius ab 350 m.', reward: 60e6, progress: (ps) => [Math.min(40, ps.stats.mined?.sapphire || 0), 40] },
+  { id: 'coat18', minCore: 20500, title: 'Kälter geht nicht', text: 'Bringt die Beschichtung auf Stufe 18.', reward: 70e6, progress: (ps, g) => [Math.min(18, coat(g)), 18] },
+  { id: 'nexaris', minCore: 20500, title: 'Erstkontakt', text: 'Fliegt nach Nexaris – dafür braucht ihr Härte 37.', reward: 100e6, progress: (ps, g) => [visited(g, 'nexaris'), 1] },
+  { id: 'resocrystal', minCore: 20500, title: 'Singender Stein', text: 'Baue 20 Resonanzkristalle ab – auf Nexaris ab 10.000 m.', reward: 120e6, progress: (ps) => [Math.min(20, ps.stats.mined?.resocrystal || 0), 20] },
+  { id: 'coat30', minCore: 20500, title: 'Am Ende des Weges', text: 'Tragt alle 30 Beschichtungen auf.', reward: 250e6, progress: (ps, g) => [Math.min(30, coat(g)), 30] },
 ];
 export const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
 /** Gibt es den Auftrag in dieser Welt? (tiefe Aufträge nur bei tiefem Kern) */
