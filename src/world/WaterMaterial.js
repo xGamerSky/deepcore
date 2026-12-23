@@ -8,6 +8,7 @@
  * „Hoch“/„Ultra“). Ohne Spiegelung zeigt das Wasser nur die Himmelsfarben.
  */
 import { ShaderMaterial, Effect, MirrorTexture, Plane } from '../core/babylon.js';
+import { bindOrigin } from '../core/LargeWorld.js';
 
 /** Wasserspiegel der Flüsse und Seen (Oberkante der Blöcke auf y = -1, abzüglich Füllhöhe) */
 export const SEA_SURFACE = -1 + 0.885;
@@ -20,6 +21,7 @@ attribute vec2 uv;
 attribute vec4 color;
 uniform mat4 world;
 uniform mat4 viewProjection;
+uniform vec3 origin;
 uniform float time;
 uniform float waveAmp;
 varying vec3 vW;
@@ -30,9 +32,10 @@ varying vec4 vClip;
 void main() {
   vec4 w = world * vec4(position, 1.0);
   if (normal.y > 0.5) {
-    w.y += (sin(w.x * 0.9 + time * 1.3) * 0.5 + sin(w.z * 1.15 - time * 1.05) * 0.35 + sin((w.x + w.z) * 2.1 + time * 2.2) * 0.15) * waveAmp;
+    vec3 p = w.xyz + origin;
+    w.y += (sin(p.x * 0.9 + time * 1.3) * 0.5 + sin(p.z * 1.15 - time * 1.05) * 0.35 + sin((p.x + p.z) * 2.1 + time * 2.2) * 0.15) * waveAmp;
   }
-  vW = w.xyz;
+  vW = w.xyz + origin;
   vN = normal;
   vUV = uv;
   vShade = color.r;
@@ -131,6 +134,7 @@ attribute vec2 uv;
 attribute vec4 color;
 uniform mat4 world;
 uniform mat4 viewProjection;
+uniform vec3 origin;
 uniform vec3 hemiCol, groundCol, sunCol, sunDir;
 varying vec3 vW;
 varying vec2 vUV;
@@ -141,7 +145,7 @@ void main() {
   // Licht wie bei den echten Blöcken: Himmel/Boden nach Neigung der Fläche, dazu die Sonne
   // (Unterseiten etwas heller als in echt, sonst wären Baumkronen im Wasser nur dunkle Flecken)
   vLight = max(mix(groundCol, hemiCol, normal.y * 0.5 + 0.5), hemiCol * 0.8) + sunCol * max(dot(normal, sunDir), 0.18);
-  vW = w.xyz;
+  vW = w.xyz + origin;
   vUV = uv;
   vShade = color.r;
   gl_Position = viewProjection * w;
@@ -172,11 +176,12 @@ export function createWaterMaterial(scene, waterTex) {
   Effect.ShadersStore.deepWaterFragmentShader = WATER_FS;
   const m = new ShaderMaterial('waterMat', scene, 'deepWater', {
     attributes: ['position', 'normal', 'uv', 'color'],
-    uniforms: ['world', 'viewProjection', 'time', 'waveAmp', 'texScale', 'texOff', 'camPos', 'sunDir', 'sunCol', 'skyZen', 'skyHor', 'ambient', 'fogColor', 'lampCol', 'fogDensity', 'alpha', 'mirrorOn', 'mirrorY', 'lampI', 'lampRange', 'sunVis', 'detail'],
+    uniforms: ['world', 'viewProjection', 'origin', 'time', 'waveAmp', 'texScale', 'texOff', 'camPos', 'sunDir', 'sunCol', 'skyZen', 'skyHor', 'ambient', 'fogColor', 'lampCol', 'fogDensity', 'alpha', 'mirrorOn', 'mirrorY', 'lampI', 'lampRange', 'sunVis', 'detail'],
     samplers: ['waterTex', 'mirrorTex'],
     needAlphaBlending: true,
   });
   m.backFaceCulling = false;
+  bindOrigin(m, scene);
   m.setTexture('waterTex', waterTex);
   m.setTexture('mirrorTex', waterTex); // Platzhalter, bis eine Spiegelung aktiv ist
   m.setFloat('alpha', 0.74);
@@ -205,10 +210,11 @@ export class WaterReflection {
     Effect.ShadersStore.deepMirrorFragmentShader = MIRROR_FS;
     this.chunkMat = new ShaderMaterial('waterMirrorChunks', scene, 'deepMirror', {
       attributes: ['position', 'normal', 'uv', 'color'],
-      uniforms: ['world', 'viewProjection', 'hemiCol', 'groundCol', 'sunCol', 'sunDir', 'fogColor', 'camPos', 'fogDensity', 'mirrorY'],
+      uniforms: ['world', 'viewProjection', 'origin', 'hemiCol', 'groundCol', 'sunCol', 'sunDir', 'fogColor', 'camPos', 'fogDensity', 'mirrorY'],
       samplers: ['atlas'],
     });
     this.chunkMat.backFaceCulling = false;
+    bindOrigin(this.chunkMat, scene);
     this.chunkMat.setTexture('atlas', atlas);
     this.chunkMat.setFloat('mirrorY', SEA_SURFACE);
     const tex = (this.tex = new MirrorTexture('waterMirror', { ratio }, scene, false));

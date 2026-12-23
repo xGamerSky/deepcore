@@ -214,7 +214,7 @@ function buildPet(scene, id) {
 }
 
 function newScene(canvas, opts) {
-  const engine = new Engine(canvas, true, { alpha: true, ...opts }, false);
+  const engine = new Engine(canvas, true, { alpha: true, useHighPrecisionMatrix: true, ...opts }, false);
   engine.getCaps().parallelShaderCompile = undefined; // Bilder sollen beim ersten Rendern fertig sein
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0, 0, 0, 0);

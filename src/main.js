@@ -30,7 +30,7 @@ import { sanitizeLook } from './player/AvatarModel.js';
 class App {
   constructor() {
     this.canvas = document.getElementById('renderCanvas');
-    this.engine = new Engine(this.canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' }, true);
+    this.engine = new Engine(this.canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', useLargeWorldRendering: true }, true);
     this.ui = new UI();
     const slot = new URLSearchParams(location.search).get('profile') || '';
     this.saveManager = new SaveManager(slot.replace(/[^a-z0-9_-]/gi, '').slice(0, 12));

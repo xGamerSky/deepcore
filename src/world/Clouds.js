@@ -7,16 +7,18 @@
  * 2 = Voxel (blockige Umrisse aus Zellen, weich schattiert).
  */
 import { MeshBuilder, ShaderMaterial, Effect, Vector2, Color3 } from '../core/babylon.js';
+import { bindOrigin } from '../core/LargeWorld.js';
 
 const VS = `
 precision highp float;
 attribute vec3 position;
 uniform mat4 world;
 uniform mat4 viewProjection;
+uniform vec3 origin;
 varying vec3 vPos;
 void main() {
   vec4 p = world * vec4(position, 1.0);
-  vPos = p.xyz;
+  vPos = p.xyz + origin;
   gl_Position = viewProjection * p;
 }`;
 
@@ -101,11 +103,12 @@ export class CloudLayer {
     const plane = MeshBuilder.CreateGround('cloudLayer', { width: 2800, height: 2800, subdivisions: 1 }, scene);
     const m = new ShaderMaterial('cloudLayerMat', scene, 'cloudLayer', {
       attributes: ['position'],
-      uniforms: ['world', 'viewProjection', 'camPos', 'sunDir', 'litCol', 'shadeCol', 'rimCol', 'wind', 'cover', 'fade', 'style', 'scale', 'storm'],
+      uniforms: ['world', 'viewProjection', 'origin', 'camPos', 'sunDir', 'litCol', 'shadeCol', 'rimCol', 'wind', 'cover', 'fade', 'style', 'scale', 'storm'],
       needAlphaBlending: true,
     });
     m.backFaceCulling = false;
     m.fogEnabled = false;
+    bindOrigin(m, scene);
     plane.material = m;
     plane.isPickable = false;
     plane.position.y = 120;
