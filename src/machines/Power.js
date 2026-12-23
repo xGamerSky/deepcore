@@ -146,8 +146,13 @@ export function generatorKw(m) {
 /** Ladeleistung einer Wallbox (kW) bei voller Versorgung */
 export const wallboxKw = (m) => WALLBOX_KW * Math.pow(1.4, m.level || 0) * (1 + bonus('charge'));
 
-/** Strom-Vorrang einer Maschine: 1 = hoch, 2 = normal (Standard), 3 = niedrig */
+/**
+ * Strom-Vorrang einer Maschine: 1 = hoch, 2 = normal (Standard), 3 = niedrig.
+ * Lavapumpen kommen immer zuerst (0): Bekämen sie bei Überlast weniger, lieferten auch die Lava-Kraftwerke
+ * weniger, und das Netz bräche ganz zusammen.
+ */
 export function prioOf(m) {
+  if (kindOf(m) === 'pump' && m.fluid === 'lava') return 0;
   return m.prio === 1 || m.prio === 3 ? m.prio : 2;
 }
 
@@ -218,7 +223,7 @@ export function powerNetworks(machines) {
     // Vorrang: reicht der Strom nicht, bekommen erst „Hoch“, dann „Normal“, dann „Niedrig“ ihren Bedarf
     let left = supply;
     net.prioRatio = [0, 0, 0, 0];
-    for (let p = 1; p <= 3; p++) {
+    for (let p = 0; p <= 3; p++) {
       const d = byPrio[p];
       net.prioRatio[p] = d ? Math.min(1, Math.max(0, left) / d) : left > 0 ? 1 : 0;
       left -= d;

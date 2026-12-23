@@ -14,6 +14,8 @@ import { machinePower } from './Power.js';
 
 /** Fördermenge einer Pumpe (l/s) auf Stufe 0 */
 export const PUMP_LPS = { water: 40, lava: 12 };
+/** So schnell läuft eine Lavapumpe ohne Strom, wenn ihr Kraftwerk am selben Kabel hängt (es wirft sie selbst an) */
+const SELF_START = 0.35;
 /** Wasserkühlung: Verbrauch (l/s) und Tempo */
 export const COOL_LPS = 3;
 export const COOL_BOOST = 1.25;
@@ -122,6 +124,12 @@ export class FluidNet {
       mixed = new Set(),
       linked = new Set();
     for (const c of comps) for (const id of c.ids) linked.add(id);
+    // Lavapumpen, die ein Kraftwerk im selben Rohr- und Stromnetz anwerfen kann
+    const starts = new Set();
+    for (const c of comps) {
+      const nets = new Set(c.ids.map((id) => machines.get(id)).filter((m) => m && MACHINES[m.type].lava && !m.off).map((m) => powerNets.netOf.get(m.id)));
+      if (nets.size) for (const id of c.ids) if (nets.has(powerNets.netOf.get(id))) starts.add(id);
+    }
     const touched = [];
     for (const m of machines.values()) {
       const def = MACHINES[m.type];
@@ -132,7 +140,7 @@ export class FluidNet {
         if (m.off || !m.fluid) continue;
         const p = machinePower(machines, m, powerNets);
         if (p.mode === 'battery' && !prod.battery(m)) continue;
-        const speed = p.mode === 'battery' ? 1 : Math.min(1, p.ratio || 0);
+        const speed = p.mode === 'battery' ? 1 : Math.max(m.fluid === 'lava' && !m.ug && starts.has(m.id) ? SELF_START : 0, Math.min(1, p.ratio || 0));
         if (speed > 0) avail.set(m.id, pumpRate(m) * speed * dt);
       } else if (def.lava) {
         if (!m.off) want.set(m.id, ['lava', def.lava * dt]);

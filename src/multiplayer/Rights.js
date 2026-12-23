@@ -15,8 +15,12 @@ const OF = {
   placeBlock: 'build', planBuild: 'build', placeMachine: 'build', removeMachine: 'build', placeLadder: 'build', removeLadder: 'build', placeTorch: 'build', removeTorch: 'build', bucket: 'build', rstage: 'build',
   buy: 'buy', research: 'buy', coat: 'buy', upgradeMachine: 'buy', retireUpgrade: 'buy', mhead: 'buy', trade: 'buy',
   sell: 'sell', sellStorage: 'sell', deliver: 'sell',
-  withdraw: 'take', chestTake: 'take',
+  withdraw: 'take', chestTake: 'take', chestShip: 'take',
   rfuel: 'launch', rdest: 'launch', rlaunch: 'launch', travel: 'launch',
 };
-export const rightFor = (type) => (Object.hasOwn(OF, type) ? OF[type] : null);
+/** Maschinen: Entnehmen und Einfüllen aus dem Lager, Rohrpost und Wegwerfen, Speicherausbau */
+const slotRight = (m) => (m.op === 'take' || m.src === 'storage' ? 'take' : null);
+const storeRight = (m) => ({ upgrade: 'buy', ship: 'take', purge: 'take' })[m.op] || null;
+/** Welches Recht braucht diese Nachricht? */
+export const rightFor = (msg) => (msg.t === 'mslot' ? slotRight(msg) : msg.t === 'mstore' ? storeRight(msg) : Object.hasOwn(OF, msg.t) ? OF[msg.t] : null);
 export const allowed = (meta, profileId, right) => !right || meta.rights?.[profileId]?.[right] !== 0;

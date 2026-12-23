@@ -33,11 +33,18 @@ export class WorldEvents {
       this.meteors.splice(i, 1);
       this.impact(m);
     }
-    const tr = h.state.meta.trader;
-    if (tr && tr.planet === key && (tr.t -= dt) <= 0) {
+  }
+
+  /** Der Händler zieht nach seiner Zeit weiter – auch wenn auf seinem Planeten niemand mehr ist */
+  tickTrader(dt) {
+    const h = this.host,
+      tr = h.state.meta.trader;
+    if (!tr || (tr.t -= dt) > 0) return;
+    if (tr.planet !== h.home && !h.otherPlanets().includes(tr.planet)) return void (h.state.meta.trader = null);
+    h.withPlanet(tr.planet, () => {
       this.setTrader(null);
       h.planetNotice('Der Händler ist weitergezogen.');
-    }
+    });
   }
 
   /** @returns {boolean} false, wenn es gerade nicht geht */

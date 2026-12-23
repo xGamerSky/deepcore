@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Lava-Kraftwerk:** Bei Überlast brach das ganze Stromnetz zusammen und lief nicht wieder an. Lavapumpen bekommen jetzt immer zuerst Strom, und ein Kraftwerk am selben Kabel wirft seine Pumpe selbst an
+- **Recht „Lager“:** Es gilt jetzt auch für Maschinen und die Rohrpost. Der Speicherausbau braucht das Recht „Kaufen“
+- **Angeln:** Waren Mitspieler auf einem anderen Planeten, bissen die Fische zu früh und entkamen zu schnell
+- **Händler:** Blieb er auf einem verlassenen Planeten zurück, kam nirgends mehr ein neuer. Jetzt zieht er nach acht Minuten weiter
+
 **Neu in 0.11.0 – Fabrik, Felder, Ereignisse und Controller**
 
 **Weg durchs Spiel**

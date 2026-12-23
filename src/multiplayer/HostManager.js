@@ -1092,6 +1092,7 @@ export class HostManager {
     // Planet des Hosts, dann die Planeten, auf denen gerade Mitspieler sind
     this.updatePlanet(dt, active);
     for (const key of this.otherPlanets()) this.withPlanet(key, () => this.updatePlanet(dt, active));
+    this.worldEvents.tickTrader(dt);
     this.flush();
     // Spielerpositionen verteilen (jeder sieht nur die Spieler auf seinem Planeten)
     this.posTimer -= dt;
@@ -1192,7 +1193,7 @@ export class HostManager {
 
   handle(id, msg, pl) {
     try {
-      const right = rightFor(msg.t);
+      const right = rightFor(msg);
       if (right && id !== this.net.localId && !allowed(this.state.meta, pl.profileId, right)) {
         const why = `Der Host hat dir „${RIGHTS[right].name}“ nicht erlaubt.`;
         // wer weitergräbt, soll nicht mit Meldungen überschüttet werden
@@ -2146,7 +2147,7 @@ export class HostManager {
   }
 
   updateFishing(dt) {
-    for (const pl of this.players.values()) {
+    for (const pl of this.playersOn(this.cur)) {
       const f = pl.fish;
       if (!f) continue;
       if (f.bite) {

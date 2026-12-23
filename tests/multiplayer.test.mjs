@@ -6,6 +6,7 @@ import { PROTOCOL_VERSION } from '../src/multiplayer/Protocol.js';
 import { WorldState } from '../src/world/WorldState.js';
 import { BLOCKS, SOLID, BLOCK_BY_KEY, RESOURCES } from '../src/world/BlockRegistry.js';
 import { RESEARCH } from '../src/progression/Research.js';
+import { powerNetworks } from '../src/machines/Power.js';
 import { Emitter } from '../src/core/util.js';
 
 class Net extends Emitter {
@@ -230,4 +231,85 @@ test('Teleporter unter Tage laufen nur mit Akku', () => {
   const hop = g.seen.find((m) => m.t === 'teleported');
   assert.ok(hop, JSON.stringify(g.seen.filter((m) => m.t === 'fail').at(-1)));
   assert.equal(hop.x, b.x + 1);
+});
+
+test('Rechte: „Lager“ gilt auch für Maschinen und Rohrpost, „Kaufen“ für den Speicherausbau', () => {
+  const s = setup(),
+    g = s.join(1);
+  rich(s);
+  pad(s, 100, 30, 100);
+  const m = build(s, g, 'assembler', 102, 30, 104);
+  m.out = { cog: 5 };
+  const deny = (right, on) => s.net.emit('peerMessage', 'host', { t: 'rights', pid: 'p1', right, on });
+  deny('take', false);
+  deny('buy', false);
+  const iron = s.state.economy.storage.iron_bar,
+    credits = s.state.economy.credits;
+  g.send({ t: 'mslot', id: m.id, op: 'take', key: 'cog', n: 5, room: 50 });
+  assert.equal(m.out.cog, 5, 'nichts aus der Maschine genommen');
+  g.send({ t: 'mslot', id: m.id, op: 'put', key: 'iron_bar', n: 5, src: 'storage' });
+  assert.equal(s.state.economy.storage.iron_bar, iron, 'nichts aus dem Lager genommen');
+  g.send({ t: 'mstore', id: m.id, op: 'purge' });
+  g.send({ t: 'mstore', id: m.id, op: 'upgrade' });
+  assert.equal(s.state.economy.credits, credits, 'kein Ausbau auf Kosten der Kasse');
+  g.send({ t: 'mslot', id: m.id, op: 'put', key: 'iron_bar', n: 5 });
+  assert.equal(m.slots.iron_bar, 5, 'aus dem eigenen Rucksack einfüllen bleibt erlaubt');
+  deny('take', true);
+  g.send({ t: 'mslot', id: m.id, op: 'take', key: 'cog', n: 5, room: 50 });
+  assert.ok(!m.out.cog, 'nach der Freigabe entnommen');
+});
+
+test('Angeln: Mitspieler auf einem anderen Planeten ändern die Zeit nicht', () => {
+  const s = setup(),
+    g = s.join(1),
+    h = s.join(2);
+  s.host.players.get(h.id).planet = 'ignis';
+  const pl = s.host.players.get(g.id);
+  pl.fish = { wait: 5, bite: 0 };
+  s.run(4);
+  assert.ok(pl.fish && !pl.fish.bite, 'nach 4 von 5 Sekunden beißt noch nichts');
+  s.run(1.5);
+  assert.ok(pl.fish?.bite > 0, 'nach 5 Sekunden beißt der Fisch');
+});
+
+test('Händler wartet nicht ewig auf einem verlassenen Planeten', () => {
+  const s = setup();
+  s.state.meta.trader = { planet: 'ignis', t: 20, x: 0, y: 0, z: 0, buy: [], sell: [] };
+  s.run(25);
+  assert.equal(s.state.meta.trader, null);
+});
+
+test('Lava-Kraftwerk erholt sich nach Überlast', () => {
+  const s = setup(),
+    g = s.join(1);
+  rich(s);
+  pad(s, 100, 30, 100, 24);
+  s.state.world.setBlock(104, 30, 103, BLOCK_BY_KEY.lava.id);
+  const pump = build(s, g, 'pump', 104, 30, 104),
+    plants = [
+      [106, 30, 104],
+      [101, 30, 106],
+      [105, 30, 108],
+    ].map((p) => build(s, g, 'lavaplant', ...p));
+  const start = build(s, g, 'reactor', 112, 30, 104);
+  start.slots = { uranium: 1 };
+  for (const [x, z] of [[105, 104], [104, 105], [104, 106], [104, 107], [105, 107]]) s.host.setBlock(x, 31, z, BLOCK_BY_KEY.pipe.id);
+  s.run(10);
+  assert.ok(plants.every((m) => m.flow > 0.95), `Anlauf: ${plants.map((m) => m.flow)} ${pump.reason}`);
+  // der Starthelfer geht aus, dafür hängen mehr Verbraucher am Netz, als die Kraftwerke schaffen
+  start.off = 1;
+  const load = [];
+  for (let i = 0; i < 5; i++) load.push(build(s, g, 'terminal', 112 + (i % 3) * 4, 30, 110 + Math.floor(i / 3) * 4));
+  for (const m of load) m.level = 250; // Terminals laufen immer: 5 × 127 kW Dauerlast
+  s.run(60);
+  const net = powerNetworks(s.state.machines).nets[0];
+  assert.ok(net.demand > 600, `überlastet: ${net.demand} kW`);
+  assert.ok(plants.every((m) => m.flow > 0.95), `unter Last: ${plants.map((m) => m.flow)}`);
+  // alles aus und wieder an: ohne andere Stromquelle wirft das Kraftwerk seine Pumpe selbst an
+  for (const m of plants) m.off = 1;
+  s.run(5);
+  assert.equal(pump.flow, 0);
+  for (const m of plants) delete m.off;
+  s.run(20);
+  assert.ok(plants.every((m) => m.flow > 0.95), `Neustart: ${plants.map((m) => m.flow)}`);
 });
