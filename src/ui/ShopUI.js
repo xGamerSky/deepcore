@@ -100,7 +100,9 @@ const GEAR_GROUPS = [
 const MACHINE_GROUPS = [
   { key: 'mining', label: 'Abbau', test: (d) => !d.kind },
   { key: 'power', label: 'Stromversorgung', test: (d) => ['generator', 'pole', 'wallbox', 'battery'].includes(d.kind) },
-  { key: 'process', label: 'Verarbeitung', test: (d) => d.kind === 'smelter' && d.recipes !== 'fuel' },
+  { key: 'fluid', label: 'Pumpen & Tanks', test: (d) => d.kind === 'pump' || d.kind === 'tank' },
+  { key: 'process', label: 'Verarbeitung', test: (d) => (d.kind === 'smelter' && d.recipes !== 'fuel') || d.kind === 'terminal' },
+  { key: 'light', label: 'Licht & Reisen', test: (d) => ['lamp', 'switch', 'teleporter'].includes(d.kind) },
   { key: 'space', label: 'Raumfahrt', test: (d) => d.kind === 'rocket' || d.recipes === 'fuel' },
 ];
 
@@ -331,9 +333,14 @@ function upgradeSections(game) {
 function machineStatsLine(d) {
   if (d.kind === 'pole') return [['🔗', 'Mast ↔ Mast 20 m'], ['🔗', 'Mast ↔ Maschine 12 m'], ['☀', 'nur oberirdisch']];
   if (d.kind === 'wallbox') return [['⚡', `Lädt Akkus mit ${d.demand} kW`], ['☀', 'nur oberirdisch']];
-  if (d.kind === 'generator') return [['▦', `Fläche ${d.size}×${d.size}`], ['⚡', `${d.power} kW`], d.sun ? ['☀', 'nur tagsüber'] : d.fuelless ? ['💨', 'braucht Wind'] : ['🔥', `1 Kohle je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`]];
+  if (d.kind === 'generator') return [['▦', `Fläche ${d.size}×${d.size}`], ['⚡', `${d.power} kW`], d.sun ? ['☀', 'nur tagsüber'] : d.fuelless ? ['💨', 'braucht Wind'] : d.lava ? ['🔥', `${d.lava} l/s Lava`] : ['🔥', `1 ${resourceName(d.fuel || 'coal')} je ${d.burn >= 60 ? d.burn / 60 + ' min' : d.burn + ' s'}`]];
+  if (d.kind === 'pump') return [['💧', 'Wasser 40 l/s'], ['🔥', 'Lava 12 l/s'], ['⚡', `${d.demand} kW`]];
+  if (d.kind === 'tank') return [['▦', `Fläche ${d.size}×${d.size}`], ['🛢', `${fmt(d.capacity)} Liter`]];
+  if (d.kind === 'lamp') return [['💡', `leuchtet ${d.light} m weit`], ['⚡', `${fmtDec(d.demand)} kW`]];
+  if (d.kind === 'switch') return [['💡', 'schaltet Lampen bis 24 m']];
+  if (d.kind === 'terminal' || d.kind === 'teleporter') return [['▦', `Fläche ${d.size}×${d.size}`], ['⚡', `${d.demand} kW`]];
   if (d.kind === 'battery') return [['🔋', `${d.capacity / 1000} MJ`], ['⚡', `${d.rate} kW`], ['☀', 'nur oberirdisch']];
-  if (d.kind === 'smelter') return [['▦', `Fläche ${d.size}×${d.size}`], ['⏱', `${d.cycle} s pro ${d.recipes === 'saw' || d.recipes === 'mason' ? 'Durchgang' : 'Barren'}`], ['⚡', `${d.demand} kW`]];
+  if (d.kind === 'smelter') return [['▦', `Fläche ${d.size}×${d.size}`], ['⏱', `${d.cycle} s pro ${['saw', 'mason', 'assembly'].includes(d.recipes) ? 'Durchgang' : 'Barren'}`], ['⚡', `${d.demand} kW`]];
   return [
     ['▦', `Fläche ${d.size}×${d.size}`],
     ['⛏', `Kraft ${fmtDec(d.power)} · Härte ${d.tier}–${d.maxTier}`],

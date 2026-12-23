@@ -49,6 +49,11 @@ export function undergroundAt(world, type, x, y, z) {
   return false;
 }
 
+/** Brennstoff eines Generators (Kohle oder Uran) und Platz dafür */
+export const FUEL_SLOT = 50;
+export const fuelOf = (def) => def.fuel || 'coal';
+export const burns = (def) => def.kind === 'generator' && !def.fuelless && !def.lava;
+
 /** Was passt in die Slots einer Maschine? { key: Höchstmenge } bzw. Funktion */
 export function slotSpec(m) {
   const def = MACHINES[m.type];
@@ -59,7 +64,7 @@ export function slotSpec(m) {
     /** Höchstmenge für einen Schlüssel im Eingang (0 = nicht erlaubt) */
     accepts(key) {
       if (bat && key === 'akku') return 10;
-      if (k === 'generator' && !def.fuelless) return key === 'coal' ? 50 : 0;
+      if (burns(def)) return key === fuelOf(def) ? FUEL_SLOT : 0;
       if (k === 'smelter') return ingredientsFor(m.type).has(key) ? 100 : 0;
       if (k === 'wallbox') return key === 'akku_leer' ? 20 : 0;
       return 0;
@@ -67,7 +72,7 @@ export function slotSpec(m) {
     battery: bat,
     /** hat einen Ausgang (Barren, Akkus) */
     out: k === 'smelter' || k === 'wallbox' || bat,
-    any: bat || (k === 'generator' && !def.fuelless) || k === 'smelter' || k === 'wallbox',
+    any: bat || burns(def) || k === 'smelter' || k === 'wallbox',
   };
 }
 
@@ -136,7 +141,7 @@ function topology(machines) {
 /** Leistung eines Generators (kW) gerade jetzt */
 export function generatorKw(m) {
   const def = MACHINES[m.type];
-  return def.power * Math.pow(1.4, m.level || 0) * (def.sun ? solarFactor() : def.fuelless ? windFactor() : 1);
+  return def.power * Math.pow(1.4, m.level || 0) * (def.sun ? solarFactor() : def.fuelless ? windFactor() : def.lava ? m.flow || 0 : 1);
 }
 /** Ladeleistung einer Wallbox (kW) bei voller Versorgung */
 export const wallboxKw = (m) => WALLBOX_KW * Math.pow(1.4, m.level || 0) * (1 + bonus('charge'));

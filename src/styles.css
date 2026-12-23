@@ -3154,3 +3154,9 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 
 /* Schild beschriften */
 .sign-text { width: 100%; box-sizing: border-box; resize: none; padding: 14px; font: 700 20px/1.3 system-ui, sans-serif; text-align: center; color: #2a1a0e; background: #c99a5e; border: 3px solid #7a4a2a; border-radius: 6px; }
+
+/* Maschinen: Kühlung, Teleporter-Name · Produktionsübersicht */
+.mc-cool { margin: -2px 0 10px; padding: 6px 10px; border-radius: 6px; font-size: 13px; color: #a9b6c4; background: rgba(67, 185, 232, 0.08); border: 1px solid rgba(67, 185, 232, 0.18); }
+.mc-cool.on { color: #c9efff; background: rgba(67, 185, 232, 0.2); border-color: rgba(67, 185, 232, 0.5); }
+.tp-name { width: 190px; padding: 5px 9px; text-align: right; font: inherit; color: inherit; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; }
+.prod-table td { white-space: nowrap; }

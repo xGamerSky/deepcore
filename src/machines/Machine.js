@@ -40,7 +40,7 @@ export const PAL = {
 // ---------------------------------------------------------------------------
 const flatCache = new WeakMap();
 /** einfarbiges Material (optional leuchtend), pro Szene zwischengespeichert */
-function flatMat(scene, key, hex, { emissive = 0, unlit = false } = {}) {
+export function flatMat(scene, key, hex, { emissive = 0, unlit = false } = {}) {
   let st = flatCache.get(scene);
   if (!st) flatCache.set(scene, (st = new Map()));
   if (st.has(key)) return st.get(key);
@@ -58,7 +58,7 @@ function flatMat(scene, key, hex, { emissive = 0, unlit = false } = {}) {
 }
 const LAMPS = { on: '#3dff6e', warn: '#ffae2b', off: '#6b6b6b' };
 const lampMat = (scene, state) => flatMat(scene, 'lamp_' + state, LAMPS[state], { emissive: state === 'off' ? 0.2 : 0.95 });
-const glowMat = (scene, hex) => flatMat(scene, 'glow' + hex, hex, { unlit: true });
+export const glowMat = (scene, hex) => flatMat(scene, 'glow' + hex, hex, { unlit: true });
 
 const oreFill = (scene) =>
   texMat(scene, 'oreFill', (ctx) => {
@@ -108,7 +108,7 @@ const ingotMat = (scene) =>
 // ---------------------------------------------------------------------------
 // Basisklasse
 // ---------------------------------------------------------------------------
-class View {
+export class View {
   constructor(scene, data, world) {
     this.scene = scene;
     this.data = data;
@@ -164,6 +164,15 @@ class View {
   }
   box(name, w, h, d, mat, x, y, z, parent) {
     return this.add(MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, this.scene), mat, x, y, z, parent);
+  }
+  /** Quader mit Blocktextur in richtiger Größe (1 Kachel = 1 Block, nicht verzerrt) */
+  tiled(name, w, h, d, tile, x, y, z, parent, k = 1) {
+    const mat = blockMat(this.scene, tile),
+      b = mat.diffuseTexture.blocks * k,
+      o = ((x * 0.37 + z * 0.61 + 7) % 1) * 0.5;
+    const uv = (a, c) => new Vector4(o, 0, o + a / b, c / b);
+    const faceUV = [uv(w, h), uv(w, h), uv(d, h), uv(d, h), uv(w, d), uv(w, d)];
+    return this.add(MeshBuilder.CreateBox(name, { width: w, height: h, depth: d, faceUV, wrap: true }, this.scene), mat, x, y, z, parent);
   }
   /** Zylinder (rt/rb für Kegel und Trichter) */
   cyl(name, r, h, mat, x, y, z, parent, { rt = r, rb = r, tess = 12 } = {}) {
@@ -798,7 +807,7 @@ export class SawmillView extends View {
 }
 
 /** Gemalte Blocktextur als Material (wie die Blöcke in der Welt), pro Szene zwischengespeichert */
-function blockMat(scene, tile) {
+export function blockMat(scene, tile) {
   let st = flatCache.get(scene);
   if (!st) flatCache.set(scene, (st = new Map()));
   const key = 'block_' + tile;
@@ -816,15 +825,6 @@ const RAW_ROCK = { stone: 'stone', limestone: 'limestone', granite: 'granite', s
 
 /** Steinmetz (2×2): gemauerte Rückwand mit Ziegeldach, Diamantscheibe mit Wasserkühlung am gelben Schlitten, Ziegelstapel */
 export class MasonView extends View {
-  /** Quader mit Blocktextur in richtiger Größe (1 Kachel = 1 Block, nicht verzerrt) */
-  tiled(name, w, h, d, tile, x, y, z, parent, k = 1) {
-    const mat = blockMat(this.scene, tile),
-      b = mat.diffuseTexture.blocks * k,
-      o = ((x * 0.37 + z * 0.61 + 7) % 1) * 0.5;
-    const uv = (a, c) => new Vector4(o, 0, o + a / b, c / b);
-    const faceUV = [uv(w, h), uv(w, h), uv(d, h), uv(d, h), uv(w, d), uv(w, d)];
-    return this.add(MeshBuilder.CreateBox(name, { width: w, height: h, depth: d, faceUV, wrap: true }, this.scene), mat, x, y, z, parent);
-  }
   constructor(scene, data, world) {
     super(scene, data, world);
     const M = this.M;
@@ -1607,9 +1607,12 @@ export class WallboxView extends View {
   }
 }
 
+/** Modelle aus anderen Dateien (UtilityModels.js): Maschinentyp -> Klasse */
+export const VIEWS = {};
 /** Passende 3D-Ansicht je Maschinentyp */
 export function createMachineView(scene, data, world) {
   const def = MACHINES[data.type];
+  if (VIEWS[data.type]) return new VIEWS[data.type](scene, data, world);
   if (def?.kind === 'smelter') return def.recipes === 'alloy' ? new AlloyView(scene, data, world) : def.recipes === 'saw' ? new SawmillView(scene, data, world) : def.recipes === 'mason' ? new MasonView(scene, data, world) : def.recipes === 'fuel' ? new RefineryView(scene, data, world) : new SmelterView(scene, data, world);
   if (def?.kind === 'generator') return def.sun ? new SolarView(scene, data, world) : def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
   if (def?.kind === 'battery') return new GridBatteryView(scene, data, world);

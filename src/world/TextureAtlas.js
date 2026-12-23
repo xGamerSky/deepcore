@@ -37,6 +37,8 @@ const DECOR_ALIAS = { gold: 'goldblock' };
 /** Förderbänder: gleiche Kachel, gedreht (Pfeil zeigt in Laufrichtung) */
 /** Fläche mit dem Schloss je Kiste (Nummern wie in AtlasLayout.faceTile); Schatztruhe: Richtung je nach Fundort */
 const CHEST_FRONT = { chest: 5, chest_n: 4, chest_e: 0, chest_w: 1, treasure: undefined };
+/** schnellere Bänder: gleiche Kachel, eingefärbt */
+const BELT_TINT = { belt: null, belt2: '#d8a03c', belt3: '#58b4e6' };
 const BELT_TURN = { belt_n: 0, belt_e: 4, belt_s: 2, belt_w: 5 };
 
 let image = null;
@@ -88,7 +90,8 @@ function blockFaces(b) {
     return [...a, null, ...rest];
   }
   if (b.pattern === 'grass') return [tile('grass', b.color), tile('side:' + b.key), tile('dirt')];
-  if (b.key in BELT_TURN) return [tile('belt', null, BELT_TURN[b.key]), tile('belt_side'), tile('belt_side')];
+  const belt = b.pattern === 'belt' && 'belt_' + b.key.slice(-1);
+  if (belt) return [tile('belt', BELT_TINT[b.drop], BELT_TURN[belt]), tile('belt_side', BELT_TINT[b.drop]), tile('belt_side', BELT_TINT[b.drop])];
   if (b.key in CHEST_FRONT) {
     const n = b.key === 'treasure' ? 'treasure' : 'chest';
     const top = tile(n + '_top');
@@ -235,7 +238,7 @@ export function blockIconUrl(key) {
     const n = b.key === 'treasure' ? 'treasure' : 'chest';
     return isoBlockIcon(key, one(n + '_top'), one(n), one(n + '_side'));
   }
-  if (b.key in BELT_TURN) return isoBlockIcon(key, one('belt'), one('belt_side'));
+  if (b.pattern === 'belt') return isoBlockIcon(key, one('belt', BELT_TINT[b.drop]), one('belt_side', BELT_TINT[b.drop]));
   return isoBlockIcon(key, one(b.key === 'border' ? 'stonebrick' : b.key));
 }
 

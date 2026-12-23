@@ -3,6 +3,7 @@
  * Läuft bei allen Spielern; die Simulation selbst macht nur der Host (ProductionManager).
  */
 import { createMachineView } from './Machine.js';
+import './UtilityModels.js'; // meldet seine Modelle bei Machine.js an
 import { MACHINES } from './MachineRegistry.js';
 import { powerNetworks, machinePower, cableEdges } from './Power.js';
 import { rayAabb } from '../world/VoxelRaycast.js';
@@ -37,6 +38,7 @@ function attachY(m) {
   if (d.fuelless) return 4.6;
   if (d.kind === 'wallbox') return 1.9;
   if (d.kind === 'generator') return 2.2;
+  if (d.kind === 'lamp') return d.light > 30 ? 4.4 : 2.2;
   return Math.min(3.4, 1.8 + d.size * 0.3);
 }
 
@@ -203,10 +205,16 @@ export class MachineManager {
     return best;
   }
 
+  /** Lampe an: eingeschaltet und mit Strom versorgt */
+  isLit(m) {
+    const v = this.views.get(m.id);
+    return !!v && !m.off && m.status === 'active' && !v.unpowered;
+  }
+
   counts() {
     const c = { active: 0, blocked: 0, done: 0, total: 0 };
     for (const m of this.getState().machines.values()) {
-      if (MACHINES[m.type]?.kind === 'pole') continue; // Strommasten zählen nicht als Maschinen
+      if (['pole', 'lamp', 'switch'].includes(MACHINES[m.type]?.kind)) continue; // Strommasten und Lampen zählen nicht als Maschinen
       c.total++;
       c[m.status] = (c[m.status] || 0) + 1;
     }

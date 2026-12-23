@@ -4,10 +4,11 @@
  * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
 import { PICKUP_GROUPS, PICKUP_PRESETS, pickupAllowed, pickupKeys, presetSkip } from '../player/PickupFilter.js';
-import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, batteryCap, batteryKw, DRILL_HEADS, HEAD_MIN_LEVEL, HEAD_POWER } from '../machines/MachineRegistry.js';
+import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, tankCap, upgradable, batteryCap, batteryKw, DRILL_HEADS, HEAD_MIN_LEVEL, HEAD_POWER } from '../machines/MachineRegistry.js';
 import { windSpeed, solarFactor, WIND_CUT_IN } from '../world/WeatherState.js';
 import { RECIPE_BY_KEY, recipeGain, recipesFor, haveOf, groupKeys } from '../machines/Smelting.js';
-import { machinePower, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
+import { FLUID_NAMES, COOL_LPS, COOL_BOOST, coolable, pumpRate } from '../machines/FluidNet.js';
+import { machinePower, burns, fuelOf, FUEL_SLOT, slotSpec, batCap, REACH, wallboxKw, generatorKw, powerNetworks } from '../machines/Power.js';
 import { resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { resIcon } from './InventoryUI.js';
 import { itemIcon, iconImg } from './Icons.js';
@@ -24,7 +25,7 @@ const icon = (k) => `<img class="ci" src="${resIcon(k) || itemIcon(k) || ''}" al
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
   const kind = m0 && MACHINES[m0.type]?.kind;
-  const title = { alloy: '🔥 Legierungsofen', saw: '🪚 Kreissäge', mason: '🧱 Steinmetz', fuel: '⛽ Treibstoff-Raffinerie' }[MACHINES[m0?.type]?.recipes] || (kind === 'rocket' ? `🚀 ${MACHINES[m0.type].name}` : null) || { smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
+  const title = { alloy: '🔥 Legierungsofen', saw: '🪚 Kreissäge', mason: '🧱 Steinmetz', assembly: '⚙ Montagewerk', fuel: '⛽ Treibstoff-Raffinerie' }[MACHINES[m0?.type]?.recipes] || (kind === 'rocket' ? `🚀 ${MACHINES[m0.type].name}` : null) || { pump: '💧 Pumpe', tank: '🛢 Tank', terminal: '💰 Verkaufsterminal', lamp: '💡 Lampe', switch: '💡 Lichtschalter', teleporter: '🌀 Teleporter', smelter: '🔥 Schmelzofen', generator: '⚡ Stromerzeugung', pole: '🔌 Strommast', wallbox: '🔋 Wallbox', battery: '🔋 Batteriespeicher' }[kind] || '⚙️ Maschine';
   game.ui.openPanel({
     key: 'machine',
     title,
@@ -36,7 +37,13 @@ export function openMachine(game, machineId) {
       if (!m) return '<p class="muted">Diese Maschine existiert nicht mehr.</p>';
       if (kind === 'pole') return poleHtml(game, m);
       if (kind === 'rocket') return rocketHtml(game, m);
+      if (kind === 'tank') return tankHtml(game, m);
+      if (kind === 'switch') return switchHtml(m);
       const ctl = powerCtlHtml(m, kind);
+      if (kind === 'pump') return ctl + pumpHtml(game, m);
+      if (kind === 'terminal') return ctl + terminalHtml(game, m);
+      if (kind === 'lamp') return ctl + lampHtml(game, m);
+      if (kind === 'teleporter') return ctl + teleporterHtml(game, m);
       if (kind === 'smelter') return ctl + smelterHtml(game, m);
       if (kind === 'generator') return ctl + generatorHtml(game, m);
       if (kind === 'wallbox') return ctl + wallboxHtml(game, m);
@@ -47,10 +54,10 @@ export function openMachine(game, machineId) {
       const m = game.state.machines.get(machineId);
       if (!m) return '';
       const st = machineStats(m);
-      if (kind === 'pole') return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
+      if (kind !== 'rocket' && !upgradable(m)) return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       if (kind === 'rocket') return (m.stage || 0) ? '' : '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', battery: '+50 % Speicher' }[kind] || 'Doppelte Kraft';
+      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', battery: '+50 % Speicher', pump: '+40 % Fördermenge', tank: '+50 % Fassungsvermögen' }[kind] || 'Doppelte Kraft';
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
         <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
     },
@@ -67,6 +74,8 @@ export function openMachine(game, machineId) {
         if (m) game.net.sendToHost({ t: 'mpower', id: machineId, off: !m.off });
         game.sound.play('ui');
       },
+      port: (id) => game.net.sendToHost({ t: 'mport', id: machineId, to: id }),
+      label: (_, el) => game.net.sendToHost({ t: 'mlabel', id: machineId, label: el.value }),
       prio: (p) => {
         game.net.sendToHost({ t: 'mpower', id: machineId, prio: +p });
         game.sound.play('ui');
@@ -183,6 +192,7 @@ export function quickTransfer(game, machineId) {
 function powerCtlHtml(m, kind) {
   const off = !!m.off;
   const consumer = kind !== 'generator' && kind !== 'battery';
+  const cool = coolable(m.type) ? coolHtml(m) : '';
   const prio = m.prio === 1 || m.prio === 3 ? m.prio : 2;
   const tips = { 1: 'Wird bei Strommangel zuerst versorgt', 2: 'Standard', 3: 'Bekommt bei Strommangel als Letzte Strom' };
   const prioHtml =
@@ -191,7 +201,77 @@ function powerCtlHtml(m, kind) {
       : '';
   return `<div class="mc-power" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
     <button class="small ${off ? '' : 'primary'}" data-act="power" title="${off ? 'Maschine wieder einschalten' : 'Maschine anhalten – verbraucht dann keinen Strom und keinen Brennstoff'}">⏻ ${off ? 'Aus · Einschalten' : 'An · Ausschalten'}</button>
-    <span style="flex:1"></span>${prioHtml}</div>`;
+    <span style="flex:1"></span>${prioHtml}</div>${cool}`;
+}
+
+/** Wasserkühlung einer Abbau- oder Verarbeitungsmaschine */
+function coolHtml(m) {
+  const pct = Math.round((COOL_BOOST - 1) * 100);
+  return `<div class="mc-cool ${m.cooled ? 'on' : ''}">💧 ${m.cooled ? `<b>Wassergekühlt</b> – läuft ${pct} % schneller` : `Wasser per Rohr an eine Seite anschließen: läuft dann ${pct} % schneller (${COOL_LPS} l/s)`}</div>`;
+}
+
+// ------------------------------------------------------------------ Pumpe, Tank, Terminal, Lampen, Teleporter
+
+const head = (m) => {
+  const def = MACHINES[m.type];
+  return `<h3 style="margin:0 0 6px">${escapeHtml(def.name)}${upgradable(m) ? ` <span class="muted" style="font-weight:400">Stufe ${m.level || 0}${m.ug ? ' · unter Tage' : ''}</span>` : ''}</h3>
+    <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(def.desc)}</div>`;
+};
+const akkuHtml = (game, m) => (slotSpec(m).battery ? batteryHtml(game, m) + slotsHtml(game, m, ['akku']) : '');
+
+function pumpHtml(game, m) {
+  const lps = pumpRate(m);
+  return `${head(m)}<table class="list">
+      <tr><td>Status</td><td class="num">${statusTxt(game, m, 'pumpt')}</td></tr>
+      <tr><td>Quelle</td><td class="num">${m.fluid ? `${m.fluid === 'lava' ? '🔥' : '💧'} ${FLUID_NAMES[m.fluid]}` : '<span class="warn">keine in Reichweite</span>'}</td></tr>
+      <tr><td>Fördermenge</td><td class="num">${fmtDec(lps * (m.flow || 0))} l/s <span class="muted">(max. ${fmtDec(lps)} l/s)</span></td></tr>
+      <tr><td>Gefördert</td><td class="num">${fmt(Math.round(m.mined || 0))} l</td></tr>
+      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
+    </table>${akkuHtml(game, m)}
+    <p class="muted small-note">Rohre baut das Montagewerk. Sie verbinden sich von selbst mit Pumpen, Tanks, Kraftwerken und allen Maschinen, die Kühlwasser nutzen. In einem Rohrnetz fließt entweder Wasser oder Lava.</p>`;
+}
+
+function tankHtml(game, m) {
+  const cap = tankCap(m),
+    v = m.vol || 0;
+  return `${head(m)}<table class="list">
+      <tr><td>Inhalt</td><td class="num">${m.fluid && v > 0 ? FLUID_NAMES[m.fluid] : 'leer'}</td></tr>
+      <tr><td>Füllstand</td><td class="num">${fmt(Math.round(v))} / ${fmt(Math.round(cap))} l</td></tr>
+    </table>${batteryBar(v / cap)}
+    <p class="muted small-note">Der Tank füllt sich mit dem Überschuss der Pumpen und springt ein, wenn sie nicht reichen.</p>`;
+}
+
+function terminalHtml(game, m) {
+  return `${head(m)}<table class="list">
+      <tr><td>Status</td><td class="num">${statusTxt(game, m, 'nimmt Waren an')}</td></tr>
+      <tr><td>Verkauft</td><td class="num">${fmt(m.mined || 0)} Stück</td></tr>
+      <tr><td>Eingenommen</td><td class="num">${fmt(m.earned || 0)} ¢</td></tr>
+      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
+    </table>${akkuHtml(game, m)}
+    <p class="muted small-note">Führe ein Förderband auf eine der vier Seiten. Mit einem Erzsortierer davor behältst du, was du selbst brauchst. Ausrüstung wird nicht verkauft, sie geht ins Lager.</p>`;
+}
+
+function lampHtml(game, m) {
+  return `${head(m)}<table class="list">
+      <tr><td>Status</td><td class="num">${statusTxt(game, m, 'leuchtet')}</td></tr>
+      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
+    </table>${akkuHtml(game, m)}`;
+}
+
+const switchHtml = (m) => `${head(m)}<button class="${m.dark ? '' : 'primary'}" data-act="power">💡 ${m.dark ? 'Lampen einschalten' : 'Lampen ausschalten'}</button>`;
+
+function teleporterHtml(game, m) {
+  const all = game.state.machines;
+  const others = [...all.values()].filter((o) => o.type === 'teleporter' && o.id !== m.id);
+  const ok = (o) => !o.off && machinePower(all, o).speed > 0;
+  return `${head(m)}<table class="list">
+      <tr><td>Name</td><td class="num"><input class="tp-name" data-act="label" maxlength="24" value="${escapeHtml(m.label || '')}"></td></tr>
+      <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
+    </table>
+    <div class="section-title" style="margin-top:12px">Ziel wählen</div>
+    ${others.length ? `<table class="list">${others.map((o) => `<tr><td><b>${escapeHtml(o.label || 'Station')}</b><br><span class="muted small-note">${o.baseY >= -2 ? 'Oberfläche' : `${fmt(-o.baseY)} m tief`} · ${fmt(Math.round(Math.hypot(o.x - m.x, o.baseY - m.baseY, o.z - m.z)))} m entfernt</span></td>
+      <td class="num"><button class="small primary" data-act="port" data-arg="${o.id}" ${ok(m) && ok(o) ? '' : 'disabled'}>${ok(o) ? 'Teleportieren' : 'Kein Strom'}</button></td></tr>`).join('')}</table>` : '<p class="muted">Noch kein zweiter Teleporter auf diesem Planeten.</p>'}
+    ${akkuHtml(game, m)}`;
 }
 
 /** Status-Text inkl. Stromproblem */
@@ -400,11 +480,15 @@ export function machineBrief(game, m) {
   const k = def.kind || 'miner';
   const p = machinePower(game.state.machines, m);
   const parts = [];
-  if (k === 'generator' && !def.fuelless) {
-    const coal = m.slots?.coal || 0;
-    parts.push(`<span class="${coal ? 'good' : 'bad'}">Kohle ${coal}/50</span>`);
+  if (burns(def)) {
+    const coal = m.slots?.[fuelOf(def)] || 0;
+    parts.push(`<span class="${coal ? 'good' : 'bad'}">${escapeHtml(resourceName(fuelOf(def)))} ${coal}/${FUEL_SLOT}</span>`);
     if (coal || m.fuel) parts.push(`noch ${fmtClock(coal * def.burn + (m.fuel || 0))}`);
   } else if (k === 'generator') parts.push(m.status === 'active' ? `<span class="good">${fmtDec(generatorKw(m))} kW</span>` : '<span class="warn">0 kW</span>', envTxt(def));
+  else if (k === 'pump') parts.push(m.fluid ? `${FLUID_NAMES[m.fluid]} <span class="${m.flow ? 'good' : 'warn'}">${fmtDec(pumpRate(m) * (m.flow || 0))} l/s</span>` : '');
+  else if (k === 'tank') parts.push(m.vol > 0 ? `${FLUID_NAMES[m.fluid]} <span class="good">${Math.round((m.vol / tankCap(m)) * 100)} %</span>` : 'leer');
+  else if (k === 'terminal') parts.push(`<span class="good">${fmt(m.earned || 0)} ¢ eingenommen</span>`);
+  else if (k === 'teleporter') parts.push(escapeHtml(m.label || ''));
   else if (k === 'battery') {
     const net = powerNetworks(game.state.machines).netOf.get(m.id);
     const pct = Math.round(((m.charge || 0) / batteryCap(m)) * 100);
@@ -425,6 +509,7 @@ export function machineBrief(game, m) {
       cap = storeCap(m);
     parts.push(`<span class="${used >= cap ? 'bad' : 'good'}">Speicher ${fmt(used)}/${fmt(cap)}</span>`);
   }
+  if (m.cooled) parts.push('<span class="good">💧 gekühlt</span>');
   if (p.mode === 'battery') {
     const pct = Math.round(((m.bat || 0) / batCap()) * 100);
     parts.push(`<span class="${pct > 20 ? 'good' : 'bad'}">🔋 ${pct} %${m.slots?.akku ? ` (+${m.slots.akku})` : ''}</span>`);
@@ -432,7 +517,7 @@ export function machineBrief(game, m) {
   if (m.status === 'off') parts.push('<span class="muted">⏻ aus</span>');
   else if (m.status === 'active' && p.speed <= 0 && p.reason) parts.push(`<span class="bad">⚡ ${escapeHtml(p.reason.split(' – ')[0])}</span>`);
   else if (m.status === 'blocked' && m.reason) parts.push(`<span class="warn">${escapeHtml(m.reason.split(' – ')[0])}</span>`);
-  return parts.join(' · ');
+  return parts.filter(Boolean).join(' · ');
 }
 
 // ------------------------------------------------------------------ Schmelzofen
@@ -449,17 +534,20 @@ function smelterHtml(game, m) {
   const cur = m.cur && RECIPE_BY_KEY[m.cur];
   const can = (r) => Object.entries(r.in).every(([k, n]) => haveOf(sl, k) >= n);
   const batches = (r) => Math.min(...Object.entries(r.in).map(([k, n]) => Math.floor(haveOf(sl, k) / n)));
-  const status = statusTxt(game, m, `${{ saw: 'sägt', mason: 'schneidet' }[st.def.recipes] || 'schmilzt'}${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`);
+  const status = statusTxt(game, m, `${{ saw: 'sägt', mason: 'schneidet', assembly: 'montiert' }[st.def.recipes] || 'schmilzt'}${cur ? ` – ${escapeHtml(resourceName(cur.key))}` : ''}`);
   const list = recipesFor(m.type);
   const alloy = st.def.recipes === 'alloy';
   const saw = st.def.recipes === 'saw';
   const mason = st.def.recipes === 'mason';
-  const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in).filter((k) => !k.startsWith('@')) : alloy || saw || mason ? [] : ['coal'];
+  const asm = st.def.recipes === 'assembly';
+  const wanted = choice !== 'auto' && RECIPE_BY_KEY[choice] ? Object.keys(RECIPE_BY_KEY[choice].in).filter((k) => !k.startsWith('@')) : alloy || saw || mason || asm ? [] : ['coal'];
   return `<p class="muted" style="margin-top:0">${
-    saw
-      ? 'Füllt Holz (jede Baumart) oder Bretter in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Holztreppen und Türen zum Bauen. Sie läuft mit Strom.'
+    asm
+      ? 'Füllt Barren, Quarz oder Glas in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Montagewerk baut daraus Bauteile für die großen Maschinen, Rohre, schnelle Förderbänder, Metallzäune und Fenster. Es läuft mit Strom.'
+      : saw
+      ? 'Füllt Holz (jede Baumart) oder Bretter in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Treppen, Stufen, Türen, Zäune, Schilder und Möbel. Sie läuft mit Strom.'
       : mason
-      ? 'Füllt Gestein, Kalkstein, Granit oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Steinmetz schneidet daraus Ziegel und Steintreppen zum Bauen. Er läuft mit Strom.'
+      ? 'Füllt Gestein, Kalkstein, Granit oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Steinmetz schneidet daraus Ziegel, Treppen und Stufen zum Bauen. Er läuft mit Strom.'
       : alloy
       ? 'Füllt die Erze der Tiefe (und Eisenbarren für Chromstahl) in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Legierungsofen schmilzt mit Strom, Kohle braucht es nicht. Fertige Legierungen gehen auf ein wegführendes Förderband oder in den eigenen Speicher.'
       : 'Füllt Erz und Kohle in die Slots (aus dem Rucksack, dem Lager oder per Förderband). Fertige Barren gehen auf ein wegführendes Förderband oder in den eigenen Speicher des Ofens. Barren bringen rund 40 % mehr als Erz und Kohle einzeln.'
@@ -500,19 +588,23 @@ function netTxt(game, m) {
 function generatorHtml(game, m) {
   const st = machineStats(m);
   const status = m.status === 'off' ? '<span class="muted">● ausgeschaltet</span>' : m.status === 'active' ? '<span class="good">● liefert Strom</span>' : `<span class="warn">● steht</span> – ${escapeHtml(m.reason || '')}`;
-  const coal = m.slots?.coal || 0;
+  const fuel = fuelOf(st.def),
+    fName = resourceName(fuel);
+  const coal = m.slots?.[fuel] || 0;
+  const eats = burns(st.def);
   return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}</span></h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
     <table class="list">
       <tr><td>Status</td><td class="num">${status}</td></tr>
       <tr><td>Leistung</td><td class="num">${fmtDec(m.status === 'active' ? generatorKw(m) : st.def.fuelless ? 0 : st.kw)} kW${st.def.fuelless ? ` <span class="muted">(Nennleistung ${fmtDec(st.kw)} kW)</span>` : ''}</td></tr>
       ${st.def.fuelless ? `<tr><td>${st.def.sun ? 'Sonne' : 'Wind'}</td><td class="num">${envTxt(st.def)}</td></tr>` : ''}
-      ${st.def.fuelless ? '' : `<tr><td>Brennstoff</td><td class="num">1 Kohle je ${fmtSec(st.def.burn)} · noch ${m.status === 'active' ? fmtClock(m.fuel || 0) : '–'}</td></tr>
-      <tr><td>Reicht noch</td><td class="num">${coal || m.fuel ? fmtClock(coal * st.def.burn + (m.fuel || 0)) : '<span class="bad">Kohle-Slot leer</span>'}</td></tr>
-      <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} Kohle</td></tr>`}
+      ${st.def.lava ? `<tr><td>Lava</td><td class="num"><span class="${(m.flow || 0) >= 0.99 ? 'good' : 'warn'}">${fmtDec(st.def.lava * (m.flow || 0))} / ${fmtDec(st.def.lava)} l/s</span></td></tr>` : ''}
+      ${!eats ? '' : `<tr><td>Brennstoff</td><td class="num">1 ${escapeHtml(fName)} je ${fmtSec(st.def.burn)} · noch ${m.status === 'active' ? fmtClock(m.fuel || 0) : '–'}</td></tr>
+      <tr><td>Reicht noch</td><td class="num">${coal || m.fuel ? fmtClock(coal * st.def.burn + (m.fuel || 0)) : `<span class="bad">${fuel === 'coal' ? 'Kohle' : 'Uran'}-Slot leer</span>`}</td></tr>
+      <tr><td>Verbrannt</td><td class="num">${fmt(m.burned || 0)} ${escapeHtml(fName)}</td></tr>`}
       <tr><td>Dieses Netz</td><td class="num">${netTxt(game, m)}</td></tr>
     </table>
-    ${st.def.fuelless ? '' : slotsHtml(game, m, ['coal'])}
+    ${eats ? slotsHtml(game, m, [fuel]) : ''}
     <p class="muted small-note">Kabel verbinden sich von selbst: Maschine ↔ Maschine bis ${REACH.direct} m, über Strommasten weiter (Mast ↔ Maschine ${REACH.poleOther} m, Mast ↔ Mast ${REACH.pole} m). Jedes Netz versorgt nur die Maschinen, die daran hängen. Maschinen und Generatoren arbeiten nur, solange jemand aktiv spielt.</p>`;
 }
 

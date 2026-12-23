@@ -22,6 +22,7 @@ export const STORE_CATS = [
   { key: 'soil', name: 'Böden', icon: 'dirt' },
   { key: 'wood', name: 'Holz & Pflanzen', icon: 'oak_log' },
   { key: 'build', name: 'Baumaterial', icon: 'stonebrick' },
+  { key: 'part', name: 'Bauteile', icon: 'cog' },
   { key: 'gear', name: 'Ausrüstung & Technik', icon: 'torch' },
 ];
 
@@ -29,11 +30,13 @@ export const STORE_CATS = [
 const GEMS = new Set(
   'corecrystal flint quartz fossil amber ruby frostcrystal sapphire plasmaore emerald diamond peridot garnet fireopal aquamarine glowcrystal sporecap resocrystal plasmavein duck'.split(' '),
 );
-const BUILD = /^(glass|planks|stairs_|door)|brick$/;
+const BUILD = /^(glass|planks|stairs_|door|slab_|fence_|window_|sign$|table$|chair$|shelf$|barrel$|crate$)|brick$/;
+const PARTS = new Set(['cog', 'cable', 'circuit', 'pipe']);
 
 export function storeCat(key) {
   const r = RESOURCES[key];
   if (!r || r.item || key === 'rocket_fuel') return 'gear';
+  if (PARTS.has(key)) return 'part';
   if (BUILD.test(key)) return 'build';
   if (r.bar) return 'bar';
   if (GEMS.has(key)) return 'gem';

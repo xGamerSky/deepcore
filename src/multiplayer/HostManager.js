@@ -17,10 +17,11 @@ import { SIDES } from '../world/BuildParts.js';
 import { COATINGS } from '../progression/Coatings.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR, RETIRED_UPGRADES, retiredRefund } from '../progression/UpgradeManager.js';
-import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, DRILL_HEADS, HEAD_MIN_LEVEL } from '../machines/MachineRegistry.js';
+import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, DRILL_HEADS, HEAD_MIN_LEVEL, upgradable } from '../machines/MachineRegistry.js';
 import { ProductionManager } from '../machines/ProductionManager.js';
+import { fluidMachineAt, takesFluid } from '../machines/FluidNet.js';
 import { checkPlacement } from '../machines/Placement.js';
-import { slotSpec, slotCount, CHEST_CAP, undergroundAt, BAT_CAP } from '../machines/Power.js';
+import { slotSpec, slotCount, CHEST_CAP, undergroundAt, BAT_CAP, machinePower } from '../machines/Power.js';
 const BAT_CAP_HALF = BAT_CAP / 2;
 import { canAfford, pay, addItems, itemsValue, itemsCount, missingFor, costLabel, tradeable, isGearItem } from '../resources/Economy.js';
 import { PROTOCOL_VERSION } from './Protocol.js';
@@ -35,7 +36,7 @@ import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 const AFK_LIMIT = 3 * 60 * 1000;
 /** Nachrichten, die ohne Zutun des Spielers kommen (zählen nicht als Aktivität) */
 const PASSIVE_MSGS = new Set(['pos', 'snapAck', 'bye', 'achievement', 'questDone', 'pickup', 'loadout', 'dropItems']);
-import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, PLACE_AS, BLOCK_BY_KEY, BELT_DIR, BELT_ID, CHEST_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, GRAVITY, fluidId, isPlaceable, PLACE_AS, BLOCK_BY_KEY, BELT_DIR, BELT_SPEED, BELT_ID, CHEST_ID, SORT_FILTERS, sortMatches } from '../world/BlockRegistry.js';
 import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -48,8 +49,11 @@ const DROP_LIMIT = 400;
 const DROP_DESPAWN_S = 20 * 60;
 
 /** Laufzeitdaten des Hosts, die jeder geladene Planet für sich hat (siehe withPlanet) */
-const PLANET_RUNTIME = ['events', 'changedMachines', 'falling', 'fallChecks', 'blasts', 'production', 'fluids', 'rocketLaunch', 'beltSync', '_growT', 'timeSync'];
+const PLANET_RUNTIME = ['events', 'changedMachines', 'falling', 'fallChecks', 'blasts', 'production', 'fluids', 'rocketLaunch', 'beltSync', '_growT', 'timeSync', 'prodSync'];
 /** Ereignisse, die die ganze Welt betreffen (gehen an alle Spieler, egal auf welchem Planeten) */
+/** Reichweite eines Lichtschalters (m) und Akku-Verbrauch je Teleport unter Tage (kJ) */
+const SWITCH_RANGE = 24;
+const TELEPORT_KJ = 400;
 const GLOBAL_EVENTS = new Set(['eco', 'st', 'pause', 'rs']);
 
 export class HostManager {
@@ -332,7 +336,7 @@ export class HostManager {
     const k0 = `${x},${y},${z}`;
     const chest = this.state.chests.get(k0);
     const was = BLOCKS[this.state.world.getBlock(x, y, z)];
-    id = joinedId(this.state.world, x, y, z, id);
+    id = this.joined(x, y, z, id);
     if (this.state.world.setBlock(x, y, z, id)) {
       // Tür: die andere Hälfte verschwindet mit (ohne eigenes Item)
       if (was?.shape === 'door' && BLOCKS[id]?.shape !== 'door') {
@@ -348,6 +352,7 @@ export class HostManager {
         }
       }
       this.events.push(['b', x, y, z, id]);
+      this.production?.pipes.onBlock(x, y, z, id);
       this.state.placed.delete(k0);
       this.joinAround(x, y, z);
       if (this.state.signs.has(k0) && BLOCKS[id]?.shape !== 'sign') {
@@ -391,15 +396,32 @@ export class HostManager {
     }
   }
 
-  /** Zäune neben einer geänderten Stelle schließen an oder lösen sich */
+  /** Zaun und Rohr: Form passend zu den Nachbarn (andere Blöcke bleiben gleich) */
+  joined(x, y, z, id) {
+    return joinedId(this.state.world, x, y, z, id, (a, b, c) => fluidMachineAt(this.state.machines, a, b, c));
+  }
+  rejoin(x, y, z) {
+    const w = this.state.world,
+      id = w.getBlock(x, y, z);
+    if (!BLOCKS[id]?.join) return;
+    const to = this.joined(x, y, z, id);
+    if (to !== id && w.setBlock(x, y, z, to)) this.events.push(['b', x, y, z, to]);
+  }
+  /** Zäune und Rohre neben einer geänderten Stelle schließen an oder lösen sich */
   joinAround(x, y, z) {
-    const w = this.state.world;
-    for (const [dx, dy, dz] of SIDES) {
-      const id = w.getBlock(x + dx, y + dy, z + dz);
-      if (!BLOCKS[id]?.join) continue;
-      const to = joinedId(w, x + dx, y + dy, z + dz, id);
-      if (to !== id && w.setBlock(x + dx, y + dy, z + dz, to)) this.events.push(['b', x + dx, y + dy, z + dz, to]);
-    }
+    for (const [dx, dy, dz] of SIDES) this.rejoin(x + dx, y + dy, z + dz);
+  }
+  /** Rohre rund um eine aufgestellte oder abgebaute Maschine */
+  joinMachine(m) {
+    if (!takesFluid(m.type)) return;
+    const s = MACHINES[m.type].size;
+    for (const y of [m.baseY + 1, m.baseY + 2])
+      for (let i = 0; i < s; i++) {
+        this.rejoin(m.x + i, y, m.z - 1);
+        this.rejoin(m.x + i, y, m.z + s);
+        this.rejoin(m.x - 1, y, m.z + i);
+        this.rejoin(m.x + s, y, m.z + i);
+      }
   }
 
   // ------------------------------------------------------------------ Liegende Items
@@ -706,7 +728,7 @@ export class HostManager {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, head: m.head || 0, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel * 10) / 10 : 0, stage: m.stage || 0, seats: [...(m.seats || [])], dest: m.dest || null, launchAt: m.launchAt || 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, fluid: m.fluid || null, vol: Math.round(m.vol || 0), flow: m.flow || 0, cooled: m.cooled || 0, dark: m.dark || 0, label: m.label, earned: m.earned, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, head: m.head || 0, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel * 10) / 10 : 0, stage: m.stage || 0, seats: [...(m.seats || [])], dest: m.dest || null, launchAt: m.launchAt || 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -792,14 +814,15 @@ export class HostManager {
   /** Items auf Förderbändern bewegen und am Bandende abliefern */
   updateBelts(dt) {
     const w = this.state.world;
-    const SPEED = 1.6;
     this.beltSync = (this.beltSync || 0) - dt;
     const sync = this.beltSync <= 0;
     if (sync) this.beltSync = 0.2;
     for (const d of this.state.drops.values()) {
       const cx = Math.floor(d.x),
         cz = Math.floor(d.z);
-      const dir = BELT_DIR[w.getBlock(cx, d.y - 1, cz)];
+      const under = w.getBlock(cx, d.y - 1, cz);
+      const dir = BELT_DIR[under],
+        SPEED = BELT_SPEED[under];
       if (!dir) {
         if (d.mv) {
           d.mv = 0;
@@ -886,6 +909,7 @@ export class HostManager {
     for (const m of this.state.machines.values()) {
       const s = MACHINES[m.type].size;
       if (x < m.x || x >= m.x + s || z < m.z || z >= m.z + s || y <= m.baseY || y > m.baseY + 4) continue;
+      if (m.type === 'terminal') return this.sellAt(m, d) ? remove() : 'blocked';
       // Maschine mit passendem Slot (Ofen: Erze & Kohle, Generator: Kohle, Wallbox: leere Akkus …)
       const cap = slotSpec(m).accepts(d.k);
       m.slots = m.slots || {};
@@ -916,6 +940,23 @@ export class HostManager {
       }
     }
     return SOLID[id] ? 'blocked' : 'free';
+  }
+
+  /** Verkaufsterminal: verkauft, was per Band ankommt (braucht Strom) */
+  sellAt(m, d) {
+    if (m.off || machinePower(this.state.machines, m).speed <= 0) return false;
+    const eco = this.state.economy;
+    const v = itemsValue(tradeable({ [d.k]: d.n }));
+    if (v) {
+      eco.credits += v;
+      eco.totalEarned += v;
+      m.earned = (m.earned || 0) + v;
+      m.mined = (m.mined || 0) + d.n;
+      this.production.stats.add(d.k, 0, 0, d.n);
+      this.changedMachines.add(m.id);
+    } else addItems(eco.storage, { [d.k]: d.n }); // Ausrüstung wird nicht verkauft
+    this.econDirty = true;
+    return true;
   }
 
   // ------------------------------------------------------------------ fallende Blöcke
@@ -1030,6 +1071,14 @@ export class HostManager {
   /** Simulation eines Planeten (this.state zeigt auf ihn) */
   updatePlanet(dt, active) {
     if (active) this.production.tick(dt);
+    // Produktionsübersicht: alle 5 Sekunden Waren pro Minute an alle auf diesem Planeten
+    this.prodSync = (this.prodSync || 0) - dt;
+    if (this.prodSync <= 0 && this.state.machines.size) {
+      this.prodSync = 5;
+      const l = this.production.stats.perMinute();
+      if (this.cur === this.home) this.state.prod = l;
+      this.bcast({ t: 'prod', l });
+    }
     this.updateFalling(dt);
     this.updateBelts(dt);
     // Wetter: der Host würfelt je Planet, alle anderen bekommen nur die Art
@@ -1171,6 +1220,10 @@ export class HostManager {
           return this.onMachineStore(pl, msg);
         case 'machineRecipe':
           return this.onMachineRecipe(pl, msg);
+        case 'mlabel':
+          return this.onMachineLabel(pl, msg);
+        case 'mport':
+          return this.onTeleporter(pl, msg);
         case 'mpower':
           return this.onMachinePower(pl, msg);
         case 'placeBlock':
@@ -1659,8 +1712,10 @@ export class HostManager {
     eco.kits[msg.type]--;
     if (eco.kits[msg.type] <= 0) delete eco.kits[msg.type];
     this.econDirty = true;
+    if (def.kind === 'teleporter') m.label = `Station ${[...this.state.machines.values()].filter((o) => o.type === msg.type).length}`;
     this.events.push(['m+', { ...m }]);
-    this.notice(`${pl.name} hat einen ${def.name} aufgestellt.`);
+    this.joinMachine(m);
+    this.notice(`${pl.name} hat aufgestellt: ${def.name}.`);
     this.game.snapshots?.requestSave('Maschine platziert');
   }
 
@@ -2189,6 +2244,7 @@ export class HostManager {
   onMachinePower(pl, msg) {
     const m = this.state.machines.get(msg.id);
     if (!m || MACHINES[m.type].kind === 'pole') return;
+    if (MACHINES[m.type].kind === 'switch') return this.onSwitch(m);
     if (msg.off !== undefined) {
       if (msg.off) {
         m.off = 1;
@@ -2206,6 +2262,49 @@ export class HostManager {
       else delete m.prio;
     }
     this.changedMachines.add(m.id);
+  }
+
+  /** Lichtschalter: alle Lampen im Umkreis gemeinsam an oder aus */
+  onSwitch(sw) {
+    const off = !sw.dark;
+    sw.dark = off ? 1 : 0;
+    this.changedMachines.add(sw.id);
+    for (const m of this.state.machines.values()) {
+      if (MACHINES[m.type]?.kind !== 'lamp' || Math.hypot(m.x - sw.x, m.baseY - sw.baseY, m.z - sw.z) > SWITCH_RANGE) continue;
+      if (off) m.off = 1;
+      else delete m.off;
+      m.status = off ? 'off' : 'active';
+      m.reason = off ? 'Ausgeschaltet' : '';
+      this.changedMachines.add(m.id);
+    }
+  }
+
+  /** Teleporter benennen */
+  onMachineLabel(pl, msg) {
+    const m = this.state.machines.get(msg.id);
+    if (MACHINES[m?.type]?.kind !== 'teleporter') return;
+    m.label = String(msg.label || '').replace(/\s+/g, ' ').trim().slice(0, 24) || 'Station';
+    this.changedMachines.add(m.id);
+  }
+
+  /** Von einem Teleporter zum anderen: beide müssen Strom haben */
+  onTeleporter(pl, msg) {
+    const all = this.state.machines;
+    const a = all.get(msg.id),
+      b = all.get(msg.to);
+    if (a === b || MACHINES[a?.type]?.kind !== 'teleporter' || MACHINES[b?.type]?.kind !== 'teleporter') return;
+    if (Math.hypot(a.x + 1 - pl.p[0], a.z + 1 - pl.p[2]) > 8) return this.fail(pl.id, 'Zu weit entfernt.');
+    for (const m of [a, b]) {
+      if (m.off || machinePower(all, m).speed <= 0 || (m.ug && !this.production.battery(m))) return this.fail(pl.id, `„${m.label}“ hat keinen Strom.`);
+    }
+    for (const m of [a, b])
+      if (m.ug) {
+        m.bat = Math.max(0, m.bat - TELEPORT_KJ);
+        this.changedMachines.add(m.id);
+      }
+    this.reply(pl.id, { t: 'teleported', x: b.x + 1, y: b.baseY + 1, z: b.z + 1, label: b.label });
+    this.bcast({ t: 'fx', k: 'teleport', x: a.x + 1, y: a.baseY + 1, z: a.z + 1 }, { includeLocal: true });
+    this.bcast({ t: 'fx', k: 'teleport', x: b.x + 1, y: b.baseY + 1, z: b.z + 1 }, { includeLocal: true });
   }
 
   onMachineRecipe(pl, msg) {
@@ -2328,7 +2427,8 @@ export class HostManager {
     eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
     this.econDirty = true;
     this.events.push(['m-', m.id]);
-    this.notice(`${pl.name} hat einen ${MACHINES[m.type].name} abgebaut (Bausatz zurück im Lager).`);
+    this.joinMachine(m);
+    this.notice(`${pl.name} hat abgebaut: ${MACHINES[m.type].name} (Bausatz zurück im Lager).`);
     this.game.snapshots?.requestSave('Maschine entfernt');
   }
 
@@ -2406,7 +2506,7 @@ export class HostManager {
   onUpgradeMachine(pl, msg) {
     const m = this.state.machines.get(msg.id);
     if (!m) return;
-    if (MACHINES[m.type].kind === 'pole') return; // Masten haben keine Stufen
+    if (!upgradable(m)) return; // Masten, Lampen … haben keine Stufen
     if ((m.level || 0) >= 10) return this.fail(pl.id, 'Maximale Stufe erreicht.');
     const st = machineStats(m);
     const cost = { credits: st.upgradeCost };

@@ -134,6 +134,15 @@ export class SyncManager {
         g.ui.refresh();
         break;
       }
+      case 'prod':
+        g.state.prod = msg.l;
+        break;
+      case 'teleported':
+        g.player.setPosition({ x: msg.x, y: msg.y + 0.35, z: msg.z });
+        g.recallT = -1;
+        g.ui.closePanel();
+        g.ui.toast(`Angekommen: ${msg.label}`, 'good');
+        break;
       case 'placedBlock':
         if (msg.at) setTimeout(() => openSign(g, msg.at), 60);
         g.inventory.remove({ [msg.key]: 1 });
@@ -198,7 +207,10 @@ export class SyncManager {
         g.chat?.add(msg.from, msg.color, msg.text);
         break;
       case 'fx':
-        if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
+        if (msg.k === 'teleport') {
+          g.effects.burst(msg.x, msg.y + 1, msg.z, '#b18cff', 26, 1.4);
+          g.sound.playFx('slotout', 0.7);
+        } else if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
         else if (msg.k === 'boom') g.worldFx.onBoom(msg);
         else if (msg.k === 'rlaunch' || msg.k === 'rabort') {
           const m = g.state.machines.get(msg.id);

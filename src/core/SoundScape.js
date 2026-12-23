@@ -16,6 +16,8 @@ function voiceKind(type) {
   if (/drill|excavator/.test(type)) return 'drill';
   if (type === 'smelter' || type === 'alloyworks') return 'furnace';
   if (type === 'sawmill' || type === 'stonemason') return 'drill';
+  if (type === 'assembler' || type === 'pump') return 'engine';
+  if (type === 'lavaplant' || type === 'reactor') return 'furnace';
   if (type === 'generator') return 'engine';
   if (type === 'windmill') return 'wind';
   return null; // Solar, Speicher, Masten, Wallbox: lautlos

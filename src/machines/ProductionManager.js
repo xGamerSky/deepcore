@@ -10,11 +10,19 @@ import { BLOCKS, FLUID, B, blockYield } from '../world/BlockRegistry.js';
 import { MACHINES, machineStats, machineDemand, storeCap, storeUsed, canReach, hardReason } from './MachineRegistry.js';
 import { bonus } from '../progression/Research.js';
 import { pickRecipe, RECIPE_BY_KEY, recipesFor, takeFrom } from './Smelting.js';
-import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw } from './Power.js';
+import { powerNetworks, machinePower, kindOf, undergroundAt, batCap, wallboxKw, fuelOf } from './Power.js';
+import { FluidNet, COOL_BOOST } from './FluidNet.js';
+import { ProdStats } from './ProdStats.js';
 import { batteryCap, batteryKw } from './MachineRegistry.js';
 import { windFactor, solarFactor } from '../world/WeatherState.js';
 import { addItems } from '../resources/Economy.js';
 import { baseProtected } from '../world/BaseZone.js';
+
+/** ohne eigene Arbeit und ohne Strom */
+const PASSIVE = new Set(['pole', 'rocket', 'switch', 'tank']);
+/** laufen allein mit Strom (Wirkung an anderer Stelle) */
+const POWER_ONLY = new Set(['lamp', 'terminal', 'teleporter']);
+const NO_WORK = new Set([...PASSIVE, 'generator', 'battery', 'pump']);
 
 export class ProductionManager {
   /**
@@ -25,6 +33,10 @@ export class ProductionManager {
     this.state = state;
     this.hooks = hooks;
     this._recheck = 0;
+    /** Rohre: verteilt Wasser und Lava zwischen Pumpen, Tanks und Maschinen */
+    this.pipes = new FluidNet(state, hooks);
+    /** Waren pro Minute (Produktionsübersicht) */
+    this.stats = new ProdStats();
   }
 
   /** Alte Spielstände: Band-Eingang -> Slots, Untertage-Flag nachtragen */
@@ -68,6 +80,7 @@ export class ProductionManager {
   }
 
   tick(dt, opt = {}) {
+    if (!opt.offline) this.stats.tick(dt);
     this._recheck -= dt;
     const recheck = opt.offline || this._recheck <= 0;
     if (recheck && !opt.offline) this._recheck = 2;
@@ -90,7 +103,7 @@ export class ProductionManager {
     for (const m of machines.values()) {
       const k = kindOf(m);
       if (m.off) continue;
-      if (k === 'pole' || k === 'rocket') {
+      if (PASSIVE.has(k)) {
         if (m.status !== 'active') {
           m.status = 'active';
           m.reason = '';
@@ -107,11 +120,12 @@ export class ProductionManager {
     const nets = powerNetworks(machines);
     // Batteriespeicher laden bzw. entladen (Anteil nach Leistung)
     for (const m of machines.values()) if (kindOf(m) === 'battery' && m.status === 'active') this.store(m, dt, nets.netOf.get(m.id));
+    this.pipes.step(dt, nets, recheck, this);
     const mb = 1 + bonus('machines');
     const sb = 1 + bonus('smelt');
     for (const m of machines.values()) {
       const k = kindOf(m);
-      if (k === 'pole' || k === 'rocket' || k === 'generator' || k === 'battery' || m.off) continue;
+      if (NO_WORK.has(k) || m.off) continue;
       // Blockierte Maschinen gelegentlich neu prüfen (z. B. nach Upgrade oder wenn ein Spieler nachgeholfen hat)
       if (m.status !== 'active' && !recheck) continue;
       const p = machinePower(machines, m, nets);
@@ -119,11 +133,22 @@ export class ProductionManager {
         this.charge(m, dt, p);
         continue;
       }
+      if (POWER_ONLY.has(k)) {
+        // Lampe, Terminal, Teleporter: laufen, solange Strom da ist
+        if (m.status !== 'active') {
+          m.status = 'active';
+          m.reason = '';
+          this.hooks.machineChanged(m);
+        }
+        if (p.mode === 'battery' && this.battery(m)) this.drain(m, dt);
+        continue;
+      }
+      const cool = m.cooled ? COOL_BOOST : 1;
       if (p.mode === 'battery') {
         if (!this.battery(m)) continue;
-        this.simulate(m, dt * p.speed * mb * (k === 'smelter' ? sb : 1), maxBlocks);
+        this.simulate(m, dt * p.speed * mb * cool * (k === 'smelter' ? sb : 1), maxBlocks);
         if (m.status === 'active') this.drain(m, dt);
-      } else if (p.speed > 0) this.simulate(m, dt * p.speed * mb * (k === 'smelter' ? sb : 1), maxBlocks);
+      } else if (p.speed > 0) this.simulate(m, dt * p.speed * mb * cool * (k === 'smelter' ? sb : 1), maxBlocks);
     }
   }
 
@@ -208,19 +233,25 @@ export class ProductionManager {
       const f = def.sun ? solarFactor() : windFactor();
       m.status = surface && f > 0.01 ? 'active' : 'blocked';
       m.reason = !surface ? 'Nur an der Oberfläche' : f > 0.01 ? '' : def.sun ? 'Nacht – keine Sonne' : 'Windstille – das Windrad steht';
+    } else if (def.lava) {
+      const on = !m.ug && (m.flow || 0) > 0.02;
+      m.status = on ? 'active' : 'blocked';
+      m.reason = on ? '' : m.ug ? 'Nur an der Oberfläche' : 'Keine Lava – Pumpe am Lavasee per Rohr anschließen';
     } else {
       const sl = (m.slots = m.slots || {});
+      const f = fuelOf(def);
       m.fuel = (m.fuel || 0) - dt;
-      while (m.fuel <= 0 && sl.coal > 0) {
-        sl.coal--;
-        if (sl.coal <= 0) delete sl.coal;
+      while (m.fuel <= 0 && sl[f] > 0) {
+        sl[f]--;
+        this.stats.add(f, 0, 1);
+        if (sl[f] <= 0) delete sl[f];
         m.fuel += def.burn;
         m.burned = (m.burned || 0) + 1;
         this.hooks.machineChanged(m); // neuer Brennstoff-Stand an alle (Timer bei Mitspielern)
       }
       if (m.fuel <= 0) m.fuel = 0;
       m.status = m.fuel > 0 ? 'active' : 'blocked';
-      m.reason = m.fuel > 0 ? '' : 'Kohle-Slot leer – Kohle einfüllen';
+      m.reason = m.fuel > 0 ? '' : f === 'coal' ? 'Kohle-Slot leer – Kohle einfüllen' : 'Uran-Slot leer – Uran einfüllen';
     }
     if (prev !== m.status + m.reason) this.hooks.machineChanged(m);
   }
@@ -267,6 +298,7 @@ export class ProductionManager {
       this.hooks.setBlock(target.x, target.y, target.z, 0);
       const out = blockYield(block);
       this.hooks.addOutput(out, block, m);
+      for (const [k, n] of Object.entries(out)) this.stats.add(k, n);
       m.mined = (m.mined || 0) + 1;
       mined++;
     }
@@ -302,7 +334,10 @@ export class ProductionManager {
           m.progress = 0;
           break;
         }
-        for (const [k, n] of Object.entries(recipe.in)) takeFrom(sl, k, n);
+        for (const [k, n] of Object.entries(recipe.in)) {
+          this.stats.add(k, 0, n);
+          takeFrom(sl, k, n);
+        }
         m.cur = recipe.key;
       }
       m.status = 'active';
@@ -313,6 +348,7 @@ export class ProductionManager {
       m.cur = null;
       if (r) {
         const items = { [r.key]: r.out };
+        this.stats.add(r.key, r.out);
         if (!this.hooks.addProduct(items, m)) addItems(out, items);
         m.mined = (m.mined || 0) + r.out;
       }

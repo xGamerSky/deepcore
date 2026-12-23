@@ -12,7 +12,7 @@
  *
  * Alles hier ist bewusst datengetrieben und kann erweitert/angepasst werden.
  */
-import { PARTS, PART_PLACE, PART_SAWS, PART_MASONRY, SIDES } from './BuildParts.js';
+import { PARTS, PART_PLACE, PART_SAWS, PART_MASONRY, SIDES, FAST_BELTS, BELT_SPEEDS } from './BuildParts.js';
 
 // prettier-ignore
 const DEFS = [
@@ -423,8 +423,16 @@ export const isSolidId = (id) => SOLID[id] === 1;
 /** Block, an den sich ein Zaun anschließt (voller Block, Tür, Fenster oder anderer Zaun) */
 const joinsFence = (id) => OCC[id] === 1 || BLOCKS[id]?.join === 'fence' || BLOCKS[id]?.shape === 'door' || BLOCKS[id]?.shape === 'window';
 /** Zaun: Form passend zu den Nachbarn an (x,y,z). Andere Blöcke bleiben, wie sie sind. */
-export function joinedId(world, x, y, z, id) {
+export function joinedId(world, x, y, z, id, fluidMachine = null) {
   const b = BLOCKS[id];
+  if (b?.join === 'pipe') {
+    // Rohr: verbindet sich mit Rohren rundherum und seitlich mit Maschinen, die Wasser oder Lava brauchen
+    let mask = 0;
+    SIDES.forEach(([dx, dy, dz], i) => {
+      if (BLOCKS[world.getBlock(x + dx, y + dy, z + dz)]?.join === 'pipe' || (!dy && fluidMachine?.(x + dx, y, z + dz))) mask |= 1 << i;
+    });
+    return mask === b.mask ? id : BLOCK_BY_KEY[mask ? `pipe_${mask}` : 'pipe'].id;
+  }
   if (b?.join !== 'fence') return id;
   let mask = 0;
   for (let i = 0; i < 4; i++) if (joinsFence(world.getBlock(x + SIDES[i][0], y, z + SIDES[i][2]))) mask |= 1 << i;
@@ -460,6 +468,8 @@ RESOURCES.torch = { key: 'torch', name: 'Fackel', value: 1, color: '#ffb347', it
 RESOURCES.dynamite = { key: 'dynamite', name: 'Dynamit', value: 5, color: '#e53935', item: true };
 RESOURCES.chest = { key: 'chest', name: 'Kiste', value: 5, color: '#a0703c', item: true };
 RESOURCES.belt = { key: 'belt', name: 'Förderband', value: 5, color: '#2b2d33', item: true };
+RESOURCES.belt2 = { key: 'belt2', name: 'Schnelles Förderband', value: 12, color: '#e0a53a', item: true };
+RESOURCES.belt3 = { key: 'belt3', name: 'Turbo-Förderband', value: 60, color: '#4fb6ea', item: true };
 RESOURCES.sorter = { key: 'sorter', name: 'Erzsortierer', value: 5, color: '#5a6172', item: true };
 RESOURCES.akku = { key: 'akku', name: 'Akku (geladen)', value: 40, color: '#3dd66b', item: true };
 RESOURCES.akku_leer = { key: 'akku_leer', name: 'Akku (leer)', value: 20, color: '#8b9099', item: true };
@@ -487,6 +497,13 @@ export const CHEST_ID = { n: 118, e: 119, s: 53, w: 120 };
 export const isChest = (id) => id === 53 || (id >= 118 && id <= 120);
 export const BELT_ID = { n: 54, e: 55, s: 56, w: 57 };
 for (const [d, id] of Object.entries(BELT_ID)) BELT_DIR[id] = { n: [0, 1], e: [1, 0], s: [0, -1], w: [-1, 0] }[d];
+/** Tempo je Band-Block (Blöcke pro Sekunde) */
+export const BELT_SPEED = [];
+for (const id of Object.values(BELT_ID)) BELT_SPEED[id] = BELT_SPEEDS.belt;
+for (const [id, f] of Object.entries(FAST_BELTS)) {
+  BELT_DIR[id] = BELT_DIR[BELT_ID[f.dir]];
+  BELT_SPEED[id] = BELT_SPEEDS[f.key];
+}
 export const isBelt = (id) => !!BELT_DIR[id];
 
 /** Blöcke, die Spieler aus dem Rucksack wieder setzen können */
@@ -558,9 +575,24 @@ export const ALLOYS = [
   { key: 'chromsteel_bar', name: 'Chromstahl-Barren', color: '#e4e9ef', in: { chromite: 2, iron_bar: 1 }, out: 1 },
   { key: 'superalloy_bar', name: 'Superlegierungs-Barren', color: '#6b4fd8', in: { iridium: 1, osmium: 1, rutile: 1 }, out: 1 },
 ];
+/** Montagewerk: Barren zu Bauteilen für die großen Maschinen, dazu Rohre, Bänder, Metallzaun und Fenster */
+export const ASSEMBLY = [
+  { key: 'cog', name: 'Zahnrad', color: '#b9c0c8', in: { iron_bar: 1 }, out: 2 },
+  { key: 'cable', name: 'Kabel', color: '#e8894a', in: { copper_bar: 1 }, out: 3 },
+  { key: 'circuit', name: 'Platine', color: '#2f9e5b', in: { cable: 2, gold_bar: 1, quartz: 2 }, out: 1 },
+  ...[
+    { key: 'pipe', in: { iron_bar: 1 }, out: 4 },
+    { key: 'belt2', in: { belt: 2, cog: 1 }, out: 2 },
+    { key: 'belt3', in: { belt2: 2, circuit: 1 }, out: 2 },
+    { key: 'fence_metal', in: { iron_bar: 1 }, out: 4 },
+    { key: 'window_planks', in: { glass: 1, planks: 1 }, out: 2 },
+    { key: 'window_planks_dark', in: { glass: 1, planks_dark: 1 }, out: 2 },
+    { key: 'window_metal', in: { glass: 1, iron_bar: 1 }, out: 2 },
+  ].map(partRecipe),
+];
 /** Raketentreibstoff aus der Raffinerie (Kohleverflüssigung, seit 0.10) */
 export const FUELS = [{ key: 'rocket_fuel', name: 'Raketentreibstoff', color: '#ff8a2a', in: { coal: 4 }, out: 1 }];
-for (const b of [...BARS, ...ALLOYS, ...FUELS]) {
+for (const b of [...BARS, ...ALLOYS, ...ASSEMBLY, ...FUELS]) {
   if (b.block) continue; // Glas bleibt ein Block-Rohstoff
   const inV = Object.entries(b.in).reduce((s, [k, n]) => s + (RESOURCES[k]?.value || (k === 'coal' ? coalV : 0)) * n, 0);
   RESOURCES[b.key] = { key: b.key, name: b.name, value: Math.round((inV * 1.4) / b.out), color: b.color, bar: true };

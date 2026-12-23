@@ -100,11 +100,50 @@ for (const dir of DIRS)
 part('barrel', 'Fass', 'wood', 1.5, 1, 6, '#7a4a2a', { shape: 'furniture', tiles: [['barrel_top', 'barrel_side', 'barrel_top']], boxes: [[0.1, 0, 0.1, 0.9, 1, 0.9]] });
 part('crate', 'Holzkiste (Deko)', 'wood', 1.5, 1, 6, '#c08a4e', { tiles: ['crate'] });
 
+// ------------------------------------------------------------------ Rohre (64 Formen: Anschlüsse n e s w oben unten)
+const pipeBoxes = (mask) => {
+  const a = 0.34,
+    b = 0.66,
+    out = [];
+  const straight = mask === 5 || mask === 10 || mask === 48;
+  // Knoten in der Mitte (gerade Rohre laufen durch), Flansch an jedem Anschluss
+  if (!straight) out.push([0.3, 0.3, 0.3, 0.7, 0.7, 0.7, 1]);
+  const arm = (axis, plus) => {
+    const lo = [a, a, a],
+      hi = [b, b, b],
+      f0 = [0.29, 0.29, 0.29],
+      f1 = [0.71, 0.71, 0.71];
+    lo[axis] = plus ? (straight ? 0.5 : 0.7) : 0;
+    hi[axis] = plus ? 1 : straight ? 0.5 : 0.3;
+    f0[axis] = plus ? 0.92 : 0;
+    f1[axis] = plus ? 1 : 0.08;
+    out.push([...lo, ...hi], [...f0, ...f1, 1]);
+  };
+  SIDES.forEach((d, i) => {
+    if (mask & (1 << i)) arm(d[0] ? 0 : d[1] ? 1 : 2, d[0] + d[1] + d[2] > 0);
+  });
+  return out;
+};
+for (let m = 0; m < 64; m++)
+  part(`pipe${m ? '_' + m : ''}`, 'Rohr', 'rock', 1.5, 1, 8, '#9aa3ab', { shape: 'pipe', join: 'pipe', mask: m, drop: 'pipe', tiles: ['metal', 'metal_dark'], boxes: pipeBoxes(m) });
+
+// ------------------------------------------------------------------ schnellere Förderbänder
+/** Tempo in Blöcken pro Sekunde je Bandstufe */
+export const BELT_SPEEDS = { belt: 1.6, belt2: 3.2, belt3: 5.6 };
+export const FAST_BELTS = {};
+for (const [key, name, color] of [['belt2', 'Schnelles Förderband', '#e0a53a'], ['belt3', 'Turbo-Förderband', '#4fb6ea']])
+  for (const dir of DIRS) {
+    FAST_BELTS[id] = { key, dir };
+    PARTS.push([id++, `${key}_${dir}`, name, 'soil', 0.6, 1, 0, color, 'belt', { drop: key }]);
+  }
+
 /** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
 export const PART_PLACE = {
   sign: (d) => `sign_${d}`,
   chair: (d) => `chair_${d}`,
   shelf: (d) => `shelf_${d}`,
+  belt2: (d) => `belt2_${d}`,
+  belt3: (d) => `belt3_${d}`,
   ...Object.fromEntries(['planks', 'planks_dark', 'metal'].map((m) => [`window_${m}`, (d) => `window_${m}_${d === 'n' || d === 's' ? 'n' : 'e'}`])),
 };
 /** Rezepte für die Kreissäge (Holz) und den Steinmetz (Stein) */

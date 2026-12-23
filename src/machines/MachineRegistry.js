@@ -154,6 +154,56 @@ export const MACHINES = {
     minCore: 5000,
     available: true,
   },
+  assembler: {
+    key: 'assembler',
+    kind: 'smelter',
+    recipes: 'assembly',
+    name: 'Montagewerk',
+    desc: 'Baut aus Barren Zahnräder, Kabel und Platinen für die großen Maschinen – dazu Rohre, schnelle Förderbänder, Metallzäune und Fenster. Läuft mit Strom, Barren in die Slots füllen (oder per Förderband).',
+    size: 3,
+    cycle: 14,
+    cost: { credits: 12000, iron_bar: 15, copper_bar: 10 },
+    upgradeBase: 7000,
+    color: '#4f86c6',
+    demand: 12,
+    available: true,
+  },
+  terminal: {
+    key: 'terminal',
+    kind: 'terminal',
+    name: 'Verkaufsterminal',
+    desc: 'Verkauft sofort alles, was per Förderband ankommt – zum normalen Preis, die Credits gehen in die gemeinsame Kasse. Braucht Strom.',
+    size: 2,
+    cost: { credits: 40000, cog: 10, cable: 10, circuit: 2 },
+    upgradeBase: 0,
+    color: '#3dbb6a',
+    demand: 2,
+    available: true,
+  },
+  pump: {
+    key: 'pump',
+    kind: 'pump',
+    name: 'Pumpe',
+    desc: 'Fördert Wasser (40 l/s) oder Lava (12 l/s) aus einem See in der Nähe in die Rohre: höchstens 3 Blöcke daneben und 5 Blöcke darunter. Der See wird dabei nicht leer.',
+    size: 1,
+    cost: { credits: 5000, iron_bar: 5, cog: 4 },
+    upgradeBase: 3000,
+    color: '#43b9e8',
+    demand: 3,
+    available: true,
+  },
+  tank: {
+    key: 'tank',
+    kind: 'tank',
+    name: 'Tank',
+    desc: 'Speichert 20.000 Liter Wasser oder Lava aus den Rohren und gibt sie wieder ab, wenn die Pumpen nicht reichen. Braucht keinen Strom.',
+    size: 2,
+    capacity: 20000,
+    cost: { credits: 6000, iron_bar: 12 },
+    upgradeBase: 4000,
+    color: '#69747a',
+    available: true,
+  },
   generator: {
     key: 'generator',
     kind: 'generator',
@@ -165,6 +215,33 @@ export const MACHINES = {
     cost: { credits: 2500, copper: 10 },
     upgradeBase: 1200,
     color: '#3f7a4a',
+    available: true,
+  },
+  lavaplant: {
+    key: 'lavaplant',
+    kind: 'generator',
+    name: 'Lava-Kraftwerk',
+    desc: 'Macht aus Lava 120 kW Strom. Braucht 4 l/s Lava aus einem Rohr – eine Pumpe am Lavasee versorgt drei Kraftwerke. Nur an der Oberfläche, am besten auf Ignis.',
+    size: 3,
+    power: 120,
+    lava: 4, // Liter pro Sekunde
+    cost: { credits: 350000, titanium_bar: 15, cog: 20, cable: 20, circuit: 4 },
+    upgradeBase: 90000,
+    color: '#e0561e',
+    available: true,
+  },
+  reactor: {
+    key: 'reactor',
+    kind: 'generator',
+    name: 'Uranreaktor',
+    desc: 'Liefert 500 kW aus Uranerz: ein Stück reicht 3 Minuten, bis zu 50 passen hinein (von Hand oder per Förderband). Nur an der Oberfläche.',
+    size: 4,
+    power: 500,
+    fuel: 'uranium',
+    burn: 180,
+    cost: { credits: 4e6, titanium_bar: 40, carbide_bar: 10, circuit: 20, cable: 40 },
+    upgradeBase: 900000,
+    color: '#5ac46a',
     available: true,
   },
   windmill: {
@@ -228,6 +305,55 @@ export const MACHINES = {
     upgradeBase: 1500,
     color: '#2e8bff',
     demand: 12,
+    available: true,
+  },
+  lamppost: {
+    key: 'lamppost',
+    kind: 'lamp',
+    name: 'Laterne',
+    desc: 'Helles, warmes Licht für Wege und Höfe. Braucht nur 0,2 kW, unter Tage läuft sie mit einem Akku. Schalten mit [E] oder per Lichtschalter.',
+    size: 1,
+    light: 20,
+    cost: { credits: 300, cable: 1 },
+    upgradeBase: 0,
+    color: '#ffd98a',
+    demand: 0.2,
+    available: true,
+  },
+  floodlight: {
+    key: 'floodlight',
+    kind: 'lamp',
+    name: 'Flutlicht',
+    desc: 'Vier starke Scheinwerfer auf einem Mast, leuchten weit über den ganzen Platz. Schalten mit [E] oder per Lichtschalter.',
+    size: 1,
+    light: 38,
+    cost: { credits: 2500, cable: 4, glass: 4, iron_bar: 2 },
+    upgradeBase: 0,
+    color: '#f2f5f8',
+    demand: 1,
+    available: true,
+  },
+  switch: {
+    key: 'switch',
+    kind: 'switch',
+    name: 'Lichtschalter',
+    desc: 'Schaltet mit [E] alle Lampen im Umkreis von 24 m gemeinsam an oder aus. Braucht keinen Strom.',
+    size: 1,
+    cost: { credits: 200, cable: 1 },
+    upgradeBase: 0,
+    color: '#c9ccd2',
+    available: true,
+  },
+  teleporter: {
+    key: 'teleporter',
+    kind: 'teleporter',
+    name: 'Teleporter',
+    desc: 'Bringt dich sofort zu einem anderen Teleporter auf demselben Planeten, zum Beispiel von der Basis in die Mine. Beide brauchen Strom: Netz an der Oberfläche, Akku unter Tage. Jeder Sprung kostet dort 400 kJ aus dem Akku.',
+    size: 2,
+    cost: { credits: 250000, titanium_bar: 10, circuit: 8, cable: 20 },
+    upgradeBase: 0,
+    color: '#8a5cf0',
+    demand: 1,
     available: true,
   },
   survey: {
@@ -308,7 +434,8 @@ export function machineStats(m) {
   if (def.kind === 'smelter') return { def, cycle: def.cycle / Math.pow(SMELT_UPGRADE, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'generator') return { def, kw: def.power * Math.pow(1.4, lvl), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'wallbox') return { def, kw: def.demand * Math.pow(1.4, lvl), demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
-  if (def.kind === 'pole' || def.kind === 'rocket') return { def, upgradeCost: 0 };
+  if (!def.upgradeBase) return { def, demand: machineDemand(m), upgradeCost: 0 };
+  if (def.kind === 'pump' || def.kind === 'tank') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'battery') return { def, kw: batteryKw(m), cap: batteryCap(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   if (def.kind === 'survey') return { def, demand: machineDemand(m), upgradeCost: Math.round(def.upgradeBase * Math.pow(2.2, lvl)) };
   const head = def.heads && lvl >= HEAD_MIN_LEVEL ? Math.min(DRILL_HEADS.length, m.head || 0) : 0;
@@ -367,6 +494,11 @@ export function machineSpent(m) {
   const items = Object.fromEntries(Object.entries(def.cost).filter(([k]) => k !== 'credits'));
   return { credits, items };
 }
+
+/** Tank: Fassungsvermögen in Litern, je Stufe ×1,5 */
+export const tankCap = (m) => (MACHINES[m.type]?.capacity || 0) * Math.pow(1.5, m.level || 0);
+/** Maschinen ohne Ausbaustufen (Strommast, Rakete, Lampen, Terminal …) */
+export const upgradable = (m) => MACHINES[m.type]?.upgradeBase > 0;
 
 /** Batteriespeicher: Kapazität (kJ) und Lade-/Entladeleistung (kW), je Stufe ×1,5 bzw. ×1,4 */
 export const batteryCap = (m) => (MACHINES[m.type]?.capacity || 0) * Math.pow(1.5, m.level || 0);

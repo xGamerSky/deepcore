@@ -9,6 +9,7 @@ import { blockIconUrl } from '../world/TextureAtlas.js';
 import { iconImg, itemIcon, toolIcon } from './Icons.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
+import { gridSummary, machinePower, powerNetworks } from '../machines/Power.js';
 import { openMachine, machineBrief } from './MachineUI.js';
 import { tierLabel } from '../resources/Contracts.js';
 import { DAY_LEN } from '../core/DayCycle.js';
@@ -159,6 +160,7 @@ export function openInventory(game, tab = 'inv') {
       { key: 'filter', label: 'Aufnahme-Filter', icon: iconImg('filter') },
       { key: 'storage', label: 'Gemeinsames Lager', icon: '📦' },
       { key: 'machines', label: 'Maschinen', icon: iconImg('cat_machines') },
+      { key: 'prod', label: 'Produktion', icon: iconImg('m_assembler') || iconImg('cat_machines') },
       { key: 'stats', label: 'Statistik', icon: '📊' },
     ],
     render: (t) => {
@@ -238,6 +240,7 @@ export function openInventory(game, tab = 'inv') {
       }
       if (t === 'filter') return pickupFilterHtml(ps);
       if (t === 'machines') return machinesOverview(game);
+      if (t === 'prod') return productionHtml(game);
       const s = game.state.stats;
       const tile = (l, v, sub = '') => `<div class="tile"><div class="label">${l}</div><div class="tv">${v}</div>${sub ? `<div class="ts">${sub}</div>` : ''}</div>`;
       return `<div class="section-title">Du</div>
@@ -644,6 +647,39 @@ export function openStorage(game, tab = 'move') {
 }
 
 /** Übersicht aller Maschinen: Status, Strom, Füllstände, Wegpunkt */
+/** Produktionsübersicht: Strom, Waren pro Minute, Engpässe */
+function productionHtml(game) {
+  const list = [...game.state.machines.values()].filter((m) => MACHINES[m.type]);
+  const g = gridSummary(game.state.machines);
+  const tile = (l, v, sub = '', cls = '') => `<div class="tile"><div class="label">${l}</div><div class="tv ${cls}">${v}</div>${sub ? `<div class="ts">${sub}</div>` : ''}</div>`;
+  const stat = Object.entries(game.state.prod || {});
+  const money = stat.reduce((s, [k, e]) => s + e[2] * resourceValue(k), 0);
+  const rows = stat
+    .map(([k, [made, used, sold]]) => ({ k, made, used, sold, net: made - used - sold }))
+    .sort((a, b) => b.made + b.used + b.sold - (a.made + a.used + a.sold));
+  // Engpässe: gleiche Gründe zusammenfassen, häufigste zuerst
+  const why = new Map();
+  const nets = powerNetworks(game.state.machines);
+  for (const m of list) {
+    const p = machinePower(game.state.machines, m, nets);
+    const r = m.status === 'blocked' ? m.reason : m.status === 'active' && p.speed <= 0 && p.reason ? p.reason : m.status === 'active' && p.mode === 'grid' && p.ratio < 0.99 ? 'Zu wenig Strom – läuft gedrosselt' : '';
+    if (!r) continue;
+    const key = `${m.type}|${r}`;
+    if (!why.has(key)) why.set(key, { m, r, n: 0 });
+    why.get(key).n++;
+  }
+  const n1 = (v) => (v ? fmtDec(v) : '–');
+  return `<div class="tiles">
+      ${tile('Strom', `${fmtDec(g.supply)} kW`, `Bedarf ${fmtDec(g.demand)} kW`, g.demand > g.supply + 0.01 ? 'bad' : 'good')}
+      ${tile('Batterien', g.capacity ? `${Math.round((g.stored / g.capacity) * 100)} %` : '–', g.capacity ? (g.flow > 0.05 ? 'laden' : g.flow < -0.05 ? 'geben ab' : 'in Ruhe') : 'keine gebaut')}
+      ${tile('Verkauf per Band', `${fmt(Math.round(money))} ¢`, 'pro Minute')}
+    </div>
+    <div class="section-title">Engpässe</div>
+    ${why.size ? `<table class="list">${[...why.values()].sort((a, b) => b.n - a.n).slice(0, 8).map((w) => `<tr><td><span class="warn">●</span> <b>${w.n > 1 ? w.n + '× ' : ''}${escapeHtml(MACHINES[w.m.type].name)}</b><br><span class="small-note">${escapeHtml(w.r)}</span></td><td class="num"><button class="small" data-act="mopen" data-arg="${w.m.id}">Details</button></td></tr>`).join('')}</table>` : '<p class="good">Alles läuft – kein Engpass.</p>'}
+    <div class="section-title">Waren pro Minute</div>
+    ${rows.length ? `<table class="list prod-table"><tr class="muted"><td>Ware</td><td class="num">hergestellt</td><td class="num">verbraucht</td><td class="num">verkauft</td><td class="num">Bilanz</td></tr>${rows.map((r) => `<tr><td><img class="ci" src="${resIcon(r.k) || ''}" alt="">${escapeHtml(resourceName(r.k))}</td><td class="num">${n1(r.made)}</td><td class="num">${n1(r.used)}</td><td class="num">${n1(r.sold)}</td><td class="num ${r.net < 0 ? 'bad' : 'good'}">${r.net > 0 ? '+' : r.net < 0 ? '−' : ''}${fmtDec(Math.abs(r.net))}</td></tr>`).join('')}</table>` : '<p class="muted">In der letzten Minute wurde nichts hergestellt.</p>'}`;
+}
+
 function machinesOverview(game) {
   const list = [...game.state.machines.values()].filter((m) => MACHINES[m.type] && MACHINES[m.type].kind !== 'pole');
   if (!list.length) return '<p class="muted">Noch keine Maschinen – Bausätze gibt es im Shop (Reiter „Maschinen“), aufstellen mit [B].</p>';

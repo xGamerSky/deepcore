@@ -401,6 +401,10 @@ export class Game extends Emitter {
     const mt = this.mining.machineTarget;
     // fertige Rakete: [E] steigt direkt ein, Tank und Ziel gibt es am Steuerpult in der Kabine (oder [Shift+E])
     if (mt && this.rocket.canBoard(mt)) return { kind: 'machine', board: true, id: mt.id, label: `<span class="key">E</span>Einsteigen · <span class="key">Shift+E</span>${escapeHtml(MACHINES[mt.type].name)} öffnen` };
+    if (mt && (MACHINES[mt.type].kind === 'lamp' || MACHINES[mt.type].kind === 'switch')) {
+      const on = MACHINES[mt.type].kind === 'lamp' ? !mt.off : !mt.dark;
+      return { kind: 'machine', toggle: !on, id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)}: ${on ? 'ausschalten' : 'einschalten'} · <span class="key">Shift+E</span>öffnen · <span class="key">X</span>abbauen` };
+    }
     if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
     // Kiste im Blick?
     if (this.state.chests.size || this.state.sorters.size || this.state.signs.size) {
@@ -666,6 +670,8 @@ export class Game extends Emitter {
         this.sound.play('ui');
         if (it.board && !e?.shiftKey) this.rocket.enter(it.id);
         else if (it.board) openMachine(this, it.id);
+        else if (it.toggle !== undefined && !e?.shiftKey) this.net.sendToHost({ t: 'mpower', id: it.id, off: !it.toggle });
+        else if (it.toggle !== undefined) openMachine(this, it.id);
         else if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
         else if (it.kind === 'cabin') this.rocket.interact(it.act);
         else if (it.kind === 'shop') openShop(this);

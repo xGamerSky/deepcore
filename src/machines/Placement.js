@@ -6,6 +6,9 @@ import { MACHINES } from './MachineRegistry.js';
 import { surfaceOnly, undergroundAt } from './Power.js';
 import { baseProtected, BASE_MSG } from '../world/BaseZone.js';
 
+/** schmale Dinge ohne Mindestabstand */
+const SLIM = new Set(['pole', 'lamppost', 'floodlight', 'switch']);
+
 export function checkPlacement(state, type, x, y, z, playerPos = null) {
   const def = MACHINES[type];
   if (!def) return 'Unbekannte Maschine.';
@@ -27,7 +30,7 @@ export function checkPlacement(state, type, x, y, z, playerPos = null) {
   for (const m of state.machines.values()) {
     const ms = MACHINES[m.type].size;
     // 1 Block Abstand zwischen Maschinen (Stützen) – Strommasten dürfen direkt daneben stehen
-    const gap = type === 'pole' || m.type === 'pole' ? 0 : 1;
+    const gap = SLIM.has(type) || SLIM.has(m.type) ? 0 : 1;
     if (x < m.x + ms + gap && x + s + gap > m.x && z < m.z + ms + gap && z + s + gap > m.z) return 'Zu nah an einer anderen Maschine.';
   }
   if (surfaceOnly(type) && undergroundAt(world, type, x, y, z)) return `${def.name} nur an der Oberfläche – unter Tage laufen Maschinen mit Akkus.`;
