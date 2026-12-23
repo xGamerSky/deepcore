@@ -97,6 +97,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | Shift+E | An einer Maschine: passende Items aus dem Rucksack einfüllen und den Ausgang leeren |
 | X | Anvisierte Maschine abbauen (Bausatz zurück ins Lager) |
 | H | Zurück zum Startpunkt (auch im Menü [Esc]) |
+| P | Tier im Blick: Platz oder Mitkommen, mit Shift frei laufen lassen |
 | C | Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauft |
 | R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) · mit dem Bauplaner: Plan drehen |
 | M | Karte & Wegpunkte (Klick auf die Karte setzt einen Wegpunkt, 🧭 = Navigation im Kompass) |
@@ -157,6 +158,7 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 - **Montagewerk, schnelle Bänder, Verkaufsterminal, Laternen, Flutlicht, Lichtschalter, Teleporter (seit 0.11).** Mit der Forschung „Fernsteuerung“ (Shop → Forschung, Stufe III) lassen sich Maschinen im Inventar von überall be- und entladen. Die Übersicht „Produktion“ steht im Inventar.
 - **Bauplaner (seit 0.11, `player/Planner.js`, `multiplayer/BuildPlans.js`):** kopiert Gebautes bis 16³ Blöcke; der Host prüft, bezahlt und setzt.
 - **Angeln, Felder, Zähmen (seit 0.11, `resources/Nature.js`):** eigene Fische je Planet, Weizen/Karotten/Kürbisse in vier Wachstumsstufen, Tiere werden mit Futter zahm.
+- **Tiere führen und halten (seit 0.11.2, `multiplayer/Farm.js`, `world/FarmAnimals.js`):** Schon nach der ersten Portion Futter bleibt ein Tier in der Welt, folgt dem Futter in der Hand und bleibt hinter Zäunen. Zahme Tiere hören auf ihren Besitzer: [P] Platz oder Mitkommen, [Shift+P] frei laufen lassen. Höchstens 80 je Planet, alle Spieler sehen dieselben. Wände, Zäune und geschlossene Türen halten jedes Tier auf (`world/AnimalBody.js`).
 - **Besondere Orte (neue Welten, gen 7, `world/Places.js`):** verlassene Minen, Kristallhöhlen und Ruinen mit Schatztruhen.
 - **Weltereignisse (seit 0.11, `multiplayer/WorldEvents.js`):** alle 12 bis 22 Minuten Meteorit, Erdbeben oder reisender Händler; Gebautes und die Basis bleiben verschont.
 - **Rechte (seit 0.11, `multiplayer/Rights.js`):** Der Host sperrt je Mitspieler Abbauen, Bauen, Kaufen, Verkaufen, Lager oder Rakete.

@@ -458,6 +458,8 @@ export class Game extends Emitter {
     }
     const shopman = this.state.meta.trader;
     if (shopman && shopman.planet === this.state.meta.planet && Math.hypot(shopman.x - p.x, shopman.z - p.z) < 3.5 && Math.abs(shopman.y - p.y) < 3) return { kind: 'trader', label: '<span class="key">E</span>Mit dem Händler handeln' };
+    const pet = this.gear.taming.label();
+    if (pet) return { kind: 'pet', label: pet };
     if (this.portal.near(p)) return { kind: 'portal', label: `<span class="key">E</span>${this.portal.label}` };
     let best = null;
     for (const k of STATION_KEYS) {
@@ -724,6 +726,7 @@ export class Game extends Emitter {
         else if (it.toggle !== undefined) openMachine(this, it.id);
         else if (it.kind === 'machine') e?.shiftKey ? quickTransfer(this, it.id) : openMachine(this, it.id);
         else if (it.kind === 'cabin') this.rocket.interact(it.act);
+        else if (it.kind === 'pet') this.gear.taming.command(!!e?.shiftKey);
         else if (it.kind === 'portal') this.portal.enter();
         else if (it.kind === 'trader') openTrader(this);
         else if (it.kind === 'shop') openShop(this);
@@ -752,6 +755,9 @@ export class Game extends Emitter {
         if (this.build.active && this.build.rotate()) break;
         if (this.gear.planner.rotate()) break;
         this.gear.scan();
+        break;
+      case 'KeyP':
+        this.gear.taming.command(!!e?.shiftKey);
         break;
       case 'KeyT':
         this.pings.send();

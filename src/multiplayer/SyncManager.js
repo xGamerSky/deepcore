@@ -134,6 +134,9 @@ export class SyncManager {
         g.ui.refresh();
         break;
       }
+      case 'animal':
+        g.gear.taming.onReply(msg);
+        break;
       case 'prod':
         g.state.prod = msg.l;
         break;
@@ -312,6 +315,12 @@ export class SyncManager {
           break;
         case 'sg-':
           st.signs.delete(e[1]);
+          break;
+        case 'an':
+          st.tame.set(e[1].id, e[1]);
+          break;
+        case 'an-':
+          st.tame.delete(e[1]);
           break;
         case 'so-':
           st.sorters.delete(e[1]);

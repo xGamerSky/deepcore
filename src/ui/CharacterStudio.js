@@ -4,6 +4,7 @@
  *  - Studio  rendert kleine Vorschaubilder der eigenen Figur (Kacheln, Porträt im Hauptmenü)
  */
 import { Engine, Scene, FreeCamera, HemisphericLight, DirectionalLight, PointLight, Vector3, Color3, Color4, MeshBuilder, StandardMaterial, DynamicTexture, Texture, TransformNode, Vector4 } from '../core/babylon.js';
+import { closePreview } from '../core/LargeWorld.js';
 import { buildAvatar, animateAvatar, sanitizeLook } from '../player/AvatarModel.js';
 import { buildPainted, ground } from '../player/AvatarPaint.js';
 import { EXTRA_KINDS, PaintedAnimal, shade } from '../world/AnimalPaint.js';
@@ -340,8 +341,7 @@ export class Stage {
     this.engine.stopRenderLoop();
     this.av?.dispose();
     this.pet?.dispose();
-    this.scene.dispose();
-    this.engine.dispose();
+    closePreview(this.scene, this.engine);
   }
 }
 
@@ -404,8 +404,7 @@ export class Studio {
     return true;
   }
   dispose() {
-    this.scene.dispose();
-    this.engine.dispose();
+    closePreview(this.scene, this.engine);
   }
 }
 

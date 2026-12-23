@@ -24,6 +24,7 @@ export { VertexBuffer } from '@babylonjs/core/Buffers/buffer.js';
 export { Vector2, Vector3, Vector4, Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector.js';
 export { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
 
+export { OverrideMatrixFunctions } from '@babylonjs/core/Materials/floatingOriginMatrixOverrides.js';
 export { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 export { PostProcess } from '@babylonjs/core/PostProcesses/postProcess.js';
 export { fxaaPixelShader } from '@babylonjs/core/Shaders/fxaa.fragment.js';

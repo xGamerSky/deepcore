@@ -1892,7 +1892,13 @@ Auf Erde oder Gras säen. Reif gibt es 2 bis 4 Karotten – viele Tiere lieben s
 Kürbissaat (4 Stück)|Pumpkin seeds (4)
 Auf Erde oder Gras säen. Reif gibt es 1 bis 2 Kürbisse, die am meisten einbringen.|Sow on dirt or grass. Ripe plants give 1 to 2 pumpkins, which are worth the most.
 Tierfutter (4 Stück)|Animal feed (4)
-Mag jedes Tier. In der Schnellleiste wählen und Rechtsklick auf ein Tier: Nach einigen Portionen wird es zahm und begleitet dich. Ernte und Fische gehen auch.|Every animal likes it. Select it in the hotbar and right-click an animal: after a few portions it becomes tame and follows you. Crops and fish work too.
+Mag jedes Tier. In der Schnellleiste wählen und Rechtsklick auf ein Tier: Es folgt dem Futter, bleibt hinter Zäunen und wird nach einigen Portionen zahm. Ernte und Fische gehen auch.|Every animal likes it. Select it in the hotbar and right-click an animal: it follows the food, stays behind fences and becomes tame after a few portions. Crops and fish work too.
+Platz|Stay
+Mitkommen|Follow me
+Frei laufen|Roam freely
+Tier: Platz / Mitkommen|Animal: stay / follow
+Tier im Blick: Platz oder Mitkommen – mit Shift frei laufen lassen|Animal in view: stay or follow – with Shift let it roam freely
+Mit Futter in der Hand folgt es dir. Hinter einem Zaun bleibt es, wo es ist.|It follows you while you hold food. Behind a fence it stays where it is.
 Futter in der Schnellleiste wählen, Rechtsklick auf ein Tier.|Select the feed in the hotbar, right-click an animal.
 Kopiert Gebautes und stellt es woanders wieder auf. In der Schnellleiste wählen: Linksklick markiert zwei Ecken (bis 16 × 16 × 16), Rechtsklick baut den Plan, [R] dreht ihn. Das Material kommt aus Rucksack und Lager.|Copies what you built and sets it up elsewhere. Select it in the hotbar: left-click marks two corners (up to 16 × 16 × 16), right-click builds the blueprint, [R] rotates it. Materials come from backpack and storage.
 Bauplaner in der Schnellleiste wählen, mit Linksklick zwei Ecken markieren.|Select the blueprint tool in the hotbar, left-click two corners.
@@ -2263,7 +2269,10 @@ export const EN_PATTERNS = [
   [/^([\d.]+) Blöcke gebaut\.$/, '$1 blocks built.'],
   [/^(.+) füttern \((\d+)\/(\d+)\)$/, (a, n, m) => `Feed ${t(a)} (${n}/${m})`],
   [/^(.+): Das mag dieses Tier nicht\. Tierfutter aus dem Shop mögen alle\.$/, (a) => `${t(a)}: this animal does not like that. They all like animal feed from the shop.`],
-  [/^(.+) ist jetzt zahm und begleitet dich! Begleiter wechselst du im Inventar\.$/, (a) => `${t(a)} is now tame and follows you! Change companions in the inventory.`],
+  [/^(.+) ist jetzt zahm! Schau es an: \[P\] nimmt es mit, \[Shift\+P\] lässt es Platz machen\.$/, (a) => `${t(a)} is now tame! Look at it: [P] takes it along, [Shift+P] makes it stay.`],
+  [/^(.+) frisst: (.+) \((\d+)\/(\d+)\)$/, (a, f, n, m) => `${t(a)} eats: ${t(f)} (${n}/${m})`],
+  [/^Dieses Tier gehört (.+)\.$/, 'This animal belongs to $1.'],
+  [/^Hier leben schon (\d+) gefütterte Tiere\.$/, 'There are already $1 fed animals here.'],
   [/^(.+) nötig \(Shop → Ausrüstung\)$/, (g) => `${t(g)} needed (Shop → Equipment)`],
   [/^Bedarf ([\d.,]+) kW$/, 'Demand $1 kW'],
   [/^Beschichtung „(.+)“$/, (c) => `Coating “${t(c)}”`],

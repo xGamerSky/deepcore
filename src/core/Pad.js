@@ -7,7 +7,7 @@ const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 
 /** Taste des Controllers -> Taste der Tastatur (im Spiel) */
 const KEYS = { [B.A]: 'Space', [B.X]: 'KeyE', [B.Y]: 'KeyI', [B.B]: 'KeyB', [B.BACK]: 'KeyM', [B.START]: 'Escape', [B.R3]: 'KeyT', [B.UP]: 'KeyR', [B.DOWN]: 'KeyC', [B.LEFT]: 'KeyG', [B.RIGHT]: 'KeyF' };
 /** Beschriftung der Hinweise, solange der Controller benutzt wird */
-const LABEL = { E: 'X', B: 'B', T: 'R3', R: '↑', C: '↓', G: '←', F: '→', Esc: '☰', Leertaste: 'A', Rechtsklick: 'LT', Linksklick: 'RT', I: 'Y', M: '⧉' };
+const LABEL = { E: 'X', P: 'X', B: 'B', T: 'R3', R: '↑', C: '↓', G: '←', F: '→', Esc: '☰', Leertaste: 'A', Rechtsklick: 'LT', Linksklick: 'RT', I: 'Y', M: '⧉' };
 const DEAD = 0.18;
 
 export const PAD_CONTROLS = [

@@ -17,6 +17,7 @@ import { GameConfig } from '../core/GameConfig.js';
 import { BLOCKS, SOLID, SOFT } from './BlockRegistry.js';
 import { MODELS } from './AnimalModels.js';
 import { PaintedAnimal, modelRadius, modelHeight } from './AnimalPaint.js';
+import { FarmAnimals } from './FarmAnimals.js';
 import { AnimalBody, RING } from './AnimalBody.js';
 /** fest und im Weg (Pflanzen und Setzlinge zählen nicht) */
 const blocks = (w, x, y, z) => {
@@ -42,11 +43,11 @@ export function bodyRadius(sp) {
 }
 
 /** Platzbedarf einer Art: Rumpfradius r, Standfläche foot, Höhe h in Blöcken */
-function bodySize(sp) {
+export function bodySize(sp) {
   if (!sp._size) {
     const r = bodyRadius(sp);
     const h = sp.model ? Math.max(1, Math.min(4, Math.ceil(modelHeight(sp.model) - 0.3))) : 1;
-    sp._size = { r, h, foot: Math.max(0.2, r * (h < 2 ? 0.9 : 0.7)) };
+    sp._size = { r, h, foot: Math.max(0.2, r * (h < 2 ? 0.9 : 0.7)), wide: r / 0.85 };
   }
   return sp._size;
 }
@@ -57,7 +58,7 @@ const PET_GAP = 1.8;
 const PET_HIDE = 0.9;
 
 /** Begleiter kommen überall durch, wo der Spieler durchkommt (1 Block breit, 2 hoch) */
-function petSize(sp) {
+export function petSize(sp) {
   const s = bodySize(sp);
   return { r: Math.min(0.42, s.r), foot: Math.min(0.3, s.foot), h: Math.min(1, s.h) };
 }
@@ -403,6 +404,7 @@ export class Animals {
     this.pets = new Map();
     this.ground = new AnimalBody(game);
     this.ground.begin();
+    this.farm = new FarmAnimals(this);
     this.spawn();
   }
 
@@ -893,6 +895,7 @@ export class Animals {
       if (f.active) this.updateFlock(f, dt, cam);
     }
     this.updatePets(dt);
+    this.farm.update(dt, cam);
   }
 
   /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */
@@ -917,7 +920,7 @@ export class Animals {
       const ux = Math.sin(yaw + ang),
         uz = Math.cos(yaw + ang);
       let f = null;
-      for (const k of [0.35, 0.7, 1]) if ((f = stand(p.x + ux * rest * k, p.z + uz * rest * k, p.y)) === null) break;
+      for (const k of [0.2, 0.4, 0.6, 0.8, 1]) if ((f = stand(p.x + ux * rest * k, p.z + uz * rest * k, p.y)) === null) break;
       if (f !== null) return put(p.x + ux * rest, f, p.z + uz * rest);
     }
     // im Stollen: ein Stück zurück auf dem Weg des Spielers
@@ -929,6 +932,24 @@ export class Animals {
     }
     // nirgends Platz (enger Schacht): beim Spieler, dort bleibt er unsichtbar, bis er Abstand halten kann
     put(...(G.nearest(p.x, p.y, p.z, size, 2.5) || [p.x, p.y, p.z]));
+  }
+  /** Kommt der Begleiter zum Spieler: auf direktem Weg oder über dessen Spur? */
+  pathOpen({ a, trail }, p) {
+    const G = this.ground,
+      see = (x0, y0, z0, x1, y1, z1) => G.sight(x0, y0 + 0.6, z0, x1, y1 + 0.6, z1);
+    if (see(a.x, a.y, a.z, p.x, p.y, p.z)) return true;
+    let from = -1;
+    trail.forEach(([x, z, y], i) => {
+      if (Math.hypot(x - a.x, z - a.z) < 4 && see(a.x, a.y, a.z, x, y, z)) from = i;
+    });
+    if (from < 0) return false;
+    for (let i = from; i < trail.length - 1; i++) {
+      const [x, z, y] = trail[i],
+        [u, w, v] = trail[i + 1];
+      if (!see(x, y, z, u, v, w)) return false;
+    }
+    const [x, z, y] = trail.at(-1);
+    return see(x, y, z, p.x, p.y, p.z);
   }
   updatePets(dt) {
     if (!this.world) return;
@@ -1020,9 +1041,25 @@ export class Animals {
         }
       }
       a.speed = 0;
+      a.slim = (a.slim || 0) - dt;
+      let slim = null;
       if (v > 0 && !a.vy) {
+        // Schräg vor einer Tür: zuerst mittig davor stellen, sonst bleibt er am Rahmen hängen
+        const narrow = !a.away && this.ground.step(a, a.x + dx * v * dt, a.z + dz * v * dt, size) === null;
+        const mid = narrow && this.ground.center(a, dx, dz, v * dt);
+        // pendelt er davor, weil nur der volle Körper nicht durchpasst: schmal machen und geradeaus
+        if (!a.away && !narrow && a.stuckT > 0.35) a.slim = 1.2;
+        if (mid) {
+          const to = this.ground.step(a, mid[0], mid[1], size);
+          if (to !== null) {
+            this.ground.move(a, mid[0], mid[1], to, dt);
+            a.slim = 1.2;
+            a.speed = v;
+            moving = true;
+          }
+        }
         // Hindernis? -> seitlich vorbei, aber nie näher an einen Spieler heran als inner
-        for (const ang of a.away ? [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57, 2.1, -2.1] : [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57]) {
+        for (const ang of moving ? [] : a.away ? [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57, 2.1, -2.1] : [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57]) {
           const ux = dx * Math.cos(ang) - dz * Math.sin(ang),
             uz = dx * Math.sin(ang) + dz * Math.cos(ang);
           const nx = a.x + ux * v * dt,
@@ -1031,7 +1068,9 @@ export class Animals {
             const k = Math.hypot(near.x - nx, near.z - nz);
             if (k < inner && k <= gap) continue;
           }
-          const to = this.ground.step(a, nx, nz, size);
+          // mit ganzem Körper; nur wo es zu eng ist (Stollen, Tür), macht er sich schmal
+          let to = this.ground.step(a, nx, nz, a.slim > 0 ? size : bodySize(sp));
+          if (to === null && !(a.slim > 0)) slim ??= [nx, nz, ux, uz];
           if (to === null) continue;
           this.ground.move(a, nx, nz, to, dt);
           a.speed = v;
@@ -1040,6 +1079,7 @@ export class Animals {
           a.yaw += ((((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) * Math.min(1, dt * 8);
           break;
         }
+        if (!moving && slim) a.slim = 1.2;
       }
       // Kommt er nicht hinterher oder kann nicht ausweichen (Sackgasse), sucht er sich einen Platz beim Spieler
       if (a.follow) {
@@ -1048,7 +1088,11 @@ export class Animals {
           a.markX = a.x;
           a.markZ = a.z;
           a.stuckT = Math.max(0, (a.stuckT || 0) - 0.5);
-        } else if ((a.stuckT = (a.stuckT || 0) + dt) > 2.5) this.petTo(pet, p, yaw, rest, size);
+        } else if ((a.stuckT = (a.stuckT || 0) + dt) > 2.5) {
+          // nur, wenn wirklich ein Weg offen ist: durch Wände, Zäune und geschlossene Türen geht es nicht
+          if (this.pathOpen(pet, p)) this.petTo(pet, p, yaw, rest, size);
+          else a.stuckT = 1.5;
+        }
       } else a.stuckT = 0;
       a.tightT = gap < 1.1 ? (a.tightT || 0) + dt : 0;
       if (a.tightT > 0.25) this.petTo(pet, p, yaw, rest, size);
@@ -1210,6 +1254,18 @@ export class Animals {
       v.body.position.y = (Math.cos(p * 2) * 0.012 - 0.012) * go + Math.sin(t * 1.6) * 0.004;
       v.body.rotation.z = Math.sin(p) * 0.02 * go;
     }
+    // Platz: Körper absenken, Beine einklappen (weich, auch beim Aufstehen)
+    const down = a.state === 'sit' ? 1 : 0;
+    a.down = (a.down ?? down) + (down - (a.down ?? down)) * Math.min(1, dt * 5);
+    if (a.down > 0.01) {
+      const k = a.down,
+        L = v.legs[0]?.y || 0.3;
+      v.body.position.y -= k * L * (sp.upright || sp.waddle ? 0.45 : 0.68);
+      for (const l of v.legs) {
+        l.hip.rotation.x = l.hip.rotation.x * (1 - k) + (l.back && !sp.upright && !sp.waddle ? -1.35 : 1.35) * k;
+        if (l.knee) l.knee.rotation.x *= 1 - k;
+      }
+    }
   }
 
   updateFlock(f, dt, cam) {
@@ -1281,6 +1337,30 @@ export class Animals {
     return best;
   }
 
+  /** Irgendein Tier im Blick: gefüttert/zahm, der eigene Begleiter und (wild) auch Herdentiere */
+  aimAny(eye, f, range, wild = false) {
+    let best = null;
+    const look = (a, sp) => {
+      const r = bodyRadius(sp) + 0.15,
+        h = bodySize(sp).h,
+        dx = a.x - eye.x,
+        dy = a.y + h / 2 - eye.y,
+        dz = a.z - eye.z;
+      const t = dx * f.x + dy * f.y + dz * f.z;
+      if (t < 0 || t > range + r || Math.hypot(dx - f.x * t, dz - f.z * t) >= Math.max(0.4, r) || Math.abs(dy - f.y * t) >= h / 2 + 0.35) return null;
+      return Math.max(0, t - r);
+    };
+    const take = (dist, x) => {
+      if (dist !== null && (!best || dist < best.dist)) best = { ...x, dist };
+    };
+    for (const { e, a } of this.farm.recs.values()) take(look(a, SPECIES[e.k]), { kind: 'farm', id: e.k, e, a });
+    const mate = this.pets.get('me');
+    if (mate && !mate.a.view.hide) take(look(mate.a, SPECIES[mate.kind]), { kind: 'mate', id: mate.kind, a: mate.a });
+    const w = wild && this.aim(eye, f, range);
+    if (w) take(w.dist, { kind: 'wild', id: w.h.id, h: w.h, a: w.a });
+    return best;
+  }
+
   /** Ein gezähmtes Tier verlässt seine Herde */
   takeAway(h, a) {
     const i = h.animals.indexOf(a);
@@ -1313,6 +1393,7 @@ export class Animals {
     for (const h of this.allHerds()) for (const a of h.animals) this.disposeView(a.view);
     for (const f of this.allFlocks()) for (const b of f.birds) this.disposeView(b.view);
     for (const pet of this.pets.values()) this.disposeView(pet.a.view);
+    this.farm.dispose();
     for (const m of this.models.values()) m.dispose();
   }
 }

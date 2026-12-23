@@ -25,6 +25,7 @@ export const ACTIONS = [
   { id: 'dynamite', label: 'Dynamit werfen', def: 'KeyG' },
   { id: 'scan', label: 'Erzscanner', def: 'KeyR' },
   { id: 'ping', label: 'Stelle markieren', def: 'KeyT' },
+  { id: 'pet', label: 'Tier: Platz / Mitkommen', def: 'KeyP' },
   { id: 'pneumatic', label: 'Rohrpost', def: 'KeyV' },
   { id: 'chat', label: 'Chat', def: 'Enter' },
 ];

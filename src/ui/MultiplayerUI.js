@@ -59,6 +59,7 @@ export const CONTROLS = [
   ['G', 'Dynamit werfen (Zündzeit 2,5 s)'],
   ['R', 'Erzscanner (Erze durch Wände sehen), mit dem Bauplaner: Plan drehen'],
   ['T', 'Stelle für alle markieren'],
+  ['P', 'Tier im Blick: Platz oder Mitkommen – mit Shift frei laufen lassen'],
   ['Leertaste im Wasser', 'Nach oben schwimmen'],
   ['V', 'Rohrpost: Rucksack von überall einlagern (Upgrade)'],
   ['Enter', 'Chat'],

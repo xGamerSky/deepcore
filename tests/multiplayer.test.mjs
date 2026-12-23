@@ -331,3 +331,42 @@ test('Fernsteuerung: be- und entladen von überall erst nach der Forschung', () 
   assert.equal(m.slots.iron_bar, 5);
   setResearch({});
 });
+
+test('Gefütterte Tiere: füttern, zähmen, Platz, mitnehmen – für alle gleich und im Spielstand', () => {
+  const s = setup(),
+    a = s.join(1),
+    b = s.join(2);
+  const send = (g, m) => g.send({ t: 'animal', ...m });
+  for (const g of [a, b]) g.send({ t: 'pos', p: [50, 20, 50], yaw: 0, pitch: 0 });
+  const tame = s.state.tame;
+  send(a, { op: 'new', ref: 5, k: 'sheep', x: 51, y: 20, z: 50, yaw: 1 });
+  a.sync();
+  assert.ok(a.seen.some((m) => m.t === 'animal' && m.op === 'new' && m.ref === 5));
+  const id = [...tame.keys()][0];
+  send(b, { op: 'take', id });
+  assert.ok(tame.has(id), 'noch nicht zahm');
+  send(a, { op: 'feed', id, need: 3 });
+  send(a, { op: 'feed', id, need: 3 });
+  assert.equal(tame.get(id).tame, 1);
+  send(a, { op: 'sit', id, on: 1, x: 52, y: 20, z: 51, yaw: 0 });
+  assert.deepEqual([tame.get(id).sit, tame.get(id).x], [1, 52]);
+  send(a, { op: 'move', id, x: 55, y: 20, z: 50 });
+  assert.equal(tame.get(id).x, 52, 'macht Platz und bleibt');
+  send(b, { op: 'take', id });
+  b.sync();
+  assert.ok(tame.has(id) && b.seen.some((m) => m.t === 'fail' && /gehört Gast1/.test(m.msg)), 'gehört dem anderen');
+  // Spielstand
+  const copy = JSON.parse(JSON.stringify(s.state.serialize()));
+  assert.deepEqual(copy.tame.map((e) => [e.k, e.sit, e.tame]), [['sheep', 1, 1]]);
+  // unsinnige Angaben
+  send(b, { op: 'new', ref: 1, k: 'sheep', x: NaN, y: 0, z: 0 });
+  send(b, { op: 'new', ref: 1, k: 'sheep', x: 900, y: 20, z: 50 });
+  send(b, { op: 'new', ref: 1, k: '<b>', x: 50, y: 20, z: 50 });
+  assert.equal(tame.size, 1);
+  // Haustier aus dem Editor nur einmal je Spieler
+  for (const x of [50, 53]) send(b, { op: 'new', ref: 2, k: 'dog', x, y: 20, z: 50, tame: 1, sit: 1, pet: 1 });
+  assert.deepEqual([...tame.values()].filter((e) => e.k === 'dog').map((e) => e.x), [53]);
+  send(a, { op: 'take', id });
+  a.sync();
+  assert.ok(!tame.has(id) && a.seen.some((m) => m.op === 'took' && m.k === 'sheep'));
+});

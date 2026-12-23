@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Platz:** Schau deinen Begleiter an und drücke [P], dann setzt er sich hin und bleibt dort, auch nach dem Beenden. Noch einmal [P] nimmt ihn wieder mit, [Shift+P] lässt ihn frei in der Nähe herumlaufen
+- **Tiere halten:** Gefütterte Tiere verschwinden nicht mehr. Sie folgen dem Futter in deiner Hand, lassen sich so ins Gehege führen und kommen nicht mehr über den Zaun
+- **Keine Tiere mehr durch Wände:** Wände, Zäune und geschlossene Türen halten jetzt alle Tiere auf, auch Begleiter. Durch offene Türen und schmale Gänge laufen sie mit
+- **Unsichtbare Tiere:** Wer den Charaktereditor während des Spiels öffnete, sah danach bis zum nächsten Weltstart keine Tiere mehr
+- Zum Zusammenspielen brauchen alle diese Version
+
 **Neu in 0.11.1 – Höhlenportal, Fundorte und Fernsteuerung**
 
 - **Höhlenportal:** Wer mit [H] zur Basis zurückkehrt, findet neben dem Startpunkt ein Portal, das genau an die alte Stelle zurückführt. Es gilt für eine Reise und bleibt auch nach dem Beenden stehen

@@ -10,6 +10,7 @@ import { PLANET_BY_KEY, planetByKey, travelBlocker } from '../progression/Planet
 import { WP_COLORS } from '../ui/MapUI.js';
 import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
 import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
+import { onAnimal } from './Farm.js';
 import { sanitizeLook } from '../player/AvatarModel.js';
 import { uid } from '../core/util.js';
 import { joinedId, BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
@@ -1322,6 +1323,8 @@ export class HostManager {
           this.events.push(['so', k, f]);
           return;
         }
+        case 'animal':
+          return onAnimal(this, pl, msg);
         case 'sign': {
           const k = String(msg.k);
           const [x, y, z] = k.split(',').map(Number);

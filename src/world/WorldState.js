@@ -17,7 +17,7 @@ import { World } from './World.js';
 import { loadBase } from './BaseZone.js';
 
 /** Diese Teile des Spielstands hat jeder Planet für sich (lebende Objekte) */
-const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'world', 'base'];
+const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'tame', 'world', 'base'];
 
 /** Speicherform der Planetenteile (aus lebenden Objekten wie in LIVE_FIELDS) */
 function serializeFields(o) {
@@ -31,6 +31,7 @@ function serializeFields(o) {
     placed: [...o.placed],
     sorters: [...o.sorters].map(([k, f]) => ({ k, f })),
     signs: [...o.signs].map(([k, s]) => ({ k, s })),
+    tame: [...o.tame.values()].map((e) => ({ ...e })),
     terrain: o.world.serializeMods(),
     base: JSON.parse(JSON.stringify(o.base)),
   };
@@ -77,6 +78,8 @@ export class WorldState {
     this.sorters = new Map((data.sorters || []).map((o) => [o.k, o.f || 'ores']));
     /** Schilder: "x,y,z" -> Text */
     this.signs = new Map((data.signs || []).map((o) => [o.k, String(o.s || '')]));
+    /** Gefütterte und gezähmte Tiere: id -> { id, k, x, y, z, yaw, fed, tame, sit, pet, pid, by } (Farm.js) */
+    this.tame = new Map((data.tame || []).filter((e) => Number.isFinite(e.x + e.y + e.z)).map((e) => [e.id, e]));
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
     // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume

@@ -7,7 +7,7 @@
  *
  * Felder am Tier: x, y, z · base (Höhe, auf der es zuletzt stand) · vy (Fallgeschwindigkeit)
  */
-import { SOLID, SOFT, FENCE } from './BlockRegistry.js';
+import { BLOCKS, SOLID, SOFT, FENCE } from './BlockRegistry.js';
 
 /** Prüfpunkte rund um den Körper (Richtungen, mit dem Radius skaliert) */
 export const RING = [
@@ -21,6 +21,9 @@ export const RING = [
   [-0.7, -0.7],
 ];
 const POINTS = [[0, 0], ...RING];
+/** Große Tiere: dazwischen noch ein innerer Ring, damit kein einzelner Block durchrutscht */
+const WIDE = [...POINTS, ...RING.map(([x, z]) => [x * 0.5, z * 0.5])];
+const STRIDE = 0.35; // längere Schritte werden in Stücken geprüft
 const GRAVITY = 22;
 const CLIMB = 5; // m/s beim Hochsteigen einer Stufe
 const DROP_SCAN = 48; // so weit wird nach unten nach Boden gesucht
@@ -47,6 +50,7 @@ export class AnimalBody {
     const id = w.getBlock(x, y, z);
     // Zäune zählen zwei Blöcke hoch, damit kein Tier darüber steigt
     if (FENCE[w.getBlock(x, y - 1, z)]) return 1;
+    if (BLOCKS[id]?.open) return 0; // offene Tür
     return (SOLID[id] === 1 && !SOFT[id]) || this.env?.isSolid(x, y, z) ? 1 : 0;
   }
 
@@ -79,7 +83,7 @@ export class AnimalBody {
   clear(x, z, y, r, h) {
     const y0 = Math.floor(y + EPS),
       y1 = Math.floor(y + h - EPS);
-    for (const [ox, oz] of POINTS) for (let by = y0; by <= y1; by++) if (this.cell(Math.floor(x + ox * r), by, Math.floor(z + oz * r)) !== 0) return false;
+    for (const [ox, oz] of r > 0.8 ? WIDE : POINTS) for (let by = y0; by <= y1; by++) if (this.cell(Math.floor(x + ox * r), by, Math.floor(z + oz * r)) !== 0) return false;
     for (const b of this.boxes) if (x + r > b.min[0] && x - r < b.max[0] && z + r > b.min[2] && z - r < b.max[2] && y + h > b.min[1] && y + EPS < b.max[1]) return false;
     return true;
   }
@@ -101,13 +105,67 @@ export class AnimalBody {
    * Liefert die neue Standhöhe oder null (Weg versperrt).
    */
   step(a, x, z, s) {
+    const n = Math.ceil(Math.hypot(x - a.x, z - a.z) / STRIDE);
+    for (let i = 1; i < n; i++) if (this.land(a, a.x + ((x - a.x) * i) / n, a.z + ((z - a.z) * i) / n, s) === null) return null;
+    return this.land(a, x, z, s);
+  }
+  land(a, x, z, s) {
     const y = a.base ?? a.y;
     const mid = this.floor(x, z, y + 1);
     if (mid === undefined || mid < y - 1 - EPS) return null;
     if (this.wet(x, z, mid) && !this.wet(a.x, a.z, a.y)) return null;
     const to = this.support(x, z, y + 1, s.foot);
-    if (to === undefined || !this.fits(x, z, to, s)) return null;
+    if (to === undefined || !this.fits(x, z, to, s) || this.onFence(x, z, to, s.foot)) return null;
+    // Kopf und Schwanz ragen über die Standfläche hinaus: nicht in eine Wand hinein (wer schon zu nah steht, darf weg)
+    if (s.wide && !this.clear(x, z, to + 1, s.wide, Math.max(1, s.h - 1)) && this.clear(a.x, a.z, y + 1, s.wide, Math.max(1, s.h - 1))) return null;
     return to;
+  }
+
+  /** Steht hier ein Zaun darunter? Auch von einem Hügel aus steigt kein Tier darüber */
+  onFence(x, z, y, r) {
+    const by = Math.floor(y + EPS);
+    for (const [ox, oz] of POINTS) for (const d of [1, 2]) if (FENCE[this.world.getBlock(Math.floor(x + ox * r), by - d, Math.floor(z + oz * r))]) return true;
+    return false;
+  }
+
+  /** Freie Linie zwischen zwei Stellen (keine Wand, kein Zaun, keine geschlossene Tür)? */
+  sight(x0, y0, z0, x1, y1, z1) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 0.3));
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      if (this.cell(Math.floor(x0 + (x1 - x0) * k), Math.floor(y0 + (y1 - y0) * k), Math.floor(z0 + (z1 - z0) * k)) !== 0) return false;
+    }
+    return true;
+  }
+
+  /** Vom Platz (x, z) nach (nx, nz) ausweichen, ohne durch eine Wand oder über einen Zaun zu geraten? */
+  slip(x, z, nx, nz, y) {
+    const cx = Math.floor(x),
+      cz = Math.floor(z),
+      n = Math.ceil(Math.hypot(nx - x, nz - z) / 0.25);
+    for (let i = 1; i < n; i++) {
+      const bx = Math.floor(x + ((nx - x) * i) / n),
+        bz = Math.floor(z + ((nz - z) * i) / n);
+      if ((bx !== cx || bz !== cz) && this.cell(bx, y, bz) && this.cell(bx, y + 1, bz)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Schräg vor einem schmalen Durchgang (Tür, Zauntor, Stollen): Seitenschritt zur Mitte der eigenen Blockreihe.
+   * Liefert [x, z] nach einem Schritt der Länge len oder null, wenn geradeaus gar kein Durchgang ist.
+   */
+  center(a, dx, dz, len) {
+    const y = Math.floor((a.base ?? a.y) + EPS),
+      bx = Math.floor(a.x),
+      bz = Math.floor(a.z),
+      alongX = Math.abs(dx) > Math.abs(dz);
+    const [cx, cz] = alongX ? [Math.floor(a.x + Math.sign(dx) * 0.9), bz] : [bx, Math.floor(a.z + Math.sign(dz) * 0.9)];
+    if (this.cell(cx, y, cz) !== 0 || this.cell(cx, y + 1, cz) !== 0) return null;
+    const off = alongX ? bz + 0.5 - a.z : bx + 0.5 - a.x;
+    if (Math.abs(off) < 0.03) return null;
+    const go = Math.sign(off) * Math.min(Math.abs(off), len);
+    return alongX ? [a.x, a.z + go] : [a.x + go, a.z];
   }
 
   /** Einen Schritt ausführen. Vor einer Stufe steigt das Tier zuerst hoch, damit es nicht durch die Kante läuft */
@@ -179,7 +237,7 @@ export class AnimalBody {
           const nx = x + ox * d,
             nz = z + oz * d,
             ny = by + dy;
-          if (this.cell(Math.floor(nx), ny - 1, Math.floor(nz)) === 1 && !this.wet(nx, nz, ny) && this.fits(nx, nz, ny, s)) return [nx, ny, nz];
+          if (this.cell(Math.floor(nx), ny - 1, Math.floor(nz)) === 1 && !this.wet(nx, nz, ny) && this.fits(nx, nz, ny, s) && !this.onFence(nx, nz, ny, s.foot) && this.slip(x, z, nx, nz, ny)) return [nx, ny, nz];
         }
     return null;
   }

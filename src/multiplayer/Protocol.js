@@ -36,5 +36,6 @@
  */
 /** 2 seit 0.6.22: keine Landgrenzen mehr; 3 seit 0.7.0: Basis-Gebäude versetzbar; 4 seit 0.8.1: Kisten mit Blickrichtung; 5 seit 0.9.0: Gelände mit Bergen und Canyons (meta.gen 3);
  *  6 seit 0.10.0: neue Blöcke und tiefe Schichten (meta.gen 4), große Biome (meta.gen 5), mehrere Planeten gleichzeitig;
- *  7 seit 0.10.9: klar getrennte Biome (meta.gen 6) */
-export const PROTOCOL_VERSION = 8;
+ *  7 seit 0.10.9: klar getrennte Biome (meta.gen 6); 8 seit 0.11.0;
+ *  9 seit 0.11.2: gefütterte und zahme Tiere im Spielstand */
+export const PROTOCOL_VERSION = 9;
