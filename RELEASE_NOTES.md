@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Gemeinsames Lager neu aufgebaut:** Statt einer langen Liste seht ihr alle Rohstoffe als Raster mit Bildern, links den Rucksack, rechts das Lager
+- **Kategorien zum Einklappen:** Barren, Erze, Edelsteine, Gestein, Böden, Holz, Baumaterial und Ausrüstung – sortiert nach Wert, Menge, Name oder von Hand
+- **Eigene Ordnung:** Zieht jeden Stapel in ein beliebiges Fach. Jeder Spieler hat seine eigene Ordnung, sie bleibt gespeichert
+- **Schneller umräumen:** Stapel zwischen Rucksack und Lager ziehen oder mit Shift + Klick ganz verschieben. Die Suche findet jeden Rohstoff sofort
+- **Verkaufen aus dem Lager** ist nach denselben Kategorien gegliedert, mit einem Knopf je Kategorie
+
 **Neu in 0.10.9 – Härte-Pfad mit Beschichtungen und klar getrennte Biome**
 
 - **Ein klarer Weg durchs Spiel, auch in bestehenden Welten:** Jede Schicht ist jetzt genau eine Härtestufe härter als die davor – Terra 1–15, Ignis 16–25, Glacius 26–36, Nexaris 37–44. Die Härte steht oben rechts neben der Schicht

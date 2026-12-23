@@ -16,6 +16,7 @@ import { playerStats, UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { fmt, fmtDec, escapeHtml } from '../core/util.js';
 import { parseSlot, setSlot, slotKey, slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
 import { hotSlotVisual } from './HotbarView.js';
+import { bagHtml, storeControls, storeGroups, toggleCat } from './StorageView.js';
 import { PICKUP_GROUPS, PICKUP_PRESETS, pickupKeys, presetSkip, sanitizeSkip } from '../player/PickupFilter.js';
 
 /** Was lässt sich aus dem Rucksack in die Schnellleiste ziehen? ('item:torch', 'block:dirt' …) */
@@ -132,9 +133,11 @@ function slotGrid(items, { min = 27, selected = null, act = 'pick', drag = false
 /** [I] / [Tab] – Inventar: Rucksack (Raster), Ausrüstung, gemeinsames Lager, Statistik */
 export function openInventory(game, tab = 'inv') {
   let selected = null;
-  let selStorage = null;
+  const store = storeControls(game, { items: () => game.state.economy.storage });
   game.ui.openPanel({
+    onClose: store.onClose,
     afterRender: (root) => {
+      store.afterRender(root);
       root.querySelectorAll('[data-drag]').forEach((el) => el.addEventListener('pointerdown', (ev) => startDrag(game, ev, el)));
     },
     // Maus über einem Gegenstand + Zifferntaste: direkt in diesen Slot
@@ -227,9 +230,8 @@ export function openInventory(game, tab = 'inv') {
       if (t === 'storage') {
         const kits = Object.entries(eco.kits || {}).filter(([, n]) => n > 0).map(([k, n]) => `${n}× ${MACHINES[k].name}`);
         for (const k of STATION_KEYS) if (!game.state.base[k]) kits.push(`1× ${STATIONS[k].name}`);
-        if (selStorage && !(eco.storage[selStorage] > 0)) selStorage = null;
         return `<div class="row" style="margin-bottom:10px"><div class="grow">Lagerwert <b class="credits">${fmt(itemsValue(eco.storage))} ¢</b> · Energiekerne <b>✦ ${eco.energyCores || 0}</b></div></div>
-          ${slotGrid(eco.storage, { selected: selStorage, act: 'pickS' })}
+          <div class="sv-store">${store.html()}</div>
           <div class="section-title" style="margin-top:16px">Maschinen-Bausätze</div>
           ${kits.length ? `<div class="chips">${kits.map((t) => `<span class="chip">${escapeHtml(t)}</span>`).join('')}</div>` : '<p class="muted">Keine.</p>'}
           <p class="muted" style="font-size:13px">Einlagern, entnehmen & verkaufen am <b>Lager</b> in der Basis [E].</p>`;
@@ -268,10 +270,7 @@ export function openInventory(game, tab = 'inv') {
         game.sound.playFx('click', 0.6);
         game.ui.refresh();
       },
-      pickS: (k) => {
-        selStorage = selStorage === k ? null : k;
-        game.ui.refresh();
-      },
+      ...store.actions,
       mwp: (id) => {
         const m = game.state.machines.get(id);
         if (!m) return;
@@ -347,9 +346,10 @@ function dropItems(game, key, n) {
 
 /**
  * Auswahl-Tabelle zum Verkaufen (Verkaufsstation: aus dem Rucksack, Lager: aus dem gemeinsamen Lager)
+ * grouped: nach Kategorien gegliedert und einklappbar (wie im Lager)
  * @param {() => Object<string, number>} stock  verkäuflicher Bestand
  */
-function sellPicker(game, stock, { column, empty, hint }) {
+function sellPicker(game, stock, { column, empty, hint, grouped = false }) {
   /** Auswahl: Ressource -> Anzahl, die verkauft werden soll */
   const sel = {};
   const clampSel = () => {
@@ -368,23 +368,33 @@ function sellPicker(game, stock, { column, empty, hint }) {
     const entries = Object.entries(stock()).sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
     if (!entries.length) return `<p class="muted">${empty}</p>`;
     const pick = chosen();
+    const row = ([k, n]) => {
+      const v = sel[k] || 0;
+      return `<tr><td><img class="ci" src="${resIcon(k) || ''}" alt="">${escapeHtml(resourceName(k))}</td>
+        <td class="num">${fmt(n)}</td>
+        <td class="num muted">${fmt(itemsValue({ [k]: 1 }))} ¢</td>
+        <td class="num"><div class="amount">
+          <button class="small" data-act="add" data-arg="${k}:-10">−10</button><button class="small" data-act="add" data-arg="${k}:-1">−1</button>
+          <input type="number" min="0" max="${n}" value="${v}" data-act="set" data-arg="${k}">
+          <button class="small" data-act="add" data-arg="${k}:1">+1</button><button class="small" data-act="add" data-arg="${k}:10">+10</button>
+          <button class="small" data-act="all" data-arg="${k}">Alle</button>
+        </div></td>
+        <td class="num">${v ? fmt(itemsValue({ [k]: v })) + ' ¢' : '<span class="muted">–</span>'}</td></tr>`;
+    };
+    const all = stock();
+    const rows = grouped
+      ? storeGroups(game.playerState, all)
+          .map((g) => {
+            const picked = Object.fromEntries(g.keys.filter((k) => sel[k] > 0).map((k) => [k, sel[k]]));
+            return `<tr class="sv-row ${g.closed ? 'closed' : ''}"><td colspan="3"><div class="sv-head" data-act="cat" data-arg="${g.key}" title="${g.closed ? 'Aufklappen' : 'Zuklappen'}"><i class="sv-arrow"></i><img src="${resIcon(g.icon) || ''}" alt=""><b>${g.name}</b><span class="muted">${g.keys.length}</span></div></td>
+              <td class="num"><button class="small" data-act="catAll" data-arg="${g.key}">${itemsCount(picked) ? 'Keine' : 'Alle'}</button></td>
+              <td class="num">${itemsCount(picked) ? fmt(itemsValue(picked)) + ' ¢' : ''}</td></tr>${g.closed ? '' : g.keys.map((k) => row([k, all[k]])).join('')}`;
+          })
+          .join('')
+      : entries.map(row).join('');
     return `<p class="muted" style="margin-top:0">${hint}</p>
       <table class="list sell-table"><tr><th>Ressource</th><th class="num">${column}</th><th class="num">Preis</th><th class="num">Verkaufen</th><th class="num">Erlös</th></tr>
-      ${entries
-        .map(([k, n]) => {
-          const v = sel[k] || 0;
-          return `<tr><td><i class="dot" style="background:${resourceColor(k)}"></i>${escapeHtml(resourceName(k))}</td>
-            <td class="num">${fmt(n)}</td>
-            <td class="num muted">${fmt(itemsValue({ [k]: 1 }))} ¢</td>
-            <td class="num"><div class="amount">
-              <button class="small" data-act="add" data-arg="${k}:-10">−10</button><button class="small" data-act="add" data-arg="${k}:-1">−1</button>
-              <input type="number" min="0" max="${n}" value="${v}" data-act="set" data-arg="${k}">
-              <button class="small" data-act="add" data-arg="${k}:1">+1</button><button class="small" data-act="add" data-arg="${k}:10">+10</button>
-              <button class="small" data-act="all" data-arg="${k}">Alle</button>
-            </div></td>
-            <td class="num">${v ? fmt(itemsValue({ [k]: v })) + ' ¢' : '<span class="muted">–</span>'}</td></tr>`;
-        })
-        .join('')}</table>
+      ${rows}</table>
       <div class="row" style="margin-top:14px"><div class="grow">Ausgewählt: <b>${fmt(itemsCount(pick))}</b> Blöcke
         <button class="small" data-act="selAll">Alles auswählen</button> <button class="small" data-act="selNone">Auswahl leeren</button></div>
         <div class="big credits">${fmt(itemsValue(pick))} ¢</div></div>`;
@@ -403,6 +413,18 @@ function sellPicker(game, stock, { column, empty, hint }) {
     },
     all: (k) => {
       sel[k] = stock()[k] || 0;
+      game.ui.refresh();
+    },
+    cat: (key) => {
+      toggleCat(game.playerState, key);
+      game.sound.playFx('click', 0.6);
+      game.ui.refresh();
+    },
+    catAll: (key) => {
+      const have = stock();
+      const keys = storeGroups(game.playerState, have).find((g) => g.key === key)?.keys || [];
+      const off = keys.some((k) => sel[k] > 0);
+      for (const k of keys) sel[k] = off ? 0 : have[k];
       game.ui.refresh();
     },
     selAll: () => {
@@ -529,6 +551,7 @@ export function openStorage(game, tab = 'move') {
   const stock = () => tradeable(game.state.economy.storage);
   const pick = sellPicker(game, stock, {
     column: 'Im Lager',
+    grouped: true,
     empty: 'Das Lager ist leer.',
     hint: 'Verkaufe direkt aus dem gemeinsamen Lager. Metalle werden für Werkzeuge und Maschinen gebraucht – verkaufe sie nicht alle!',
   });
@@ -541,9 +564,17 @@ export function openStorage(game, tab = 'move') {
   const take = (items) => {
     if (itemsCount(items)) game.net.sendToHost({ t: 'withdraw', items, room: game.inventory.free });
   };
+  const store = storeControls(game, {
+    items: () => game.state.economy.storage,
+    put: (k) => put(tradeable({ [k]: game.playerState.inventory[k] || 0 })),
+    take: (k) => take({ [k]: game.state.economy.storage[k] || 0 }),
+  });
   game.ui.openPanel({
     key: 'storage',
     title: '📦 Gemeinsames Lager',
+    cls: 'store-panel',
+    afterRender: store.afterRender,
+    onClose: store.onClose,
     live: true,
     tab,
     tabs: [
@@ -553,23 +584,33 @@ export function openStorage(game, tab = 'move') {
     render: (t) => {
       if (t === 'sell') return pick.render();
       const eco = game.state.economy;
-      return `<div class="two-col">
-        <div><div class="section-title">Dein Rucksack · ${fmt(game.inventory.count)}/${fmt(game.inventory.capacity)}</div>${moveRows(tradeable(game.playerState.inventory), 'put', 'Rucksack ist leer.')}</div>
-        <div><div class="section-title">Lager (alle Spieler) · ${fmt(itemsValue(eco.storage))} ¢</div>${moveRows(eco.storage, 'take', 'Das Lager ist leer.')}</div>
-      </div>
-      <div class="notice info" style="margin-top:14px">Das Lager gehört allen: Maschinen liefern hierher, jeder kann einlagern, entnehmen und verkaufen.</div>`;
+      const sel = store.selected();
+      return `<div class="sv-layout">
+        <div class="sv-bag"><div class="section-title">Dein Rucksack · ${fmt(game.inventory.count)}/${fmt(game.inventory.capacity)}</div>
+          ${bagHtml(tradeable(game.playerState.inventory), sel?.side === 'bag' ? sel.key : null)}
+          <p class="muted sv-help">Ziehen: umräumen, einlagern oder entnehmen<br>Shift + Klick: ganzer Stapel<br>Klick: Menge unten wählen</p></div>
+        <div class="sv-store"><div class="section-title">Lager (alle Spieler) · ${fmt(itemsValue(eco.storage))} ¢</div>${store.html()}</div>
+      </div>`;
     },
     footer: (t) => {
       if (t === 'sell')
         return `<button data-act="sellAll" ${itemsCount(stock()) ? '' : 'disabled'}>Lager komplett verkaufen</button>
           <button class="primary" data-act="sellSel" ${itemsCount(pick.chosen()) ? '' : 'disabled'}>Auswahl verkaufen</button>`;
       const eco = game.state.economy;
-      return `<span class="grow"></span>
+      const sel = store.selected();
+      const dir = sel?.side === 'bag' ? 'put' : 'take';
+      const info = sel
+        ? `<img class="ci" src="${resIcon(sel.key) || ''}" alt=""><b>${escapeHtml(resourceName(sel.key))}</b><span class="muted">× ${fmt(sel.n)}</span>
+          <span class="muted">${dir === 'put' ? 'Einlagern:' : 'Entnehmen:'}</span>${[1, 10, 64].filter((x) => x < sel.n).map((x) => `<button class="small" data-act="${dir}" data-arg="${sel.key}:${x}">${x}</button>`).join('')}
+          <button class="small" data-act="${dir}" data-arg="${sel.key}:${sel.n}">Alle</button>`
+        : '<span class="muted">Klicke auf einen Stapel, um eine Menge zu wählen.</span>';
+      return `<div class="grow sv-pick">${info}</div>
         <button data-act="takeAll" ${itemsCount(eco.storage) ? '' : 'disabled'}>Alles entnehmen</button>
         <button class="primary" data-act="putAll" ${itemsCount(tradeable(game.playerState.inventory)) ? '' : 'disabled'}>Rucksack einlagern</button>`;
     },
     actions: {
       ...pick.actions,
+      ...store.actions,
       sellSel: () => {
         sell(pick.chosen());
         pick.clear();
@@ -600,24 +641,6 @@ export function openStorage(game, tab = 'move') {
       },
     },
   });
-}
-
-/** Tabelle mit Schiebe-Knöpfen (→ einlagern / ← entnehmen) */
-function moveRows(items, dir, empty) {
-  const list = Object.entries(items || {})
-    .filter(([, n]) => n > 0)
-    .sort((a, b) => resourceValue(b[0]) * b[1] - resourceValue(a[0]) * a[1]);
-  if (!list.length) return `<p class="muted">${empty}</p>`;
-  const arrow = dir === 'put' ? '→' : '←';
-  const steps = (n) => [1, 10, 64].filter((s) => s < n);
-  return `<table class="list chest-table">${list
-    .map(
-      ([k, n]) => `<tr><td><img class="ci" src="${resIcon(k) || ''}" alt="">${escapeHtml(resourceName(k))}</td>
-        <td class="num">${fmt(n)}</td>
-        <td class="num">${steps(n).map((s) => `<button class="small" data-act="${dir}" data-arg="${k}:${s}">${arrow} ${s}</button>`).join(' ')}
-        <button class="small" data-act="${dir}" data-arg="${k}:${n}">${arrow} Alle</button></td></tr>`,
-    )
-    .join('')}</table>`;
 }
 
 /** Übersicht aller Maschinen: Status, Strom, Füllstände, Wegpunkt */

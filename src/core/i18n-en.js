@@ -826,6 +826,35 @@ Das Lager ist leer.|The storage is empty.
 Das Lager gehört allen: Maschinen liefern hierher, jeder kann einlagern, entnehmen und verkaufen.|Storage belongs to everyone: machines deliver here, anyone can store, take and sell items.
 Einlagern & Entnehmen|Store & take
 Im Lager|In storage
+Alle|All
+Ressource|Resource
+Preis|Price
+Barren & Legierungen|Bars & alloys
+Erze|Ores
+Edelsteine & Funde|Gems & finds
+Baumaterial|Building materials
+Ausrüstung & Technik|Gear & technology
+Kategorien|Categories
+Eigene Ordnung|Own layout
+Von Hand|By hand
+Menge|Amount
+Wert|Value
+Sortieren:|Sort by:
+Suchen …|Search …
+Aufräumen|Tidy up
+Alle Fächer lückenlos nach Kategorien ordnen|Arrange all slots by category without gaps
+Alle zuklappen|Collapse all
+Alle aufklappen|Expand all
+Zuklappen|Collapse
+Aufklappen|Expand
+Nichts gefunden.|Nothing found.
+Einlagern:|Store:
+Entnehmen:|Take out:
+Keine|None
+Klicke auf einen Stapel, um eine Menge zu wählen.|Click a stack to choose an amount.
+Ziehen: umräumen, einlagern oder entnehmen|Drag: rearrange, store or take out
+Shift + Klick: ganzer Stapel|Shift + click: whole stack
+Klick: Menge unten wählen|Click: choose the amount below
 Verkaufe direkt aus dem gemeinsamen Lager. Metalle werden für Werkzeuge und Maschinen gebraucht – verkaufe sie nicht alle!|Sell straight from the shared storage. Metals are needed for tools and machines – don't sell them all!
 Alle Rohstoffe und Metalle im gemeinsamen Lager werden für|All resources and metals in the shared storage will be sold for
 Mitspieler brauchen sie vielleicht für Werkzeuge und Maschinen.|Other players may need them for tools and machines.
