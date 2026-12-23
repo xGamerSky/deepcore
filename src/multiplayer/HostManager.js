@@ -12,7 +12,8 @@ import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world
 import { GameConfig, PLAYER_COLORS } from '../core/GameConfig.js';
 import { sanitizeLook } from '../player/AvatarModel.js';
 import { uid } from '../core/util.js';
-import { BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
+import { joinedId, BLOCKS, RESOURCES, resourceName, lootItems } from '../world/BlockRegistry.js';
+import { SIDES } from '../world/BuildParts.js';
 import { COATINGS } from '../progression/Coatings.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR, RETIRED_UPGRADES, retiredRefund } from '../progression/UpgradeManager.js';
@@ -331,6 +332,7 @@ export class HostManager {
     const k0 = `${x},${y},${z}`;
     const chest = this.state.chests.get(k0);
     const was = BLOCKS[this.state.world.getBlock(x, y, z)];
+    id = joinedId(this.state.world, x, y, z, id);
     if (this.state.world.setBlock(x, y, z, id)) {
       // Tür: die andere Hälfte verschwindet mit (ohne eigenes Item)
       if (was?.shape === 'door' && BLOCKS[id]?.shape !== 'door') {
@@ -347,6 +349,11 @@ export class HostManager {
       }
       this.events.push(['b', x, y, z, id]);
       this.state.placed.delete(k0);
+      this.joinAround(x, y, z);
+      if (this.state.signs.has(k0) && BLOCKS[id]?.shape !== 'sign') {
+        this.state.signs.delete(k0);
+        this.events.push(['sg-', k0]);
+      }
       if (this.state.sorters.has(k0) && id !== BLOCK_BY_KEY.sorter.id) {
         this.state.sorters.delete(k0);
         this.events.push(['so-', k0]);
@@ -381,6 +388,17 @@ export class HostManager {
           if (t && t.nx === dx && t.ny === dy && t.nz === dz) this.dropTorch(k);
         }
       }
+    }
+  }
+
+  /** Zäune neben einer geänderten Stelle schließen an oder lösen sich */
+  joinAround(x, y, z) {
+    const w = this.state.world;
+    for (const [dx, dy, dz] of SIDES) {
+      const id = w.getBlock(x + dx, y + dy, z + dz);
+      if (!BLOCKS[id]?.join) continue;
+      const to = joinedId(w, x + dx, y + dy, z + dz, id);
+      if (to !== id && w.setBlock(x + dx, y + dy, z + dz, to)) this.events.push(['b', x + dx, y + dy, z + dz, to]);
     }
   }
 
@@ -1190,6 +1208,15 @@ export class HostManager {
           this.events.push(['so', k, f]);
           return;
         }
+        case 'sign': {
+          const k = String(msg.k);
+          const [x, y, z] = k.split(',').map(Number);
+          if (!this.state.signs.has(k) || Math.hypot(x + 0.5 - pl.p[0], y - pl.p[1] - 1, z + 0.5 - pl.p[2]) > 9) return;
+          const s = String(msg.s || '').split('\n').slice(0, 4).map((l) => l.slice(0, 18)).join('\n');
+          this.state.signs.set(k, s);
+          this.events.push(['sg', k, s]);
+          return;
+        }
         case 'chat': {
           const text = String(msg.text || '').slice(0, 200).trim();
           if (text) this.net.broadcast({ t: 'chat', from: pl.name, color: pl.color, text }, { includeLocal: true });
@@ -1681,11 +1708,12 @@ export class HostManager {
     const key = String(msg.key || '');
     // Förderband und Kiste: Richtung kommt vom Client (Blickrichtung beim Setzen); das Schloss zeigt zum Spieler
     const dir = ['n', 'e', 's', 'w'].includes(msg.dir) ? msg.dir : 'n';
-    const block =
+    let block =
       key === 'belt' ? BLOCKS[BELT_ID[msg.dir] || BELT_ID.n] : key === 'chest' ? BLOCKS[CHEST_ID[{ n: 's', e: 'w', s: 'n', w: 'e' }[msg.dir] || 's']] : PLACE_AS[key] ? BLOCK_BY_KEY[PLACE_AS[key](dir)] : BLOCK_BY_KEY[key];
     const x = msg.x | 0,
       y = msg.y | 0,
       z = msg.z | 0;
+    if (block?.shape === 'slab' && msg.up) block = BLOCK_BY_KEY[key + '_top'];
     const no = (why) => this.reply(pl.id, { t: 'placeFail', key, why });
     if (!isPlaceable(key)) return no('Das lässt sich nicht setzen.');
     const w = this.state.world;
@@ -1697,7 +1725,10 @@ export class HostManager {
       ez = pl.p[2];
     if (Math.hypot(x + 0.5 - ex, y + 0.5 - ey, z + 0.5 - ez) > 8) return no('Zu weit entfernt.');
     const cur = w.getBlock(x, y, z);
-    if (SOLID[cur]) return no('');
+    // zwei gleiche Halbstufen ergeben einen vollen Block
+    const merge = block.shape === 'slab' && BLOCKS[cur]?.shape === 'slab' && BLOCKS[cur].drop === key;
+    if (merge) block = BLOCK_BY_KEY[block.full];
+    else if (SOLID[cur]) return no('');
     const k = `${x},${y},${z}`;
     if (this.state.torches.has(k) || this.state.ladders.has(k)) return no('Da hängt schon etwas.');
     if (this.isMachineCell(x, y, z)) return no('Da steht eine Maschine.');
@@ -1730,12 +1761,16 @@ export class HostManager {
       this.state.chests.set(k, { items: {}, by: pl.name });
       this.events.push(['ch', k, {}, pl.name]);
     }
+    if (block.shape === 'sign') {
+      this.state.signs.set(k, '');
+      this.events.push(['sg', k, '']);
+    }
     if (key === 'sorter') {
       this.state.sorters.set(k, 'ores');
       this.events.push(['so', k, 'ores']);
     }
     if (block.gravity) this.fallChecks.push([x, y, z]);
-    this.reply(pl.id, { t: 'placedBlock', key });
+    this.reply(pl.id, { t: 'placedBlock', key, at: block.shape === 'sign' ? k : undefined });
   }
 
   // ------------------------------------------------------------------ Raumfahrt

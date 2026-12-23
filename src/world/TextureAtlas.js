@@ -5,7 +5,7 @@
  */
 import { DynamicTexture, Texture, Color4, Vector4 } from '../core/babylon.js';
 import { tileUV, faceTile } from './AtlasLayout.js';
-import { BLOCKS, BLOCK_BY_KEY, PLANT_SPEC } from './BlockRegistry.js';
+import { BLOCKS, BLOCK_BY_KEY, PLANT_SPEC, SHAPE_BOXES } from './BlockRegistry.js';
 import { isoBlockIcon, hexToRgb } from './BlockArt.js';
 import { DECOR, DECOR_ID } from './DecorIds.js';
 import SHEET from './blockTiles.json';
@@ -81,6 +81,12 @@ const decorTile = (name) => (LEAF[name] ? tile(...LEAF[name]) : tile(DECOR_ALIAS
 
 /** [oben, Seite, unten] als Kachelnummern */
 function blockFaces(b) {
+  if (b.tiles) {
+    // Bauteil: Teil 0, dann (Ausrichtung) und die Kacheln der übrigen Teile
+    const set = (t) => (Array.isArray(t) ? t.map((n) => tile(n)) : [tile(t), tile(t), tile(t)]);
+    const [a, ...rest] = b.tiles.map(set);
+    return [...a, null, ...rest];
+  }
   if (b.pattern === 'grass') return [tile('grass', b.color), tile('side:' + b.key), tile('dirt')];
   if (b.key in BELT_TURN) return [tile('belt', null, BELT_TURN[b.key]), tile('belt_side'), tile('belt_side')];
   if (b.key in CHEST_FRONT) {
@@ -213,8 +219,9 @@ export function blockSwatch(id, px, side = false) {
 
 /** Isometrisches Inventar-Icon eines Blocks (Data-URL) */
 export function blockIconUrl(key) {
-  const b = BLOCK_BY_KEY[key];
+  const b = BLOCK_BY_KEY[key] || PART_BLOCK[key];
   if (!b || !image || !b.solid) return null;
+  if (b.boxes) return shapeIcon(key, b);
   // Erze zeigen im Inventar die gemalte Originalkachel mit klar erkennbaren Brocken
   const one = (name, color) => () => cut(SHEET.tiles['icon:' + name] ? 'icon:' + name : name, 1, 1, 64, color);
   const decor = (name) => (LEAF[name] ? one(...LEAF[name]) : one(DECOR_ALIAS[name] || name));
@@ -230,6 +237,61 @@ export function blockIconUrl(key) {
   }
   if (b.key in BELT_TURN) return isoBlockIcon(key, one('belt'), one('belt_side'));
   return isoBlockIcon(key, one(b.key === 'border' ? 'stonebrick' : b.key));
+}
+
+/** Bauteile, deren Gegenstand kein eigener Block ist (Stuhl, Fenster …): schönste Ansicht fürs Bild */
+const PART_BLOCK = {};
+for (const b of BLOCKS) if (b.boxes && (!PART_BLOCK[b.drop] || b.mask === 10 || b.key === 'chair_s')) PART_BLOCK[b.drop] = b;
+/** Isometrisches Bild aus den Quadern eines Bauteils (sichtbar: oben, +x und −z) */
+const shapeIcons = new Map();
+function shapeIcon(key, b) {
+  if (shapeIcons.has(key)) return shapeIcons.get(key);
+  if (b.join && PART_BLOCK[b.drop]) b = PART_BLOCK[b.drop];
+  const boxes = SHAPE_BOXES[b.id],
+    set = blockFaces(b);
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  const P = (x, y, z) => [(x + z - 1) * 0.866, (x - z) * 0.5 - y];
+  let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+  for (const q of boxes)
+    for (const x of [q[0], q[3]]) for (const y of [q[1], q[4]]) for (const z of [q[2], q[5]]) {
+      const [a, d] = P(x, y, z);
+      x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, d); y1 = Math.max(y1, d);
+    }
+  const k = Math.min(120 / Math.max(x1 - x0, y1 - y0), 92),
+    ox = S / 2 - ((x0 + x1) / 2) * k,
+    oy = S / 2 - ((y0 + y1) / 2) * k;
+  // Fläche: Ecke o, Kanten u und v (Weltvektoren), Ausschnitt der Kachel wie im Mesh
+  const face = (r, o, u, v, a0, b0, a1, b1, shade, alpha) => {
+    const [px, py] = P(...o),
+      [ux, uy] = P(o[0] + u[0], o[1] + u[1], o[2] + u[2]),
+      [vx, vy] = P(o[0] + v[0], o[1] + v[1], o[2] + v[2]);
+    const w = Math.max(1, (a1 - a0) * r.du * image.width),
+      h = Math.max(1, (b1 - b0) * r.dv * image.height);
+    g.save();
+    g.setTransform(((ux - px) * k) / w, ((uy - py) * k) / w, ((vx - px) * k) / h, ((vy - py) * k) / h, ox + px * k, oy + py * k);
+    g.globalAlpha = alpha;
+    g.drawImage(image, r.u * image.width + a0 * r.du * image.width, r.v * image.height + b0 * r.dv * image.height, w, h, 0, 0, w + 0.4 * (w / Math.max(1, Math.abs(ux - px) * k)), h);
+    g.fillStyle = `rgba(0,0,0,${shade})`;
+    g.fillRect(0, 0, w, h);
+    g.restore();
+  };
+  const far = (q) => (q[0] + q[3]) / 2 - (q[2] + q[5]) / 2 + (q[1] + q[4]) / 2;
+  for (const q of [...boxes].sort((p, r) => far(p) - far(r))) {
+    const t = q[6] ? set[3 + q[6]] : set,
+      R = (i) => RECTS[t[i]],
+      [ax, ay, az, bx, by, bz] = q,
+      dx = bx - ax, dy = by - ay, dz = bz - az;
+    face(R(1), [bx, by, az], [0, 0, dz], [0, -dy, 0], az, 1 - by, bz, 1 - ay, 0.3, 1);
+    face(R(1), [ax, by, az], [dx, 0, 0], [0, -dy, 0], ax, 1 - by, bx, 1 - ay, 0.12, 1);
+    face(R(0), [ax, by, az], [dx, 0, 0], [0, 0, dz], ax, az, bx, bz, 0, 1);
+  }
+  const url = c.toDataURL();
+  shapeIcons.set(key, url);
+  return url;
 }
 
 /** Pflanzen-Icon: Seitenansicht der Quader (hintere zuerst), Blüte und Stiel je mit eigener Kachel */

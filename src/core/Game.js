@@ -51,7 +51,7 @@ import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
-import { BLOCK_BY_KEY, isChest } from '../world/BlockRegistry.js';
+import { BLOCKS, BLOCK_BY_KEY, isChest } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { Ambience } from '../world/Ambience.js';
 import { Music } from './Music.js';
@@ -60,6 +60,7 @@ import { setWeatherKind } from '../world/WeatherState.js';
 import { ensureHotbar, autoAdd, applySlot, HOTBAR_SIZE } from '../player/Hotbar.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
+import { openSign } from '../world/Signs.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo, DAY_START, DAY_LEN } from './DayCycle.js';
 
@@ -402,11 +403,12 @@ export class Game extends Emitter {
     if (mt && this.rocket.canBoard(mt)) return { kind: 'machine', board: true, id: mt.id, label: `<span class="key">E</span>Einsteigen · <span class="key">Shift+E</span>${escapeHtml(MACHINES[mt.type].name)} öffnen` };
     if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
     // Kiste im Blick?
-    if (this.state.chests.size || this.state.sorters.size) {
+    if (this.state.chests.size || this.state.sorters.size || this.state.signs.size) {
       const e = this.player.eye,
         f = this.player.forward;
       const hit = raycastVoxel(this.state.world, e.x, e.y, e.z, f.x, f.y, f.z, 5);
       if (hit && isChest(hit.id)) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
+      if (hit && BLOCKS[hit.id]?.shape === 'sign') return { kind: 'sign', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Schild beschriften' };
       if (hit && hit.id === BLOCK_BY_KEY.sorter.id) return { kind: 'sorter', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Sortierer einstellen' };
     }
     let best = null;
@@ -671,6 +673,7 @@ export class Game extends Emitter {
         else if (it.kind === 'storage') openStorage(this);
         else if (it.kind === 'chest') openChest(this, it.id);
         else if (it.kind === 'sorter') openSorter(this, it.id);
+        else if (it.kind === 'sign') openSign(this, it.id);
         break;
       }
       case 'Tab':

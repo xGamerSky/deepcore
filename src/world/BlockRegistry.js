@@ -2,7 +2,7 @@
  * Block- und Geologie-Registry.
  *
  * Jeder Block besitzt:
- *  - id        Material-ID (Uint8 im Chunk)
+ *  - id        Material-ID (Uint16 im Chunk)
  *  - hp        Lebenspunkte (Abbauzeit = hp / Werkzeugkraft)
  *  - tier      benötigte Werkzeugstufe
  *  - value     Verkaufspreis pro Einheit (Credits)
@@ -12,6 +12,7 @@
  *
  * Alles hier ist bewusst datengetrieben und kann erweitert/angepasst werden.
  */
+import { PARTS, PART_PLACE, PART_SAWS, PART_MASONRY, SIDES } from './BuildParts.js';
 
 // prettier-ignore
 const DEFS = [
@@ -304,6 +305,8 @@ const PLANET_ORE = { sulfur: 16, ruby: 18, cobalt: 19, fireopal: 21, manganese: 
 const byHardness = (start, hard) => Number((start * Math.pow(1.06, hard - 15)).toPrecision(2));
 const planetValue = (key) => (PLANET_ROCK[key] ? byHardness(1200, PLANET_ROCK[key]) : PLANET_ORE[key] ? byHardness(13000, PLANET_ORE[key]) : 0);
 
+DEFS.push(...PARTS);
+
 export const BLOCKS = [];
 export const BLOCK_BY_KEY = {};
 for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of DEFS) {
@@ -337,11 +340,18 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     gravity: !!extra.gravity,
     /** durchsichtig (Glas): eigene Kachel mit Alphakanal, verdeckt Nachbarflächen nicht */
     see: extra.see || null,
-    /** eigene Form: 'stair' | 'door' | 'sapling' | 'plant' (Richtung dir, Tür offen/oben) */
+    /** eigene Form: 'stair' | 'door' | 'sapling' | 'plant' | 'slab' | 'fence' | 'window' | 'sign' | 'furniture' (Richtung dir, Tür offen/oben) */
     shape: extra.shape || null,
     dir: extra.dir || null,
     open: !!extra.open,
     top: !!extra.top,
+    /** Bauteil (BuildParts.js): Kacheln je Teil, Quader, Verbindung mit Nachbarn (Zaun, Rohr) */
+    tiles: extra.tiles || null,
+    boxes: extra.boxes || null,
+    join: extra.join || null,
+    mask: extra.mask || 0,
+    /** Halbstufe: voller Block, der aus zwei Stufen entsteht */
+    full: extra.full || null,
     solid: id !== 0 && !extra.fluid,
   };
   BLOCKS[id] = b;
@@ -374,6 +384,8 @@ export const OCC = new Uint8Array(MAX_BLOCK_IDS);
 export const SHAPE_HIT = [];
 /** 1 = fest, aber ohne Kollision (Pflanzen, Setzling): Tiere und Spieler laufen hindurch */
 export const SOFT = new Uint8Array(MAX_BLOCK_IDS);
+/** 1 = Zaun: Tiere kommen nicht darüber */
+export const FENCE = new Uint8Array(MAX_BLOCK_IDS);
 /** Quader für Blickrichtung n entwerfen, für e/s/w um die Blockmitte drehen */
 const turnBox = ([x0, y0, z0, x1, y1, z1, part = 0], dir) => {
   const p = (x, z) => (dir === 'e' ? [z, 1 - x] : dir === 's' ? [1 - x, 1 - z] : dir === 'w' ? [1 - z, x] : [x, z]);
@@ -383,6 +395,7 @@ const turnBox = ([x0, y0, z0, x1, y1, z1, part = 0], dir) => {
 };
 const DOOR_T = 0.1875;
 function shapeOf(b) {
+  if (b.boxes) return b.boxes.map((q) => turnBox(q, b.dir));
   if (b.shape === 'stair') return [[0, 0, 0, 1, 0.5, 1], [0, 0.5, 0.5, 1, 1, 1]].map((q) => turnBox(q, b.dir));
   if (b.shape === 'door') return [b.open ? [0, 0, 0, DOOR_T, 1, 1] : [0, 0, 0, 1, 1, DOOR_T]].map((q) => turnBox(q, b.dir));
   if (b.shape === 'sapling') return [[0.44, 0, 0.44, 0.56, 0.42, 0.56, 1], [0.27, 0.34, 0.27, 0.73, 0.82, 0.73, 0]];
@@ -391,6 +404,7 @@ function shapeOf(b) {
 }
 for (const b of BLOCKS) {
   SEE[b.id] = b.see ? 1 : 0;
+  FENCE[b.id] = b.join === 'fence' ? 1 : 0;
   if (b.shape) {
     SHAPE_BOXES[b.id] = shapeOf(b);
     SHAPE_HIT[b.id] = b.shape === 'sapling' || b.shape === 'plant' ? [] : SHAPE_BOXES[b.id];
@@ -405,6 +419,17 @@ for (const b of BLOCKS) {
 }
 export const fluidId = (type, level) => FLUID_TYPES[type].base + level;
 export const isSolidId = (id) => SOLID[id] === 1;
+
+/** Block, an den sich ein Zaun anschließt (voller Block, Tür, Fenster oder anderer Zaun) */
+const joinsFence = (id) => OCC[id] === 1 || BLOCKS[id]?.join === 'fence' || BLOCKS[id]?.shape === 'door' || BLOCKS[id]?.shape === 'window';
+/** Zaun: Form passend zu den Nachbarn an (x,y,z). Andere Blöcke bleiben, wie sie sind. */
+export function joinedId(world, x, y, z, id) {
+  const b = BLOCKS[id];
+  if (b?.join !== 'fence') return id;
+  let mask = 0;
+  for (let i = 0; i < 4; i++) if (joinsFence(world.getBlock(x + SIDES[i][0], y, z + SIDES[i][2]))) mask |= 1 << i;
+  return mask === b.mask ? id : BLOCK_BY_KEY[mask ? `${b.drop}_${mask}` : b.drop].id;
+}
 
 /** Beute einer Schatztruhe */
 export function lootItems(rand = Math.random) {
@@ -426,7 +451,7 @@ for (const b of BLOCKS) {
     const src = BLOCK_BY_KEY[b.drop] || b;
     RESOURCES[b.drop] = { key: b.drop, name: src.name.replace(/erz$/, ''), value: src.value, color: src.spot || src.color, metal: src.metal };
     // Teilblöcke (Treppe, Tür, Setzling): Bild aus dem Icon-Blatt statt Würfel
-    if (b.shape && b.shape !== 'plant') RESOURCES[b.drop].icon = true;
+    if (b.shape && b.shape !== 'plant' && !b.boxes) RESOURCES[b.drop].icon = true;
   }
 }
 // Gegenstände, die keine Blöcke sind (liegen im Rucksack wie Rohstoffe)
@@ -471,15 +496,19 @@ export const PLACE_AS = {
   stairs_planks_dark: (dir) => `stairs_planks_dark_${dir}`,
   stairs_stonebrick: (dir) => `stairs_stonebrick_${dir}`,
   door: (dir) => `door_${dir}`,
+  ...PART_PLACE,
 };
 export function isPlaceable(key) {
   if (key === 'belt' || PLACE_AS[key]) return true;
   const b = BLOCK_BY_KEY[key];
+  if (b?.boxes && b.drop !== key) return false; // Zwischenformen (Zaun mit Anschluss, obere Stufe) entstehen nur in der Welt
   return !!b && b.solid && !b.unbreakable && b.type !== 'loot' && b.type !== 'special';
 }
 // Barren aus dem Schmelzofen (Rohstoffe, die nicht abgebaut, sondern hergestellt werden)
 // Wert ≈ 1,4 × (Erze + Kohle) – Schmelzen lohnt sich also gegenüber dem Rohverkauf.
 const coalV = RESOURCES.coal.value;
+/** Rezept eines Bauteils: Name und Farbe stehen schon beim Block */
+export const partRecipe = (r) => ({ ...r, name: RESOURCES[r.key].name, color: RESOURCES[r.key].color, block: true });
 export const BARS = [
   { key: 'copper_bar', name: 'Kupferbarren', color: '#e8894a', in: { copper: 2, coal: 1 }, out: 1 },
   { key: 'tin_bar', name: 'Zinnbarren', color: '#dfe5ee', in: { tin: 2, coal: 1 }, out: 1 },
@@ -512,6 +541,7 @@ export const SAWS = [
   { key: 'stairs_planks', name: 'Helle Holztreppe', color: '#c08a4e', in: { planks: 3 }, out: 2, block: true },
   { key: 'stairs_planks_dark', name: 'Dunkle Holztreppe', color: '#7a4a2a', in: { planks_dark: 3 }, out: 2, block: true },
   { key: 'door', name: 'Holztür', color: '#7a4a2a', in: { planks_dark: 4 }, out: 1, block: true },
+  ...PART_SAWS.map(partRecipe),
 ];
 /** Steinmetz: Gesteine zu Ziegeln, daraus Treppen (Blöcke zum Bauen) */
 export const MASONRY = [
@@ -519,6 +549,7 @@ export const MASONRY = [
   { key: 'limebrick', name: 'Kalksteinziegel', color: '#d9d2bd', in: { limestone: 2 }, out: 2, block: true },
   { key: 'granitebrick', name: 'Granitziegel', color: '#9a7f7a', in: { granite: 2 }, out: 2, block: true },
   { key: 'stairs_stonebrick', name: 'Steintreppe', color: '#8b8d92', in: { stonebrick: 3 }, out: 2, block: true },
+  ...PART_MASONRY.map(partRecipe),
 ];
 /** Legierungen aus dem Legierungsofen (Strom statt Kohle, seit 0.10) */
 export const ALLOYS = [

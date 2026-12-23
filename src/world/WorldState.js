@@ -17,7 +17,7 @@ import { World } from './World.js';
 import { loadBase } from './BaseZone.js';
 
 /** Diese Teile des Spielstands hat jeder Planet für sich (lebende Objekte) */
-const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'world', 'base'];
+const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'world', 'base'];
 
 /** Speicherform der Planetenteile (aus lebenden Objekten wie in LIVE_FIELDS) */
 function serializeFields(o) {
@@ -30,6 +30,7 @@ function serializeFields(o) {
     chests: [...o.chests].map(([k, c]) => ({ k, items: { ...c.items }, by: c.by })),
     placed: [...o.placed],
     sorters: [...o.sorters].map(([k, f]) => ({ k, f })),
+    signs: [...o.signs].map(([k, s]) => ({ k, s })),
     terrain: o.world.serializeMods(),
     base: JSON.parse(JSON.stringify(o.base)),
   };
@@ -74,6 +75,8 @@ export class WorldState {
     this.chests = new Map((data.chests || []).map((c) => [c.k, { items: c.items || {}, by: c.by || '' }]));
     /** Erzsortierer: "x,y,z" -> Filter ('ores', 'bars', 'res:gold' …) */
     this.sorters = new Map((data.sorters || []).map((o) => [o.k, o.f || 'ores']));
+    /** Schilder: "x,y,z" -> Text */
+    this.signs = new Map((data.signs || []).map((o) => [o.k, String(o.s || '')]));
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
     // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume

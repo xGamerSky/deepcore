@@ -4,6 +4,7 @@
  * Auf Clients spiegelt er den Weltzustand: Event-Pakete werden in Reihenfolge angewendet,
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
+import { openSign } from '../world/Signs.js';
 import { COATINGS } from '../progression/Coatings.js';
 import { loadBase } from '../world/BaseZone.js';
 import { planetByKey } from '../progression/PlanetManager.js';
@@ -134,6 +135,7 @@ export class SyncManager {
         break;
       }
       case 'placedBlock':
+        if (msg.at) setTimeout(() => openSign(g, msg.at), 60);
         g.inventory.remove({ [msg.key]: 1 });
         g.gear?.onPlaced(msg.key);
         break;
@@ -264,6 +266,12 @@ export class SyncManager {
           break;
         case 'so':
           st.sorters.set(e[1], e[2]);
+          break;
+        case 'sg':
+          st.signs.set(e[1], e[2]);
+          break;
+        case 'sg-':
+          st.signs.delete(e[1]);
           break;
         case 'so-':
           st.sorters.delete(e[1]);

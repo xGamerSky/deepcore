@@ -7,7 +7,7 @@
  *
  * Felder am Tier: x, y, z · base (Höhe, auf der es zuletzt stand) · vy (Fallgeschwindigkeit)
  */
-import { SOLID, SOFT } from './BlockRegistry.js';
+import { SOLID, SOFT, FENCE } from './BlockRegistry.js';
 
 /** Prüfpunkte rund um den Körper (Richtungen, mit dem Radius skaliert) */
 export const RING = [
@@ -45,6 +45,8 @@ export class AnimalBody {
     if (!w.gen.inBounds(x, z)) return 1;
     if (!w.hasChunkAt(x, y, z)) return -1;
     const id = w.getBlock(x, y, z);
+    // Zäune zählen zwei Blöcke hoch, damit kein Tier darüber steigt
+    if (FENCE[w.getBlock(x, y - 1, z)]) return 1;
     return (SOLID[id] === 1 && !SOFT[id]) || this.env?.isSolid(x, y, z) ? 1 : 0;
   }
 

@@ -1,0 +1,128 @@
+/**
+ * Bauteile mit eigener Form (seit 0.11): Halbstufen, Zäune, Fenster, Schilder, Möbel.
+ * Reine Daten ohne Babylon (auch im Chunk-Worker nutzbar); BlockRegistry macht daraus Blöcke.
+ *
+ * Quader [x0,y0,z0,x1,y1,z1,Teil]: Teil 0/1 = erste/zweite Kachel, Teil 2 = Glasscheibe (durchsichtig).
+ * Blickrichtung n (+z) entwerfen, für e/s/w dreht die BlockRegistry.
+ */
+/** Seiten für Zäune und Rohre: Bit -> Richtung. Zäune nutzen nur die ersten vier. */
+export const SIDES = [
+  [0, 0, 1],
+  [1, 0, 0],
+  [0, 0, -1],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+];
+const DIRS = ['n', 'e', 's', 'w'];
+
+/** [Schlüssel, Name, Sorte, Härte, Stufe, Wert, Farbe, Kacheln] */
+export const PARTS = [];
+let id = 231;
+const part = (key, name, type, hp, tier, value, color, extra) => PARTS.push([id++, key, name, type, hp, tier, value, color, 'decor', { part: true, drop: key, ...extra }]);
+
+// ------------------------------------------------------------------ Halbstufen
+// prettier-ignore
+const SLABS = [
+  ['planks', 'Helle Holzstufe', 'wood', 1, 1, 1, '#c08a4e'],
+  ['planks_dark', 'Dunkle Holzstufe', 'wood', 1, 1, 1, '#7a4a2a'],
+  ['stone', 'Steinstufe', 'rock', 2, 2, 1, '#8b8d92'],
+  ['stonebrick', 'Steinziegelstufe', 'rock', 2, 2, 2, '#8b8d92'],
+  ['limebrick', 'Kalksteinstufe', 'rock', 1.6, 2, 2, '#d9d2bd'],
+  ['granitebrick', 'Granitstufe', 'rock', 4, 2, 7, '#9a7f7a'],
+];
+for (const [mat, name, type, hp, tier, value, color] of SLABS)
+  for (const top of [false, true])
+    part(`slab_${mat}${top ? '_top' : ''}`, name, type, hp, tier, value, color, {
+      shape: 'slab', top, full: mat, drop: `slab_${mat}`, tiles: [mat], boxes: [[0, top ? 0.5 : 0, 0, 1, top ? 1 : 0.5, 1]],
+    });
+
+// ------------------------------------------------------------------ Zäune (16 Formen je nach Nachbarn)
+const fenceBoxes = (mask, metal) => {
+  const p = metal ? 0.44 : 0.39,
+    r = metal ? 0.47 : 0.45,
+    out = [[p, 0, p, 1 - p, 1, 1 - p]];
+  for (const [y0, y1] of metal ? [[0.12, 0.18], [0.84, 0.9]] : [[0.34, 0.5], [0.72, 0.88]]) {
+    if (mask & 1) out.push([r, y0, 1 - p, 1 - r, y1, 1]);
+    if (mask & 2) out.push([1 - p, y0, r, 1, y1, 1 - r]);
+    if (mask & 4) out.push([r, y0, 0, 1 - r, y1, p]);
+    if (mask & 8) out.push([0, y0, r, p, y1, 1 - r]);
+  }
+  // Metallzaun: senkrechte Stäbe zwischen den Holmen
+  if (metal)
+    for (const [bit, x, z] of [[1, 0.5, 0.68], [1, 0.5, 0.86], [2, 0.68, 0.5], [2, 0.86, 0.5], [4, 0.5, 0.32], [4, 0.5, 0.14], [8, 0.32, 0.5], [8, 0.14, 0.5]])
+      if (mask & bit) out.push([x - 0.02, 0.18, z - 0.02, x + 0.02, 0.84, z + 0.02]);
+  return out;
+};
+for (const [mat, name, type, hp, value, color] of [
+  ['planks', 'Heller Holzzaun', 'wood', 1.2, 2, '#c08a4e'],
+  ['planks_dark', 'Dunkler Holzzaun', 'wood', 1.2, 2, '#7a4a2a'],
+  ['metal', 'Metallzaun', 'rock', 3, 6, '#9aa3ab'],
+])
+  for (let m = 0; m < 16; m++)
+    part(`fence_${mat}${m ? '_' + m : ''}`, name, type, hp, 1, value, color, {
+      shape: 'fence', join: 'fence', mask: m, drop: `fence_${mat}`, tiles: [mat === 'metal' ? 'metal_dark' : mat], boxes: fenceBoxes(m, mat === 'metal'),
+    });
+
+// ------------------------------------------------------------------ Fenster (Rahmen + Scheibe)
+const F = 0.09,
+  A = 0.42,
+  Z = 0.58;
+const WINDOW = [
+  [0, 0, A, F, 1, Z], [1 - F, 0, A, 1, 1, Z], [F, 0, A, 1 - F, F, Z], [F, 1 - F, A, 1 - F, 1, Z],
+  [0.47, F, 0.46, 0.53, 1 - F, 0.54], [F, 0.47, 0.46, 0.47, 0.53, 0.54], [0.53, 0.47, 0.46, 1 - F, 0.53, 0.54],
+  [F, F, 0.49, 1 - F, 1 - F, 0.51, 2],
+];
+for (const [mat, name, type, color] of [['planks', 'Helles Holzfenster', 'wood', '#c08a4e'], ['planks_dark', 'Dunkles Holzfenster', 'wood', '#7a4a2a'], ['metal', 'Metallfenster', 'rock', '#9aa3ab']])
+  for (const dir of ['n', 'e'])
+    part(`window_${mat}_${dir}`, name, type, 1, 1, mat === 'metal' ? 12 : 8, color, { shape: 'window', dir, drop: `window_${mat}`, tiles: [mat, mat, 'glass_clear'], boxes: WINDOW });
+
+// ------------------------------------------------------------------ Schild und Möbel
+for (const dir of DIRS)
+  part(`sign_${dir}`, 'Schild', 'wood', 0.8, 1, 2, '#c08a4e', {
+    shape: 'sign', dir, drop: 'sign', tiles: ['planks', 'planks_dark'], boxes: [[0.05, 0.4, 0.45, 0.95, 0.95, 0.53], [0.45, 0, 0.53, 0.55, 0.9, 0.61, 1]],
+  });
+const LEGS = (h, i = 0.08, t = 0.12) => [[i, 0, i, i + t, h, i + t, 1], [1 - i - t, 0, i, 1 - i, h, i + t, 1], [i, 0, 1 - i - t, i + t, h, 1 - i, 1], [1 - i - t, 0, 1 - i - t, 1 - i, h, 1 - i, 1]];
+part('table', 'Tisch', 'wood', 1.2, 1, 6, '#c08a4e', { shape: 'furniture', tiles: ['planks', 'planks_dark'], boxes: [[0, 0.82, 0, 1, 0.94, 1], ...LEGS(0.82)] });
+for (const dir of DIRS)
+  part(`chair_${dir}`, 'Stuhl', 'wood', 1, 1, 4, '#c08a4e', {
+    shape: 'furniture', dir, drop: 'chair', tiles: ['planks', 'planks_dark'],
+    boxes: [[0.18, 0.42, 0.18, 0.82, 0.5, 0.82], ...LEGS(0.42, 0.2, 0.09), [0.2, 0.5, 0.2, 0.29, 1, 0.29, 1], [0.71, 0.5, 0.2, 0.8, 1, 0.29, 1], [0.29, 0.66, 0.22, 0.71, 0.94, 0.27]],
+  });
+for (const dir of DIRS)
+  part(`shelf_${dir}`, 'Regal', 'wood', 1.5, 1, 8, '#7a4a2a', {
+    shape: 'furniture', dir, drop: 'shelf', tiles: ['planks_dark', 'wool_red'],
+    boxes: [
+      [0, 0, 0.94, 1, 1, 1], [0, 0, 0.55, 0.07, 1, 0.94], [0.93, 0, 0.55, 1, 1, 0.94], [0.07, 0, 0.55, 0.93, 0.07, 0.94], [0.07, 0.47, 0.55, 0.93, 0.53, 0.94], [0.07, 0.93, 0.55, 0.93, 1, 0.94],
+      [0.12, 0.07, 0.68, 0.2, 0.4, 0.92, 1], [0.22, 0.07, 0.7, 0.32, 0.36, 0.92, 1], [0.34, 0.07, 0.68, 0.41, 0.42, 0.92, 1], [0.6, 0.53, 0.68, 0.7, 0.86, 0.92, 1], [0.72, 0.53, 0.7, 0.8, 0.82, 0.92, 1], [0.82, 0.53, 0.68, 0.9, 0.88, 0.92, 1],
+    ],
+  });
+part('barrel', 'Fass', 'wood', 1.5, 1, 6, '#7a4a2a', { shape: 'furniture', tiles: [['barrel_top', 'barrel_side', 'barrel_top']], boxes: [[0.1, 0, 0.1, 0.9, 1, 0.9]] });
+part('crate', 'Holzkiste (Deko)', 'wood', 1.5, 1, 6, '#c08a4e', { tiles: ['crate'] });
+
+/** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
+export const PART_PLACE = {
+  sign: (d) => `sign_${d}`,
+  chair: (d) => `chair_${d}`,
+  shelf: (d) => `shelf_${d}`,
+  ...Object.fromEntries(['planks', 'planks_dark', 'metal'].map((m) => [`window_${m}`, (d) => `window_${m}_${d === 'n' || d === 's' ? 'n' : 'e'}`])),
+};
+/** Rezepte für die Kreissäge (Holz) und den Steinmetz (Stein) */
+export const PART_SAWS = [
+  { key: 'slab_planks', in: { planks: 1 }, out: 2 },
+  { key: 'slab_planks_dark', in: { planks_dark: 1 }, out: 2 },
+  { key: 'fence_planks', in: { planks: 2 }, out: 3 },
+  { key: 'fence_planks_dark', in: { planks_dark: 2 }, out: 3 },
+  { key: 'sign', in: { planks: 1 }, out: 1 },
+  { key: 'table', in: { planks: 3 }, out: 1 },
+  { key: 'chair', in: { planks: 2 }, out: 1 },
+  { key: 'shelf', in: { planks_dark: 3 }, out: 1 },
+  { key: 'barrel', in: { planks_dark: 3 }, out: 1 },
+  { key: 'crate', in: { planks: 3 }, out: 1 },
+];
+export const PART_MASONRY = [
+  { key: 'slab_stone', in: { stone: 1 }, out: 2 },
+  { key: 'slab_stonebrick', in: { stonebrick: 1 }, out: 2 },
+  { key: 'slab_limebrick', in: { limebrick: 1 }, out: 2 },
+  { key: 'slab_granitebrick', in: { granitebrick: 1 }, out: 2 },
+];

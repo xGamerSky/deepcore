@@ -92,7 +92,7 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
         const see = SEE[id];
         const tileSet = tiles[id];
         if (SHAPE[id]) {
-          shapeBlock(opaque, id, tileSet, tiles.rects, x, y, z, ox, oy, oz);
+          shapeBlock(opaque, clear, id, tileSet, tiles.rects, x, y, z, ox, oy, oz);
           continue;
         }
         const { positions, normals, uvs, colors, indices } = see ? clear : opaque;
@@ -170,13 +170,14 @@ export function meshPad(padBuf, ox, oy, oz, tiles) {
  * Teilblock (Treppe, Tür, Setzling): jeder Quader mit eigenen Flächen. Die Textur wird wie bei
  * Minecraft passend zum Quader ausgeschnitten; Flächen auf der Blockgrenze verdeckt ein voller Nachbar.
  */
-function shapeBlock(g, id, tileSet, rects, x, y, z, ox, oy, oz) {
-  const { positions, normals, uvs, colors, indices } = g;
+function shapeBlock(g, glass, id, tileSet, rects, x, y, z, ox, oy, oz) {
   const c = [0, 0, 0];
   const front = tileSet[3]?.dir ?? 0;
   const tint = 0.95 + hash3(ox + x, oy + y, oz + z, 1234) * 0.07;
   for (const box of SHAPE_BOXES[id]) {
-    const set = box[6] ? tileSet[4] : tileSet;
+    // Teil 2 = Glasscheibe: kommt ins durchsichtige Mesh
+    const { positions, normals, uvs, colors, indices } = box[6] === 2 ? glass : g;
+    const set = box[6] ? tileSet[3 + box[6]] : tileSet;
     for (let f = 0; f < 6; f++) {
       const F = FACES[f];
       const edge = F.s > 0 ? box[F.a + 3] === 1 : box[F.a] === 0;

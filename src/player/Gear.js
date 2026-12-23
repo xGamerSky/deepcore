@@ -13,6 +13,7 @@ import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY, isChest } from '../world/BlockRegistry.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
+import { openSign, SignRenderer } from '../world/Signs.js';
 import { DYNAMITE } from './Dynamite.js';
 import { fmt } from '../core/util.js';
 
@@ -83,6 +84,7 @@ export class Gear {
   constructor(game) {
     this.game = game;
     this.renderer = new LadderRenderer(game.scene);
+    this.signs = new SignRenderer(game);
     this.rope = null;
     this.cooldown = 0;
     // Klettern: Spieler fragt, ob an einer Stelle eine Leiter hängt
@@ -99,6 +101,7 @@ export class Gear {
   update(dt, input, locked) {
     const g = this.game;
     this.renderer.sync(g.state.ladders);
+    this.signs.update(dt);
     this.cooldown -= dt;
     const item = g.playerState.activeItem;
     if (locked && item === 'ladder') {
@@ -151,6 +154,7 @@ export class Gear {
     // Rechtsklick auf eine Kiste öffnet sie (wie in Minecraft)
     if (isChest(t.id)) return openChest(g, `${t.x},${t.y},${t.z}`);
     if (t.id === BLOCK_BY_KEY.sorter.id) return openSorter(g, `${t.x},${t.y},${t.z}`);
+    if (BLOCKS[t.id]?.shape === 'sign') return openSign(g, `${t.x},${t.y},${t.z}`);
     // Rechtsklick auf eine Tür öffnet / schließt sie
     if (BLOCKS[t.id]?.shape === 'door') {
       if ((this.placeCd || 0) > performance.now()) return;
@@ -161,17 +165,23 @@ export class Gear {
     if (!key || !(ps.inventory[key] > 0)) return;
     if ((this.placeCd || 0) > performance.now()) return;
     this.placeCd = performance.now() + 120;
-    const x = t.x + t.nx,
+    let x = t.x + t.nx,
       y = t.y + t.ny,
       z = t.z + t.nz;
+    // Halbstufen: obere Hälfte, wenn man von unten oder an die obere Hälfte einer Seite baut
+    const slab = BLOCK_BY_KEY[key]?.shape === 'slab';
+    const up = slab && (t.ny < 0 || (!t.ny && g.player.eye.y + g.player.forward.y * t.dist - t.y > 0.5));
+    // … und auf die gleiche Stufe gesetzt, entsteht ein voller Block
+    const on = BLOCKS[t.id];
+    if (slab && on?.shape === 'slab' && on.drop === key && (on.top ? t.ny < 0 : t.ny > 0)) (x = t.x), (y = t.y), (z = t.z);
     // nicht in sich selbst bauen
     const p = g.player.pos;
     if (key !== 'sapling' && BLOCK_BY_KEY[key]?.shape !== 'plant' && Math.abs(p.x - (x + 0.5)) < 0.8 && Math.abs(p.z - (z + 0.5)) < 0.8 && p.y < y + (key === 'door' ? 2 : 1) && p.y + 1.8 > y) return;
     // Förderbänder laufen in Blickrichtung (vom Spieler weg), Kisten zeigen mit dem Schloss zum Spieler
     const f = g.player.forward;
     const dir = Math.abs(f.x) > Math.abs(f.z) ? (f.x > 0 ? 'e' : 'w') : f.z > 0 ? 'n' : 's';
-    g.net.sendToHost({ t: 'placeBlock', x, y, z, key, dir });
-    g.sound.playBlock(BLOCK_BY_KEY[key] || BLOCK_BY_KEY[key + '_n'] || BLOCK_BY_KEY.belt_n, 'hit', 0.5);
+    g.net.sendToHost({ t: 'placeBlock', x, y, z, key, dir, up });
+    g.sound.playBlock(BLOCK_BY_KEY[key] || BLOCK_BY_KEY[key + '_n'] || BLOCK_BY_KEY[key + '_e'] || BLOCK_BY_KEY.belt_n, 'hit', 0.5);
   }
 
   /** Antwort des Hosts: Block wurde gesetzt (Rucksack bereits abgezogen) */
@@ -350,6 +360,7 @@ export class Gear {
 
   dispose() {
     this.renderer.dispose();
+    this.signs.dispose();
     this.rope?.dispose();
   }
 }
