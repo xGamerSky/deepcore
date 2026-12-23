@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BLOCKS, RESOURCES, BARS, ALLOYS, FUELS } from '../src/world/BlockRegistry.js';
+import { lootItems } from '../src/world/BlockRegistry.js';
+import { TerrainGenerator } from '../src/world/TerrainGenerator.js';
 import { MACHINES, DRILL_HEADS } from '../src/machines/MachineRegistry.js';
 import { TOOLS } from '../src/progression/ToolRegistry.js';
 import { GEAR, UPGRADES } from '../src/progression/UpgradeManager.js';
@@ -40,4 +42,11 @@ test('Aufträge, Erfolge, Upgrades und Tasten sind eindeutig', () => {
   for (const list of [QUESTS, ACHIEVEMENTS, ACTIONS]) assert.equal(new Set(list.map((x) => x.id)).size, list.length);
   assert.equal(new Set(ACTIONS.map((a) => a.def)).size, ACTIONS.length);
   assert.ok(Object.keys(UPGRADES).length > 0);
+});
+
+test('Schatztruhen enthalten auf jedem Planeten echte Rohstoffe', () => {
+  for (const p of PLANETS) {
+    const gen = new TerrainGenerator('99', p.key, { gen: 7 });
+    for (let i = 0; i < 30; i++) for (const [k, n] of Object.entries(lootItems(Math.random, gen))) assert.ok(RESOURCES[k] && n > 0, `${p.name}: ${k}`);
+  }
 });

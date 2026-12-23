@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { HostManager } from '../src/multiplayer/HostManager.js';
 import { PROTOCOL_VERSION } from '../src/multiplayer/Protocol.js';
 import { WorldState } from '../src/world/WorldState.js';
-import { BLOCKS, SOLID, BLOCK_BY_KEY } from '../src/world/BlockRegistry.js';
+import { BLOCKS, SOLID, BLOCK_BY_KEY, RESOURCES } from '../src/world/BlockRegistry.js';
+import { RESEARCH } from '../src/progression/Research.js';
 import { Emitter } from '../src/core/util.js';
 
 class Net extends Emitter {
@@ -166,4 +167,67 @@ test('Meteorit und Erdbeben verschonen Gebautes', () => {
     s.run(6);
   }
   for (const k of mine) assert.ok(s.state.world.getBlock(...k.split(',').map(Number)), `Block ${k} steht noch`);
+});
+
+/** ebene Fläche mit freiem Raum darüber (Boden auf Höhe y) */
+function pad(s, x0, y, z0, n = 16, h = 7) {
+  const stone = BLOCK_BY_KEY.stone.id;
+  for (let x = x0; x < x0 + n; x++) for (let z = z0; z < z0 + n; z++) for (let i = 0; i <= h; i++) s.state.world.setBlock(x, y + i, z, i ? 0 : stone);
+}
+/** Maschine über Shop und Bauweg aufstellen, wie im Spiel */
+function build(s, g, type, x, y, z) {
+  const have = new Set(s.state.machines.keys());
+  g.send({ t: 'pos', p: [x + 2, y + 1, z - 2], yaw: 0, pitch: 0, m: 1 });
+  g.send({ t: 'buy', kind: 'machine', type });
+  g.send({ t: 'placeMachine', type, x, y, z });
+  const m = [...s.state.machines.values()].find((o) => !have.has(o.id));
+  g.sync();
+  assert.ok(m, `${type}: ${JSON.stringify(g.seen.filter((e) => e.t === 'fail').at(-1))}`);
+  return m;
+}
+/** Kasse und Lager füllen */
+function rich(s) {
+  s.state.economy.credits = 1e9;
+  for (const k of Object.keys(RESOURCES)) s.state.economy.storage[k] = 9999;
+  for (const r of RESEARCH) (s.state.research ||= {})[r.id] = 1;
+}
+
+test('Uranreaktor versorgt das Montagewerk, beide verbrauchen ihr Material', () => {
+  const s = setup(),
+    g = s.join(1);
+  rich(s);
+  pad(s, 100, 30, 100);
+  const reactor = build(s, g, 'reactor', 102, 30, 104),
+    plant = build(s, g, 'assembler', 109, 30, 104);
+  s.run(3);
+  assert.notEqual(reactor.status, 'active', 'ohne Uran kein Strom');
+  g.send({ t: 'mslot', id: reactor.id, op: 'put', key: 'uranium', n: 5, src: 'storage' });
+  g.send({ t: 'mslot', id: plant.id, op: 'put', key: 'iron_bar', n: 20, src: 'storage' });
+  assert.equal(reactor.slots.uranium, 5);
+  s.run(60);
+  assert.equal(reactor.status, 'active');
+  assert.equal(reactor.slots.uranium, 4, 'ein Stück reicht 3 Minuten');
+  assert.ok(Object.values(plant.out).reduce((a, n) => a + n, 0) > 0, 'Montagewerk hat etwas gebaut');
+  assert.ok(plant.slots.iron_bar < 20);
+});
+
+test('Teleporter unter Tage laufen nur mit Akku', () => {
+  const s = setup(),
+    g = s.join(1);
+  rich(s);
+  pad(s, 100, -60, 100);
+  const a = build(s, g, 'teleporter', 102, -60, 104),
+    b = build(s, g, 'teleporter', 108, -60, 104);
+  assert.ok(a.ug && b.ug, 'unter Tage erkannt');
+  g.send({ t: 'pos', p: [a.x + 1, a.baseY + 1, a.z - 1], yaw: 0, pitch: 0 });
+  g.send({ t: 'mport', id: a.id, to: b.id });
+  g.sync();
+  assert.ok(!g.seen.some((m) => m.t === 'teleported'), 'ohne Akku kein Sprung');
+  for (const m of [a, b]) g.send({ t: 'mslot', id: m.id, op: 'put', key: 'akku', n: 1, src: 'storage' });
+  s.run(1);
+  g.send({ t: 'mport', id: a.id, to: b.id });
+  g.sync();
+  const hop = g.seen.find((m) => m.t === 'teleported');
+  assert.ok(hop, JSON.stringify(g.seen.filter((m) => m.t === 'fail').at(-1)));
+  assert.equal(hop.x, b.x + 1);
 });
