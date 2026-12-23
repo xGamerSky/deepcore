@@ -3,6 +3,7 @@
  * Läuft bei allen Spielern; die Simulation selbst macht nur der Host (ProductionManager).
  */
 import { createMachineView } from './Machine.js';
+import './WorksModels.js';
 import './UtilityModels.js'; // meldet seine Modelle bei Machine.js an
 import { MACHINES } from './MachineRegistry.js';
 import { powerNetworks, machinePower, cableEdges } from './Power.js';

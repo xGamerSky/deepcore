@@ -2,6 +2,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
+- **Schmelzofen und Kohlegenerator neu gebaut:** Beide sind jetzt aus roten Ofenziegeln gemauert und passen zu Steinmetz und Montagewerk – mit flackernder Glut, Gießrinne, Dampfkessel und Schwungrad
 - **Lava-Kraftwerk:** Bei Überlast brach das ganze Stromnetz zusammen und lief nicht wieder an. Lavapumpen bekommen jetzt immer zuerst Strom, und ein Kraftwerk am selben Kabel wirft seine Pumpe selbst an
 - **Recht „Lager“:** Es gilt jetzt auch für Maschinen und die Rohrpost. Der Speicherausbau braucht das Recht „Kaufen“
 - **Angeln:** Waren Mitspieler auf einem anderen Planeten, bissen die Fische zu früh und entkamen zu schnell

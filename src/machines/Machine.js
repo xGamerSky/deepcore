@@ -60,7 +60,7 @@ const LAMPS = { on: '#3dff6e', warn: '#ffae2b', off: '#6b6b6b' };
 const lampMat = (scene, state) => flatMat(scene, 'lamp_' + state, LAMPS[state], { emissive: state === 'off' ? 0.2 : 0.95 });
 export const glowMat = (scene, hex) => flatMat(scene, 'glow' + hex, hex, { unlit: true });
 
-const oreFill = (scene) =>
+export const oreFill = (scene) =>
   texMat(scene, 'oreFill', (ctx) => {
     for (let y = 0; y < 32; y += 4)
       for (let x = 0; x < 32; x += 4) {
@@ -68,7 +68,7 @@ const oreFill = (scene) =>
         ctx.fillRect(x, y, 4, 4);
       }
   });
-const coalFill = (scene) =>
+export const coalFill = (scene) =>
   texMat(scene, 'coalFill', (ctx) => {
     for (let y = 0; y < 32; y += 4)
       for (let x = 0; x < 32; x += 4) {
@@ -95,7 +95,7 @@ const voltSign = (scene) =>
     ])
       ctx.fillRect(x, y, w, h);
   });
-const ingotMat = (scene) =>
+export const ingotMat = (scene) =>
   texMat(scene, 'ingotOut', (ctx) => {
     ctx.fillStyle = '#c9ced6';
     ctx.fillRect(0, 0, 32, 32);
@@ -598,56 +598,6 @@ export class BigDrillView extends MinerView {
 // ---------------------------------------------------------------------------
 // Schmelzofen
 // ---------------------------------------------------------------------------
-/** 5) Schmelzofen (2×2): Hochofen mit Trichter, Glutöffnung, Schornstein und Barren-Auslass */
-export class SmelterView extends View {
-  constructor(scene, data, world) {
-    super(scene, data, world);
-    const M = this.M;
-    this.height = 3.85;
-    this.solid = { h: 0.85, y0: 0, y1: 2.3 };
-    this.attachY = 2.3;
-    this.box('found', 2, 0.3, 2, M.anth, 0, 0.15, 0);
-    this.box('furnace', 1.7, 2, 1.7, M.dark, 0, 1.3, 0);
-    for (const y of [0.55, 2.1]) this.box('band', 1.74, 0.1, 1.74, beamMat(scene, PAL.anthracite), 0, y, 0);
-    for (const x of [-0.85, 0.85]) this.box('armor', 0.2, 1.8, 1.5, M.steel, x, 1.35, 0);
-    this.box('front', 1.2, 1.4, 0.12, brickMat(scene, PAL.rust), 0, 1.35, 0.88);
-    this.box('mouth', 0.85, 0.65, 0.06, flatMat(scene, 'soot', '#1d1a18'), 0, 1.3, 0.96);
-    this.glow = this.ownGlow(PAL.ember);
-    this.glowCore = this.box('glowCore', 0.65, 0.4, 0.03, this.glow, 0, 1.3, 0.995);
-    // Trichter mit sichtbarem Erz
-    this.cyl('hopper', 0.6, 0.8, M.steel, 0, 2.7, 0, null, { rt: 0.6, rb: 0.25, tess: 12 });
-    this.torus('hopperRim', 0.6, 0.05, M.dark, 0, 3.1, 0);
-    this.ore = this.cyl('hopperOre', 0.5, 0.04, oreFill(scene), 0, 3.02, 0, null, { tess: 12 });
-    // Schornstein
-    this.cyl('chimney', 0.2, 1.4, M.steel, 0.62, 3.0, -0.62, null, { tess: 10 });
-    this.cyl('chimneyCap', 0.27, 0.12, M.anth, 0.62, 3.76, -0.62, null, { tess: 10 });
-    this.smoke(5, 0.62, 3.85, -0.62, { period: 3, rise: 2.2, size: 0.28 });
-    // Barren-Auslass
-    this.box('chute', 0.5, 0.25, 0.2, M.steel, 0, 0.55, 0.9);
-    this.ingot = this.box('ingot', 0.3, 0.1, 0.14, ingotMat(scene), 0, 0.72, 0.9);
-    this.box('ctrl', 0.25, 0.45, 0.06, panelMat(scene), -0.75, 1.5, 0.9);
-    this.lamp(-0.7, 2.4, 0.7, 0.08, 0.12);
-    this.batMount = { x: 0, y: 1.2, z: -0.93, w: 0.6, h: 0.55, d: 0.14, side: 'z', sign: -1 };
-    this.fitHeight();
-    this.setData(data);
-  }
-  setData(data) {
-    super.setData(data);
-    this.ore.setEnabled(Object.keys(data.slots || {}).some((k) => k !== 'coal' && k !== 'akku' && data.slots[k] > 0));
-    this.ingot.setEnabled(Object.keys(data.out || {}).some((k) => k.endsWith('_bar') && data.out[k] > 0));
-  }
-  update(dt) {
-    super.update(dt);
-    const on = this.active;
-    // Glut flackert zwischen dunklem Orange und hellem Gelb
-    if (on) {
-      const f = 0.75 + Math.sin(this.t * 5.3) * 0.12 + Math.sin(this.t * 12.7) * 0.08;
-      this.glow.emissiveColor.set(1.0 * f, (0.5 + Math.sin(this.t * 2.1) * 0.12) * f, 0.12 * f);
-    } else this.pulse(this.glow, 0.12);
-    this.updateSmoke(dt, on);
-  }
-}
-
 /**
  * Legierungsofen (3×3): Hochofen-Turm aus Ziegeln mit glühender Gicht, Abstich mit Gießrinne
  * und drei Barrenformen vorne, Arbeitsgerüst mit gelbem Geländer hinten rechts, Gastanks rechts.
@@ -1311,56 +1261,6 @@ export class RefineryView extends View {
 // ---------------------------------------------------------------------------
 // Energie
 // ---------------------------------------------------------------------------
-/** 6) Kohlegenerator (2×2): Generatorblock, Kohletrichter, Auspuff, Kühler mit Lüfter */
-export class GeneratorView extends View {
-  constructor(scene, data, world) {
-    super(scene, data, world);
-    const M = this.M;
-    this.height = 3.35;
-    this.solid = { h: 0.9, y0: 0, y1: 1.8 };
-    this.attachY = 2.2;
-    this.box('found', 2, 0.3, 2, M.anth, 0, 0.15, 0);
-    this.box('baseFrame', 1.8, 0.3, 1.8, M.beam, 0, 0.45, 0);
-    this.engine = this.node('engine', 0, 0, 0);
-    const E = this.engine;
-    this.box('genBlock', 1.4, 1.2, 1.3, M.yellow, 0, 1.2, 0, E);
-    this.box('genHz', 1.42, 0.1, 1.32, M.hazard, 0, 0.66, 0, E);
-    this.box('frontCover', 1.1, 0.9, 0.08, M.anth, 0, 1.2, 0.69, E);
-    this.winMat = this.ownGlow(PAL.energy);
-    this.box('genWindow', 0.65, 0.45, 0.03, this.winMat, 0, 1.2, 0.745, E);
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) this.box('rivet', 0.06, 0.06, 0.03, M.rivet, sx * 0.47, 1.2 + sy * 0.37, 0.745, E);
-    // Kohletrichter mit sichtbarer Kohle
-    this.cyl('hopper', 0.55, 0.6, M.steel, 0, 2.1, 0, E, { rt: 0.55, rb: 0.2, tess: 12 });
-    this.torus('hopperRim', 0.55, 0.04, M.dark, 0, 2.4, 0, E);
-    this.coal = this.cyl('coal', 0.48, 0.04, coalFill(scene), 0, 2.33, 0, E, { tess: 12 });
-    // Auspuff
-    this.cyl('manifold', 0.13, 0.4, plateMat(scene, PAL.rust), 0.55, 2.0, -0.45, E, { tess: 8 });
-    this.cyl('exhaust', 0.13, 1.0, M.steel, 0.55, 2.7, -0.45, E, { tess: 8 });
-    this.cyl('exhaustCap', 0.19, 0.1, M.anth, 0.55, 3.25, -0.45, E, { tess: 8 });
-    this.smoke(4, 0.55, 3.35, -0.45, { period: 2.6, rise: 2, size: 0.24, hex: '#5d5f63' });
-    // Kühler mit drehendem Lüfter
-    this.box('radiator', 0.25, 0.8, 0.9, M.grille, -0.85, 1.2, 0, E);
-    this.fan = this.node('fan', -0.99, 1.2, 0, E);
-    this.box('fanBlade', 0.03, 0.7, 0.1, M.dark, 0, 0, 0, this.fan);
-    this.box('fanBlade', 0.03, 0.1, 0.7, M.dark, 0, 0, 0, this.fan);
-    this.spin(this.fan, 'x', 9);
-    // Bedienfeld & Status
-    this.box('panelPost', 0.06, 0.2, 0.06, M.dark, 0.45, 1.88, 0.55, E);
-    this.box('panel', 0.38, 0.3, 0.05, panelMat(scene), 0.45, 2.1, 0.55, E);
-    this.lamp(-0.5, 1.88, 0.5, 0.08, 0.14, E);
-    this.fitHeight();
-    this.setData(data);
-  }
-  update(dt) {
-    super.update(dt);
-    const on = this.active;
-    this.coal.setEnabled((this.data.slots?.coal || 0) > 0);
-    this.pulse(this.winMat, on ? 0.65 + Math.sin(this.t * 3) * 0.35 : 0.15);
-    this.engine.position.x = on ? Math.sin(this.t * 41) * 0.008 : 0;
-    this.updateSmoke(dt, on);
-  }
-}
-
 /** 7) Windrad (1×1): hoher Mast, Gondel, drei kantige Rotorblätter */
 export class WindmillView extends View {
   constructor(scene, data, world) {
@@ -1607,14 +1507,14 @@ export class WallboxView extends View {
   }
 }
 
-/** Modelle aus anderen Dateien (UtilityModels.js): Maschinentyp -> Klasse */
+/** Modelle aus anderen Dateien (WorksModels.js, UtilityModels.js): Maschinentyp -> Klasse */
 export const VIEWS = {};
 /** Passende 3D-Ansicht je Maschinentyp */
 export function createMachineView(scene, data, world) {
   const def = MACHINES[data.type];
   if (VIEWS[data.type]) return new VIEWS[data.type](scene, data, world);
-  if (def?.kind === 'smelter') return def.recipes === 'alloy' ? new AlloyView(scene, data, world) : def.recipes === 'saw' ? new SawmillView(scene, data, world) : def.recipes === 'mason' ? new MasonView(scene, data, world) : def.recipes === 'fuel' ? new RefineryView(scene, data, world) : new SmelterView(scene, data, world);
-  if (def?.kind === 'generator') return def.sun ? new SolarView(scene, data, world) : def.fuelless ? new WindmillView(scene, data, world) : new GeneratorView(scene, data, world);
+  if (def?.kind === 'smelter') return def.recipes === 'alloy' ? new AlloyView(scene, data, world) : def.recipes === 'saw' ? new SawmillView(scene, data, world) : def.recipes === 'mason' ? new MasonView(scene, data, world) : new RefineryView(scene, data, world);
+  if (def?.kind === 'generator') return def.sun ? new SolarView(scene, data, world) : new WindmillView(scene, data, world);
   if (def?.kind === 'battery') return new GridBatteryView(scene, data, world);
   if (def?.kind === 'pole') return new PoleView(scene, data, world);
   if (def?.kind === 'rocket') return def.pad === 'launch' ? new LaunchPadView(scene, data, world) : new LandingPadView(scene, data, world);
