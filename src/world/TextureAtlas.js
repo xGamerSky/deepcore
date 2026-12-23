@@ -8,7 +8,7 @@ import { tileUV, faceTile } from './AtlasLayout.js';
 import { BLOCKS, BLOCK_BY_KEY, PLANT_SPEC, SHAPE_BOXES } from './BlockRegistry.js';
 import { isoBlockIcon, hexToRgb } from './BlockArt.js';
 import { DECOR, DECOR_ID } from './DecorIds.js';
-import SHEET from './blockTiles.json';
+import SHEET from './blockTiles.json' with { type: 'json' };
 
 /** Mittlere Helligkeit der grauen Kacheln (Gras, Laub), die erst im Spiel gefärbt werden */
 const NEUTRAL = 205;

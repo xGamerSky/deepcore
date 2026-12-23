@@ -210,7 +210,7 @@ export class HostManager {
     const p = [msg.x, msg.y, msg.z].map(Number);
     if (!p.every(Number.isFinite) || Math.hypot(p[0] - pl.p[0], p[1] - pl.p[1], p[2] - pl.p[2]) > 120) return;
     const now = performance.now();
-    if (now - (pl.pingAt || 0) < 400) return;
+    if (now - (pl.pingAt ?? -1e9) < 400) return;
     pl.pingAt = now;
     this.bcast({ t: 'ping', x: p[0], y: p[1], z: p[2], n: String(msg.n || '').slice(0, 30), from: pl.name, c: pl.color }, { includeLocal: true });
   }

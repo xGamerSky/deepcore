@@ -1757,6 +1757,255 @@ alles bis Basalt, Platin & Titan|everything up to basalt, platinum & titanium
 Einheitlich|Uniform
 Wächst mit|Grows with you
 wie alle anderen Fenster|like all other windows
+Mit dem Händler handeln|Trade with the merchant
+Schild beschriften|Write on the sign
+Wegkarte|Path map
+Stelle markieren|Mark a spot
+Linker Stick|Left stick
+Rechter Stick|Right stick
+Bewegen – hineindrücken: sprinten|Move – press in: sprint
+Umsehen – hineindrücken: Stelle markieren|Look around – press in: mark a spot
+Gegenstand in der Hand benutzen|Use the item in your hand
+Bau-Modus, in Fenstern: schließen|Build mode, in windows: close
+Slot wechseln, in Fenstern: Reiter wechseln|Switch slot, in windows: switch tab
+Erzscanner/Drehen · Abbaufläche · Dynamit · Enterhaken|Ore scanner/rotate · mining area · dynamite · grappling hook
+Menü · Ansicht|Menu · View
+Ansicht|View
+Pausenmenü · Karte|Pause menu · map
+In Fenstern|In windows
+Linker Stick bewegt den Zeiger, [A] klickt, [X] klickt mit Shift, rechter Stick blättert|The left stick moves the pointer, [A] clicks, [X] clicks with Shift, the right stick scrolls
+Controller erkannt. Die Belegung steht im Menü unter „Steuerung“.|Controller detected. See “Controls” in the menu for the layout.
+Kein Wasser und keine Lava in Reichweite – näher an einen See stellen|No water or lava in reach – place it closer to a lake
+Kein Rohr angeschlossen|No pipe connected
+Wasser und Lava im selben Rohrnetz – Rohre trennen|Water and lava in the same pipe network – separate the pipes
+Kein Abnehmer – Tank voll oder niemand braucht etwas|No consumer – tank full or nothing needed
+Montagewerk|Assembly plant
+Baut aus Barren Zahnräder, Kabel und Platinen für die großen Maschinen – dazu Rohre, schnelle Förderbänder, Metallzäune und Fenster. Läuft mit Strom, Barren in die Slots füllen (oder per Förderband).|Turns bars into cogs, cables and circuit boards for the big machines – plus pipes, fast conveyor belts, metal fences and windows. Runs on power; put bars into the slots (or use a conveyor belt).
+Verkaufsterminal|Sales terminal
+Verkauft sofort alles, was per Förderband ankommt – zum normalen Preis, die Credits gehen in die gemeinsame Kasse. Braucht Strom.|Instantly sells everything that arrives by conveyor belt – at the normal price, credits go to the shared account. Needs power.
+Pumpe|Pump
+Fördert Wasser (40 l/s) oder Lava (12 l/s) aus einem See in der Nähe in die Rohre: höchstens 3 Blöcke daneben und 5 Blöcke darunter. Der See wird dabei nicht leer.|Pumps water (40 l/s) or lava (12 l/s) from a nearby lake into the pipes: at most 3 blocks beside it and 5 blocks below. The lake never runs dry.
+Speichert 20.000 Liter Wasser oder Lava aus den Rohren und gibt sie wieder ab, wenn die Pumpen nicht reichen. Braucht keinen Strom.|Stores 20,000 litres of water or lava from the pipes and releases them when the pumps cannot keep up. Needs no power.
+Lava-Kraftwerk|Lava power plant
+Macht aus Lava 120 kW Strom. Braucht 4 l/s Lava aus einem Rohr – eine Pumpe am Lavasee versorgt drei Kraftwerke. Nur an der Oberfläche, am besten auf Ignis.|Turns lava into 120 kW of power. Needs 4 l/s of lava from a pipe – one pump at a lava lake supplies three plants. Surface only, best on Ignis.
+Uranreaktor|Uranium reactor
+Liefert 500 kW aus Uranerz: ein Stück reicht 3 Minuten, bis zu 50 passen hinein (von Hand oder per Förderband). Nur an der Oberfläche.|Delivers 500 kW from uranium ore: one piece lasts 3 minutes, up to 50 fit inside (by hand or conveyor belt). Surface only.
+Laterne|Lantern
+Helles, warmes Licht für Wege und Höfe. Braucht nur 0,2 kW, unter Tage läuft sie mit einem Akku. Schalten mit [E] oder per Lichtschalter.|Bright, warm light for paths and yards. Needs only 0.2 kW, runs on a battery underground. Switch with [E] or a light switch.
+Flutlicht|Floodlight
+Vier starke Scheinwerfer auf einem Mast, leuchten weit über den ganzen Platz. Schalten mit [E] oder per Lichtschalter.|Four strong spotlights on a mast that light up the whole area. Switch with [E] or a light switch.
+Lichtschalter|Light switch
+Schaltet mit [E] alle Lampen im Umkreis von 24 m gemeinsam an oder aus. Braucht keinen Strom.|Press [E] to switch all lamps within 24 m on or off together. Needs no power.
+Bringt dich sofort zu einem anderen Teleporter auf demselben Planeten, zum Beispiel von der Basis in die Mine. Beide brauchen Strom: Netz an der Oberfläche, Akku unter Tage. Jeder Sprung kostet dort 400 kJ aus dem Akku.|Takes you instantly to another teleporter on the same planet, for example from the base into the mine. Both need power: grid on the surface, battery underground. Each jump there costs 400 kJ from the battery.
+Keine Lava – Pumpe am Lavasee per Rohr anschließen|No lava – connect a pump at a lava lake by pipe
+Uran-Slot leer – Uran einfüllen|Uranium slot empty – add uranium
+Keine passenden Barren oder Bauteile in den Slots|No suitable bars or parts in the slots
+Säen kannst du nur auf Erde oder Gras.|You can only sow on dirt or grass.
+Ausgeschaltet|Switched off
+Abbauen|Mining
+Blöcke abbauen, Dynamit werfen|Mine blocks, throw dynamite
+Blöcke, Maschinen und Baupläne setzen oder abbauen|Place or remove blocks, machines and blueprints
+Shop, Forschung, Ausbau und Händler (gemeinsame Kasse)|Shop, research, upgrades and merchant (shared account)
+Verkaufen und Aufträge abgeben|Sell and hand in contracts
+Aus Lager, Kisten und Maschinen nehmen|Take from storage, chests and machines
+Rakete steuern und den Planeten wechseln|Fly the rocket and change planets
+Der Händler ist weitergezogen.|The merchant has moved on.
+Meteorit|Meteorite
+Erdbeben! In der Nähe wurde eine Erzader freigelegt.|Earthquake! An ore vein was exposed nearby.
+Erdbeben! Unter Tage können dabei Erzadern frei werden.|Earthquake! Underground, these can expose ore veins.
+Der Händler ist nicht mehr da.|The merchant is no longer here.
+Geh näher an den Händler heran.|Move closer to the merchant.
+Davon hat er genug.|He has enough of that.
+Jetzt einholen!|Reel it in now!
+Warte, bis der Schwimmer abtaucht …|Wait until the float goes under …
+Zu langsam – der Fisch ist weg.|Too slow – the fish got away.
+Ziele auf Wasser – auf Ignis auf Lava.|Aim at water – on Ignis at lava.
+Angel|Fishing rod
+Futter|Feed
+Bauplaner|Blueprint tool
+gespeicherte Pläne|saved blueprints
+Hier ist nichts, was sich kopieren lässt.|There is nothing here that can be copied.
+Zu weit weg – ziele auf einen Block in der Nähe.|Too far away – aim at a block nearby.
+Hier ist kein Platz für den Plan.|There is no room for the blueprint here.
+Baupläne|Blueprints
+Noch keine Pläne. Markiere mit Linksklick zwei gegenüberliegende Ecken eines Gebäudes – Maschinen werden nicht mitkopiert.|No blueprints yet. Left-click two opposite corners of a building – machines are not copied.
+auf ein Tier: füttern|on an animal: feed it
+Härter als hart|Harder than hard
+Tragt die erste Beschichtung auf den Rutil-Fusionsbohrer auf (Shop → Werkzeuge → Beschichtungen).|Apply the first coating to the rutile fusion drill (Shop → Tools → Coatings).
+Herz des Planeten|Heart of the planet
+Baue 10 Kernkristalle im Xeno-Kern ab.|Mine 10 core crystals in the xeno core.
+Startklar|Ready for launch
+Erforscht „Raumfahrt“ und stellt eine Startrampe auf (Shop → Maschinen → Raumfahrt).|Research “Space travel” and set up a launch pad (Shop → Machines → Space travel).
+Bereit für Ignis|Ready for Ignis
+Tragt die Beschichtung „Kernkristall“ auf – ohne Härte 16 startet keine Rakete nach Ignis.|Apply the “Core crystal” coating – no rocket leaves for Ignis without hardness 16.
+Flug zum Vulkan|Flight to the volcano
+Fliegt mit der Rakete nach Ignis.|Fly to Ignis with the rocket.
+Rubinrot|Ruby red
+Baue 30 Rubine ab – im Glutgestein auf Ignis ab 120 m.|Mine 30 rubies – in the ember rock on Ignis from 120 m.
+Feuerfest|Fireproof
+Bringt die Beschichtung auf Stufe 8.|Raise the coating to level 8.
+Ab ins Eis|Into the ice
+Fliegt nach Glacius – dafür braucht ihr Härte 26.|Fly to Glacius – you need hardness 26 for that.
+Blaues Eis|Blue ice
+Baue 40 Saphire ab – auf Glacius ab 350 m.|Mine 40 sapphires – on Glacius from 350 m.
+Kälter geht nicht|As cold as it gets
+Bringt die Beschichtung auf Stufe 18.|Raise the coating to level 18.
+Fliegt nach Nexaris – dafür braucht ihr Härte 37.|Fly to Nexaris – you need hardness 37 for that.
+Singender Stein|Singing stone
+Baue 20 Resonanzkristalle ab – auf Nexaris ab 10.000 m.|Mine 20 resonance crystals – on Nexaris from 10,000 m.
+Am Ende des Weges|At the end of the path
+Tragt alle 30 Beschichtungen auf.|Apply all 30 coatings.
+Asche & Schwefeldampf|Ash & sulphur fumes
+Eiseskälte|Freezing cold
+Giftige Sporen|Toxic spores
+Aschemaske|Ash mask
+Filtert Asche und Schwefeldampf auf Ignis. Ohne Maske baust du dort nur mit halber Kraft ab.|Filters ash and sulphur fumes on Ignis. Without a mask you mine there at only half power.
+auf Ignis baust du jetzt mit voller Kraft ab.|you now mine at full power on Ignis.
+Thermoanzug|Thermal suit
+Beheizter Anzug gegen die Eiseskälte auf Glacius. Ohne ihn baust du dort nur mit halber Kraft ab.|Heated suit against the freezing cold on Glacius. Without it you mine there at only half power.
+auf Glacius baust du jetzt mit voller Kraft ab.|you now mine at full power on Glacius.
+Sporenfilter|Spore filter
+Atemgerät gegen die giftigen Sporen auf Nexaris. Ohne es baust du dort nur mit halber Kraft ab.|Breathing gear against the toxic spores on Nexaris. Without it you mine there at only half power.
+auf Nexaris baust du jetzt mit voller Kraft ab.|you now mine at full power on Nexaris.
+In der Schnellleiste wählen, auf Wasser zielen und Rechtsklick. Taucht der Schwimmer ab, sofort noch einmal Rechtsklick. Jeder Planet hat eigene Fische, auf Ignis angelst du in der Lava.|Select it in the hotbar, aim at water and right-click. When the float goes under, right-click again right away. Every planet has its own fish; on Ignis you fish in lava.
+Angel in der Schnellleiste wählen, Rechtsklick auf Wasser.|Select the rod in the hotbar, right-click water.
+Weizensaat (8 Stück)|Wheat seeds (8)
+Auf Erde oder Gras säen (Rechtsklick). Mit Wasser im Umkreis von 4 Blöcken wächst alles doppelt so schnell. Reif gibt es 2 bis 4 Weizen und neue Saat.|Sow on dirt or grass (right-click). With water within 4 blocks everything grows twice as fast. Ripe plants give 2 to 4 wheat and new seeds.
+Rechtsklick auf Erde oder Gras.|Right-click dirt or grass.
+Karottensaat (8 Stück)|Carrot seeds (8)
+Auf Erde oder Gras säen. Reif gibt es 2 bis 4 Karotten – viele Tiere lieben sie.|Sow on dirt or grass. Ripe plants give 2 to 4 carrots – many animals love them.
+Kürbissaat (4 Stück)|Pumpkin seeds (4)
+Auf Erde oder Gras säen. Reif gibt es 1 bis 2 Kürbisse, die am meisten einbringen.|Sow on dirt or grass. Ripe plants give 1 to 2 pumpkins, which are worth the most.
+Tierfutter (4 Stück)|Animal feed (4)
+Mag jedes Tier. In der Schnellleiste wählen und Rechtsklick auf ein Tier: Nach einigen Portionen wird es zahm und begleitet dich. Ernte und Fische gehen auch.|Every animal likes it. Select it in the hotbar and right-click an animal: after a few portions it becomes tame and follows you. Crops and fish work too.
+Futter in der Schnellleiste wählen, Rechtsklick auf ein Tier.|Select the feed in the hotbar, right-click an animal.
+Kopiert Gebautes und stellt es woanders wieder auf. In der Schnellleiste wählen: Linksklick markiert zwei Ecken (bis 16 × 16 × 16), Rechtsklick baut den Plan, [R] dreht ihn. Das Material kommt aus Rucksack und Lager.|Copies what you built and sets it up elsewhere. Select it in the hotbar: left-click marks two corners (up to 16 × 16 × 16), right-click builds the blueprint, [R] rotates it. Materials come from backpack and storage.
+Bauplaner in der Schnellleiste wählen, mit Linksklick zwei Ecken markieren.|Select the blueprint tool in the hotbar, left-click two corners.
+Weizen|Wheat
+Karotten|Carrots
+Karotte|Carrot
+Kürbis|Pumpkin
+Ein Meteorit schlägt in der Nähe ein|A meteorite strikes nearby
+Die Erde bebt, unter Tage kommt Erz zum Vorschein|The ground shakes, ore appears underground
+Ein Händler kommt zur Basis|A merchant comes to the base
+Ein Weltereignis auslösen (nur Host)|Trigger a world event (host only)
+Nur der Host kann Ereignisse auslösen.|Only the host can trigger events.
+Welches Ereignis? Zur Auswahl stehen:|Which event? You can choose from:
+Das geht hier gerade nicht.|That is not possible here right now.
+Farbenblind|Colour-blind
+Selbst anbauen (Saat im Shop)|Grow it yourself (seeds in the shop)
+Shop → Ausrüstung oder aus der Ernte|Shop → Equipment or from harvesting
+Angeln auf Terra|Fishing on Terra
+Angeln, überall sehr selten|Fishing, very rare everywhere
+Angeln in der Lava auf Ignis|Fishing in the lava on Ignis
+Angeln auf Glacius|Fishing on Glacius
+Angeln auf Nexaris|Fishing on Nexaris
+Produktion|Production
+Batterien|Batteries
+Verkauf per Band|Sales by belt
+pro Minute|per minute
+Alles läuft – kein Engpass.|Everything is running – no bottleneck.
+Ware|Goods
+Bilanz|Balance
+In der letzten Minute wurde nichts hergestellt.|Nothing was produced in the last minute.
+Quelle|Source
+Fördermenge|Flow rate
+Gefördert|Pumped
+Rohre baut das Montagewerk. Sie verbinden sich von selbst mit Pumpen, Tanks, Kraftwerken und allen Maschinen, die Kühlwasser nutzen. In einem Rohrnetz fließt entweder Wasser oder Lava.|The assembly plant makes pipes. They connect by themselves to pumps, tanks, power plants and all machines that use cooling water. A pipe network carries either water or lava.
+Inhalt|Contents
+Der Tank füllt sich mit dem Überschuss der Pumpen und springt ein, wenn sie nicht reichen.|The tank fills with the pumps' surplus and steps in when they cannot keep up.
+Verkauft|Sold
+Eingenommen|Earned
+Führe ein Förderband auf eine der vier Seiten. Mit einem Erzsortierer davor behältst du, was du selbst brauchst. Ausrüstung wird nicht verkauft, sie geht ins Lager.|Lead a conveyor belt to one of the four sides. With an ore sorter in front you keep what you need yourself. Equipment is not sold, it goes to the storage.
+Ziel wählen|Choose destination
+Noch kein zweiter Teleporter auf diesem Planeten.|No second teleporter on this planet yet.
+💧 gekühlt|💧 cooled
+sägt|sawing
+schneidet|cutting
+montiert|assembling
+schmilzt|smelting
+Füllt Barren, Quarz oder Glas in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Das Montagewerk baut daraus Bauteile für die großen Maschinen, Rohre, schnelle Förderbänder, Metallzäune und Fenster. Es läuft mit Strom.|Put bars, quartz or glass into the slots – from the backpack, the storage or by conveyor belt. The assembly plant turns them into parts for the big machines, pipes, fast conveyor belts, metal fences and windows. It runs on power.
+Füllt Holz (jede Baumart) oder Bretter in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Die Kreissäge schneidet daraus Bretter, Treppen, Stufen, Türen, Zäune, Schilder und Möbel. Sie läuft mit Strom.|Put wood (any tree) or planks into the slots – from the backpack, the storage or by conveyor belt. The circular saw cuts planks, stairs, slabs, doors, fences, signs and furniture from them. It runs on power.
+Füllt Gestein, Kalkstein, Granit oder Steinziegel in die Slots – aus dem Rucksack, dem Lager oder per Förderband. Der Steinmetz schneidet daraus Ziegel, Treppen und Stufen zum Bauen. Er läuft mit Strom.|Put rock, limestone, granite or stone bricks into the slots – from the backpack, the storage or by conveyor belt. The stonemason cuts bricks, stairs and slabs for building from them. It runs on power.
+Wegkarte: alle Schichten und der nächste Schritt|Path map: all layers and the next step
+Erzscanner (Erze durch Wände sehen), mit dem Bauplaner: Plan drehen|Ore scanner (see ores through walls), with the blueprint tool: rotate the blueprint
+Stelle für alle markieren|Mark a spot for everyone
+Weg|Path
+Rechte der Mitspieler|Player permissions
+Gilt sofort und bleibt in der Welt gespeichert.|Takes effect immediately and is saved with the world.
+Anzeige|Display
+Größe der Anzeige|Interface size
+Vergrößert Schrift, Fenster und Anzeigen. Auf kleinen Bildschirmen wird sie begrenzt, damit alles hineinpasst.|Enlarges text, windows and displays. Limited on small screens so that everything fits.
+Im Browser: Strg und + oder −.|In the browser: Ctrl and + or −.
+Farben|Colours
+Farbenblind: Blau und Orange statt Grün und Rot, auch in der Bauvorschau.|Colour-blind: blue and orange instead of green and red, in the build preview too.
+Hoher Kontrast|High contrast
+Dunklere Flächen, hellere Schrift und deutliche Ränder.|Darker surfaces, brighter text and clear borders.
+Du schaffst|You can mine
+die nächste Schicht|the next layer
+Du kannst jede Schicht auf allen Planeten abbauen.|You can mine every layer on all planets.
+Hier bist du|You are here
+Schutz vor Hitze, Kälte & Sporen|Protection from heat, cold & spores
+Pumpen & Tanks|Pumps & tanks
+Licht & Reisen|Light & travel
+Wasser 40 l/s|Water 40 l/s
+schaltet Lampen bis 24 m|switches lamps up to 24 m
+Ernte & Fische|Crops & fish
+Bauteile|Parts
+Reisender Händler|Travelling merchant
+Er zahlt mehr als die Verkaufsstation und hat Seltenes dabei.|He pays more than the sales station and carries rare goods.
+Er kauft (aus dem Lager)|He buys (from the storage)
+Er verkauft|He sells
+Gekauftes liegt im gemeinsamen Lager.|Purchases go to the shared storage.
+ausverkauft|sold out
+Schnelles Förderband|Fast conveyor belt
+Turbo-Förderband|Turbo conveyor belt
+Forelle|Trout
+Karpfen|Carp
+Tropenfisch|Tropical fish
+Goldfisch|Goldfish
+Magmafisch|Magma fish
+Eisfisch|Ice fish
+Leuchtfisch|Glowfish
+Weizensaat|Wheat seeds
+Karottensaat|Carrot seeds
+Kürbissaat|Pumpkin seeds
+Tierfutter|Animal feed
+Zahnrad|Cog
+Kabel|Cable
+Platine|Circuit board
+Helle Holzstufe|Light wood slab
+Dunkle Holzstufe|Dark wood slab
+Steinstufe|Stone slab
+Steinziegelstufe|Stone brick slab
+Kalksteinstufe|Limestone slab
+Granitstufe|Granite slab
+Heller Holzzaun|Light wood fence
+Dunkler Holzzaun|Dark wood fence
+Metallzaun|Metal fence
+Helles Holzfenster|Light wood window
+Dunkles Holzfenster|Dark wood window
+Metallfenster|Metal window
+Schild|Sign
+Tisch|Table
+Stuhl|Chair
+Regal|Shelf
+Fass|Barrel
+Holzkiste (Deko)|Wooden crate (decor)
+Rohr|Pipe
+Am Himmel leuchtet etwas – ein Meteorit!|Something is glowing in the sky – a meteorite!
+Verlassene Mine|Abandoned mine
+Kristallhöhle|Crystal cave
+Ruine|Ruin
+Bis zu 4 Zeilen mit je 18 Zeichen.|Up to 4 lines of 18 characters each.
+Bauen, Logistik & Strom|Building, logistics & power
+Angeln, Felder & Tiere|Fishing, fields & animals
+Bauen|Building
+öffnen|open
+Fertig|Done
+Linksklick|Left-click
+Energiekern|Energy core
+Oberfläche|Surface
 `;
 
 export const EN = {};
@@ -1962,6 +2211,37 @@ export const EN_PATTERNS = [
   [/^🌡 (\d+) °C · Hitze: Abbau −(\d+) %$/, '🌡 $1 °C · Heat: mining −$2 %'],
   [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
   [/^Härte (\d+), Bohrtempo ×([\d.,]+)$/, 'hardness $1, drill speed ×$2'],
+  [/^Entdeckt: (.+)! Schau dich nach Truhen um\.$/, (n) => `Discovered: ${t(n)}! Look around for chests.`],
+  [/^Der Host hat dir „(.+)“ nicht erlaubt\.$/, (r) => `The host has not given you permission for “${t(r)}”.`],
+  [/^„(.+)“ hat keinen Strom\.$/, '“$1” has no power.'],
+  [/^Angekommen: (.+)$/, 'Arrived: $1'],
+  [/^Gefangen: (.+) \(([\d.,KMB ]+) ¢\)$/, (k, v) => `Caught: ${t(k)} (${v} ¢)`],
+  [/^Ein Meteorit ist eingeschlagen! Im Krater steckt (.+)\.$/, (o) => `A meteorite has struck! There is ${t(o)} in the crater.`],
+  [/^Ein reisender Händler ist an der Basis – er bleibt (\d+) Minuten\.$/, 'A travelling merchant is at the base – he stays for $1 minutes.'],
+  [/^Dafür fehlen (.+) ¢\.$/, 'You are $1 ¢ short.'],
+  [/^(.+) kauft beim Händler: (\d+)× (.+)\.$/, (p, n, k) => `${p} buys from the merchant: ${n}× ${t(k)}.`],
+  [/^(.+) verkauft dem Händler ([\d.]+)× (.+) für (.+) ¢\.$/, (p, n, k, v) => `${p} sells the merchant ${n}× ${t(k)} for ${v} ¢.`],
+  [/^Kein (.+) im gemeinsamen Lager\.$/, (k) => `No ${t(k)} in the shared storage.`],
+  [/^Zu groß – ein Plan ist höchstens (.+) Blöcke groß\.$/, 'Too big – a blueprint is at most $1 blocks.'],
+  [/^Zu viele Blöcke \((.+)\) – höchstens (.+)\.$/, 'Too many blocks ($1) – at most $2.'],
+  [/^Plan (\d+)$/, 'Blueprint $1'],
+  [/^(.+) gespeichert: (.+) Blöcke\. Rechtsklick baut ihn auf\.$/, (p, n) => `${t(p)} saved: ${n} blocks. Right-click builds it.`],
+  [/^([\d.]+) Blöcke gebaut\.$/, '$1 blocks built.'],
+  [/^(.+) füttern \((\d+)\/(\d+)\)$/, (a, n, m) => `Feed ${t(a)} (${n}/${m})`],
+  [/^(.+): Das mag dieses Tier nicht\. Tierfutter aus dem Shop mögen alle\.$/, (a) => `${t(a)}: this animal does not like that. They all like animal feed from the shop.`],
+  [/^(.+) ist jetzt zahm und begleitet dich! Begleiter wechselst du im Inventar\.$/, (a) => `${t(a)} is now tame and follows you! Change companions in the inventory.`],
+  [/^(.+) nötig \(Shop → Ausrüstung\)$/, (g) => `${t(g)} needed (Shop → Equipment)`],
+  [/^Bedarf ([\d.,]+) kW$/, 'Demand $1 kW'],
+  [/^Beschichtung „(.+)“$/, (c) => `Coating “${t(c)}”`],
+  [/^(\d+) von (\d+) Schichten$/, '$1 of $2 layers'],
+  [/^Fläche (.+)$/, 'Area $1'],
+  [/^([\d.,]+) s pro Durchgang$/, '$1 s per run'],
+  [/^([\d.]+) Stück$/, '$1 pcs'],
+  [/^([\d.]+) Stück · noch (\d+)-mal$/, '$1 pcs · $2 left'],
+  [/^pro Stück · nimmt noch ([\d.]+)$/, 'each · takes $1 more'],
+  [/^Alle \((.+)\)$/, 'All ($1)'],
+  [/^Station (\d+)$/, 'Station $1'],
+  [/^1 (.+) je (.+) · noch (.+)$/, (k, a, b) => `1 ${t(k)} per ${a} · ${b} left`],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

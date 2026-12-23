@@ -7,7 +7,7 @@
  *
  * Modell-Koordinaten: Bildebene = XY, unterste Bildkante bei y = 0, Mitte bei x = 0, Dicke entlang Z.
  */
-import SHEET from './toolSheet.json';
+import SHEET from './toolSheet.json' with { type: 'json' };
 import { Mesh, VertexData, StandardMaterial, Texture, Color3, DynamicTexture } from '../core/babylon.js';
 
 const PX = SHEET.px;
