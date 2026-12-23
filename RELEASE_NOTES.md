@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.11.1 – Höhlenportal, Fundorte und Fernsteuerung**
 
 - **Höhlenportal:** Wer mit [H] zur Basis zurückkehrt, findet neben dem Startpunkt ein Portal, das genau an die alte Stelle zurückführt. Es gilt für eine Reise und bleibt auch nach dem Beenden stehen
 - **Rückkehr abbrechen:** Noch einmal [H] drücken, solange der Balken läuft
