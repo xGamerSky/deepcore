@@ -213,3 +213,36 @@ test('Tiere laufen nicht durcheinander hindurch', () => {
   }
   assert.ok(way > 3, 'die Herde bewegt sich');
 });
+
+test('Streift ein großes Tier eine Kante, springt es nicht, sondern rückt langsam weg', () => {
+  const w = flat();
+  for (let y = 1; y < 5; y++) w.set(0, y, 0, 'stone');
+  const s = { r: 0.95, h: 1, foot: 0.86, wide: 1.1 };
+  const a = { x: 1.45, y: 1, z: 0.5, base: 1, vy: 0 };
+  let far = 0;
+  for (let t = 0; t < 4; t += 0.025) {
+    const x = a.x,
+      z = a.z;
+    w.body.ease(a, s, 0.025);
+    w.body.settle(a, s, 0.025);
+    far = Math.max(far, Math.hypot(a.x - x, a.z - z));
+  }
+  assert.ok(far < 0.05, `größter Schritt ${far.toFixed(2)} m`);
+  assert.ok(w.body.fits(a.x, a.z, a.y, s), 'steht danach frei');
+});
+
+test('Volles Gehege: Tiere rücken auseinander', async () => {
+  const { spread } = await import('../src/world/AnimalWalk.js');
+  const w = flat();
+  ring(w, 8, FENCE);
+  const s = SIZES.mittel,
+    C = new Crowd(),
+    herd = Array.from({ length: 12 }, (_, i) => ({ x: 4.2 + (i % 3) * 0.3, y: 1, z: 4.2 + (i >> 2) * 0.2, base: 1, vy: 0, phase: i }));
+  for (let t = 0; t < 25; t += 0.03) {
+    C.begin();
+    for (const a of herd) C.add(a, 0.7, 2);
+    for (const a of herd) spread(a, C, 0.03, (x, z) => w.body.step(a, x, z, s), (x, z, to) => w.body.move(a, x, z, to, 0.03));
+  }
+  for (const a of herd) for (const b of herd) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1, 'Abstand');
+  for (const a of herd) assert.ok(a.x > 1 && a.x < 8 && a.z > 1 && a.z < 8, 'bleibt im Gehege');
+});

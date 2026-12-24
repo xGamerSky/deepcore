@@ -4,7 +4,7 @@
  * kommen nie über Zäune oder durch Wände, machen auf Befehl Platz und folgen einem Spieler mit passendem Futter.
  */
 import { SPECIES, bodyRadius, bodySize, petSize } from './Animals.js';
-import { makeRoom, straight, walk } from './AnimalWalk.js';
+import { makeRoom, spread, straight, walk } from './AnimalWalk.js';
 import { foodFor } from '../resources/Nature.js';
 
 const NEAR = 100,
@@ -100,7 +100,7 @@ export class FarmAnimals {
             d = Math.random() * ROAM;
           Object.assign(a, { tx: e.x + Math.sin(ang) * d, tz: e.z + Math.cos(ang) * d, state: 'walk' });
         } else if (a.state === 'idle') {
-          const room = makeRoom(a, this.all.crowd, dt);
+          const room = makeRoom(a, dt);
           if (room) Object.assign(a, { tx: room[0], tz: room[1], state: 'walk' });
         }
         if (a.state === 'walk' && !a.vy) {
@@ -111,6 +111,11 @@ export class FarmAnimals {
     }
     if (!moving) a.v = 0;
     a.speed = moving ? a.v : 0;
+    if (moving && r.slim > 0) G.middle(a, size, petSize(sp), dt);
+    if (moving || r.slim > 0) a.easeTo = null;
+    else if (G.ease(a, size, dt, e.sit ? 1 : 2)) moving = !e.sit;
+    const now = r.slim > 0 ? petSize(sp) : size;
+    if (!e.sit && spread(a, this.all.crowd, dt, (x, z) => G.step(a, x, z, now), (x, z, to) => G.move(a, x, z, to, dt)) && !moving) [moving, a.speed] = [true, 0.6];
     // dieselbe Standfläche wie beim Laufen (in einer schmalen Lücke ist es schmal)
     G.settle(a, r.slim > 0 && !e.sit ? petSize(sp) : size, dt);
     this.all.animate(a, sp, dt, moving);

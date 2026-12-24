@@ -18,7 +18,7 @@ import { BLOCKS, SOLID, SOFT } from './BlockRegistry.js';
 import { MODELS } from './AnimalModels.js';
 import { PaintedAnimal, modelRadius, modelHeight } from './AnimalPaint.js';
 import { FarmAnimals } from './FarmAnimals.js';
-import { Crowd, makeRoom, straight, walk } from './AnimalWalk.js';
+import { Crowd, makeRoom, spread, straight, walk } from './AnimalWalk.js';
 import { follow, track } from './Companion.js';
 import { AnimalBody, RING } from './AnimalBody.js';
 /** fest und im Weg (Pflanzen und Setzlinge zählen nicht) */
@@ -904,7 +904,7 @@ export class Animals {
     this.farm.update(dt, cam);
   }
 
-  /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */
+  /** Alle sichtbaren Bodentiere anmelden (einmal je Bild) */
   gather() {
     const C = this.crowd;
     C.begin();
@@ -917,6 +917,7 @@ export class Animals {
     for (const pet of this.pets.values()) add(pet.a, SPECIES[pet.kind], true);
   }
 
+  /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */
   petTo(pet, p, yaw, rest, size) {
     const a = pet.a,
       G = this.ground;
@@ -926,6 +927,7 @@ export class Animals {
       a.vy = 0;
       a.climb = false;
       a.markX = undefined;
+      a.easeTo = null;
       a.stuckT = a.tightT = a.v = 0;
       pet.goalT = 0;
       pet.slim = true;
@@ -1019,6 +1021,10 @@ export class Animals {
       if (dist > 16 || Math.abs(p.y - a.y) > 6) this.petTo(pet, p, yaw, rest, size);
       else moving = follow(pet, p, owners, { rest, inner, gap, near, sizes: [bodySize(sp), size], sp, G: this.ground, crowd: this.crowd, dt });
       a.speed = moving ? a.v : 0;
+      // steht er nach einem engen Durchgang noch halb in der Wand: ein Stück zur Seite rücken
+      if (moving && pet.slim) this.ground.middle(a, bodySize(sp), size, dt);
+      if (moving || a.follow || a.away) a.easeTo = null;
+      else if (this.ground.ease(a, bodySize(sp), dt, 1.2, (x, z) => owners.every(([, q]) => Math.hypot(q.x - x, q.z - z) > inner + 0.1) && Math.hypot(p.x - x, p.z - z) < rest + 1 && !this.crowd.hit(a, x, z))) [moving, a.speed] = [true, 1.2];
       // Kommt er nicht hinterher oder kann nicht ausweichen (Sackgasse), sucht er sich einen Platz beim Spieler
       if (a.follow) {
         // Fortschritt zählt, nicht Bewegung (sonst pendelt er vor einer Wand)
@@ -1088,7 +1094,7 @@ export class Animals {
           a.tz = h.hz + (R() - 0.5) * 16;
           a.state = 'walk';
         } else {
-          const room = makeRoom(a, this.crowd, dt);
+          const room = makeRoom(a, dt);
           if (room) [a.tx, a.tz, a.state] = [...room, 'walk'];
         }
       }
@@ -1129,6 +1135,16 @@ export class Animals {
         }
         a.speed = moving ? a.v : 0;
       } else a.speed = 0;
+      if (h.vox && moving) a.easeTo = null;
+      else if (h.vox && this.ground.ease(a, bodySize(sp), dt)) [moving, a.speed] = [true, 1.2];
+      if (
+        spread(
+          a, this.crowd, dt,
+          (x, z) => (h.vox ? this.ground.step(a, x, z, bodySize(sp)) : this.canStand(h, x, z) ? 0 : null),
+          (x, z, to) => (h.vox ? this.ground.move(a, x, z, to, dt) : ([a.x, a.z] = [x, z])),
+        ) && !moving
+      )
+        [moving, a.speed] = [true, 0.6];
       if (h.vox) this.ground.settle(a, bodySize(sp), dt);
       this.animate(a, sp, dt, moving);
     }

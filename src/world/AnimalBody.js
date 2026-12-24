@@ -247,6 +247,13 @@ export class AnimalBody {
     return alongX ? [a.x, a.z + go] : [a.x + go, a.z];
   }
 
+  /** Im schmalen Durchgang (der ganze Körper passt nicht) beim Laufen zur Mitte rücken, damit nichts am Rand streift */
+  middle(a, full, slim, dt) {
+    if (a.climb || a.vy || this.fits(a.x, a.z, a.y, full)) return;
+    const c = this.center(a, -Math.sin(a.yaw), -Math.cos(a.yaw), Math.min(dt * 1.2, (a.v || 0) * dt * 0.6));
+    if (c && this.step(a, c[0], c[1], slim) === (a.base ?? a.y)) [a.x, a.z] = c;
+  }
+
   /** Einen Schritt ausführen. Vor einer Stufe steigt das Tier zuerst hoch, damit es nicht durch die Kante läuft */
   move(a, x, z, to, dt) {
     a.climb = to > a.y + EPS;
@@ -290,7 +297,8 @@ export class AnimalBody {
 
   /** Steckt das Tier in einem Block (zugebaut, Sand nachgerutscht)? Dann an den nächsten freien Platz */
   freeUp(a, s) {
-    const core = s.foot * 0.6;
+    // nur der Kern zählt: ragt bloß der Rand in eine Kante, rückt das Tier langsam weg (ease) statt zu springen
+    const core = Math.min(0.2, s.foot * 0.6);
     let inside = false;
     const by = Math.floor(a.y + EPS + 0.05);
     for (const [ox, oz] of POINTS) {
@@ -304,6 +312,44 @@ export class AnimalBody {
     [a.x, a.y, a.z] = spot;
     a.base = a.y;
     a.vy = 0;
+    return true;
+  }
+
+  /**
+   * Ragt der Rumpf eines stehenden Tiers in einen Block (dicht daneben gebaut, Baum gewachsen, aus einem Durchgang
+   * gekommen), rückt es langsam auf den nächsten Platz, an den es ganz hinpasst. Liefert true, solange es rückt.
+   * ok(x, z): zusätzliche Bedingung an den Platz.
+   */
+  ease(a, s, dt, reach = 2, ok = null) {
+    if (a.vy || a.climb || !this.world) return false;
+    if (!a.easeTo) {
+      if ((a.easeT = (a.easeT ?? Math.random() * 0.4) - dt) > 0) return false;
+      a.easeT = 0.4;
+      // im Stehen strenger als im Laufen: auch der Bauch soll nicht in die nächste Stufe ragen
+      const free = (x, z) => this.fits(x, z, a.y, s) && this.clear(x, z, a.y, s.r * 0.85, 1);
+      if (free(a.x, a.z)) return false;
+      search: for (let d = 0.15; d <= reach; d += 0.15)
+        for (let i = 0; i < 12; i++) {
+          const x = a.x + Math.sin(i * 0.5236) * d,
+            z = a.z + Math.cos(i * 0.5236) * d;
+          if (!free(x, z) || Math.abs((this.support(x, z, a.y, s.foot) ?? -99) - a.y) > EPS || this.wet(x, z, a.y) || this.onFence(x, z, a.y, s.foot)) continue;
+          if (!this.slip(a.x, a.z, x, z, Math.floor(a.y + EPS)) || (ok && !ok(x, z))) continue;
+          a.easeTo = [x, z];
+          break search;
+        }
+      if (!a.easeTo) {
+        a.easeT = 3 + Math.random(); // zu eng: später noch einmal versuchen
+        return false;
+      }
+    }
+    const [x, z] = a.easeTo,
+      l = Math.hypot(x - a.x, z - a.z),
+      d = Math.min(l, dt * 1.2);
+    if (l > 1e-4) {
+      a.x += ((x - a.x) / l) * d;
+      a.z += ((z - a.z) / l) * d;
+    }
+    if (l - d < 1e-3) a.easeTo = null;
     return true;
   }
 

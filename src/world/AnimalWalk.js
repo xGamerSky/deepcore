@@ -9,6 +9,7 @@ const TAU = Math.PI * 2;
 const FAN = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6];
 const CELL = 4;
 const PLAN = 0.2; // so lange gilt eine Entscheidung (s)
+const PLAN_FREE = 0.4; // auf freiem Weg (stößt es doch an, plant es sofort neu)
 
 /** Winkel auf -π … π bringen */
 export const wrap = (a) => a - TAU * Math.round(a / TAU);
@@ -39,13 +40,13 @@ export class Crowd {
   key(cx, cz) {
     return cx * 100003 + cz;
   }
-  /** Tier, mit dem sich a an (x, z) am stärksten überschneidet: [Eintrag, Tiefe] oder null */
-  hit(a, x, z, r = a.crowd?.r ?? 0.4) {
-    let best = null,
-      deep = 0;
-    const cx = Math.floor(x / CELL),
+  /** Alle Tiere, die a an (x, z) berühren würde: [Eintrag, Tiefe] */
+  touching(a, x, z) {
+    const out = [],
+      cx = Math.floor(x / CELL),
       cz = Math.floor(z / CELL),
       y = a.y || 0,
+      r = a.crowd?.r ?? 0.4,
       h = a.crowd?.h ?? 1;
     for (let i = -1; i <= 1; i++)
       for (let j = -1; j <= 1; j++)
@@ -53,31 +54,66 @@ export class Crowd {
           const b = e.a;
           if (b === a || (b.y || 0) > y + h || y > (b.y || 0) + e.h) continue;
           const d = r + e.r - Math.hypot(b.x - x, b.z - z);
-          if (d > deep) [best, deep] = [e, d];
+          if (d > 0) out.push([e, d]);
         }
-    return best && [best, deep];
+    return out;
   }
-  /** Darf a von seinem Platz nach (x, z)? Wer schon zu nah steht, darf nur weiter weg */
+  /** Tier, mit dem sich a an (x, z) am stärksten überschneidet: [Eintrag, Tiefe] oder null */
+  hit(a, x, z) {
+    let best = null;
+    for (const t of this.touching(a, x, z)) if (!best || t[1] > best[1]) best = t;
+    return best;
+  }
+  /** Darf a von seinem Platz nach (x, z)? Wer schon zu nah steht, darf nur weiter weg – von jedem Tier, das er berührt */
   open(a, x, z) {
-    const hit = this.hit(a, x, z);
-    if (!hit) return true;
-    const b = hit[0].a;
-    if (Math.hypot(b.x - x, b.z - z) > Math.hypot(b.x - a.x, b.z - a.z) + 1e-6) return true;
-    if (!hit[0].fixed) b.yieldTo = a; // bittet um Platz
-    return false;
+    for (const [e] of this.touching(a, x, z)) {
+      const b = e.a;
+      if (Math.hypot(b.x - x, b.z - z) > Math.hypot(b.x - a.x, b.z - a.z) + 1e-6) continue;
+      if (!e.fixed) b.yieldTo = a; // bittet um Platz
+      return false;
+    }
+    return true;
   }
 }
 
+/** Stehen Tiere ineinander, rücken sie langsam auseinander. test wie bei walk; liefert true, solange es rückt */
+export function spread(a, crowd, dt, test, go) {
+  if (a.vy || a.climb) return false;
+  let sx = 0,
+    sz = 0,
+    deep = 0;
+  for (const [e, d] of crowd.touching(a, a.x, a.z)) {
+    const dx = a.x - e.a.x,
+      dz = a.z - e.a.z,
+      l = Math.hypot(dx, dz);
+    // genau aufeinander: jedes in seine eigene Richtung
+    const [ux, uz] = l > 0.02 ? [dx / l, dz / l] : [Math.sin((a.phase || 0) * 7), Math.cos((a.phase || 0) * 7)];
+    sx += ux * d;
+    sz += uz * d;
+    deep = Math.max(deep, d);
+  }
+  // etwas Spiel, damit zwei Nachbarn nicht dauernd hin und her rücken
+  a.apart = deep > (a.apart ? 0.04 : 0.15);
+  const l = Math.hypot(sx, sz);
+  if (!a.apart || l < 0.03) return false;
+  const d = dt * Math.min(0.9, 0.2 + l);
+  for (const [ux, uz] of [[sx / l, sz / l], [sx > 0 ? 1 : -1, 0], [0, sz > 0 ? 1 : -1]]) {
+    const x = a.x + ux * d,
+      z = a.z + uz * d,
+      to = test(x, z);
+    if (to === null) continue;
+    go(x, z, to);
+    return true;
+  }
+  return false;
+}
+
 /** Ziel, um einem anderen Tier Platz zu machen (oder null) */
-export function makeRoom(a, crowd, dt) {
+export function makeRoom(a, dt) {
   a.roomT = (a.roomT || 0) - dt;
   if (a.roomT > 0) return null;
-  let from = a.yieldTo;
+  const from = a.yieldTo;
   a.yieldTo = null;
-  if (!from) {
-    const hit = crowd.hit(a, a.x, a.z);
-    if (hit && hit[1] > 0.2) from = hit[0].a;
-  }
   if (!from) return null;
   a.roomT = 1.5;
   const d = Math.hypot(a.x - from.x, a.z - from.z);
@@ -93,7 +129,7 @@ export function straight(G, a, x, z, size) {
   const l = Math.hypot(x - a.x, z - a.z),
     n = Math.ceil(l / 0.35);
   // die ersten Zentimeter genauer: dort entscheidet sich, ob es überhaupt loskommt
-  for (const d of [0.05, 0.15, 0.25, ...Array.from({ length: n }, (_, i) => (l * (i + 1)) / n)]) {
+  for (const d of [0.05, 0.15, ...Array.from({ length: n }, (_, i) => (l * (i + 1)) / n)]) {
     if (d > l + 1e-9) continue;
     const nx = a.x + ((x - a.x) * d) / l,
       nz = a.z + ((z - a.z) * d) / l;
@@ -145,9 +181,10 @@ export function walk(a, tx, tz, want, r, dt, crowd, test, go, clear, turnRate = 
       if (cost >= best || (a.badT > 0 && Math.abs(wrap(aim + off - a.bad)) < 0.3) || !free(aim + off, look)) continue;
       [best, way, side] = [cost, aim + off, s];
     }
-    if (way !== null) a.sideT = side ? 1.2 : (a.sideT || 0) - PLAN;
+    if (way !== null) a.sideT = side ? 1.2 : (a.sideT || 0) - PLAN_FREE;
     if (side) a.side = side;
     else if (!(a.sideT > 0)) a.side = 0; // Seite noch kurz merken
+    if (way !== null && !side) a.planT = PLAN_FREE + Math.random() * 0.1; // verteilt auf mehrere Bilder
     a.way = way;
   } else if (!a.side) a.way = a.way === null ? null : aim;
   if (a.way === null) {
