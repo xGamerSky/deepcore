@@ -13,6 +13,8 @@ export { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 export { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js';
 export { Effect } from '@babylonjs/core/Materials/effect.js';
 export { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
+export { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';
+export { ToHalfFloat } from '@babylonjs/core/Misc/halfFloat.js';
 export { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 export { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture.js';
 export { Plane } from '@babylonjs/core/Maths/math.plane.js';
@@ -29,9 +31,7 @@ export { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.
 export { PostProcess } from '@babylonjs/core/PostProcesses/postProcess.js';
 export { fxaaPixelShader } from '@babylonjs/core/Shaders/fxaa.fragment.js';
 import '@babylonjs/core/Shaders/fxaa.vertex.js';
-export { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
-import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent.js';
 
 // Seiteneffekte: Instanzen, Thin Instances, dynamische Texturen
 import '@babylonjs/core/Meshes/instancedMesh.js';

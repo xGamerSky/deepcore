@@ -8,6 +8,7 @@
  */
 import { MeshBuilder, ShaderMaterial, Effect, Vector2, Color3 } from '../core/babylon.js';
 import { bindOrigin } from '../core/LargeWorld.js';
+import { noiseTexture } from './NoiseTexture.js';
 
 const VS = `
 precision highp float;
@@ -36,23 +37,12 @@ uniform float fade;
 uniform float style;
 uniform float scale;
 uniform float storm;
+uniform sampler2D noiseTex;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
-  return v;
-}
+const float TILE = 1.0 / 32.0;
+// große Wolkenfelder (Maske) mal Ballen; beides liegt fertig gerechnet in der Rauschtextur
 float density(vec2 p) {
-  // große Wolkenfelder (Maske) mal feine Ballen
-  float big = fbm(p * 0.35);
-  float d = fbm(p) * 0.65 + big * 0.55;
-  return d;
+  return texture2D(noiseTex, p * TILE).r * 0.65 + texture2D(noiseTex, p * (0.35 * TILE) + 0.37).g * 0.55;
 }
 
 void main() {
@@ -60,10 +50,14 @@ void main() {
   if (style > 1.5) p = (floor((vPos.xz + wind) / 12.0) * 12.0) / scale; // Voxel: 12-m-Zellen
   float thr = mix(0.66, 0.46, cover);
   float d = density(p);
-  // Licht: Dichte etwas weiter zur Sonne hin – dichter dort = Schatten auf dieser Seite
-  vec2 sd = normalize(sunDir.xz + vec2(0.0001)) * 0.18;
-  float toward = density(p + sd);
-  float light = clamp(0.62 + (d - toward) * 3.2 + (d - thr) * 0.8, 0.0, 1.0);
+  float soft = step(style, 0.5);
+  // feine Ausfransung, die etwas schneller zieht als die Wolke: lebendige Ränder
+  d += (texture2D(noiseTex, p * (4.6 * TILE) + wind * 0.0004).g - 0.485) * 0.13 * soft;
+  if (d < thr - 0.03) discard; // blauer Himmel: fertig
+  // Licht: Dichte ein Stück und ein größeres Stück weiter zur Sonne hin – dichter dort = Schatten auf dieser Seite
+  vec2 sd = normalize(sunDir.xz + vec2(0.0001));
+  float near = density(p + sd * 0.16), far = density(p + sd * 0.42);
+  float light = clamp(0.64 + (d - near) * 2.1 + (d - far) * 1.1 + (d - thr) * 0.7, 0.0, 1.0);
   // Gewitter: dichter Kern wird fast schwarz (Unterseite der Gewitterwolke), Kontrast stärker
   light = mix(light, light * light * (1.0 - smoothstep(thr + 0.05, thr + 0.3, d) * 0.6), storm);
   float a;
@@ -104,11 +98,13 @@ export class CloudLayer {
     const m = new ShaderMaterial('cloudLayerMat', scene, 'cloudLayer', {
       attributes: ['position'],
       uniforms: ['world', 'viewProjection', 'origin', 'camPos', 'sunDir', 'litCol', 'shadeCol', 'rimCol', 'wind', 'cover', 'fade', 'style', 'scale', 'storm'],
+      samplers: ['noiseTex'],
       needAlphaBlending: true,
     });
     m.backFaceCulling = false;
     m.fogEnabled = false;
     bindOrigin(m, scene);
+    m.setTexture('noiseTex', noiseTexture(scene));
     plane.material = m;
     plane.isPickable = false;
     plane.position.y = 120;

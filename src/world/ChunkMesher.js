@@ -247,6 +247,27 @@ function cornerHeight(x, y, z, t) {
 
 const FSHADE = [0.8, 0.8, 1.0, 0.55, 0.9, 0.9]; // +x -x +y -y +z -z
 
+/** Ab so vielen Blöcken Wasser gilt eine Stelle als tief */
+const DEEP = 5;
+
+/** Ecke der Wasseroberfläche: 1 = festes Ufer in einer der vier Zellen ringsum */
+function cornerShore(x, y, z) {
+  for (let dz = -1; dz <= 0; dz++) for (let dx = -1; dx <= 0; dx++) if (OCC[pad[pIndex(x + dx, y, z + dz)]]) return 1;
+  return 0;
+}
+
+/** Ecke der Wasseroberfläche: mittlere Wassertiefe der vier Zellen ringsum, 0 = flach … 1 = tief */
+function cornerDepth(x, y, z) {
+  let sum = 0;
+  for (let dz = -1; dz <= 0; dz++)
+    for (let dx = -1; dx <= 0; dx++)
+      for (let k = 1; k <= DEEP && y - k >= -1; k++) {
+        if (FLUID[pad[pIndex(x + dx, y - k, z + dz)]] !== 1) break;
+        sum++;
+      }
+  return sum / (4 * DEEP);
+}
+
 function buildFluids(ox, oy, oz) {
   const out = { water: null, lava: null, lavaLights: [] };
   const acc = [null, { p: [], n: [], u: [], c: [], i: [] }, { p: [], n: [], u: [], c: [], i: [] }];
@@ -305,7 +326,9 @@ function buildFluids(ox, oy, oz) {
             // Weltkoordinaten als UV -> nahtlos kachelnde, animierte Textur
             if (F.a === 1) A.u.push(wx + qx, wz + qz);
             else A.u.push(F.a === 0 ? wz + qz : wx + qx, wy + qy);
-            A.c.push(sh, sh, sh, 1);
+            // Wasseroberfläche: Grün = Ufer, Blau = Tiefe (für Schaum und Farbe im Wasser-Shader)
+            if (t === 1 && f === 2) A.c.push(sh, cornerShore(x + qx, y, z + qz), cornerDepth(x + qx, y, z + qz), 1);
+            else A.c.push(sh, sh, sh, 1);
           }
           // beidseitig sichtbar (auch von unten / aus dem Wasser heraus) -> Material ohne Backface-Culling
           A.i.push(base, base + 1, base + 2, base, base + 2, base + 3);

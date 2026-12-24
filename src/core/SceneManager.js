@@ -4,6 +4,7 @@
  * und die Stirnlampe des Spielers übernimmt.
  */
 import { Scene, Color3, Color4, Vector3, HemisphericLight, DirectionalLight, PointLight, MeshBuilder, StandardMaterial, FreeCamera, Mesh, VertexData, VertexBuffer, DynamicTexture, ShaderMaterial, Effect } from './babylon.js';
+import { noiseTexture } from '../world/NoiseTexture.js';
 import { clamp, lerp } from './util.js';
 import { dayInfo, DAY_START } from './DayCycle.js';
 
@@ -263,7 +264,9 @@ export class SceneManager {
     const m = new ShaderMaterial('skyMat', this.scene, 'sky', {
       attributes: ['position'],
       uniforms: ['world', 'viewProjection', 'sunDir', 'zenith', 'horizon', 'duskCol', 'dusk', 'night', 'haze', 'overcastCol', 'overcast', 'fogCol', 'fogMix', 'time', 'cirrus', 'milky', 'sunGlow', 'moonGlow'],
+      samplers: ['noiseTex'],
     });
+    m.setTexture('noiseTex', noiseTexture(this.scene));
     m.backFaceCulling = false;
     m.fogEnabled = false;
     sky.material = m;
@@ -408,19 +411,9 @@ precision highp float;
 varying vec3 vDir;
 uniform vec3 sunDir, zenith, horizon, duskCol, overcastCol, fogCol;
 uniform float dusk, night, haze, overcast, fogMix, time, cirrus, milky, sunGlow, moonGlow;
+uniform sampler2D noiseTex;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
-  return v;
-}
-
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
@@ -447,15 +440,15 @@ void main() {
     vec3 n = normalize(vec3(0.35, 0.25, 0.9));
     float off = dot(d, n);
     float m = exp(-off * off * 18.0);
-    float dust = fbm(vec2(atan(d.z, d.x) * 3.0, d.y * 6.0) * 2.0);
-    float dark = smoothstep(0.45, 0.7, fbm(vec2(atan(d.z, d.x) * 5.0 + 3.0, d.y * 9.0)));
+    float dust = texture2DLodEXT(noiseTex, vec2(atan(d.z, d.x) * 3.0, d.y * 6.0) / 16.0, 0.0).r;
+    float dark = smoothstep(0.45, 0.7, texture2DLodEXT(noiseTex, vec2(atan(d.z, d.x) * 5.0 + 3.0, d.y * 9.0) / 32.0, 0.0).g);
     col += vec3(0.55, 0.6, 0.85) * m * (0.35 + 0.65 * dust) * (1.0 - 0.6 * dark * m) * 0.16 * milky * smoothstep(-0.05, 0.25, h);
   }
 
   // Schleierwolken weit oben (ziehen langsam)
   if (cirrus > 0.01 && h > 0.02) {
     vec2 uv = d.xz / (h + 0.12) * 1.6 + vec2(time * 0.004, time * 0.0015);
-    float c = fbm(uv * vec2(1.0, 3.0));
+    float c = texture2D(noiseTex, uv * vec2(1.0, 3.0) / 32.0).r;
     c = smoothstep(0.52, 0.85, c) * smoothstep(0.02, 0.25, h) * cirrus;
     vec3 cc = mix(vec3(0.95, 0.96, 1.0), duskCol * 1.1, dusk * 0.8) * (0.18 + 0.82 * (1.0 - night));
     col = mix(col, cc, c * 0.45);

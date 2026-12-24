@@ -6,10 +6,13 @@
  *  MSAA im Effekt-Puffer wäre auf hochauflösenden Bildschirmen zu teuer – FXAA kostet fast nichts.
  *  - Niedrig/Mittel: nichts davon – so bleibt es auf schwachen Rechnern flüssig.
  *
+ *  Das Leuchten entsteht in einem Viertel der Auflösung und wird erst im letzten Durchgang dazugerechnet – kein
+ *  eigener Durchgang in voller Auflösung mehr (früher Babylons Pipeline: drei- bis viermal so teuer, gleiches Bild).
+ *
  *  Kantenglättung und Farbabstimmung laufen in EINEM Durchgang mit 8-Bit-Puffer (früher zwei Durchgänge
  *  über HDR-Puffer): gleiches Bild, auf Retina-Bildschirmen rund 15 % mehr FPS und ~45 MB weniger Grafikspeicher.
  */
-import { ShadowGenerator, DefaultRenderingPipeline, PostProcess, Effect, Texture, Vector3, Matrix, fxaaPixelShader } from './babylon.js';
+import { ShadowGenerator, PostProcess, Effect, Texture, Vector3, Matrix, fxaaPixelShader } from './babylon.js';
 
 /**
  * Farbabstimmung: Belichtung, Vignette, Kontrast. Alle Materialien und Shader liefern auf jeder Stufe dieselben
@@ -18,6 +21,35 @@ import { ShadowGenerator, DefaultRenderingPipeline, PostProcess, Effect, Texture
  * Belichtung und Vignette sind lineare Faktoren, daher der Exponent 1/2.2.
  */
 const GRADE = { exposure: 1.04, contrast: 1.12, vigWeight: 1.2, vigStretch: 0.4, vigFov: 0.5, vigColor: [0.02, 0.02, 0.05] };
+
+/** Helle Stellen herauslösen (vier weiche Abtastungen decken die 4×4 Bildpunkte eines Zielpunkts ab: kein Flimmern) */
+const GLOW_CUT = `
+varying vec2 vUV;uniform sampler2D textureSampler;uniform vec2 texel;uniform float threshold;
+vec3 cut(vec2 o){vec3 c=min(texture2D(textureSampler,vUV+o*texel).rgb,vec3(4.0));float l=dot(c,vec3(0.2126,0.7152,0.0722));return step(threshold,l)*c;}
+void main(){gl_FragColor=vec4((cut(vec2(-1.0,-1.0))+cut(vec2(1.0,-1.0))+cut(vec2(-1.0,1.0))+cut(vec2(1.0,1.0)))*0.25,1.0);}`;
+
+/** Gauß-Unschärfe in eine Richtung: 21 Punkte mit 11 Zugriffen (je zwei Nachbarn teilen sich einen) */
+function blurShader(sigma = 4) {
+  const w = (i) => Math.exp((-i * i) / (2 * sigma * sigma));
+  let sum = w(0);
+  for (let i = 1; i <= 10; i++) sum += 2 * w(i);
+  let f = `
+varying vec2 vUV;uniform sampler2D textureSampler;uniform vec2 dir;
+void main(){vec3 c=texture2D(textureSampler,vUV).rgb*${(w(0) / sum).toFixed(5)};
+`;
+  for (let i = 1; i < 10; i += 2) {
+    const both = w(i) + w(i + 1),
+      at = (i + w(i + 1) / both).toFixed(4);
+    f += `c+=(texture2D(textureSampler,vUV+dir*${at}).rgb+texture2D(textureSampler,vUV-dir*${at}).rgb)*${(both / sum).toFixed(5)};
+`;
+  }
+  return f + 'gl_FragColor=vec4(c,1.0);}';
+}
+
+/** Farbpuffer mit Reserve über Weiß bei 4 Byte je Bildpunkt (halb so viel wie der frühere 16-Bit-Puffer) */
+const FLOAT11 = { type: 13, format: 4 };
+const GLOW_SCALE = 0.25;
+const GLOW_THRESHOLD = 0.96; // in sichtbaren Farben (entspricht 0,92 linear)
 
 /** FXAA aus Babylon als Funktion, danach die Farbabstimmung */
 function registerShader() {
@@ -29,13 +61,21 @@ function registerShader() {
   f = f.replace('{gl_FragColor=rgbyM;return;}', '{return rgbyM;}');
   f = f.replace(/gl_FragColor=(TEXTUREFUNC\(textureSampler,posM,0\.0\));/, 'return $1;');
   f += `
+#ifdef GLOW
+uniform sampler2D glowTex;uniform float glow;
+#endif
 uniform vec2 invScreen;uniform vec4 vig1;uniform vec4 vig2;uniform float exposure;uniform float contrast;
 void main(){vec4 c=fxaaColor();vec3 col=max(c.rgb,vec3(0.));
+#ifdef GLOW
+col+=texture2D(glowTex,gl_FragCoord.xy*invScreen).rgb*glow;
+#endif
 vec2 xy=gl_FragCoord.xy*invScreen*2.0-1.0;vec3 v1=vec3(xy*vig1.xy+vig1.zw,1.0);float vg=pow(dot(v1,v1),vig2.w);col=clamp(col*pow(mix(vig2.rgb,vec3(1.0),vg)*exposure,vec3(1.0/2.2)),0.0,1.0);
 vec3 hi=col*col*(3.0-2.0*col);col=max(mix(col,hi,contrast-1.0),0.0);
 gl_FragColor=vec4(col,c.a);}`;
   if (f.includes('gl_FragColor=TEXTUREFUNC') || !f.includes('vec4 fxaaColor()')) return false;
   Effect.ShadersStore.deepPostFragmentShader = f;
+  Effect.ShadersStore.deepGlowCutFragmentShader = GLOW_CUT;
+  Effect.ShadersStore.deepGlowBlurFragmentShader = blurShader();
   return true;
 }
 
@@ -53,7 +93,8 @@ export class GraphicsFx {
     this.scene = sm.scene;
     this.level = -1;
     this.shadow = null;
-    this.pipeline = null;
+    /** Durchgänge des Leuchtens (Ultra) */
+    this.glow = [];
     this.casters = [];
     /** Standort, Lichtrichtung, Geländestand und Zeit der letzten Schattenkarte */
     this.at = null;
@@ -73,8 +114,6 @@ export class GraphicsFx {
     const P = PRESETS[level];
     this.shadow?.dispose();
     this.shadow = null;
-    this.pipeline?.dispose();
-    this.pipeline = null;
     if (P?.map) {
       // Schatten der Sonne (nachts des Mondes)
       const sun = this.sm.sun;
@@ -96,25 +135,12 @@ export class GraphicsFx {
       this.mapSize = P.map;
       this.at = null;
     }
-    this.post?.dispose(this.sm.camera);
-    this.post = null;
+    this.dropPost();
     if (P) {
-      // Bildeffekte: Bloom (nur Ultra) über Babylons Pipeline, danach ein gemeinsamer Durchgang für FXAA + Farbe
-      if (P.bloom > 0) {
-        const pl = new DefaultRenderingPipeline('deepFx', true, this.scene, [this.sm.camera]);
-        pl.samples = 1;
-        pl.fxaaEnabled = false;
-        pl.imageProcessingEnabled = false;
-        pl.bloomEnabled = true;
-        pl.bloomThreshold = 0.96; // in sichtbaren Farben (entspricht 0,92 linear)
-        pl.bloomWeight = P.bloom;
-        pl.bloomKernel = 48;
-        pl.bloomScale = 0.5;
-        this.pipeline = pl;
-      }
-      if (registerShader() !== false) this.post = this.makePost();
+      // Bildeffekte: Leuchten (nur Ultra), danach ein gemeinsamer Durchgang für FXAA + Farbe
+      if (registerShader() !== false) this.post = this.makePost(P.bloom);
     }
-    // Babylons Pipeline stellt das beim Aufbau um; gebraucht werden immer die sichtbaren Farben (siehe GRADE)
+    // Gebraucht werden immer die sichtbaren Farben (siehe GRADE)
     this.scene.imageProcessingConfiguration.applyByPostProcess = false;
     const shadows = !!P?.map;
     this.sm.sun.shadowEnabled = shadows;
@@ -136,14 +162,51 @@ export class GraphicsFx {
     }
   }
 
-  /** Gemeinsamer Durchgang: FXAA + Belichtung, Vignette, Kontrast (8-Bit-Puffer) */
-  makePost() {
+  dropPost() {
+    for (const p of [...this.glow, this.post]) p?.dispose(this.sm.camera);
+    this.glow = [];
+    this.post = null;
+  }
+
+  /** Leuchten: helle Stellen in Viertelauflösung herauslösen und in zwei Durchgängen weichzeichnen */
+  makeGlow() {
+    const cam = this.sm.camera,
+      engine = this.scene.getEngine(),
+      { type, format } = FLOAT11;
+    const pass = (name, shader, uniforms, size) => {
+      const p = new PostProcess(name, shader, uniforms, null, size, cam, Texture.BILINEAR_SAMPLINGMODE, engine, false, null, type, undefined, undefined, false, format);
+      p.autoClear = size === 1; // nur der erste Durchgang nimmt die Szene auf
+      return p;
+    };
+    const cut = pass('glowCut', 'deepGlowCut', ['texel', 'threshold'], 1);
+    cut.onApply = (fx) => {
+      fx.setFloat2('texel', 1 / cut.width, 1 / cut.height);
+      fx.setFloat('threshold', GLOW_THRESHOLD);
+    };
+    const x = pass('glowX', 'deepGlowBlur', ['dir'], GLOW_SCALE);
+    x.onApply = (fx) => fx.setFloat2('dir', 1 / x.width, 0);
+    const y = pass('glowY', 'deepGlowBlur', ['dir'], GLOW_SCALE);
+    y.onApply = (fx) => fx.setFloat2('dir', 0, 1 / y.height);
+    return (this.glow = [cut, x, y]);
+  }
+
+  /** Gemeinsamer Durchgang: FXAA + Leuchten, Belichtung, Vignette, Kontrast */
+  makePost(bloom = 0) {
     const cam = this.sm.camera,
       engine = this.scene.getEngine();
-    const pp = new PostProcess('deepPost', 'deepPost', ['texelSize', 'invScreen', 'vig1', 'vig2', 'exposure', 'contrast'], ['textureSampler'], 1, cam, Texture.BILINEAR_SAMPLINGMODE, engine, false, null, 0, 'fxaa');
+    const [cut] = bloom ? this.makeGlow() : [];
+    const pp = new PostProcess('deepPost', 'deepPost', ['texelSize', 'invScreen', 'vig1', 'vig2', 'exposure', 'contrast', 'glow'], ['textureSampler', 'glowTex'], cut ? GLOW_SCALE : 1, cam, Texture.BILINEAR_SAMPLINGMODE, engine, false, cut ? '#define GLOW' : null, cut ? FLOAT11.type : 0, 'fxaa', undefined, false, cut ? FLOAT11.format : 5);
+    // Mit Leuchten ist der eigene Eingang das kleine Leuchtbild; die Szene kommt aus dem ersten Durchgang
+    if (cut) pp.externalTextureSamplerBinding = true;
     pp.onApply = (fx) => {
-      const w = pp.width || engine.getRenderWidth(),
-        h = pp.height || engine.getRenderHeight();
+      const full = cut || pp;
+      if (cut) {
+        fx.setTextureFromPostProcess('textureSampler', cut);
+        fx.setTextureFromPostProcess('glowTex', pp);
+        fx.setFloat('glow', bloom);
+      }
+      const w = full.width || engine.getRenderWidth(),
+        h = full.height || engine.getRenderHeight();
       fx.setFloat2('texelSize', 1 / w, 1 / h);
       const ow = engine.getRenderWidth(),
         oh = engine.getRenderHeight();
@@ -218,8 +281,7 @@ export class GraphicsFx {
 
   dispose() {
     this.shadow?.dispose();
-    this.pipeline?.dispose();
-    this.post?.dispose(this.sm.camera);
-    this.shadow = this.pipeline = this.post = null;
+    this.dropPost();
+    this.shadow = null;
   }
 }
