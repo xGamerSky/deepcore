@@ -505,6 +505,63 @@ Bildrate (FPS) anzeigen|Show frame rate (FPS)
 Sichtfeld (FOV)|Field of view (FOV)
 Lautstärke|Volume
 Musik|Music
+Für schwache Rechner: weniger Details, gröberes Bild.|For slow computers: less detail, coarser image.
+Ausgewogen, ohne Spiegelungen im Wasser.|Balanced, without water reflections.
+Mit Spiegelungen im Wasser und glatten Kanten.|With water reflections and smooth edges.
+Wie Hoch, dazu Schatten und leuchtende Lichter.|Like High, plus shadows and glowing lights.
+Richtet sich nach der Grafikqualität.|Follows the graphics quality.
+Bringt am meisten Bilder pro Sekunde.|Gives the most frames per second.
+Guter Mittelweg für die meisten Rechner.|A good middle ground for most computers.
+Weite Aussicht, braucht einen schnellen Rechner.|Wide view, needs a fast computer.
+Sichtfeld|Field of view
+Wie breit du siehst. Höher zeigt mehr an den Seiten.|How wide you see. Higher shows more at the sides.
+Bäume und Himmel spiegeln sich. Aus: mehr Bilder pro Sekunde am Wasser.|Trees and sky are reflected. Off: more frames per second near water.
+Auflösung automatisch|Automatic resolution
+Macht das 3D-Bild kurz gröber, wenn es ruckelt. Schrift bleibt scharf.|Makes the 3D image briefly coarser when it stutters. Text stays sharp.
+Bildrate anzeigen|Show frame rate
+Zeigt die Bilder pro Sekunde oben rechts.|Shows the frames per second at the top right.
+Grafik|Graphics
+Ton|Sound
+Hilfe|Help
+Geräusche|Sounds
+Lautstärke von Schritten, Maschinen und Umgebung.|Volume of footsteps, machines and surroundings.
+Lautstärke des Soundtracks.|Volume of the soundtrack.
+Alle Soundtracks, Favoriten und Reihenfolge.|All soundtracks, favourites and order.
+Zeigt unten rechts, welches Stück läuft.|Shows at the bottom right which track is playing.
+Wie schnell sich der Blick mit der Maus dreht.|How fast the view turns with the mouse.
+Maus-Y umkehren|Invert mouse Y
+Maus nach vorn schaut nach unten.|Mouse forward looks down.
+Läuft Stufen von einem Block ohne Springen hinauf.|Walks up one-block steps without jumping.
+Alle Tasten im Überblick|All keys at a glance
+Auch für den Controller. Im Spiel jederzeit mit F1.|Also for the controller. Any time in the game with F1.
+Alle Tasten im Überblick, auch für den Controller.|All keys at a glance, including the controller.
+Ansehen|View
+Klicke auf eine Taste und drücke die neue. Esc, F1, F5, Tab und 1–9 sind fest belegt.|Click a key and press the new one. Esc, F1, F5, Tab and 1–9 are fixed.
+Vergrößert Schrift, Fenster und Anzeigen.|Enlarges text, windows and displays.
+Gilt sofort für das ganze Spiel.|Applies to the whole game right away.
+Farbenblind: Blau und Orange statt Grün und Rot.|Colour-blind: blue and orange instead of green and red.
+Dunklere Flächen, hellere Schrift, deutliche Ränder.|Darker surfaces, brighter text, clear borders.
+Weitere Designs schaltest du mit Tiefe und Forschung frei.|Unlock more designs with depth and research.
+Charakter|Character
+So sehen dich deine Mitspieler.|This is how your teammates see you.
+Gestalten|Customise
+Für Chat, Karte und Rangliste. Ist sie vergeben, bekommst du eine freie.|For chat, map and leaderboard. If it is taken, you get a free one.
+Vor Käufen nachfragen|Ask before purchases
+Fragt nach, bevor ein Kauf Material aus dem gemeinsamen Lager nimmt.|Asks before a purchase takes material from the shared storage.
+Tutorial-Tipps|Tutorial tips
+Version|Version
+Updates kommen beim Start automatisch.|Updates arrive automatically at start-up.
+Fehlerprotokoll|Error log
+Bei Problemen mitschicken. Enthält nur technische Meldungen.|Send it along when something goes wrong. Contains only technical messages.
+/ Einstellungen|/ Settings
+Einstellung suchen…|Search settings…
+Zurücksetzen|Reset
+Wirklich zurücksetzen?|Really reset?
+Nur diesen Bereich auf die Standardwerte setzen|Reset only this section to its defaults
+Zum Menü|To the menu
+Standardwerte wiederhergestellt.|Defaults restored.
+Nichts gefunden. Versuche es mit einem anderen Wort.|Nothing found. Try another word.
+An|On
 Musikplayer|Music player
 Öffnen|Open
 Läuft gerade|Now playing

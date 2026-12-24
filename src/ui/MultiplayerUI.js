@@ -1,25 +1,21 @@
 /**
- * Pausemenü mit Multiplayer-Lobby, Planetenübersicht, Einstellungen und Steuerung.
+ * Pausemenü mit Multiplayer-Lobby, Planetenübersicht und Steuerung. Die Einstellungen stehen in SettingsUI.js.
  */
-import { UI_SIZES, UI_COLORS, canZoom } from './Display.js';
 import { PAD_CONTROLS } from '../core/Pad.js';
 import { RIGHTS, allowed } from '../multiplayer/Rights.js';
-import { LANGUAGES, language, setLanguage } from '../core/i18n.js';
 import { fmt, fmtAgo, fmtTime, escapeHtml } from '../core/util.js';
 import { ACHIEVEMENTS, QUESTS, questsFor } from '../progression/Achievements.js';
 import { researchCount } from '../progression/Research.js';
 import { PLANETS, travelBlocker, planetByKey } from '../progression/PlanetManager.js';
-import { GameConfig, QUALITY, VIEW_RANGES, PLAYER_COLORS, DEFAULT_VOLUME, DEFAULT_MUSIC } from '../core/GameConfig.js';
-import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
+import { GameConfig } from '../core/GameConfig.js';
+import { ACTIONS, keyLabel } from '../core/KeyBindings.js';
 import { pathHtml } from './PathUI.js';
 import { sourcesHtml } from './SourcesUI.js';
 import { openShop } from './ShopUI.js';
 import { missingFor, costLabel } from '../resources/Economy.js';
 import { resourceName } from '../world/BlockRegistry.js';
 import { runNetTest, netTestHtml } from '../multiplayer/NetTest.js';
-import { SHOP_THEMES, unlockedLevel, themeIndex, unifiedShop } from './ShopUI.js';
-import { openCharacterEditor } from './CharacterEditor.js';
-import { musicSettingsHtml, openMusic } from './MusicUI.js';
+import { openSettings } from './SettingsUI.js';
 
 /** Ergebnis des letzten Verbindungstests (bleibt beim Neuzeichnen erhalten) */
 let netTestResult = null;
@@ -59,38 +55,6 @@ export const CONTROLS = [
   ['Esc', 'Menü'],
   ['F1', 'Diese Hilfe'],
 ];
-
-let keysOpen = false;
-let capturing = null;
-
-function keysHtml(s) {
-  const keys = s.keys || {};
-  const bad = conflicts(keys);
-  return `<div class="keymap">${ACTIONS.map((a) => `<div class="km-row ${bad.has(a.id) ? 'bad' : ''}"><span class="grow">${a.label}</span><button class="small key-btn" data-act="bindKey" data-arg="${a.id}">${capturing === a.id ? 'Taste drücken…' : escapeHtml(keyLabel(keyFor(keys, a.id)))}</button></div>`).join('')}</div>
-    ${bad.size ? '<div class="warn small-note">Rot markierte Aktionen teilen sich eine Taste – bitte eine davon ändern.</div>' : ''}
-    <div class="row" style="margin-top:8px"><span class="grow muted small-note">Esc, F1, F5, Tab und 1–9 sind fest belegt.</span><button class="small" data-act="keysReset">Standard</button></div>`;
-}
-
-/** Nächste Taste abfangen und der Aktion zuweisen (Esc bricht ab) */
-function captureKey(game, id) {
-  capturing = id;
-  game.ui.refresh();
-  const onKey = (e) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    window.removeEventListener('keydown', onKey, true);
-    capturing = null;
-    if (e.code === 'Escape' || RESERVED.has(e.code)) {
-      if (e.code !== 'Escape') game.ui.toast(`${keyLabel(e.code)} ist fest belegt.`, 'warn');
-      return game.ui.refresh();
-    }
-    const keys = { ...(game.profile.settings.keys || {}) };
-    if (e.code === ACTION_BY_ID[id].def) delete keys[id];
-    else keys[id] = e.code;
-    game.updateSettings({ keys });
-  };
-  window.addEventListener('keydown', onKey, true);
-}
 
 export function controlsHtml(game = null) {
   // Eigene Tastenbelegung in der Übersicht anzeigen (Standard-Beschriftung -> neue Taste)
@@ -247,7 +211,11 @@ function rightsHtml(game) {
     <p class="muted small-note">Gilt sofort und bleibt in der Welt gespeichert.</p>`;
 }
 
+/** Fenster „Einstellungen“ mit Rückweg ins Pausemenü */
+const showSettings = (game, tab) => openSettings(game, { back: () => openPauseMenu(game), controls: () => openHelp(game) }, tab);
+
 export function openPauseMenu(game, tab = 'game') {
+  if (tab === 'settings') return showSettings(game);
   const net = game.net;
   const elsewhere = elsewhereOf(game);
   game.ui.openPanel({
@@ -259,7 +227,7 @@ export function openPauseMenu(game, tab = 'game') {
     navFooter: () => `<button class="danger block" data-act="exit">${net.isHost ? '⏻ Sitzung beenden' : '⏻ Welt verlassen'}</button>`,
     live: true,
     tab,
-    tabs: PAUSE_TABS,
+    tabs: PAUSE_TABS.map((t) => (t.key === 'settings' ? { ...t, open: () => showSettings(game) } : t)),
     render: (t) => {
       const meta = game.state.meta;
       const snap = game.snapshots.status;
@@ -360,59 +328,6 @@ export function openPauseMenu(game, tab = 'game') {
           </div>`;
         }).join('')}</div>`;
       }
-      if (t === 'settings') {
-        const s = game.profile.settings;
-        const slider = (label, val, act, min, max, step, cur) => `<div class="setting"><div class="row"><span class="grow">${label}</span><b class="sv">${val}</b></div><input type="range" min="${min}" max="${max}" step="${step}" value="${cur}" data-act="${act}"/></div>`;
-        return `<div class="settings">
-          <div class="section-title">Steuerung</div>
-          ${slider('Mausempfindlichkeit', s.sensitivity.toFixed(2), 'sens', 0.2, 3, 0.05, s.sensitivity)}
-          <label class="setting toggle"><span class="grow">Maus-Y invertieren</span><input type="checkbox" data-act="invert" ${s.invertY ? 'checked' : ''}/><i class="sw"></i></label>
-          <label class="setting toggle"><span class="grow">Automatisch auf Blöcke steigen<span class="muted small-note" style="display:block">Beim Laufen gegen eine 1 Block hohe Stufe automatisch hinauf. Aus: nur per Sprung.</span></span><input type="checkbox" data-act="autoStep" ${s.autoStep !== false ? 'checked' : ''}/><i class="sw"></i></label>
-          <div class="setting"><div class="row"><span class="grow">Tastenbelegung</span><button class="small" data-act="keysOpen">⌨ ${keysOpen ? 'Schließen' : 'Ändern'}</button></div>${keysOpen ? keysHtml(s) : ''}</div>
-          <div class="section-title">Anzeige</div>
-          <div class="setting"><div class="row"><span class="grow">Größe der Anzeige</span></div>
-            ${
-              canZoom()
-                ? `<div class="seg" style="display:flex;gap:6px;margin-top:6px">${UI_SIZES.map((v) => `<button class="small ${(s.uiSize || 100) === v ? 'primary' : ''}" style="flex:1" data-act="uiSize" data-arg="${v}">${v} %</button>`).join('')}</div>
-            <div class="muted small-note" style="margin-top:6px">Vergrößert Schrift, Fenster und Anzeigen. Auf kleinen Bildschirmen wird sie begrenzt, damit alles hineinpasst.</div>`
-                : '<div class="muted small-note">Im Browser: Strg und + oder −.</div>'
-            }</div>
-          <div class="setting"><div class="row"><span class="grow">Farben<span class="muted small-note" style="display:block">Farbenblind: Blau und Orange statt Grün und Rot, auch in der Bauvorschau.</span></span>${Object.entries(UI_COLORS)
-            .map(([k, c]) => `<button class="small ${(s.uiColors || 'normal') === k ? 'primary' : ''}" data-act="uiColors" data-arg="${k}">${c.name}</button>`)
-            .join(' ')}</div></div>
-          <label class="setting toggle"><span class="grow">Hoher Kontrast<span class="muted small-note" style="display:block">Dunklere Flächen, hellere Schrift und deutliche Ränder.</span></span><input type="checkbox" data-act="uiContrast" ${s.uiContrast ? 'checked' : ''}/><i class="sw"></i></label>
-          <div class="section-title">Grafik & Ton</div>
-          <div class="setting"><div class="row"><span class="grow">Grafikqualität</span></div>
-            <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(QUALITY).map(([k, q]) => `<button class="small ${(s.quality || 'high') === k ? 'primary' : ''}" style="flex:1" data-act="quality" data-arg="${k}">${q.name}</button>`).join('')}</div>
-            <div class="muted small-note" style="margin-top:6px">Niedrig/Mittel: geringere Sichtweite und Auflösung – hilft auf schwachen Laptops. Hoch: Spiegelungen im Wasser (unten einzeln schaltbar) und Kantenglättung. Ultra: zusätzlich Schatten von Sonne und Mond und leuchtende Lichter.</div></div>
-          <div class="setting"><div class="row"><span class="grow">Sichtweite</span></div>
-            <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(VIEW_RANGES).map(([k, v]) => `<button class="small ${(s.view || 'auto') === k ? 'primary' : ''}" style="flex:1" data-act="view" data-arg="${k}">${v.name}</button>`).join('')}</div>
-            <div class="muted small-note" style="margin-top:6px">So weit werden einzelne Blöcke gezeigt, dahinter folgt eine einfache Fernsicht. Kurz bringt am meisten FPS. Automatisch richtet sich nach der Grafikqualität.</div></div>
-          <label class="setting toggle"><span class="grow">Spiegelungen im Wasser<span class="muted small-note" style="display:block">Bäume, Tiere, Gebäude und Himmel spiegeln sich in Flüssen und Seen. Aus: mehr FPS in Wassernähe.</span></span><input type="checkbox" data-act="waterMirror" ${(s.waterMirror ?? (QUALITY[s.quality] || QUALITY.high).water >= 2) ? 'checked' : ''}/><i class="sw"></i></label>
-          <label class="setting toggle"><span class="grow">Auflösung automatisch anpassen<span class="muted small-note" style="display:block">Läuft das Spiel zu langsam, wird das 3D-Bild etwas gröber und später wieder scharf. Schrift und Fenster bleiben immer scharf.</span></span><input type="checkbox" data-act="autoScale" ${s.autoScale ? 'checked' : ''}/><i class="sw"></i></label>
-          <label class="setting toggle"><span class="grow">Bildrate (FPS) anzeigen</span><input type="checkbox" data-act="fps" ${s.fps ? 'checked' : ''}/><i class="sw"></i></label>
-          ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
-          ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}
-          ${slider('Musik', Math.round((s.music ?? DEFAULT_MUSIC) * 100) + ' %', 'mus', 0, 1, 0.05, s.music ?? DEFAULT_MUSIC)}
-          ${musicSettingsHtml(game)}
-          <label class="setting toggle"><span class="grow">Vor Käufen mit Lagermaterial nachfragen<span class="muted small-note" style="display:block">Das Lager gehört allen Spielern der Welt.</span></span><input type="checkbox" data-act="confirmStorage" ${s.confirmStorage !== false ? 'checked' : ''}/><i class="sw"></i></label>
-          <div class="setting"><div class="row"><span class="grow">Spielfigur<span class="muted small-note" style="display:block">Aussehen deiner Figur, wie Mitspieler sie sehen.</span></span><button class="small" data-act="character">🧑‍🚀 Charakter gestalten</button></div></div>
-          <div class="setting"><div class="row"><span class="grow">Spielerfarbe</span></div>
-            <div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" title="${c}"></button>`).join('')}</div>
-            <div class="muted small-note" style="margin-top:6px">Für deine Figur, den Chat, die Karte und die Rangliste. Ist die Farbe schon vergeben, bekommst du eine freie.</div></div>
-          <div class="setting"><div class="row"><span class="grow">Sprache / Language</span>${LANGUAGES.map((l) => `<button class="small ${language() === l.key ? 'primary' : ''}" data-act="lang" data-arg="${l.key}">${l.name}</button>`).join(' ')}</div></div>
-          <div class="section-title">Shop-Design</div>
-          ${shopThemeHtml(game)}
-          <div class="section-title">Einsteiger</div>
-          <label class="setting toggle"><span class="grow">Tutorial-Tipps anzeigen</span><input type="checkbox" data-act="tutorial" ${game.tutorial?.active ? 'checked' : ''}/><i class="sw"></i></label>
-          <div class="setting"><div class="row"><span class="grow muted small-note">Kurze Einführung: Laufen, Graben, Verkaufen, Shop.</span><button class="small" data-act="tutorialRestart">Neu starten</button></div></div>
-          <div class="section-title">Hilfe bei Problemen</div>
-          <div class="setting"><div class="row"><span class="grow">DEEPCORE Version <b>${GameConfig.version}</b></span>
-            ${window.deepcoreDesktop ? '<button class="small" data-act="openLogs">📄 Fehlerprotokoll öffnen</button>' : ''}</div>
-            <div class="muted small-note" style="margin-top:6px">${window.deepcoreDesktop ? 'Bei Problemen diese Datei (deepcore.log) mitschicken – sie enthält nur technische Meldungen, keine Spielstände.' : 'Im Browser: Fehler stehen in der Entwicklerkonsole (F12).'}</div>
-          </div>
-        </div>`;
-      }
       return controlsHtml(game);
     },
     actions: {
@@ -427,7 +342,6 @@ export function openPauseMenu(game, tab = 'game') {
       exit: () => game.requestExit(),
       openLobby: () => game.openLobby(),
       closeLobby: () => game.closeLobby(),
-      openLogs: () => window.deepcoreDesktop?.openLogs(),
       travel: async (key) => {
         const p = PLANETS.find((x) => x.key === key);
         if (!p) return;
@@ -459,97 +373,16 @@ export function openPauseMenu(game, tab = 'game') {
           () => game.ui.toast('Kopieren nicht möglich – bitte abschreiben.', 'warn'),
         );
       },
-      sens: (_, el) => game.updateSettings({ sensitivity: +el.value }),
-      fov: (_, el) => game.updateSettings({ fov: +el.value }),
-      vol: (_, el) => game.updateSettings({ volume: +el.value }),
-      mus: (_, el) => game.updateSettings({ music: +el.value }),
-      music: () => openMusic(game),
-      mini: (k) => game.updateSettings({ miniPlayer: k }),
-      confirmStorage: (_, el) => game.updateSettings({ confirmStorage: el.checked }),
       right: (arg, el) => {
         const [pid, right] = arg.split('|');
         game.net.sendToHost({ t: 'rights', pid, right, on: el.checked });
-      },
-      uiSize: (v) => game.updateSettings({ uiSize: +v }),
-      uiColors: (k) => game.updateSettings({ uiColors: k }),
-      uiContrast: (_, el) => game.updateSettings({ uiContrast: el.checked }),
-      invert: (_, el) => game.updateSettings({ invertY: el.checked }),
-      autoStep: (_, el) => game.updateSettings({ autoStep: el.checked }),
-      quality: (k) => game.updateSettings({ quality: k }),
-      shopTheme: (k) => game.updateSettings({ shopStyle: k }),
-      character: () =>
-        openCharacterEditor({
-          ui: game.ui,
-          profile: game.profile,
-          onSave: (look, color) => {
-            game.profile.look = look;
-            if (color !== game.profile.settings.color) {
-              game.updateSettings({ color });
-              game.net.sendToHost({ t: 'pcolor', color });
-            } else game.saveManager.saveProfile(game.profile);
-            game.net.sendToHost({ t: 'plook', look });
-            game.ui.toast('Charakter gespeichert.', 'good');
-          },
-          onClose: () => setTimeout(() => game.running && !game.ui.panelOpen && openPauseMenu(game, 'settings'), 0),
-        }),
-      pcolor: (c) => {
-        game.updateSettings({ color: c });
-        game.net.sendToHost({ t: 'pcolor', color: c });
       },
       teamSort: (k) => {
         teamSort = k;
         game.ui.refresh();
       },
-      lang: (k) => {
-        setLanguage(k);
-        game.updateSettings({ lang: k });
-      },
-      fps: (_, el) => game.updateSettings({ fps: el.checked }),
-      view: (k) => game.updateSettings({ view: k }),
-      autoScale: (_, el) => game.updateSettings({ autoScale: el.checked }),
-      waterMirror: (_, el) => game.updateSettings({ waterMirror: el.checked }),
-      keysOpen: () => {
-        keysOpen = !keysOpen;
-        game.ui.refresh();
-      },
-      keysReset: () => game.updateSettings({ keys: {} }),
-      bindKey: (id) => captureKey(game, id),
-      tutorial: (_, el) => (el.checked ? game.tutorial?.restart() : game.tutorial?.disable()),
-      tutorialRestart: () => {
-        game.tutorial?.restart();
-        game.ui.toast('Tutorial startet beim Weiterspielen von vorn.', 'info');
-      },
-    },
-    // Schieberegler wirken sofort beim Ziehen (Anzeige + Wirkung); gespeichert wird beim Loslassen
-    afterRender: (root) => {
-      const FMT = { sens: (v) => (+v).toFixed(2), fov: (v) => v + '°', vol: (v) => Math.round(v * 100) + ' %', mus: (v) => Math.round(v * 100) + ' %' };
-      const KEY = { sens: 'sensitivity', fov: 'fov', vol: 'volume', mus: 'music' };
-      root.querySelectorAll('.setting input[type=range]').forEach((el) =>
-        el.addEventListener('input', () => {
-          const a = el.dataset.act;
-          el.closest('.setting').querySelector('.sv').textContent = FMT[a](el.value);
-          game.profile.settings[KEY[a]] = +el.value;
-          game.applySettings();
-        }),
-      );
     },
   });
-}
-
-/** Einstellungen → Shop-Design: Automatisch oder ein freigeschaltetes Design fest wählen */
-function shopThemeHtml(game) {
-  const pick = unifiedShop(game) ? 'd' : game.profile.settings.shopStyle;
-  const lvl = unlockedLevel(game);
-  const active = themeIndex(game);
-  const card = (key, name, sub, locked, on) =>
-    `<button class="shop-pick-card ${on ? 'on' : ''}" ${locked ? 'disabled' : ''} data-act="shopTheme" data-arg="${key}">
-      <span class="sp-prev sp-${key}"></span><b>${locked ? '🔒 ' : ''}${escapeHtml(name)}</b><small>${escapeHtml(sub)}</small></button>`;
-  return `<div class="setting"><div class="shop-pick">
-      ${card('d', 'Einheitlich', 'wie alle anderen Fenster', false, pick === 'd')}
-      ${card('grow', 'Wächst mit', `immer die neueste Stufe (jetzt: ${SHOP_THEMES[lvl].name})`, false, pick === 'grow')}
-      ${SHOP_THEMES.map((t, i) => card(t.key, t.name, i > lvl ? `ab ${t.depth} m Tiefe oder ${t.research} Forschungen` : pick !== 'd' && i === active ? 'aktiv' : 'freigeschaltet', i > lvl, pick === t.key)).join('')}
-    </div>
-    <div class="muted small-note" style="margin-top:6px">Neue Designs schaltet ihr mit dem Spielfortschritt frei: Handelskontor ab 150 m Tiefe oder 3 Forschungen, Mining Corporation ab 600 m Tiefe oder 10 Forschungen. Einmal freigeschaltet, bleiben sie für dich in allen Welten verfügbar.</div></div>`;
 }
 
 export function openHelp(game) {

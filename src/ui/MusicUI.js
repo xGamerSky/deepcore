@@ -250,13 +250,3 @@ export class MiniPlayer {
     this.el.querySelector('.mm-l i').style.transform = `scaleX(${pos / m.duration})`;
   }
 }
-
-/** Abschnitt in den Einstellungen */
-export function musicSettingsHtml(game) {
-  const s = game.profile.settings;
-  const now = game.music?.now;
-  const mode = miniMode(s);
-  return `<div class="setting"><div class="row"><span class="grow">Musikplayer<span class="muted small-note" style="display:block">${now ? `♪ ${escapeHtml(now.title)} · ${escapeHtml(now.ep)}` : 'Gerade Pause zwischen zwei Stücken'}</span></span><button class="small primary" data-act="music">Öffnen</button></div></div>
-    <div class="setting"><div class="row"><span class="grow">Kleiner Player im Bild</span></div>
-      <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(MINI_MODES).map(([k, n]) => `<button class="small ${mode === k ? 'primary' : ''}" style="flex:1" data-act="mini" data-arg="${k}">${n}</button>`).join('')}</div></div>`;
-}

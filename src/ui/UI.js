@@ -47,7 +47,7 @@ export class UI {
   }
 
   /**
-   * @param {{title:string, tabs?:{key:string,label:string}[], tab?:string, render:(tab:string)=>string,
+   * @param {{title:string, tabs?:{key:string,label:string,icon?:string,open?:Function}[], tab?:string, render:(tab:string)=>string,
    *          actions?:Record<string,Function>, footer?:(tab)=>string, narrow?:boolean, live?:boolean,
    *          icon?:string|((tab:string)=>string), dismissable?:boolean, onClose?:Function, key?:string}} opts
    */
@@ -97,6 +97,8 @@ export class UI {
     if (!animate) this.root.querySelector('.panel')?.classList.add('still');
     this.root.querySelectorAll('[data-tab]').forEach((b) =>
       b.addEventListener('click', () => {
+        const own = c.tabs.find((t) => t.key === b.dataset.tab)?.open;
+        if (own) return own(); // Reiter mit eigenem Fenster
         c.tab = b.dataset.tab;
         this.root.querySelector('.panel .body').scrollTop = 0;
         this._render(false, false);
