@@ -98,7 +98,8 @@ void main() {
   float behind = max(dot(view, sunDir), 0.0);
   float thin = 1.0 - smoothstep(thr, thr + 0.22, d);
   col += litCol * (pow(behind, 90.0) * 0.5 + pow(behind, 14.0) * 0.16) * (0.25 + thin) * (1.0 - storm);
-  a *= 1.0 - pow(behind, 260.0) * 0.55 * (1.0 - storm);
+  col = min(col, vec3(0.93, 0.925, 0.91)); // unter der Schwelle des Leuchtens: nur die Sonne selbst strahlt, nicht die ganze Wolke
+  a *= 1.0 - pow(behind, 420.0) * 0.5 * (1.0 - storm);
   col += vec3(0.62, 0.7, 1.0) * glowIn;
   float dist = length(vPos.xz - camPos.xz);
   a *= 1.0 - smoothstep(mix(650.0, 260.0, storm), 1350.0, dist);

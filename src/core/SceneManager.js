@@ -178,8 +178,6 @@ export class SceneManager {
     sky.isPickable = false;
     this.sky = sky;
     this.skyTime = 0;
-    /** Aussehen von Sonne und Mond (siehe SkyBodies.js) */
-    this.bodyStyle = 0;
   }
 
   /** Atmosphäre abhängig von Tiefe, Tageszeit und Flüssigkeit vor den Augen */
@@ -293,7 +291,6 @@ export class SceneManager {
       m.setFloat('bright', 0.15 + 0.85 * (0.5 - 0.5 * Math.cos(ph)));
       m.setFloat('night', 1 - L);
       m.setFloat('vis', bodyVis * clamp(1 - L * 0.55, 0, 1));
-      m.setFloat('style', this.bodyStyle);
     }
     this.cloudLayer?.update(dt, camPos, up ? sunDir : moonDir, { bolt: wx.bolt, L, dusk: day.dusk, cloud: wx.cloud, rain: wx.rain || 0, storm: wx.storm || 0, flash: wx.flash || 0, cloudTint: wx.cloudTint, fog: wf, tint: this.planetTint, windSpeed: wx.wind ?? 4, depthFade: t });
     if (this.cloudMat) {

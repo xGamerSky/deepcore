@@ -50,9 +50,9 @@ precision highp float;
 varying vec2 vP;
 uniform sampler2D moonTex;
 uniform vec3 light;
-uniform float vis, night, style, bright;
+uniform float vis, night, bright;
+const float R = 0.5;
 void main() {
-  float R = style > 1.5 ? 0.62 : 0.5;
   float r0 = length(vP);
   vec2 p = vP / R;
   float r = length(p);
@@ -69,8 +69,6 @@ void main() {
   float relief = 1.0 + dot(slope, vec2(0.5, -0.62)) * 0.75 * smoothstep(0.2, 0.9, lit);
   float limb = 0.7 + 0.3 * smoothstep(0.0, 0.75, n.z);
   vec3 dark = vec3(0.27, 0.285, 0.32), pale = vec3(0.96, 0.945, 0.9), rim = vec3(0.6, 0.72, 1.0);
-  if (style > 0.5) { dark = vec3(0.36, 0.27, 0.2); pale = vec3(1.0, 0.91, 0.72); rim = vec3(1.0, 0.8, 0.52); }
-  if (style > 1.5) { dark = vec3(0.2, 0.27, 0.4); pale = vec3(0.86, 0.94, 1.0); rim = vec3(0.45, 0.66, 1.0); }
   vec3 col = mix(dark, pale, t.b) * s * relief * limb;
   // Erdschein: die Nachtseite bleibt schwach erkennbar
   col += mix(dark, pale, t.b) * rim * 0.055 * (0.45 + 0.55 * n.z);
@@ -78,7 +76,7 @@ void main() {
   // Lichthof, heller bei vollem Mond; er folgt der beleuchteten Seite
   float o = max(r0 - R, 0.0);
   float toward = 0.45 + 0.55 * clamp(dot(vP / max(r0, 1e-4), light.xy) + bright, 0.0, 1.0);
-  float halo = exp(-o * 17.0) * 0.26 + exp(-o * 5.0) * (style > 1.5 ? 0.24 : 0.15);
+  float halo = exp(-o * 17.0) * 0.26 + exp(-o * 5.0) * 0.15;
   vec3 glow = rim * halo * bright * toward * night * (1.0 - smoothstep(0.78, 1.0, r0)) * (1.0 - edge);
   gl_FragColor = vec4((col * a + glow) * vis, a * vis);
 }`;
@@ -184,7 +182,7 @@ export function createSun(scene) {
 export function createMoon(scene) {
   Effect.ShadersStore.skyBodyVertexShader = VS;
   Effect.ShadersStore.moonFragmentShader = MOON_FS;
-  const mesh = plane(scene, 'moonDisc', 180, 'moon', ['light', 'vis', 'night', 'style', 'bright'], ['moonTex']);
+  const mesh = plane(scene, 'moonDisc', 180, 'moon', ['light', 'vis', 'night', 'bright'], ['moonTex']);
   surface ??= moonSurface();
   const tex = new RawTexture(surface.data, surface.size, surface.size, 5 /* RGBA */, scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
   mesh.material.setTexture('moonTex', tex);
