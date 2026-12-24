@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Mehr Bilder pro Sekunde auf Ultra:** Die Wasserspiegelung wird nur noch berechnet, wenn wirklich Wasser zu sehen ist. Bisher lief sie auch, wenn der See hinter Hügeln oder Bäumen lag
+- **Weniger Rechenarbeit:** Maschinen und Tiere, die hinter Gestein liegen oder ganz im Nebel verschwinden, werden nicht mehr gezeichnet. Am Aussehen ändert sich nichts
+
 **Neu in 0.11.3 – Tiere laufen ruhig und gehen einander aus dem Weg**
 
 - **Begleiter laufen ruhig:** Sie schütteln sich nicht mehr, hüpfen nicht mehr auf Treppen und Stufen und entscheiden sich an Hindernissen für eine Seite. Sie drehen sich flüssig, laufen sanft an und bremsen vor dir ab

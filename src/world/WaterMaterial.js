@@ -3,11 +3,11 @@
  * (Himmel bzw. echte Umgebung) und Sonnenglanz.
  *
  * Die echte Spiegelung (Ufer, Bäume, Tiere, Gebäude, Mitspieler, ferne Hügel, Wolken, Sonne) rendert die
- * Szene ein zweites Mal von unten gespiegelt – nur wenn Wasser im Bild ist, nur was darin zu sehen sein kann
+ * Szene ein zweites Mal von unten gespiegelt – nur wenn Wasser wirklich zu sehen ist, nur was darin zu sehen sein kann
  * und mit vereinfachtem Material für die Chunks. In den Einstellungen abschaltbar (ohne eigene Wahl: an auf
  * „Hoch“/„Ultra“). Ohne Spiegelung zeigt das Wasser nur die Himmelsfarben.
  */
-import { ShaderMaterial, Effect, MirrorTexture, Plane } from '../core/babylon.js';
+import { AbstractMesh, ShaderMaterial, Effect, MirrorTexture, Plane } from '../core/babylon.js';
 import { bindOrigin } from '../core/LargeWorld.js';
 
 /** Wasserspiegel der Flüsse und Seen (Oberkante der Blöcke auf y = -1, abzüglich Füllhöhe) */
@@ -202,6 +202,17 @@ const CHUNK_RANGE = 128,
 /**
  * Echte Spiegelung der Umgebung auf dem Wasserspiegel (Flüsse/Seen auf Meereshöhe).
  */
+/** Bilder, die der Spiegel weiterläuft, nachdem das letzte Wasser verdeckt wurde */
+const HOLD = 20;
+
+/** Die Grafikkarte prüft bei jedem Zeichnen, ob die Fläche verdeckt ist. Das Wasser selbst wird trotzdem immer gezeichnet. */
+function watch(m) {
+  if (m.occlusionType === AbstractMesh.OCCLUSION_TYPE_OPTIMISTIC) return;
+  m.forceRenderingWhenOccluded = true;
+  m.occlusionQueryAlgorithmType = AbstractMesh.OCCLUSION_ALGORITHM_TYPE_CONSERVATIVE;
+  m.occlusionType = AbstractMesh.OCCLUSION_TYPE_OPTIMISTIC;
+}
+
 export class WaterReflection {
   constructor(scene, waterMat, atlas, ratio = 0.4) {
     this.scene = scene;
@@ -240,6 +251,7 @@ export class WaterReflection {
    * zeichnet der Spiegel neben großen Maschinenparks hunderte unsichtbare Teile (60 -> 34 FPS).
    */
   refresh(fixed, chunkMeshes, waterMeshes, cam) {
+    for (const m of waterMeshes) watch(m);
     this.water = waterMeshes;
     this.fixed = waterMeshes.length ? fixed.filter((m) => m && !m.isDisposed()) : [];
     const N = this.near;
@@ -305,8 +317,11 @@ export class WaterReflection {
     for (const [, m] of items) N.push(m);
   }
 
-  /** Jedes Bild: nur rendern, wenn Wasser im Bild ist, und nur, was sich darin spiegeln kann */
-  update() {
+  /**
+   * Jedes Bild: nur rendern, wenn Wasser zu sehen ist, und nur, was sich darin spiegeln kann. Ob eine Fläche hinter
+   * Hügeln und Bäumen verschwindet, meldet die Grafikkarte (watch); der Spiegel kostet sonst ein Viertel der Bildzeit.
+   */
+  update(cam) {
     const planes = this.scene.frustumPlanes;
     if (!planes) return this.setActive(this.water.length > 0);
     // Kugel im Blickfeld? (Rand: das Blickfeld stammt vom vorigen Bild)
@@ -316,12 +331,26 @@ export class WaterReflection {
     };
     let wet = false;
     for (const m of this.water) {
-      if (m.isDisposed()) continue;
-      const b = m.getBoundingInfo().boundingSphere;
-      if (seen(b.centerWorld.x, b.centerWorld.y, b.centerWorld.z, b.radiusWorld + 4)) {
+      if (m.isDisposed() || !m.isEnabled()) continue;
+      const { boundingSphere: b, boundingBox: q } = m.getBoundingInfo();
+      if (!seen(b.centerWorld.x, b.centerWorld.y, b.centerWorld.z, b.radiusWorld + 4)) {
+        m.isOccluded = false; // alte Antwort verwerfen: beim Hinsehen gilt es erst einmal als sichtbar
+        continue;
+      }
+      // dicht davor oder darin liegt das Auge in der geprüften Box, dann stimmt die Antwort nicht
+      const lo = q.minimumWorld,
+        hi = q.maximumWorld;
+      const near = cam && cam.x > lo.x - 2 && cam.x < hi.x + 2 && cam.y > lo.y - 2 && cam.y < hi.y + 2 && cam.z > lo.z - 2 && cam.z < hi.z + 2;
+      if (near || !m.isOccluded) {
         wet = true;
         break;
       }
+    }
+    // kurz nachlaufen lassen, damit der Spiegel an Kanten nicht flackert
+    if (wet) this.hold = HOLD;
+    else if (this.hold > 0) {
+      this.hold--;
+      wet = this.water.length > 0;
     }
     this.setActive(wet);
     if (!wet) return;

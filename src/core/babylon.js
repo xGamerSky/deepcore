@@ -37,3 +37,8 @@ import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineMa
 import '@babylonjs/core/Meshes/instancedMesh.js';
 import '@babylonjs/core/Meshes/thinInstanceMesh.js';
 import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture.js';
+// Sichtbarkeitsabfrage der Grafikkarte (Wasserspiegelung nur, wenn die Wasserfläche nicht verdeckt ist)
+import '@babylonjs/core/Engines/AbstractEngine/abstractEngine.query.js';
+import '@babylonjs/core/Engines/Extensions/engine.query.js';
+import '@babylonjs/core/Rendering/boundingBoxRenderer.js';
+export { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';

@@ -706,7 +706,7 @@ export class ChunkRenderer {
         }
       R.refresh([...fixedMirror, this.farTile, this.farTrunk, this.farCrown, this.farCone], solids, water, camPos);
     }
-    R.update();
+    R.update(camPos);
     if (R.active) R.setEnv(sm, camPos);
   }
 
