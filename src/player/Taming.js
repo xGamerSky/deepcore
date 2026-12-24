@@ -11,6 +11,7 @@
 import { SPECIES, PET_SPECIES, bodyRadius } from '../world/Animals.js';
 import { foodFor, feedsNeeded } from '../resources/Nature.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
+import { keyFor, keyLabel } from '../core/KeyBindings.js';
 import { resourceName } from '../world/BlockRegistry.js';
 
 const RANGE = 5;
@@ -43,10 +44,10 @@ export class Taming {
   /** Befehle für das Tier im Blick ('' = keine) */
   label() {
     const t = this.target;
-    if (t?.kind === 'mate') return '<span class="key">P</span>Platz';
+    if (t?.kind === 'mate') return `<span class="key">${this.key()}</span>Platz`;
     if (!t?.e?.tame) return '';
     if (!this.mine(t.e)) return '';
-    return `<span class="key">P</span>Mitkommen · <span class="key">Shift+P</span>${t.e.sit ? 'Frei laufen' : 'Platz'}`;
+    return `<span class="key">${this.key()}</span>Mitkommen · <span class="key">Shift+${this.key()}</span>${t.e.sit ? 'Frei laufen' : 'Platz'}`;
   }
 
   update(input, locked) {
@@ -120,7 +121,7 @@ export class Taming {
       if (a) this.hearts(a, !!msg.tame);
       if (!msg.tame) return g.ui.toast(`${name} frisst: ${resourceName(this.food)} (${msg.fed}/${feedsNeeded(bodyRadius(SPECIES[msg.k]))})`, 'info', 1800);
       g.sound.play('coin', 0.6);
-      g.ui.toast(`${name} ist jetzt zahm! Schau es an: [P] nimmt es mit, [Shift+P] lässt es Platz machen.`, 'good', 7000);
+      g.ui.toast(`${name} ist jetzt zahm! Schau es an: [${this.key()}] nimmt es mit, [Shift+${this.key()}] lässt es Platz machen.`, 'good', 7000);
     } else if (msg.op === 'took') {
       if (msg.pet) this.setLook({ pt: Math.max(0, PET_SPECIES.indexOf(msg.k)) });
       else {
@@ -130,6 +131,11 @@ export class Taming {
       g.sound.play('ui');
     }
     g.snapshots.savePlayer();
+  }
+
+  /** Beschriftung der eingestellten Taste (Standard P) */
+  key() {
+    return keyLabel(keyFor(this.game.profile.settings?.keys, 'pet'));
   }
 
   /** [P] bzw. [Shift+P] auf das Tier im Blick */

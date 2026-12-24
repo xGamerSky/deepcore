@@ -2269,7 +2269,7 @@ export const EN_PATTERNS = [
   [/^([\d.]+) Blöcke gebaut\.$/, '$1 blocks built.'],
   [/^(.+) füttern \((\d+)\/(\d+)\)$/, (a, n, m) => `Feed ${t(a)} (${n}/${m})`],
   [/^(.+): Das mag dieses Tier nicht\. Tierfutter aus dem Shop mögen alle\.$/, (a) => `${t(a)}: this animal does not like that. They all like animal feed from the shop.`],
-  [/^(.+) ist jetzt zahm! Schau es an: \[P\] nimmt es mit, \[Shift\+P\] lässt es Platz machen\.$/, (a) => `${t(a)} is now tame! Look at it: [P] takes it along, [Shift+P] makes it stay.`],
+  [/^(.+) ist jetzt zahm! Schau es an: \[([^\]]+)\] nimmt es mit, \[Shift\+[^\]]+\] lässt es Platz machen\.$/, (a, k) => `${t(a)} is now tame! Look at it: [${k}] takes it along, [Shift+${k}] makes it stay.`],
   [/^(.+) frisst: (.+) \((\d+)\/(\d+)\)$/, (a, f, n, m) => `${t(a)} eats: ${t(f)} (${n}/${m})`],
   [/^Dieses Tier gehört (.+)\.$/, 'This animal belongs to $1.'],
   [/^Hier leben schon (\d+) gefütterte Tiere\.$/, 'There are already $1 fed animals here.'],

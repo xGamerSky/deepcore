@@ -4,6 +4,7 @@
  * kommen nie über Zäune oder durch Wände, machen auf Befehl Platz und folgen einem Spieler mit passendem Futter.
  */
 import { SPECIES, bodyRadius, bodySize, petSize } from './Animals.js';
+import { makeRoom, straight, walk } from './AnimalWalk.js';
 import { foodFor } from '../resources/Nature.js';
 
 const NEAR = 100,
@@ -98,6 +99,9 @@ export class FarmAnimals {
           const ang = Math.random() * Math.PI * 2,
             d = Math.random() * ROAM;
           Object.assign(a, { tx: e.x + Math.sin(ang) * d, tz: e.z + Math.cos(ang) * d, state: 'walk' });
+        } else if (a.state === 'idle') {
+          const room = makeRoom(a, this.all.crowd, dt);
+          if (room) Object.assign(a, { tx: room[0], tz: room[1], state: 'walk' });
         }
         if (a.state === 'walk' && !a.vy) {
           if (Math.hypot(a.tx - a.x, a.tz - a.z) >= 0.4) moving = this.walk(a, a.tx, a.tz, v, dt, size);
@@ -105,8 +109,10 @@ export class FarmAnimals {
         }
       }
     }
-    a.speed = moving ? v : 0;
-    G.settle(a, size, dt);
+    if (!moving) a.v = 0;
+    a.speed = moving ? a.v : 0;
+    // dieselbe Standfläche wie beim Laufen (in einer schmalen Lücke ist es schmal)
+    G.settle(a, r.slim > 0 && !e.sit ? petSize(sp) : size, dt);
     this.all.animate(a, sp, dt, moving);
   }
 
@@ -125,23 +131,8 @@ export class FarmAnimals {
 
   /** Einen Schritt Richtung (tx, tz), an Hindernissen seitlich vorbei; false = kein Weg */
   walk(a, tx, tz, v, dt, size) {
-    const l = Math.hypot(tx - a.x, tz - a.z) || 1,
-      ux = (tx - a.x) / l,
-      uz = (tz - a.z) / l,
-      d = Math.min(l, v * dt);
-    for (const ang of [0, 0.7, -0.7, 1.4, -1.4]) {
-      const c = Math.cos(ang),
-        s = Math.sin(ang),
-        vx = ux * c - uz * s,
-        vz = ux * s + uz * c;
-      const to = this.all.ground.step(a, a.x + vx * d, a.z + vz * d, size);
-      if (to === null) continue;
-      this.all.ground.move(a, a.x + vx * d, a.z + vz * d, to, dt);
-      const want = Math.atan2(-vx, -vz);
-      a.yaw += (((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 6);
-      return true;
-    }
-    return false;
+    const G = this.all.ground;
+    return walk(a, tx, tz, v, size.r, dt, this.all.crowd, (x, z) => G.step(a, x, z, size), (x, z, to) => G.move(a, x, z, to, dt), (x, z) => straight(G, a, x, z, size));
   }
 
   sendMove({ e, a }) {

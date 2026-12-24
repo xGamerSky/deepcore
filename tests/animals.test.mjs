@@ -133,3 +133,83 @@ test('Schnauze und Schwanz ragen nicht in Stämme', () => {
   const c = { x: 5.5, y: 1, z: 7, yaw: 1.2 };
   assert.equal(settle(g, c), 0);
 });
+
+// ---- Laufen (AnimalWalk, Companion): ganze Tierwelt ohne Grafik ----
+const { Animals, SPECIES, bodyRadius } = await import('../src/world/Animals.js');
+const { Crowd } = await import('../src/world/AnimalWalk.js');
+const vec = () => ({ x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } });
+const joint = () => ({ position: vec(), rotation: vec() });
+
+function zoo(w, pet) {
+  const g = { chunks: { world: w.body.world }, env: null, machines: null, player: { pos: vec(), yaw: 0 }, profile: { look: { tp: pet } }, remotePlayers: { avatars: new Map() } };
+  const A = Object.create(Animals.prototype);
+  Object.assign(A, { game: g, pets: new Map(), herds: [], voxHerds: new Map(), farm: null, crowd: new Crowd(), ground: new AnimalBody(g), cam: null });
+  Object.defineProperty(A, 'world', { get: () => w.body.world });
+  A.buildAnimal = () => ({ root: joint(), body: joint(), head: joint(), tail: joint(), legs: [], reach: { front: { len: 1.2, w: 0.2, lo: 0.3, hi: 0.9 }, back: { len: 1.2, w: 0.1, lo: 0.3, hi: 0.8 } } });
+  A.disposeView = () => {};
+  A.inRange = A.canStand = () => true;
+  A.voxGround = () => 0;
+  return A;
+}
+/** Zählt ruckartige Richtungswechsel des sichtbaren Modells (Ort, Drehung, Höhe) */
+function shakes(A, path, seconds = 15, dt = 1 / 40) {
+  let last = null,
+    n = 0;
+  for (let t = 0; t < seconds; t += dt) {
+    A.game.player.pos.set(...path(t));
+    A.ground.begin();
+    A.gather();
+    A.updatePets(dt);
+    const r = A.pets.get('me').a.view.root;
+    const p = [r.position.x, r.position.y, r.position.z, r.rotation.y];
+    if (last && t > 1) {
+      const v = p.map((q, i) => q - last.p[i]);
+      v[3] = Math.atan2(Math.sin(v[3]), Math.cos(v[3]));
+      if (last.v) {
+        const u = last.v,
+          a = Math.hypot(v[0], v[2]),
+          b = Math.hypot(u[0], u[2]);
+        if (a > 0.012 && b > 0.012 && a < 1.2 && v[0] * u[0] + v[2] * u[2] < -0.2 * a * b) n++;
+        if (Math.abs(v[3]) > 0.012 && Math.abs(u[3]) > 0.012 && v[3] * u[3] < 0) n++;
+      }
+      last = { p, v };
+    } else last = { p };
+  }
+  return n;
+}
+
+for (const pet of ['rabbit', 'fox', 'bear'])
+  test(`Begleiter schüttelt sich nicht: Kreis, Wald, Treppe (${pet})`, () => {
+    assert.ok(shakes(zoo(flat(), pet), (t) => [4 * Math.cos(t), 1, 4 * Math.sin(t)]) < 10, 'Kreis');
+    const wood = flat();
+    for (let x = -4; x < 60; x += 4) for (const z of [-5, 5, 9, -9]) for (let y = 1; y < 6; y++) wood.set(x + (Math.abs(z) % 3), y, z, 'stone');
+    assert.ok(shakes(zoo(wood, pet), (t) => [t * 3.5, 1, Math.sin(t * 0.8) * 3]) < 10, 'Wald');
+    const stairs = flat();
+    for (let x = 4; x < 40; x++) for (let y = 1; y <= Math.min(12, x - 3); y++) for (let z = -1; z <= 2; z++) stairs.set(x, y, z, 'stone');
+    const A = zoo(stairs, pet);
+    assert.ok(shakes(A, (t) => { const x = Math.min(20, t * 2); return [x, 1 + Math.max(0, Math.min(12, Math.floor(x) - 3)), 0.5]; }) < 15, 'Treppe');
+    assert.ok(A.pets.get('me').a.y > 11, 'kommt oben an');
+  });
+
+test('Tiere laufen nicht durcheinander hindurch', () => {
+  const A = zoo(flat(), 'fox');
+  const h = A.makeHerd('sheep', 5, 5, 0.37, true);
+  h.active = true;
+  for (const a of h.animals) a.view = A.buildAnimal();
+  A.herds.push(h);
+  const dt = 1 / 30;
+  let way = 0;
+  for (let t = 0; t < 40; t += dt) {
+    A.game.player.pos.set(5 + 9 * Math.sin(t * 0.35), 1, 5 + 7 * Math.sin(t * 0.23));
+    A.ground.begin();
+    A.gather();
+    const [x, z] = [h.animals[0].x, h.animals[0].z];
+    A.updateHerd(h, dt, { x: 0, y: 0, z: 0 });
+    A.updatePets(dt);
+    way += Math.hypot(h.animals[0].x - x, h.animals[0].z - z);
+    if (t < 3) continue;
+    const all = [...h.animals.map((a) => [a, bodyRadius(h.sp)]), [A.pets.get('me').a, bodyRadius(SPECIES.fox)]];
+    all.forEach(([a, r], i) => all.slice(0, i).forEach(([b, q]) => assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > (r + q) * 0.8, `Abstand bei ${t.toFixed(1)} s`)));
+  }
+  assert.ok(way > 3, 'die Herde bewegt sich');
+});

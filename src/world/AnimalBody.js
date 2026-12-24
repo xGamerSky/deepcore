@@ -131,7 +131,7 @@ export class AnimalBody {
   }
 
   /** Wie viele Prüfpunkte von Kopf und Schwanz stecken in Blöcken, wenn das Modell um shift nach hinten rückt? */
-  inside(a, yaw, shift, R) {
+  inside(a, yaw, shift, R, moving = false) {
     const sx = Math.sin(yaw),
       sz = Math.cos(yaw),
       y = a.y || 0;
@@ -141,7 +141,16 @@ export class AnimalBody {
         y1 = Math.floor(y + e.hi - 0.08);
       for (let k = 0; k <= TUCK_POINTS; k++) {
         const d = dir * (0.3 + ((e.len - 0.3) * k) / TUCK_POINTS) + shift;
-        for (const w of [0, e.w, -e.w]) for (let by = y0; by <= y1; by++) if (this.cell(Math.floor(a.x + sx * d + sz * w), by, Math.floor(a.z + sz * d - sx * w)) === 1) n++;
+        for (const w of [0, e.w, -e.w]) {
+          const bx = Math.floor(a.x + sx * d + sz * w),
+            bz = Math.floor(a.z + sz * d - sx * w);
+          for (let by = y0; by <= y1; by++) {
+            if (this.cell(bx, by, bz) !== 1) continue;
+            // im Laufen zählt eine einzelne Stufe nicht: darüber steigt es gleich hinweg
+            if (moving && by < y + 0.99 && this.cell(bx, by + 1, bz) === 0) continue;
+            n++;
+          }
+        }
       }
     }
     return n;
@@ -164,16 +173,21 @@ export class AnimalBody {
     } else if (!(Math.abs(a.x - T.x) + Math.abs(a.z - T.z) + Math.abs((a.y || 0) - T.y) + Math.abs(a.yaw - T.yaw) < 0.04) || T.t <= 0) {
       Object.assign(T, { t: 0.4 + Math.random() * 0.2, x: a.x, z: a.z, y: a.y || 0, yaw: a.yaw });
       const best = (yaw) => {
-        let n = this.inside(a, yaw, 0, R),
+        let n = this.inside(a, yaw, 0, R, moving),
           to = 0;
         for (let d = 0.12; n && d <= TUCK_MAX; d += 0.12)
           for (const q of [d, -d]) {
-            const k = this.inside(a, yaw, q, R);
+            const k = this.inside(a, yaw, q, R, moving);
             if (k < n) [n, to] = [k, q];
           }
         return [n, to];
       };
       let [n, to] = best(a.yaw);
+      // im Laufen nur umentscheiden, wenn es wirklich hilft, und nie direkt von vorn nach hinten springen
+      if (moving && to !== T.to) {
+        if (T.to && this.inside(a, a.yaw, T.to, R, moving) <= n + 1 && this.inside(a, a.yaw, 0, R, moving)) to = T.to;
+        else if (to * T.to < 0 || to * (a.tuck || 0) < -0.01) to = 0;
+      }
       T.to = to;
       if (n && !moving)
         for (let d = 0.3; n && d < 3.2; d += 0.3)
@@ -182,10 +196,15 @@ export class AnimalBody {
             if (k < n) [n, T.goal, T.to] = [k, a.yaw + q, t];
           }
       // steht vor der Schnauze etwas, bleibt der Kopf oben und schaut geradeaus
-      T.shy = this.inside(a, T.goal ?? a.yaw, T.to - 0.15, { ...R, front: { ...R.front, w: R.front.w + 0.2, lo: 0 } }) > 0;
+      T.shy = this.inside(a, T.goal ?? a.yaw, T.to - 0.15, { ...R, front: { ...R.front, w: R.front.w + 0.2, lo: 0 } }, moving) > 0;
     }
-    const off = T.to - (a.tuck || 0);
-    a.tuck = Math.abs(off) < 0.002 ? T.to : (a.tuck || 0) + off * Math.min(1, dt * (Math.abs(T.to) > Math.abs(a.tuck || 0) ? 16 : 5));
+    // weich und langsamer als der Schritt, damit das Tier dabei nie rückwärts ruckt
+    const off = T.to - (a.tuck || 0),
+      way = Math.hypot(a.x - (T.px ?? a.x), a.z - (T.pz ?? a.z)),
+      max = moving ? Math.min(dt * 1.1, way * 0.5) : dt * 1.1;
+    T.px = a.x;
+    T.pz = a.z;
+    a.tuck = (a.tuck || 0) + Math.sign(off) * Math.min(Math.abs(off), max, Math.max(0.002, Math.abs(off) * dt * 6));
   }
 
   /** Freie Linie zwischen zwei Stellen (keine Wand, kein Zaun, keine geschlossene Tür)? */

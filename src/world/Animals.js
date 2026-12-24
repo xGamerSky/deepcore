@@ -18,6 +18,8 @@ import { BLOCKS, SOLID, SOFT } from './BlockRegistry.js';
 import { MODELS } from './AnimalModels.js';
 import { PaintedAnimal, modelRadius, modelHeight } from './AnimalPaint.js';
 import { FarmAnimals } from './FarmAnimals.js';
+import { Crowd, makeRoom, straight, walk } from './AnimalWalk.js';
+import { follow, track } from './Companion.js';
 import { AnimalBody, RING } from './AnimalBody.js';
 /** fest und im Weg (Pflanzen und Setzlinge zählen nicht) */
 const blocks = (w, x, y, z) => {
@@ -403,6 +405,8 @@ export class Animals {
     /** Haustiere je Spieler-ID: { kind, a } */
     this.pets = new Map();
     this.ground = new AnimalBody(game);
+    /** alle sichtbaren Bodentiere, damit keins durch ein anderes läuft */
+    this.crowd = new Crowd();
     this.ground.begin();
     this.farm = new FarmAnimals(this);
     this.spawn();
@@ -702,7 +706,7 @@ export class Animals {
       for (let k = 0; k < 8; k++) {
         const tx = x + (R() - 0.5) * 10,
           tz = z + (R() - 0.5) * 10;
-        if (this.canStand(hv, tx, tz)) {
+        if (this.canStand(hv, tx, tz) && animals.every((b) => Math.hypot(b.x - tx, b.z - tz) > bodyRadius(sp) * 2)) {
           ax = tx;
           az = tz;
           break;
@@ -864,6 +868,7 @@ export class Animals {
       this.voxT = 1;
       this.updateVox(cam);
     }
+    this.gather();
     for (const h of this.allHerds()) {
       const d = Math.hypot(h.hx - cam.x, h.hz - cam.z);
       if (!h.active && d < NEAR && this.ready(h.id)) {
@@ -900,6 +905,18 @@ export class Animals {
   }
 
   /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */
+  gather() {
+    const C = this.crowd;
+    C.begin();
+    const add = (a, sp, fixed) => {
+      const b = bodySize(sp);
+      C.add(a, b.r * 0.95, b.h, fixed);
+    };
+    for (const h of this.allHerds()) if (h.active) for (const a of h.animals) add(a, h.sp);
+    for (const r of this.farm?.recs.values() || []) add(r.a, SPECIES[r.e.k], !!r.e.sit);
+    for (const pet of this.pets.values()) add(pet.a, SPECIES[pet.kind], true);
+  }
+
   petTo(pet, p, yaw, rest, size) {
     const a = pet.a,
       G = this.ground;
@@ -909,20 +926,23 @@ export class Animals {
       a.vy = 0;
       a.climb = false;
       a.markX = undefined;
-      a.stuckT = a.tightT = 0;
+      a.stuckT = a.tightT = a.v = 0;
+      pet.goalT = 0;
+      pet.slim = true;
     };
     /** Standhöhe an (x, z), wenn der Begleiter dort hinpasst */
     const stand = (x, z, y) => {
       const f = G.floor(x, z, y + 1);
       return f !== undefined && Math.abs(f - y) <= 1.1 && !G.wet(x, z, f) && G.fits(x, z, f, size) ? f : null;
     };
+    const spare = (x, z) => !this.crowd.hit(a, x, z);
     // rund um den Spieler, zuerst schräg hinter ihm; dazwischen darf keine Wand sein
     for (const ang of [2.6, -2.6, 3.14, 1.9, -1.9, 1.2, -1.2, 0.5, -0.5]) {
       const ux = Math.sin(yaw + ang),
         uz = Math.cos(yaw + ang);
       let f = null;
       for (const k of [0.2, 0.4, 0.6, 0.8, 1]) if ((f = stand(p.x + ux * rest * k, p.z + uz * rest * k, p.y)) === null) break;
-      if (f !== null) return put(p.x + ux * rest, f, p.z + uz * rest);
+      if (f !== null && spare(p.x + ux * rest, p.z + uz * rest)) return put(p.x + ux * rest, f, p.z + uz * rest);
     }
     // im Stollen: ein Stück zurück auf dem Weg des Spielers
     for (let i = pet.trail.length - 1; i >= 0; i--) {
@@ -993,95 +1013,12 @@ export class Animals {
       pet.vx = (pet.vx || 0) * (1 - f) + ((p.x - lp[0]) / Math.max(dt, 0.001)) * f;
       pet.vz = (pet.vz || 0) * (1 - f) + ((p.z - lp[1]) / Math.max(dt, 0.001)) * f;
       pet.last = [p.x, p.z];
-      // Spur des Spielers: im engen Stollen und um Ecken läuft der Begleiter genau diesen Weg nach
-      const trail = pet.trail,
-        last = trail[trail.length - 1];
-      if (!last || Math.hypot(last[0] - p.x, last[1] - p.z) > 0.5) trail.push([p.x, p.z, p.y]);
-      if (trail.length > 40) trail.shift();
-
-      a.away = gap < (a.away ? rest - 0.15 : inner);
-      a.follow = !a.away && dist > (a.follow ? rest + 0.15 : rest + 1.2);
-      let dx = 0,
-        dz = 0,
-        v = 0,
-        moving = false;
-      if (dist > 16 || Math.abs(p.y - a.y) > 6) {
-        // zu weit weg (Teleport, Schacht): direkt zum Spieler
-        this.petTo(pet, p, yaw, rest, size);
-      } else if (a.away) {
-        [dx, dz] = gap > 0.05 ? [(a.x - near.x) / gap, (a.z - near.z) / gap] : [Math.sin(yaw + 2.6), Math.cos(yaw + 2.6)];
-        const pv = Math.hypot(pet.vx, pet.vz);
-        if (near === p && pv > 1 && (dx * pet.vx + dz * pet.vz) / pv > 0.3) {
-          const side = dx * pet.vz - dz * pet.vx >= 0 ? 1 : -1;
-          dx = dx * 0.5 + (side * pet.vz) / pv;
-          dz = dz * 0.5 - (side * pet.vx) / pv;
-          const n = Math.hypot(dx, dz) || 1;
-          dx /= n;
-          dz /= n;
-        }
-        v = Math.min(10, Math.max(sp.walk * 1.6, (rest - gap) * 8));
-      } else if (a.follow) {
-        let sx = p.x + ((a.x - p.x) / dist) * rest,
-          sz = p.z + ((a.z - p.z) / dist) * rest;
-        const fy = this.ground.floor(sx, sz, p.y + 1);
-        if ((a.stuckT || 0) > 0.3 || fy === undefined || Math.abs(fy - p.y) > 1.1 || !this.ground.fits(sx, sz, fy, size)) {
-          let at = 0,
-            best = Infinity;
-          trail.forEach(([tx, tz], i) => {
-            const q = Math.hypot(tx - a.x, tz - a.z);
-            if (q <= best) [best, at] = [q, i];
-          });
-          const to = trail[Math.min(trail.length - 1, at + (best < 0.4 ? 1 : 0))];
-          [sx, sz] = Math.hypot(to[0] - p.x, to[1] - p.z) < inner ? [a.x, a.z] : to;
-        }
-        const d = Math.hypot(sx - a.x, sz - a.z);
-        if (d > 0.05) {
-          [dx, dz] = [(sx - a.x) / d, (sz - a.z) / d];
-          // Rückstand zum Spieler bestimmt das Tempo (er soll auch beim Sprinten nachkommen)
-          v = Math.min(d / Math.max(dt, 0.001), dist > rest + 1.6 ? Math.max(sp.run, dist * 1.8) : sp.walk * 1.6);
-        }
-      }
-      a.speed = 0;
-      a.slim = (a.slim || 0) - dt;
-      let slim = null;
-      if (v > 0 && !a.vy) {
-        // Schräg vor einer Tür: zuerst mittig davor stellen, sonst bleibt er am Rahmen hängen
-        const narrow = !a.away && this.ground.step(a, a.x + dx * v * dt, a.z + dz * v * dt, size) === null;
-        const mid = narrow && this.ground.center(a, dx, dz, v * dt);
-        // pendelt er davor, weil nur der volle Körper nicht durchpasst: schmal machen und geradeaus
-        if (!a.away && !narrow && a.stuckT > 0.35) a.slim = 1.2;
-        if (mid) {
-          const to = this.ground.step(a, mid[0], mid[1], size);
-          if (to !== null) {
-            this.ground.move(a, mid[0], mid[1], to, dt);
-            a.slim = 1.2;
-            a.speed = v;
-            moving = true;
-          }
-        }
-        // Hindernis? -> seitlich vorbei, aber nie näher an einen Spieler heran als inner
-        for (const ang of moving ? [] : a.away ? [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57, 2.1, -2.1] : [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57]) {
-          const ux = dx * Math.cos(ang) - dz * Math.sin(ang),
-            uz = dx * Math.sin(ang) + dz * Math.cos(ang);
-          const nx = a.x + ux * v * dt,
-            nz = a.z + uz * v * dt;
-          if (near && gap < 6) {
-            const k = Math.hypot(near.x - nx, near.z - nz);
-            if (k < inner && k <= gap) continue;
-          }
-          // mit ganzem Körper; nur wo es zu eng ist (Stollen, Tür), macht er sich schmal
-          let to = this.ground.step(a, nx, nz, a.slim > 0 ? size : bodySize(sp));
-          if (to === null && !(a.slim > 0)) slim ??= [nx, nz, ux, uz];
-          if (to === null) continue;
-          this.ground.move(a, nx, nz, to, dt);
-          a.speed = v;
-          moving = true;
-          const want = Math.atan2(-ux, -uz);
-          a.yaw += ((((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI)) * Math.min(1, dt * 8);
-          break;
-        }
-        if (!moving && slim) a.slim = 1.2;
-      }
+      track(pet, p, this.ground, size);
+      let moving = false;
+      // zu weit weg (Teleport, Schacht): direkt zum Spieler
+      if (dist > 16 || Math.abs(p.y - a.y) > 6) this.petTo(pet, p, yaw, rest, size);
+      else moving = follow(pet, p, owners, { rest, inner, gap, near, sizes: [bodySize(sp), size], sp, G: this.ground, crowd: this.crowd, dt });
+      a.speed = moving ? a.v : 0;
       // Kommt er nicht hinterher oder kann nicht ausweichen (Sackgasse), sucht er sich einen Platz beim Spieler
       if (a.follow) {
         // Fortschritt zählt, nicht Bewegung (sonst pendelt er vor einer Wand)
@@ -1095,13 +1032,18 @@ export class Animals {
           else a.stuckT = 1.5;
         }
       } else a.stuckT = 0;
-      a.tightT = gap < 1.1 ? (a.tightT || 0) + dt : 0;
-      if (a.tightT > 0.25) this.petTo(pet, p, yaw, rest, size);
+      // enger Raum: umsetzen, solange er ohnehin ausgeblendet ist
+      a.tightT = gap < PET_HIDE ? (a.tightT || 0) + dt : Math.min(0, (a.tightT || 0) + dt);
+      if (a.tightT > 0.25) {
+        this.petTo(pet, p, yaw, rest, size);
+        a.tightT = -1.5; // im engen Raum nicht dauernd umspringen
+      }
       a.state = moving ? 'walk' : 'idle';
       // Unter ihm geht es tief hinab (Spieler auf der Leiter, im Flug): auf Höhe des Spielers bleiben
       if (this.world) {
         const f = this.ground.floor(a.x, a.z, a.y);
-        this.ground.settle(a, size, dt, f !== undefined && f < p.y - 5 ? p.y : -Infinity);
+        // mit derselben Standfläche wie beim Laufen, sonst rutscht er von jeder Stufe wieder ab
+        this.ground.settle(a, pet.slim === false ? bodySize(sp) : size, dt, f !== undefined && f < p.y - 5 ? p.y : -Infinity);
       }
       // nie im Spieler stehen: ist wirklich kein Platz, bleibt er so lange unsichtbar
       a.view.hide = owners.some(([, q]) => Math.hypot(q.x - a.x, q.z - a.z) < PET_HIDE && Math.abs(q.y - a.y) < 1.8);
@@ -1145,6 +1087,9 @@ export class Animals {
           a.tx = h.hx + (R() - 0.5) * 16;
           a.tz = h.hz + (R() - 0.5) * 16;
           a.state = 'walk';
+        } else {
+          const room = makeRoom(a, this.crowd, dt);
+          if (room) [a.tx, a.tz, a.state] = [...room, 'walk'];
         }
       }
       let moving = false;
@@ -1160,43 +1105,29 @@ export class Animals {
           a.state = 'idle';
           a.timer = 2 + R() * 6;
         } else {
-          const step = Math.min(l, sp0 * dt);
-          // Hindernis (Baum, Fels)? -> seitlich ausweichen statt stehen zu bleiben
-          let ux = dx / l,
-            uz = dz / l,
-            to = null,
-            ok = false;
-          for (const ang of [0, 0.7, -0.7, 1.4, -1.4]) {
-            const c = Math.cos(ang),
-              s = Math.sin(ang);
-            const vx = ux * c - uz * s,
-              vz = ux * s + uz * c;
-            const nx = a.x + vx * step,
-              nz = a.z + vz * step;
-            if (h.vox) to = roam && !this.inRange(h, nx, nz) ? null : this.ground.step(a, nx, nz, bodySize(sp));
-            if (h.vox ? to !== null : this.canStand(h, nx, nz)) {
-              ux = vx;
-              uz = vz;
-              ok = true;
-              break;
-            }
-          }
-          if (ok) {
-            if (h.vox) this.ground.move(a, a.x + ux * step, a.z + uz * step, to, dt);
-            else {
-              a.x += ux * step;
-              a.z += uz * step;
-            }
-            moving = true;
-            const want = Math.atan2(-ux, -uz);
-            let diff = ((want - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-            a.yaw += diff * Math.min(1, dt * 6);
-          } else {
+          moving = walk(
+            a, a.tx, a.tz, sp0, bodyRadius(sp), dt, this.crowd,
+            (x, z) => (h.vox ? (roam && !this.inRange(h, x, z) ? null : this.ground.step(a, x, z, bodySize(sp))) : this.canStand(h, x, z) ? 0 : null),
+            (x, z, to) => {
+              if (h.vox) this.ground.move(a, x, z, to, dt);
+              else [a.x, a.z] = [x, z];
+            },
+            (x, z) => (h.vox ? straight(this.ground, a, x, z, bodySize(sp)) : this.canStand(h, x, z)),
+          );
+          // kein Weg oder kein Fortschritt: kurz stehen bleiben, dann woanders hin
+          a.lost = moving && l < (a.near ?? Infinity) - 0.2 ? 0 : (a.lost || 0) + dt;
+          if (!a.lost) a.near = l;
+          if (!moving || a.lost > 2.5) {
             a.state = 'idle';
-            a.timer = 0.5 + R();
+            a.timer = 0.5 + R() * 2;
+            moving = false;
           }
         }
-        a.speed = moving ? sp0 : 0;
+        if (a.state === 'idle') {
+          a.near = undefined;
+          a.lost = a.v = 0;
+        }
+        a.speed = moving ? a.v : 0;
       } else a.speed = 0;
       if (h.vox) this.ground.settle(a, bodySize(sp), dt);
       this.animate(a, sp, dt, moving);

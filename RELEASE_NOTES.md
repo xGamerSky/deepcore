@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Begleiter laufen ruhig:** Sie schütteln sich nicht mehr, hüpfen nicht mehr auf Treppen und Stufen und entscheiden sich an Hindernissen für eine Seite. Sie drehen sich flüssig, laufen sanft an und bremsen vor dir ab
+- **Tiere gehen umeinander herum:** Kein Tier läuft mehr durch ein anderes, weder in der Herde noch im Gehege noch als Begleiter. Stehende Tiere machen Platz
+- **Geführte Tiere** bleiben in schmalen Zauntoren nicht mehr hängen
+- **Tastenhinweis:** Der Hinweis am Tier zeigt jetzt die Taste, die du in den Einstellungen gewählt hast
+
 **Neu in 0.11.2 – Tiere machen Platz und bleiben im Gehege**
 
 - **Platz:** Schau deinen Begleiter an und drücke [P], dann setzt er sich hin und bleibt dort, auch nach dem Beenden. Noch einmal [P] nimmt ihn wieder mit, [Shift+P] lässt ihn frei in der Nähe herumlaufen
