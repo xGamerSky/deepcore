@@ -101,6 +101,7 @@ Das klappt **übers Internet, ohne eigenen Server und kostenlos**:
 | C | Abbaufläche umschalten (5×5 → 3×3 → einzelner Block), wenn Upgrade gekauft |
 | R | Erzscanner (Erze durch Wände sehen, 20 s Abklingzeit) · mit dem Bauplaner: Plan drehen |
 | M | Karte & Wegpunkte (Klick auf die Karte setzt einen Wegpunkt, 🧭 = Navigation im Kompass) |
+| O | Musikplayer (Leertaste: Pause, ← →: 10 Sekunden springen) |
 | Leertaste im Wasser | Nach oben schwimmen |
 | V | Rohrpost: Rucksack von überall einlagern (Upgrade) |
 | Enter | Chat |
@@ -188,8 +189,9 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 - **Spielerfarben:** In den Einstellungen wählbar (8 Farben) – für Figur, Chat, Karte und Rangliste.
 - **Charakter-Editor:** Im Hauptmenü („Charakter“) und im Spiel (Einstellungen) gestaltet jeder seine Figur: Statur, Haut, Augen, Frisur, Haarfarbe, Bart, Kopfbedeckung, Brille, Kleidung, Zweitfarbe und Rücken-Ausrüstung. Der Look wird im Profil gespeichert, beim Beitreten an den Host geschickt und an alle verteilt (`hello.look`, `plook`).
 - **Maschinen schalten:** Jede Maschine hat einen Ein/Aus-Schalter (`m.off`, Status `off`); Stromverbraucher haben einen Vorrang Hoch/Normal/Niedrig (`m.prio`), nach dem `powerNetworks` bei Strommangel verteilt (`net.prioRatio`). Käufe, die Material aus dem gemeinsamen Lager nehmen, fragen vorher nach (abschaltbar).
-- **Soundtrack (src/core/Music.js, src/core/music/):** „DEEPCORE – Original Soundtrack Collection“ mit 5 EPs × 6 Stücken (je 2:34–3:49, zusammen gut 90 Minuten), komplett live synthetisiert: *Echoes Beneath* (Dark Ambient, Höhlen), *Iron & Industry* (Industrial, Maschinenparks), *Beyond the Mountains* (Epic Orchestral, Oberwelt), *Tales of the Frontier* (Medieval Folk, Basis und Nacht), *Deepcore Protocol* (Synthwave, große Tiefe und fremde Planeten). Jedes Stück hat eigene Tonart, Tempo, Akkordfolgen, Form (Intro, Thema, Gegenthema, Höhepunkt, Ausklang) und Hauptinstrument; die Melodien werden aus dem Titel abgeleitet und klingen deshalb bei jedem Abspielen gleich. Die EP wählt sich nach dem Ort oder fest in den Einstellungen, dazu „Nächster Titel“ und eine abschaltbare Titelanzeige.
-- **Einstellungen:** Grafikqualität Niedrig bis Ultra, Sichtweite, automatische Auflösung für schwache Rechner, FPS-Anzeige, Sichtfeld, Lautstärke, Musik und Soundtrack-Auswahl, frei belegbare Tasten und Sprache **Deutsch / Englisch**.
+- **Soundtrack (src/core/Music.js, src/core/music/):** „DEEPCORE – Original Soundtrack Collection“ mit 5 EPs × 6 Stücken (zusammen gut 90 Minuten), komplett live synthetisiert, ohne Audiodateien: *Echoes Beneath* (Dark Ambient), *Iron & Industry* (Industrial), *Beyond the Mountains* (Epic Orchestral), *Tales of the Frontier* (Medieval Folk), *Deepcore Protocol* (Sci-Fi Synthwave). `Compose.js` schreibt jedes Stück aus einem eigenen Motiv: achttaktige Phrasen mit offenem und geschlossenem Schluss, Gegenthema, Höhepunkt, Gegenstimme und Akkorde mit kurzen Wegen; aus vielen Entwürfen gewinnt der musikalisch beste, der Titel bestimmt den Zufall. `Arrange.js` verteilt es auf die Besetzung des Stücks (`CAST` in `Tracks.js`, dort auch die gemessenen Pegel), `Synth.js` erzeugt den Klang mit eigenem Raum je Genre. Neue Stücke: Zeile in `TRACKS` und `CAST` ergänzen.
+- **Musikplayer (src/ui/MusicUI.js, Taste O):** Alben mit Cover, Titelliste, Favoriten, Zufall, Wiederholung, Springen im Titel, Lautstärke und Frequenzanzeige. „Passend zum Ort“ lässt das Spiel wählen (Höhle, Maschinenpark, Oberwelt, Basis, große Tiefe und fremde Planeten); wer selbst ein Stück startet, hört die gewählte Liste weiter. Ein kleiner Player zeigt im Bild den Titel an (Einstellungen: bei neuem Titel, immer, aus). Die Reihenfolge steht in `music/Playlist.js`.
+- **Einstellungen:** Grafikqualität Niedrig bis Ultra, Sichtweite, automatische Auflösung für schwache Rechner, FPS-Anzeige, Sichtfeld, Lautstärke, Musik und kleiner Musikplayer, frei belegbare Tasten und Sprache **Deutsch / Englisch**.
 - **Aus Löchern herauskommen:** Leitern (16 Stück für 15 ¢), Enterhaken (150 ¢) oder [H] / Menü „Zurück zum Startpunkt“ (noch einmal [H] bricht ab). Neben dem Startpunkt steht danach ein Portal, das einmal an die alte Stelle zurückführt.
 - **Ausrüstung (Shop → Ausrüstung):**
   - Kompass mit Richtung und Entfernung zur Basis.
@@ -326,6 +328,7 @@ scripts/              build-textures.cjs: baut den Texturatlas aus art/textures 
 - **Gelände:** Alle Generationen auf allen Planeten sehen noch genauso aus (`tests/terrain.json`). Für eine neue Generation ergänzt `npm run test:terrain` die fehlenden Fingerabdrücke.
 - **Spielweg:** Von der Holzschaufel bis zur letzten Beschichtung gibt es keine Sackgasse, jede Maschine ist bezahlbar.
 - **Mehrspieler:** Vier Spieler an einem echten `HostManager` (Graben, Rechte, Markierungen, Händler, Weltereignisse).
+- **Musik:** Melodien bleiben im Tonumfang, schließen richtig und unterscheiden sich; Reihenfolge, Zufall und Favoriten im Player.
 - **Daten und Englisch:** eindeutige Nummern, gültige Rezepte und Kosten, vorhandene Bilder, übersetzte Texte.
 
 ### Performance-Grundsätze

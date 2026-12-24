@@ -4,23 +4,47 @@
  * Genres ihren eigenen Raumklang bekommen: trockene Maschinenhalle, weite Höhle, Konzertsaal …
  */
 
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
+/** Räume: [Nachhall in s, Dämpfung der Höhen, Vorverzögerung in s, Pegel] */
+const ROOMS = {
+  ambient: [5.2, 0.75, 0.045, 1.05], // Höhle
+  industrial: [1.9, 0.6, 0.02, 0.8], // Werkhalle
+  orchestral: [2.9, 0.7, 0.03, 0.95], // Konzertsaal
+  folk: [1.1, 0.8, 0.012, 0.75], // Wirtsstube
+  synthwave: [2.4, 0.35, 0.03, 0.9], // Hallplatte
+};
+
+/** je Tonausgabe: berechnete Räume und Rauschen – gelten für alle Stücke */
+const shared = new WeakMap();
+function store(ctx) {
+  let c = shared.get(ctx);
+  if (!c) shared.set(ctx, (c = { rooms: new Map(), noise: null, ks: new Map() }));
+  return c;
+}
+
 /** Stereo-Hall als erzeugte Impulsantwort (dicht, nach oben hin dunkler werdend) */
-function makeImpulse(ctx, secs, damp) {
+function makeImpulse(ctx, [secs, damp, pre]) {
   const sr = ctx.sampleRate;
+  const p0 = Math.floor(sr * pre);
   const len = Math.floor(sr * secs);
-  const buf = ctx.createBuffer(2, len, sr);
+  const buf = ctx.createBuffer(2, p0 + len, sr);
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c);
     let lp = 0;
     for (let i = 0; i < len; i++) {
       const x = i / len;
-      const a = Math.min(1, x * 40) * Math.pow(1 - x, 2.2);
+      const a = Math.min(1, x * 60) * Math.pow(1 - x, 2.4);
       // Tiefpass wird mit der Zeit stärker: Höhen klingen schneller ab
-      const k = 0.85 - damp * x * 0.75;
+      const k = 0.92 - damp * Math.sqrt(x) * 0.8;
       lp = lp * (1 - k) + (Math.random() * 2 - 1) * k;
-      d[i] = lp * a;
+      d[p0 + i] = lp * a;
+    }
+    // frühe Rückwürfe von Wänden, links und rechts verschieden
+    for (let r = 0; r < 7; r++) {
+      const at = p0 + Math.floor(sr * (0.004 + (r + (c ? 0.45 : 0)) * 0.0071 * (0.6 + secs * 0.25)));
+      if (at < d.length) d[at] += (r % 2 ? -1 : 1) * 0.55 * Math.pow(0.78, r);
     }
   }
   return buf;
@@ -37,27 +61,43 @@ function tanhCurve(drive) {
 }
 
 export class Synth {
-  constructor(ctx) {
+  /** room: Name aus ROOMS; out: Ziel (Standard: Lautsprecher) */
+  constructor(ctx, room = 'orchestral', out = ctx.destination) {
     this.ctx = ctx;
+    const st = store(ctx);
+    // Summe: Klangregelung → Kompressor → Begrenzer → Lautstärke
+    this.mix = ctx.createGain();
+    const cut = this._node('highpass', 28);
+    const low = this._node('lowshelf', 110, -1.5);
+    const mud = this._node('peaking', 330, -2);
+    mud.Q.value = 0.8;
+    const air = this._node('highshelf', 3800, 5);
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.knee.value = 14;
+    comp.ratio.value = 2.5;
+    comp.attack.value = 0.015;
+    comp.release.value = 0.25;
+    this.trim = ctx.createGain();
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -5;
+    lim.knee.value = 2;
+    lim.ratio.value = 20;
+    lim.attack.value = 0.002;
+    lim.release.value = 0.12;
     this.master = ctx.createGain();
     this.master.gain.value = 0;
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 12;
-    comp.ratio.value = 3;
-    comp.attack.value = 0.01;
-    comp.release.value = 0.25;
-    this.mix = ctx.createGain();
-    this.mix.connect(comp);
-    comp.connect(this.master);
-    this.master.connect(ctx.destination);
+    [this.mix, cut, low, mud, air, comp, this.trim, lim, this.master, out].reduce((x, y) => (x.connect(y), y));
+    this.bus = lim; // Abgriff für die Anzeige: vor der Lautstärke
 
     // Hall
+    const R = ROOMS[room] || ROOMS.orchestral;
+    if (!st.rooms.has(room)) st.rooms.set(room, makeImpulse(ctx, R));
     this.revIn = ctx.createGain();
     this.reverb = ctx.createConvolver();
-    this.reverb.buffer = makeImpulse(ctx, 3.4, 0.9);
+    this.reverb.buffer = st.rooms.get(room);
     this.revOut = ctx.createGain();
-    this.revOut.gain.value = 0.9;
+    this.revOut.gain.value = R[3];
     this.revIn.connect(this.reverb);
     this.reverb.connect(this.revOut);
     this.revOut.connect(this.mix);
@@ -87,9 +127,16 @@ export class Synth {
     panL.connect(this.revIn);
 
     this.channels = new Map();
-    this.noise = this._noiseBuffer(2);
-    this.ksCache = new Map();
-    this.shaper = null;
+    this.noise = st.noise ??= this._noiseBuffer(2);
+    this.ksCache = st.ks;
+  }
+
+  _node(type, f, gain = 0) {
+    const b = this.ctx.createBiquadFilter();
+    b.type = type;
+    b.frequency.value = f;
+    b.gain.value = gain;
+    return b;
   }
 
   _noiseBuffer(secs) {
@@ -115,7 +162,7 @@ export class Synth {
     const ctx = this.ctx;
     let c = this.channels.get(name);
     if (!c) {
-      c = { in: ctx.createGain(), out: ctx.createGain(), pump: ctx.createGain(), rev: ctx.createGain(), dly: ctx.createGain(), pan: ctx.createStereoPanner() };
+      c = { in: ctx.createGain(), out: ctx.createGain(), pump: ctx.createGain(), rev: ctx.createGain(), dly: ctx.createGain(), pan: ctx.createStereoPanner(), spots: new Map() };
       let node = c.in;
       if (opt.drive) {
         const ws = ctx.createWaveShaper();
@@ -151,6 +198,31 @@ export class Synth {
     return c;
   }
 
+  /** Eingang eines Kanals an einem Platz im Stereobild (-1 links … 1 rechts) */
+  at(name, pan = 0) {
+    const c = this.ch(name);
+    const k = Math.round(pan * 5);
+    if (!k) return c.in;
+    let n = c.spots.get(k);
+    if (!n) {
+      n = this.ctx.createStereoPanner();
+      n.pan.value = k / 5;
+      n.connect(c.in);
+      c.spots.set(k, n);
+    }
+    return n;
+  }
+
+  /** zwei Eingänge links/rechts vor einem gemeinsamen Ziel: verteilt verstimmte Stimmen */
+  _sides(dest, width) {
+    return [-width, width].map((v) => {
+      const n = this.ctx.createStereoPanner();
+      n.pan.value = v;
+      n.connect(dest);
+      return n;
+    });
+  }
+
   /** "Pumpen" (Sidechain-Effekt der Synthwave-Musik): Kanal duckt kurz bei jedem Kick */
   duck(names, t, depth = 0.55, rel = 0.28) {
     for (const n of names) {
@@ -163,11 +235,19 @@ export class Synth {
     }
   }
 
-  dispose() {
-    this.master.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3);
+  /** ausblenden (fade in s) und danach vom Ausgang lösen */
+  dispose(fade = 0.6) {
+    const t = this.ctx.currentTime;
     const m = this.master;
-    setTimeout(() => m.disconnect(), 2000);
+    m.gain.cancelScheduledValues(t);
+    m.gain.setValueAtTime(m.gain.value, t);
+    m.gain.setTargetAtTime(0, t, fade / 4);
+    setTimeout(() => {
+      m.disconnect();
+      this.revIn.disconnect();
+      this.dlyFb.disconnect();
+      this.mix.disconnect();
+    }, fade * 1500 + 200);
   }
 
   // ------------------------------------------------------------------ Bausteine
@@ -270,10 +350,11 @@ export class Synth {
     const voices = o.voices ?? 2;
     const det = o.det ?? 8;
     const oscs = [];
+    const side = this._sides(f, o.wide ?? 0.75);
     for (const n of notes) {
       for (let v = 0; v < voices; v++) {
         const d = voices === 1 ? 0 : -det + (2 * det * v) / (voices - 1);
-        oscs.push(this._osc(o.wave ?? 'sawtooth', mtof(n), t, end, f, d + (Math.random() - 0.5) * 3));
+        oscs.push(this._osc(o.wave ?? 'sawtooth', mtof(n), t, end, voices > 2 && v === (voices - 1) / 2 ? f : side[(v + notes.indexOf(n)) % 2], d + (Math.random() - 0.5) * 3));
       }
     }
     if (o.vib) this._vibrato(oscs, t, end, 4.8 + Math.random(), o.vib, 0.4);
@@ -281,7 +362,7 @@ export class Synth {
   }
 
   strings(ch, t, notes, dur, vel = 0.05, o = {}) {
-    return this.pad(ch, t, notes, dur, { wave: 'sawtooth', voices: 3, det: 9, cut: o.cut ?? 2600, q: 0.3, a: o.a ?? 0.35, r: o.r ?? 0.7, vel, vib: 9 });
+    return this.pad(ch, t, notes, dur, { wave: 'sawtooth', voices: 3, det: 9, cut: o.cut ?? 3400, q: 0.3, a: o.a ?? 0.35, r: o.r ?? 0.7, vel, vib: 9, wide: o.wide ?? (notes.length > 1 ? 0.85 : 0.35) });
   }
 
   /** Chor ("Aah"/"Ooh"/"Uuh"): Sägezahn durch Vokal-Formanten */
@@ -296,7 +377,10 @@ export class Synth {
       sum.connect(bp);
     }
     const oscs = [];
-    for (const n of notes) for (const d of [-11, 0, 12]) oscs.push(this._osc('sawtooth', mtof(n), t, end, sum, d));
+    const side = this._sides(sum, notes.length > 1 ? 0.9 : 0.4);
+    for (const n of notes) [-11, 0, 12].forEach((d, k) => oscs.push(this._osc('sawtooth', mtof(n), t, end, k === 1 ? sum : side[k >> 1], d)));
+    // Atem macht die Stimmen luftig
+    this._noise(t, end, this._filter('bandpass', 5200, 0.6, this._gain(g, 0.05)));
     this._vibrato(oscs, t, end, 5, 10, 0.5);
     return end;
   }
@@ -344,7 +428,8 @@ export class Synth {
   // ------------------------------------------------------------------ Melodie-Instrumente
 
   piano(ch, t, n, vel = 0.1, len = 2) {
-    const c = this.ch(ch);
+    // tiefe Töne links, hohe rechts – wie vor dem Flügel
+    const c = { in: this.at(ch, clamp((n - 66) / 28, -0.6, 0.6)) };
     const f = mtof(n);
     const dec = Math.max(0.6, 3.2 - (n - 48) * 0.04) * Math.min(1.6, 0.6 + len * 0.4);
     const out = this._gain(c.in, 1);
@@ -365,8 +450,8 @@ export class Synth {
     return end;
   }
 
-  bell(ch, t, n, vel = 0.05, long = 1) {
-    const c = this.ch(ch);
+  bell(ch, t, n, vel = 0.05, long = 1, pan = 0) {
+    const c = { in: this.at(ch, pan) };
     let end = t;
     for (const [r, a, d] of [[1, 1, 3.2], [2.76, 0.4, 1.7], [5.4, 0.16, 0.8], [8.93, 0.06, 0.4]]) {
       const g = this._gain(c.in);
@@ -378,8 +463,8 @@ export class Synth {
   }
 
   /** Kristall/Glas: weiche, schwebende Sinusklänge */
-  glass(ch, t, n, vel = 0.05, dur = 2) {
-    const c = this.ch(ch);
+  glass(ch, t, n, vel = 0.05, dur = 2, pan = 0) {
+    const c = { in: this.at(ch, pan) };
     const g = this._gain(c.in);
     const end = this._env(g.gain, t, dur * 0.3, 0.03, vel, dur * 1.4, 0.6, 0.4);
     const o1 = this._osc('sine', mtof(n), t, end, g);
@@ -389,9 +474,80 @@ export class Synth {
     return end;
   }
 
+  /** E-Piano: Sinus mit Frequenzmodulation, heller Anschlag */
+  epiano(ch, t, n, vel = 0.08, len = 1) {
+    const f = mtof(n);
+    const dec = Math.max(0.7, 2.6 - (n - 48) * 0.03) * Math.min(1.5, 0.6 + len * 0.4);
+    const g = this._gain(this.at(ch, clamp((n - 66) / 30, -0.5, 0.5)));
+    const end = this._decay(g.gain, t, vel, dec, 0.004);
+    const car = this._osc('sine', f, t, end, g);
+    const mg = this._gain(car.frequency);
+    this._decay(mg.gain, t, f * (0.6 + vel * 9), dec * 0.45, 0.002);
+    this._osc('sine', f, t, end, mg, 3);
+    const tg = this._gain(g);
+    const te = this._decay(tg.gain, t, 0.16, 0.35, 0.002);
+    this._osc('sine', f * 7, t, te, tg);
+    return end;
+  }
+
+  /** Marimba/Holzstäbe: warmer Grundton, kurzer Oberton */
+  marimba(ch, t, n, vel = 0.1, pan = 0) {
+    const f = mtof(n);
+    const to = this.at(ch, pan);
+    let end = t;
+    for (const [r, a, d] of [[1, 1, 0.75], [3.93, 0.32, 0.16], [9.6, 0.1, 0.05]]) {
+      const g = this._gain(to);
+      const e = this._decay(g.gain, t, vel * a, (d * 60) / Math.max(40, n - 6), 0.002);
+      this._osc('sine', f * r, t, e, g);
+      end = Math.max(end, e);
+    }
+    return end;
+  }
+
+  /** Celesta: kleine, helle Glöckchen */
+  celesta(ch, t, n, vel = 0.05, pan = 0) {
+    const f = mtof(n);
+    const to = this.at(ch, pan);
+    let end = t;
+    for (const [r, a, d] of [[1, 1, 1.5], [2, 0.18, 0.9], [4.02, 0.28, 0.4]]) {
+      const g = this._gain(to);
+      const e = this._decay(g.gain, t, vel * a, d, 0.002);
+      this._osc('sine', f * r, t, e, g);
+      end = Math.max(end, e);
+    }
+    return end;
+  }
+
+  /** Orgel: Sinus-Register, leicht drehend */
+  organ(ch, t, notes, dur, vel = 0.05, o = {}) {
+    const g = this._gain(this.at(ch));
+    const end = this._env(g.gain, t, dur, o.a ?? 0.06, vel / Math.sqrt(notes.length), o.r ?? 0.3);
+    const side = this._sides(g, 0.6);
+    const oscs = [];
+    for (const n of notes)
+      [[0.5, 0.5], [1, 1], [2, 0.45], [3, 0.22], [4, 0.14]].forEach(([r, a], k) => oscs.push(this._osc('sine', mtof(n) * r, t, end, this._gain(side[k % 2], a))));
+    this._vibrato(oscs, t, end, o.rate ?? 0.9, 6, 0.1);
+    return end;
+  }
+
+  /** Hackbrett: zwei helle, leicht verstimmte Saiten */
+  dulcimer(ch, t, n, vel = 0.12, pan = 0) {
+    this.pluck(ch, t, n, vel * 0.7, 0.9, 1.6, pan - 0.15);
+    return this.pluck(ch, t + 0.007, n, vel * 0.5, 0.8, 1.6, pan + 0.2);
+  }
+
+  /** Streicher gezupft */
+  pizz(ch, t, n, vel = 0.15, pan = 0) {
+    this.pluck(ch, t, n, vel, 0.3, 0.5, pan);
+    const g = this._gain(this.at(ch, pan));
+    const e = this._decay(g.gain, t, vel * 0.45, 0.16, 0.003);
+    this._osc('triangle', mtof(n), t, e, g);
+    return e;
+  }
+
   /** gezupfte Saite (Karplus-Strong, vorab berechnet und zwischengespeichert) */
-  pluck(ch, t, n, vel = 0.1, bright = 0.5, secs = 2.2) {
-    const key = n * 10 + Math.round(bright * 9);
+  pluck(ch, t, n, vel = 0.1, bright = 0.5, secs = 2.2, pan = 0) {
+    const key = `${n}:${Math.round(bright * 9)}:${secs}`;
     let buf = this.ksCache.get(key);
     const sr = this.ctx.sampleRate;
     const f = mtof(n);
@@ -414,7 +570,7 @@ export class Synth {
       for (let i = N; i < len; i++) y[i] = loss * 0.5 * (y[i - N] + y[i - N - 1 < 0 ? 0 : i - N - 1]);
       this.ksCache.set(key, buf);
     }
-    const c = this.ch(ch);
+    const c = { in: this.at(ch, pan) };
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = period / (N + 0.5);
@@ -509,7 +665,7 @@ export class Synth {
 
   /** kurzer Sequencer-/Arpeggio-Ton */
   arp(ch, t, n, vel = 0.04, cut = 2000, o = {}) {
-    const c = this.ch(ch);
+    const c = { in: this.at(ch, o.pan ?? 0) };
     const g = this._gain(c.in);
     const end = this._decay(g.gain, t, vel, o.dec ?? 0.22, 0.003);
     const lp = this._filter('lowpass', cut, o.q ?? 6, g);
@@ -600,16 +756,16 @@ export class Synth {
     this._noise(t, t + 0.25, this._filter('bandpass', 1200, 1.2, g));
   }
 
-  hat(ch, t, vel = 0.08, open = false) {
-    const c = this.ch(ch);
+  hat(ch, t, vel = 0.08, open = false, pan = 0.2) {
+    const c = { in: this.at(ch, pan) };
     const g = this._gain(c.in);
     const end = this._decay(g.gain, t, vel, open ? 0.28 : 0.045, 0.001);
     this._noise(t, end, this._filter('highpass', 7500, 0.7, g));
     return end;
   }
 
-  shaker(ch, t, vel = 0.05) {
-    const c = this.ch(ch);
+  shaker(ch, t, vel = 0.05, pan = -0.4) {
+    const c = { in: this.at(ch, pan) };
     const g = this._gain(c.in);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vel, t + 0.02);
@@ -628,8 +784,8 @@ export class Synth {
   }
 
   /** Metallschlag (Industrie): unharmonische Rechteckwellen */
-  metal(ch, t, vel = 0.08, pitch = 1, dec = 0.3) {
-    const c = this.ch(ch);
+  metal(ch, t, vel = 0.08, pitch = 1, dec = 0.3, pan = 0) {
+    const c = { in: this.at(ch, pan) };
     const g = this._gain(c.in);
     const end = this._decay(g.gain, t, vel, dec, 0.001);
     const bp = this._filter('bandpass', 3200 * pitch, 1.1, g);
@@ -688,8 +844,8 @@ export class Synth {
     for (let i = 0; i < steps; i++) this.timpani(ch, t + i * 0.06, n, vel * (0.15 + (0.85 * i) / steps), 0.35);
   }
 
-  taiko(ch, t, vel = 0.4) {
-    const c = this.ch(ch);
+  taiko(ch, t, vel = 0.4, pan = 0) {
+    const c = { in: this.at(ch, pan) };
     const g = this._gain(c.in);
     const end = this._decay(g.gain, t, vel, 0.75, 0.003);
     const o = this._osc('sine', 95, t, end, g);

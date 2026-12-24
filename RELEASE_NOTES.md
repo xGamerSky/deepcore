@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Musikplayer [O]:** Alle fünf Soundtracks mit Cover, Titelliste und Favoriten. Dazu Pause, Vor und Zurück, Springen im Titel, Zufall, Wiederholung, Lautstärke und eine Anzeige, die sich zur Musik bewegt
+- **Passend zum Ort:** Wie bisher wählt das Spiel die Musik nach Höhle, Basis, Maschinenpark, Oberwelt oder Planet. Startest du selbst ein Stück, läuft deine Liste weiter
+- **Alle 30 Stücke überarbeitet:** Jedes hat jetzt ein eigenes, wiedererkennbares Motiv, eine Gegenstimme, einen richtigen Schluss und eine eigene Besetzung
+- **Besserer Klang:** Breiteres Stereobild, eigener Raumklang je Soundtrack (Höhle, Werkhalle, Konzertsaal, Wirtsstube, Hallplatte), neue Instrumente wie E-Piano, Marimba, Celesta, Orgel und Hackbrett. Alle Stücke sind gleich laut
+- **Kleiner Player im Bild:** Zeigt bei einem neuen Titel kurz Cover, Name und Zeit. Unter „Grafik & Ton“ auch dauerhaft oder ganz aus
+
 **Neu in 0.11.4 – Mehr Bilder pro Sekunde**
 
 - **Mehr Bilder pro Sekunde auf Ultra**, vor allem am Maschinenpark, beim Fliegen und am Wasser. Am Aussehen ändert sich nichts

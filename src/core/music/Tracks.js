@@ -63,6 +63,51 @@ export const TRACKS = [
   { ep: 4, t: 'Beyond the Singularity', key: 53, mode: 'minor', bpm: 84, m: 4, harm: 2, form: 'I8 A16 B16 A8 C16 A8 O8', prog: { A: '1 6 3 7', B: '6 4 1 5m', C: '4 6 7 1' }, lead: 'lead', feat: ['dreamy'] },
 ];
 
+/**
+ * Besetzung je Stück (gleiche Reihenfolge wie TRACKS): [Fläche, Begleitung, Gegenstimme, Ausgleich in dB, Melodie in dB].
+ * Beide Werte sind gemessen: Alle Stücke wirken gleich laut, die Melodie steht überall klar vor der Begleitung.
+ */
+const CAST = [
+  ['strings', 'piano', 'cello', 0.1, -7],
+  ['choir', 'marimba', 'strings', -0.6, 4.2],
+  ['shimmer', 'glass', 'choir', -4.0, 6.3],
+  ['choir', 'harp', 'horn', -2.1, -2.2],
+  ['warm', 'epiano', 'cello', -2.4, -1.8],
+  ['choir', 'bell', 'choir', -1.3, -2.8],
+
+  ['saw', 'saw', 'brass', -2.0, -2.2],
+  ['organ', 'marimba', 'synth', -1.9, 4.2],
+  ['saw', 'pizz', 'strings', -3.1, 4.0],
+  ['warm', 'square', 'epiano', -3.2, 0.1],
+  ['strings', 'pizz', 'strings', -3.4, 2.9],
+  ['organ', 'pulse', 'brass', -2.5, -3.9],
+
+  ['strings', 'harp', 'cello', -0.8, 3.0],
+  ['strings', 'pizz', 'horn', 0.0, 0.8],
+  ['choir', 'celesta', 'cello', -0.7, 4.5],
+  ['strings', 'pizz', 'strings', -0.0, 2.2],
+  ['strings', 'piano', 'choir', -0.7, 2.2],
+  ['strings', 'harp', 'brass', 0.2, 3.0],
+
+  ['none', 'lute', 'cello', 0.6, 2.6],
+  ['warm', 'harp', 'cello', 2.1, 1.4],
+  ['none', 'dulcimer', 'fiddle', 4.3, 1.0],
+  ['none', 'lute', 'whistle', 6.0, 3.0],
+  ['none', 'dulcimer', 'cello', 2.1, 1.1],
+  ['strings', 'harp', 'celesta', 6.7, -2.8],
+
+  ['saw', 'saw', 'epiano', -0.4, 1.1],
+  ['warm', 'epiano', 'strings', -2.9, 6.0],
+  ['saw', 'pulse', 'synth', -0.4, 1.9],
+  ['saw', 'celesta', 'epiano', -0.1, 1.6],
+  ['saw', 'square', 'brass', -2.5, 2.9],
+  ['choir', 'epiano', 'choir', -0.2, 3.1],
+];
+TRACKS.forEach((t, i) => {
+  [t.pad, t.comp, t.cnt, t.trim, t.leadDb] = CAST[i];
+  t.no = i % 6;
+});
+
 export const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11],
   minor: [0, 2, 3, 5, 7, 8, 10],

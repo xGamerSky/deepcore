@@ -505,6 +505,47 @@ Bildrate (FPS) anzeigen|Show frame rate (FPS)
 Sichtfeld (FOV)|Field of view (FOV)
 Lautstärke|Volume
 Musik|Music
+Musikplayer|Music player
+Öffnen|Open
+Läuft gerade|Now playing
+Alben|Albums
+Favoriten|Favourites
+Deine Favoriten|Your favourites
+Alle Titel|All tracks
+Titel|Title
+Länge|Length
+Abspielen|Play
+Passend zum Ort|Match the location
+Das Spiel wählt die Musik|The game picks the music
+Du wählst die Musik|You pick the music
+Höhlen, Basis, Maschinenpark, Oberwelt, große Tiefe und fremde Planeten haben je ihren eigenen Soundtrack|Caves, base, machine park, surface, great depths and alien planets each have their own soundtrack
+Noch kein Titel|No track yet
+Wähle ein Stück aus|Pick a track
+Noch leer. Tippe bei einem Titel auf das Herz, dann erscheint er hier.|Still empty. Click the heart next to a track and it will show up here.
+Zu den Favoriten|Add to favourites
+Aus den Favoriten nehmen|Remove from favourites
+Zufällige Reihenfolge|Shuffle
+Zurück|Back
+Nächster Titel|Next track
+Pause [Leertaste]|Pause [Space]
+Abspielen [Leertaste]|Play [Space]
+Wiederholen: aus|Repeat: off
+Wiederholen: ganze Liste|Repeat: whole list
+Wiederholen: ein Titel|Repeat: one track
+Stumm|Mute
+Ton an|Unmute
+Kleiner Player im Bild|Mini player on screen
+Bei neuem Titel|On new track
+Immer|Always
+Aus|Off
+Musikplayer: alle Soundtracks, Favoriten und Lautstärke|Music player: all soundtracks, favourites and volume
+Ein Klang aus der Tiefe. Verlorene Tunnel, uralte Kristalle und das Echo einer Welt, die noch niemand vollständig erforscht hat.|A sound from the deep. Lost tunnels, ancient crystals and the echo of a world no one has fully explored.
+Der Takt der Maschinen. Hämmer, Dampf und glühendes Metall treiben die Förderung voran, Tag und Nacht.|The beat of the machines. Hammers, steam and glowing metal drive production forward, day and night.
+Der weite Blick über den Gipfel. Hörner und Streicher begleiten jeden Aufbruch in unbekanntes Land.|The wide view from the summit. Horns and strings accompany every journey into unknown land.
+Geschichten am Feuer. Laute, Fiedel und Flöte erzählen vom Leben an der Grenze und vom Heimkommen.|Stories by the fire. Lute, fiddle and flute tell of life on the frontier and of coming home.
+Signale aus der Zukunft. Neonlicht, Bohrkerne und ferne Planeten jenseits aller bekannten Karten.|Signals from the future. Neon light, drill cores and distant planets beyond every known map.
+Die ganze Reise von der ersten Hütte bis zum Kern: alle fünf Soundtracks am Stück.|The whole journey from the first hut to the core: all five soundtracks in one go.
+Deine Lieblingsstücke aus allen Soundtracks an einem Ort.|Your favourite tracks from all soundtracks in one place.
 Soundtrack|Soundtrack
 Vor Käufen mit Lagermaterial nachfragen|Ask before purchases that use storage materials
 Das Lager gehört allen Spielern der Welt.|The storage belongs to all players of this world.
@@ -2061,6 +2102,8 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^(\d+) Titel$/, '$1 tracks'],
+  [/^(\d+) Minuten$/, '$1 minutes'],
   [/^Aufträge \((\d+)\)$/, 'Contracts ($1)'],
   [/^Erfüllte Aufträge insgesamt: (\d+)$/, 'Contracts completed in total: $1'],
   [/^(\d+)× möglich$/, '$1× possible'],

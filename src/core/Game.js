@@ -62,6 +62,8 @@ import { BLOCKS, BLOCK_BY_KEY, isChest, setWorldValues } from '../world/BlockReg
 import { WorldFx } from '../world/WorldFx.js';
 import { Ambience } from '../world/Ambience.js';
 import { Music } from './Music.js';
+import { MiniPlayer, openMusic } from '../ui/MusicUI.js';
+import { playerSettings } from './music/Playlist.js';
 import { Weather } from '../world/Weather.js';
 import { setWeatherKind } from '../world/WeatherState.js';
 import { ensureHotbar, autoAdd, applySlot, HOTBAR_SIZE } from '../player/Hotbar.js';
@@ -138,11 +140,15 @@ export class Game extends Emitter {
     this.applySettings();
     this.sound = new Sound();
     this.sound.volume = this.profile.settings.volume ?? DEFAULT_VOLUME;
-    this.music = new Music(this.sound);
+    this.music = new Music(this.sound, playerSettings(this.profile.settings));
     this.music.volume = this.profile.settings.music ?? DEFAULT_MUSIC;
-    this.music.choice = this.profile.settings.soundtrack ?? 'auto';
-    this.music.onTrack = (tr, ep) => {
-      if (this.profile.settings.trackInfo !== false) this.ui.toast(`♪ ${tr.t} · ${ep.name}`, 'info', 3500);
+    this.music.onChange = (player) => {
+      this.profile.settings.player = player;
+      this.saveManager.saveProfile(this.profile);
+    };
+    this.miniPlayer = new MiniPlayer(this);
+    this.music.onTrack = () => {
+      this.miniPlayer.announce();
     };
     this._musicInfo = null;
     this._musicT = 0;
@@ -387,7 +393,6 @@ export class Game extends Emitter {
     this.sceneManager.camera.fov = (s.fov * Math.PI) / 180;
     if (this.sound) this.sound.volume = s.volume ?? DEFAULT_VOLUME;
     this.music?.setVolume(s.music ?? DEFAULT_MUSIC);
-    this.music?.setChoice(s.soundtrack ?? 'auto');
     // Grafikqualität
     const q = QUALITY[s.quality] || QUALITY.high;
     // Sichtweite: eigene Wahl oder passend zur Grafikqualität
@@ -583,6 +588,7 @@ export class Game extends Emitter {
     this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid, this.chunks);
     this.snapshots.update(dt);
     this.hud.update(dt);
+    this.miniPlayer.update(dt);
     this.tutorial.update(dt);
     this.playerState.stats.playTimeS += dt;
 
@@ -704,6 +710,7 @@ export class Game extends Emitter {
       // Inventar: Maus über einem Gegenstand + Zifferntaste legt ihn in diesen Slot
       if (/^Digit[1-9]$/.test(code) && this.ui.current?.onDigit) return this.ui.current.onDigit(+code.slice(5) - 1);
       if (code === 'Escape') this.ui.closePanel();
+      else if (this.ui.current?.onKey) this.ui.current.onKey(code);
       else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
       else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine', 'trader'].includes(this.ui.current?.key)) this.ui.closePanel();
       else if (code === 'KeyJ' && this.ui.isPanel('pause') && this.ui.current.tab === 'ach') this.ui.closePanel();
@@ -762,6 +769,9 @@ export class Game extends Emitter {
         break;
       case 'KeyM':
         openMap(this);
+        break;
+      case 'KeyO':
+        openMusic(this);
         break;
       case 'KeyR':
         if (this.build.active && this.build.rotate()) break;

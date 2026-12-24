@@ -1,0 +1,145 @@
+/** Musik: Komposition, Aufbau der Stücke und Reihenfolge im Player */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TRACKS, EPS, SCALES, trackSeconds } from '../src/core/music/Tracks.js';
+import { compose, RANGE, CYC, mod } from '../src/core/music/Compose.js';
+import { Playlist, playerSettings } from '../src/core/music/Playlist.js';
+import { Music } from '../src/core/Music.js';
+
+const plans = TRACKS.map(compose);
+const line = (m, p = 'p2') => m[p].flat();
+
+test('5 EPs mit je 6 Stücken, 2 bis 5 Minuten lang, vollständig besetzt', () => {
+  EPS.forEach((_, ep) => assert.equal(TRACKS.filter((t) => t.ep === ep).length, 6));
+  for (const t of TRACKS) {
+    const s = trackSeconds(t);
+    assert.ok(s >= 120 && s <= 300, `${t.t}: ${s}`);
+    assert.ok(SCALES[t.mode] && RANGE[t.lead] && RANGE[t.cnt] && t.pad && t.comp, t.t);
+    assert.ok(Math.abs(t.trim) <= 12 && Math.abs(t.leadDb) <= 7, t.t);
+  }
+});
+
+test('Dasselbe Stück klingt immer gleich', () => {
+  for (const [k, t] of TRACKS.entries()) assert.deepEqual(compose(t).mel, plans[k].mel, t.t);
+});
+
+test('Melodien sind singbar: Umfang, Schritte, keine wilden Sprünge', () => {
+  for (const p of plans) {
+    const [lo, hi] = RANGE[p.lead];
+    for (const [s, m] of Object.entries(p.mel)) {
+      const where = `${p.tr.t} ${s}`;
+      assert.equal(m.p1.length, CYC, where);
+      const L = line(m);
+      let steps = 0;
+      L.forEach((n, k) => {
+        assert.ok(n.n >= lo - 1 && n.n <= hi + 1, `${where}: Ton ${n.n}`);
+        if (!k) return;
+        const d = Math.abs(n.i - L[k - 1].i);
+        steps += d === 1;
+        assert.ok(d <= 7, `${where}: Sprung ${d}`);
+      });
+      assert.ok(steps / (L.length - 1) >= 0.2, `${where}: Schritte ${steps}/${L.length}`);
+      assert.ok(Math.max(...L.map((n) => n.i)) - Math.min(...L.map((n) => n.i)) >= 3, where);
+    }
+  }
+});
+
+test('Schwere Taktzeiten liegen auf Akkordtönen', () => {
+  let heavy = 0,
+    ok = 0;
+  for (const p of plans)
+    for (const m of Object.values(p.mel))
+      m.p2.forEach((bar, b) =>
+        bar.forEach((n) => {
+          if (n.st % (p.spb / 2)) return;
+          heavy++;
+          ok += m.c2[b].pcs.includes(mod(n.n, 12)) ? 1 : 0;
+        }),
+      );
+  assert.ok(ok / heavy > 0.95, `${ok}/${heavy}`);
+});
+
+test('Ruhige, orchestrale und Folk-Stücke schließen auf dem Grundton', () => {
+  for (const p of plans) if (['ambient', 'orchestral', 'folk'].includes(p.genre)) for (const [s, m] of Object.entries(p.mel)) assert.equal(mod(line(m).at(-1).n - p.tr.key, 12), 0, `${p.tr.t} ${s}`);
+});
+
+test('Die sechs Stücke einer EP haben eigene Rhythmen und Melodien', () => {
+  EPS.forEach((ep, e) => {
+    const P = plans.filter((p) => p.tr.ep === e);
+    const rhythm = new Set(P.map((p) => p.mel.A.p1.slice(0, 2).map((b) => b.map((n) => `${n.st}:${n.len}`).join()).join('|')));
+    const shape = new Set(P.map((p) => line(p.mel.A, 'p1').map((n, k, a) => (k ? n.i - a[k - 1].i : 0)).join()));
+    assert.ok(rhythm.size >= 5, `${ep.name}: ${rhythm.size} Rhythmen`);
+    assert.equal(shape.size, 6, ep.name);
+  });
+});
+
+test('Jeder Takt hat Akkord, Melodieplatz und lückenlose Haltedauern', () => {
+  for (const p of plans)
+    for (const s of p.secs) {
+      assert.equal(s.chords.length, s.bars);
+      assert.equal(s.mel.length, s.bars);
+      assert.ok(s.chords.every((c) => c.notes?.length >= 3), p.tr.t);
+      let b = 0;
+      while (b < s.bars) {
+        assert.ok(s.hold[b] > 0, `${p.tr.t} ${s.s} Takt ${b}`);
+        for (let k = 1; k < s.hold[b]; k++) assert.equal(s.hold[b + k], 0);
+        b += s.hold[b];
+      }
+      assert.equal(b, s.bars, p.tr.t);
+    }
+});
+
+test('Reihenfolge: Liste, Wiederholung und Ende', () => {
+  const l = new Playlist({ auto: false, list: 2, repeat: 'off' });
+  const L = l.tracks();
+  assert.equal(L.length, 6);
+  assert.equal(l.next(L[0]), L[1]);
+  assert.equal(l.next(L[5]), null);
+  assert.equal(l.next(L[5], true), L[0]);
+  l.repeat = 'all';
+  assert.equal(l.next(L[5]), L[0]);
+  l.repeat = 'one';
+  assert.equal(l.next(L[3]), L[3]);
+  assert.equal(l.next(L[3], true), L[4]);
+});
+
+test('Zufall spielt jedes Stück einmal, bevor sich eines wiederholt', () => {
+  const l = new Playlist({ auto: false, list: 'all', shuffle: true, repeat: 'off' });
+  let cur = TRACKS[7];
+  l.played(cur);
+  const heard = [cur];
+  for (;;) {
+    const n = l.next(cur);
+    if (!n) break;
+    l.played(n);
+    heard.push((cur = n));
+    assert.ok(heard.length <= 30);
+  }
+  assert.equal(new Set(heard).size, 30);
+});
+
+test('Zurück geht den gehörten Weg, Favoriten und Einstellungen bleiben erhalten', () => {
+  const l = new Playlist(null);
+  assert.ok(l.auto);
+  for (const k of [4, 9, 2]) l.played(TRACKS[k]);
+  assert.equal(l.prev(TRACKS[2]), TRACKS[9]);
+  l.toggleFav(TRACKS[1].t);
+  l.toggleFav(TRACKS[8].t);
+  l.setList('fav');
+  const again = new Playlist(JSON.parse(JSON.stringify(l.save())));
+  assert.deepEqual(again.tracks(), [TRACKS[1], TRACKS[8]]);
+  assert.deepEqual(new Playlist({ list: 99, repeat: 'x', fav: ['gibt es nicht'] }).save(), { auto: true, list: 'all', shuffle: false, repeat: 'all', fav: [] });
+  // frühere Auswahl einer festen EP
+  assert.deepEqual(playerSettings({ soundtrack: 3 }), { auto: false, list: 3, shuffle: true, repeat: 'all' });
+  assert.equal(playerSettings({ soundtrack: 'auto' }), null);
+});
+
+test('Automatik wählt die Musik nach dem Ort', () => {
+  const at = (o) => Music.epsFor({ cover: 0, depth: 0, night: false, planet: 'terra', machines: 0, nearHome: false, ...o })[0];
+  assert.equal(at({}), 2);
+  assert.equal(at({ nearHome: true }), 3);
+  assert.equal(at({ cover: 20, depth: 60 }), 0);
+  assert.equal(at({ cover: 20, depth: 4000 }), 4);
+  assert.equal(at({ machines: 5 }), 1);
+  assert.equal(at({ planet: 'ignis' }), 4);
+});
