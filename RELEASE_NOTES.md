@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.11.4 – Mehr Bilder pro Sekunde**
 
 - **Mehr Bilder pro Sekunde auf Ultra**, vor allem am Maschinenpark, beim Fliegen und am Wasser. Am Aussehen ändert sich nichts
 - **Maschinen:** Ruhende Teile werden zusammengefasst gezeichnet, bewegliche bleiben einzeln. Eine Startrampe braucht so statt 139 nur noch 7 Zeichenaufträge
