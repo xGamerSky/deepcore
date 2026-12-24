@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.11.3 – Tiere laufen ruhig und gehen einander aus dem Weg**
 
 - **Begleiter laufen ruhig:** Sie schütteln sich nicht mehr, hüpfen nicht mehr auf Treppen und Stufen und entscheiden sich an Hindernissen für eine Seite. Sie drehen sich flüssig, laufen sanft an und bremsen vor dir ab
 - **Tiere gehen umeinander herum:** Kein Tier läuft mehr durch ein anderes, weder in der Herde noch im Gehege noch als Begleiter. Stehende Tiere machen Platz
