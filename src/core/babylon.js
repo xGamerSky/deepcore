@@ -41,4 +41,6 @@ import '@babylonjs/core/Engines/Extensions/engine.dynamicTexture.js';
 import '@babylonjs/core/Engines/AbstractEngine/abstractEngine.query.js';
 import '@babylonjs/core/Engines/Extensions/engine.query.js';
 import '@babylonjs/core/Rendering/boundingBoxRenderer.js';
+// Zeichenausschnitt für das Spiegelbild
+import '@babylonjs/core/Engines/thinEngine.scissor.js';
 export { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';

@@ -398,6 +398,7 @@ export function openPauseMenu(game, tab = 'game') {
             <div class="seg" style="display:flex;gap:6px;margin-top:6px">${Object.entries(VIEW_RANGES).map(([k, v]) => `<button class="small ${(s.view || 'auto') === k ? 'primary' : ''}" style="flex:1" data-act="view" data-arg="${k}">${v.name}</button>`).join('')}</div>
             <div class="muted small-note" style="margin-top:6px">So weit werden einzelne Blöcke gezeigt, dahinter folgt eine einfache Fernsicht. Kurz bringt am meisten FPS. Automatisch richtet sich nach der Grafikqualität.</div></div>
           <label class="setting toggle"><span class="grow">Spiegelungen im Wasser<span class="muted small-note" style="display:block">Bäume, Tiere, Gebäude und Himmel spiegeln sich in Flüssen und Seen. Aus: mehr FPS in Wassernähe.</span></span><input type="checkbox" data-act="waterMirror" ${(s.waterMirror ?? (QUALITY[s.quality] || QUALITY.high).water >= 2) ? 'checked' : ''}/><i class="sw"></i></label>
+          <label class="setting toggle"><span class="grow">Auflösung automatisch anpassen<span class="muted small-note" style="display:block">Läuft das Spiel zu langsam, wird das 3D-Bild etwas gröber und später wieder scharf. Schrift und Fenster bleiben immer scharf.</span></span><input type="checkbox" data-act="autoScale" ${s.autoScale ? 'checked' : ''}/><i class="sw"></i></label>
           <label class="setting toggle"><span class="grow">Bildrate (FPS) anzeigen</span><input type="checkbox" data-act="fps" ${s.fps ? 'checked' : ''}/><i class="sw"></i></label>
           ${slider('Sichtfeld (FOV)', s.fov + '°', 'fov', 60, 100, 1, s.fov)}
           ${slider('Lautstärke', Math.round((s.volume ?? DEFAULT_VOLUME) * 100) + ' %', 'vol', 0, 1, 0.05, s.volume ?? DEFAULT_VOLUME)}
@@ -519,6 +520,7 @@ export function openPauseMenu(game, tab = 'game') {
       },
       fps: (_, el) => game.updateSettings({ fps: el.checked }),
       view: (k) => game.updateSettings({ view: k }),
+      autoScale: (_, el) => game.updateSettings({ autoScale: el.checked }),
       waterMirror: (_, el) => game.updateSettings({ waterMirror: el.checked }),
       keysOpen: () => {
         keysOpen = !keysOpen;

@@ -426,6 +426,9 @@ for (const [id, sp] of Object.entries(SPECIES)) {
 // ---------------------------------------------------------------------------
 // Tierwelt
 // ---------------------------------------------------------------------------
+/** Ab dieser Entfernung (Blöcke) bewegen sich Beine und Kopf nur noch in jedem dritten Bild */
+const POSE_FAR = 45;
+
 export class Animals {
   /**
    * @param {object} game  braucht game.scene, game.env, game.sound, game.state.meta
@@ -1252,6 +1255,13 @@ export class Animals {
       low = this.duck(a, sp, dt);
     v.root.position.set(a.x + Math.sin(a.yaw) * back, a.y || 0, a.z + Math.cos(a.yaw) * back);
     v.root.rotation.y = a.yaw;
+    // Weit weg reicht jedes dritte Bild für Beine und Kopf (das Tier selbst läuft weiter flüssig)
+    if (this.cam && (a.x - this.cam.x) ** 2 + (a.z - this.cam.z) ** 2 > POSE_FAR ** 2) {
+      a.lag = (a.lag || 0) + dt;
+      if ((a.beat = ((a.beat ?? Math.floor(Math.abs(a.x))) + 1) % 3)) return;
+      dt = a.lag;
+    }
+    a.lag = 0;
     // Grasen: Kopf langsam senken, dabei kauen und ab und zu aufschauen
     const shy = a.tk?.shy;
     const grazeTarget = !moving && !shy && a.state === 'idle' && Math.sin(t * 0.35 + a.x) > 0.2 ? 1 : 0;

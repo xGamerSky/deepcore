@@ -192,11 +192,6 @@ export class GraphicsFx {
     const r = this.size * 0.6,
       L = this.casters;
     L.length = 0;
-    for (const m of chunks.solids()) {
-      if (!m || m.isDisposed()) continue;
-      const c = m.getBoundingInfo().boundingBox.centerWorld;
-      if (Math.abs(c.x - camPos.x) < r && Math.abs(c.z - camPos.z) < r && c.y > camPos.y - 60) L.push(m);
-    }
     // Lichtposition auf Texel einrasten (sonst „wandern“ die Schattenkanten beim Laufen)
     const up = Math.abs(dir.y) > 0.99 ? Vector3.Right() : Vector3.Up();
     const view = Matrix.LookAtLH(Vector3.Zero(), dir, up);
@@ -204,7 +199,18 @@ export class GraphicsFx {
     const texel = this.size / this.mapSize;
     p.x = Math.round(p.x / texel) * texel;
     p.y = Math.round(p.y / texel) * texel;
-    const center = Vector3.TransformCoordinates(p, view.invert());
+    // nur Gelände, das in die Schattenkarte fällt (vom Licht aus gesehen) und nicht tief unter der Oberfläche liegt
+    const edge = this.size / 2 + 2,
+      q = new Vector3();
+    for (const m of chunks.casters()) {
+      if (!m || m.isDisposed()) continue;
+      const b = m.getBoundingInfo().boundingSphere,
+        c = b.centerWorld;
+      if (Math.abs(c.x - camPos.x) >= r || Math.abs(c.z - camPos.z) >= r || c.y <= camPos.y - 60) continue;
+      Vector3.TransformCoordinatesToRef(c, view, q);
+      if (Math.abs(q.x - p.x) < edge + b.radiusWorld && Math.abs(q.y - p.y) < edge + b.radiusWorld) L.push(m);
+    }
+    const center = Vector3.TransformCoordinates(p, view.clone().invert());
     sun.direction.copyFrom(dir);
     sun.position.copyFrom(center.subtract(dir.scale(200)));
     map.refreshRate = 0; // genau einmal zeichnen (das Setzen löst es aus)

@@ -466,7 +466,8 @@ export class ChunkRenderer {
       }
     this.showFar(under < FAR_HIDE_DEPTH);
     if (this.farHidden) this.farAt = '';
-    else this.updateFarTiles(pcx, pcz, surfR);
+    else this.farNext = [pcx, pcz, surfR]; // im nächsten Bild (siehe stepAhead), sonst ruckelt es beim Chunkwechsel
+    this.ahead = [pcx, pcz, surfR + 2, 0];
     // Speicher: weit entfernte, ungeänderte Chunk-Rohdaten verwerfen (werden bei Bedarf neu erzeugt)
     this.world.evictFar?.(pcx, pcy, pcz, Math.max(R.surfaceRadius, R.deepRadius) + 4);
     // Entladen
@@ -486,6 +487,8 @@ export class ChunkRenderer {
         this.bump(k);
       }
     this.wanted = next;
+    // Zähler verlassener Chunks nicht ewig sammeln (nur, wenn kein Worker mehr rechnet)
+    if (this.ver.size > 20000 && !this.inFlight && !this.ready.length) this.ver.clear();
     // Bereich für die Sichtprüfung: an der Oberfläche alle geladenen Ebenen, tief unter Tage nur rund um den Spieler
     this.visR = surfR;
     this.visY = [pcy - R.chunksBelow, pcy + R.chunksAbove];
@@ -505,8 +508,33 @@ export class ChunkRenderer {
     for (const m of [this.farTile, this.farTrunk, this.farCrown, this.farCone]) m.setEnabled(on);
   }
 
+  /**
+   * Arbeit, die beim Betreten eines neuen Chunks anfiele, auf die Bilder davor und danach verteilen:
+   * ferne Landschaft erst im nächsten Bild, Geländehöhen des Rands schon im Voraus.
+   */
+  stepAhead() {
+    if (this.farNext) {
+      const at = this.farNext;
+      this.farNext = null;
+      if (!this.farHidden) this.updateFarTiles(...at);
+      return;
+    }
+    if (!this.ahead) return;
+    const [cx, cz, R] = this.ahead,
+      W = 2 * R + 1,
+      t0 = performance.now();
+    while (performance.now() - t0 < 0.7) {
+      const i = this.ahead[3]++;
+      if (i >= W * W) return void (this.ahead = null);
+      const x = cx - R + (i % W),
+        z = cz - R + Math.floor(i / W);
+      if (x >= this.cxMin && x <= this.cxMax && z >= this.czMin && z <= this.czMax) this.world.gen.columnRange(x, z);
+    }
+  }
+
   /** Verdeckte Chunks ausblenden (jedes Bild; gerechnet wird nur, wenn sich etwas geändert hat) */
   updateVisibility(camPos, dt = 0) {
+    this.stepAhead();
     this.stepFar();
     if (!this.visY) return;
     const c = [toChunk(Math.floor(camPos.x)), toChunk(Math.floor(camPos.y)), toChunk(Math.floor(camPos.z))];
@@ -638,6 +666,18 @@ export class ChunkRenderer {
     if (!e.on) this.showEntry(e, false); // neu entstandene Teile eines verdeckten Chunks
     if (geo.lavaLights.length) this.lavaLights.set(k, geo.lavaLights);
     else this.lavaLights.delete(k);
+  }
+
+  /**
+   * Schattenwerfer: Gestein mehr als eine Chunk-Ebene unter der Oberfläche seiner Spalte liegt immer im Dunkeln und
+   * wirft keinen sichtbaren Schatten – außer man sieht es gerade (offene Schächte).
+   */
+  *casters() {
+    for (const [k, e] of this.meshes) {
+      if (!e.solid) continue;
+      const [cx, cy, cz] = keyToChunk(k);
+      if (e.on !== false || (cy + 2) * CS > this.world.gen.columnRange(cx, cz)[0]) yield e.solid;
+    }
   }
 
   /** Alle festen Chunk-Meshes (für Schatten) */

@@ -5,6 +5,7 @@
  * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
+import { AutoScale } from './AutoScale.js';
 import { Pings } from '../ui/Pings.js';
 import { openTrader } from '../ui/TraderUI.js';
 import { EventsFx } from '../world/EventsFx.js';
@@ -394,6 +395,9 @@ export class Game extends Emitter {
     GameConfig.render.surfaceRadius = view?.surf || q.surf;
     GameConfig.render.deepRadius = view?.deep || q.deep;
     applyDisplay(s);
+    document.documentElement.dataset.plain = (q.water ?? 2) < 2 ? 'on' : ''; // Anzeigen ohne Unschärfe (styles.css)
+    if (!s.autoScale) this.autoScale = null;
+    else this.autoScale ??= new AutoScale();
     this.applyScale();
     if (this.weather) this.weather.density = q.precip;
     this.sceneManager.skyDetail = q.sky ?? 1;
@@ -409,7 +413,7 @@ export class Game extends Emitter {
   /** Auflösung des 3D-Bilds: Der Seitenzoom vergrößert nur die Oberfläche und wird herausgerechnet */
   applyScale() {
     const q = QUALITY[this.profile.settings.quality] || QUALITY.high;
-    this.engine.setHardwareScalingLevel(q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale / uiZoom());
+    this.engine.setHardwareScalingLevel((q.scale === 'dpr' ? 1 / (window.devicePixelRatio || 1) : q.scale / uiZoom()) * (this.autoScale?.factor ?? 1));
   }
 
   updateSettings(patch) {
@@ -475,7 +479,13 @@ export class Game extends Emitter {
     if (!this.running) return;
     // Beim Beenden ist die Simulation eingefroren: der gespeicherte Endstand bleibt der letzte Stand
     if (this.exiting) return;
-    const dt = Math.min(0.05, this.engine.getDeltaTime() / 1000);
+    // Hinter offenen Fenstern reicht jedes zweite Bild, solange es flüssig läuft (die Zeit läuft trotzdem richtig weiter)
+    this.frameMs = (this.frameMs || 0) + this.engine.getDeltaTime();
+    if (this.ui.panelOpen && this.frameMs < 20) return;
+    const ms = this.frameMs;
+    this.frameMs = 0;
+    if (this.autoScale && !this.ui.panelOpen && this.autoScale.update(ms)) this.applyScale();
+    const dt = Math.min(0.05, ms / 1000);
     const locked = this.input.locked && !this.ui.panelOpen && !this.chat.open;
 
     if (locked) {

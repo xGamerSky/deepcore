@@ -29,6 +29,14 @@ export class SceneManager {
     scene.clearColor = new Color4(SKY.r, SKY.g, SKY.b, 1);
     scene.ambientColor = new Color3(0.25, 0.25, 0.25);
     scene.skipPointerMovePicking = true;
+    // Ausgeblendetes gar nicht erst prüfen: Babylon fragt sonst bei jedem Objekt zuerst, ob das Material bereit ist
+    const list = { data: [], length: 0 };
+    scene.getActiveMeshCandidates = () => {
+      let n = 0;
+      for (const m of scene.meshes) if (m.isEnabled()) list.data[n++] = m;
+      list.data.length = list.length = n;
+      return list;
+    };
     scene.fogMode = Scene.FOGMODE_EXP2;
     scene.fogDensity = 0.006;
     scene.fogColor = SKY.clone();

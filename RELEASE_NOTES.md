@@ -2,8 +2,13 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
-- **Mehr Bilder pro Sekunde auf Ultra:** Die Wasserspiegelung wird nur noch berechnet, wenn wirklich Wasser zu sehen ist. Bisher lief sie auch, wenn der See hinter Hügeln oder Bäumen lag
-- **Weniger Rechenarbeit:** Maschinen und Tiere, die hinter Gestein liegen oder ganz im Nebel verschwinden, werden nicht mehr gezeichnet. Am Aussehen ändert sich nichts
+- **Mehr Bilder pro Sekunde auf Ultra**, vor allem am Maschinenpark, beim Fliegen und am Wasser. Am Aussehen ändert sich nichts
+- **Maschinen:** Ruhende Teile werden zusammengefasst gezeichnet, bewegliche bleiben einzeln. Eine Startrampe braucht so statt 139 nur noch 7 Zeichenaufträge
+- **Wasserspiegelung** wird nur noch berechnet, wenn wirklich Wasser zu sehen ist, und nur für diesen Teil des Bilds
+- **Verdecktes** (Maschinen und Tiere hinter Gestein oder ganz im Nebel) wird nicht mehr gezeichnet
+- **Weniger Ruckler** beim Laufen und Fliegen: Schatten und ferne Landschaft werden sparsamer und über mehrere Bilder verteilt berechnet
+- **Neue Einstellung „Auflösung automatisch anpassen“:** Läuft das Spiel zu langsam, wird das 3D-Bild etwas gröber und später wieder scharf. Schrift und Fenster bleiben immer scharf. Ab Werk aus
+- **Sparsamer:** Hinter offenen Fenstern zeichnet das Spiel nur noch jedes zweite Bild, auf Niedrig und Mittel entfällt die Unschärfe hinter den Anzeigen
 
 **Neu in 0.11.3 – Tiere laufen ruhig und gehen einander aus dem Weg**
 

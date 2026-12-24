@@ -3,6 +3,7 @@
  * Läuft bei allen Spielern; die Simulation selbst macht nur der Host (ProductionManager).
  */
 import { createMachineView } from './Machine.js';
+import { MeshBaker } from './MeshBaker.js';
 import './WorksModels.js';
 import './UtilityModels.js'; // meldet seine Modelle bei Machine.js an
 import { MACHINES } from './MachineRegistry.js';
@@ -74,8 +75,7 @@ export class MachineManager {
     const machines = this.getState().machines;
     for (const [id, v] of this.views) {
       if (!machines.has(id)) {
-        v.issueMesh?.dispose();
-        v.dispose();
+        this.drop(v);
         this.views.delete(id);
       }
     }
@@ -113,6 +113,7 @@ export class MachineManager {
    * @param {number} dt
    */
   cull(vis, cam, dt) {
+    let may = true; // höchstens eine Maschine je Bild verschmelzen
     const far = FOG_END / Math.max(1e-6, this.scene.fogDensity);
     for (const v of this.views.values()) {
       v.boxT = (v.boxT ?? 0) - dt;
@@ -130,8 +131,18 @@ export class MachineManager {
       const on = !!v.landing || (v.open && d < far);
       if (v.root.isEnabled(false) !== on) v.root.setEnabled(on);
       // nach einem Teleport sofort, sonst zusammen mit der Box
+      if (on) {
+        v.baker ??= new MeshBaker(this.scene, v.root);
+        if (v.baker.update(dt, may && !v.landing)) may = false;
+      }
       if (on && (fresh || Math.abs(d - (v.trimAt ?? 0)) > 12)) this.trim(v, d);
     }
+  }
+
+  drop(v) {
+    v.baker?.dispose();
+    v.issueMesh?.dispose();
+    v.dispose();
   }
 
   /** Kleinteile einer Maschine in der Entfernung d weglassen bzw. wieder zeigen */
@@ -272,7 +283,7 @@ export class MachineManager {
   }
 
   dispose() {
-    for (const v of this.views.values()) v.dispose();
+    for (const v of this.views.values()) this.drop(v);
     this.views.clear();
     for (const c of this.cables || []) c.dispose();
     this.cables = [];

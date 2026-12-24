@@ -213,6 +213,40 @@ function watch(m) {
   m.occlusionType = AbstractMesh.OCCLUSION_TYPE_OPTIMISTIC;
 }
 
+/** Rand um den Ausschnitt: so weit verschieben die Wellen das Spiegelbild höchstens (siehe „off“ im Wasser-Shader) */
+const RECT_PAD = 0.09;
+const FULL = [0, 0, 1, 1];
+
+/**
+ * Bereich des Bilds (0–1, von links unten), in dem Wasserflächen liegen.
+ * @param {import('../core/babylon.js').AbstractMesh[]} meshes
+ * @param {import('../core/babylon.js').Matrix} view  Kamera und Projektion (Weltkoordinaten; die Verschiebung zum Auge kommt erst beim Zeichnen)
+ */
+export function waterRect(meshes, view) {
+  let x0 = 1,
+    y0 = 1,
+    x1 = 0,
+    y1 = 0;
+  const M = view.m;
+  for (const m of meshes) {
+    if (m.isDisposed()) continue;
+    for (const c of m.getBoundingInfo().boundingBox.vectorsWorld) {
+      const { x, y, z } = c;
+      const w = x * M[3] + y * M[7] + z * M[11] + M[15];
+      if (w < 0.1) return FULL; // reicht bis hinter das Auge
+      const u = ((x * M[0] + y * M[4] + z * M[8] + M[12]) / w) * 0.5 + 0.5,
+        v = ((x * M[1] + y * M[5] + z * M[9] + M[13]) / w) * 0.5 + 0.5;
+      x0 = Math.min(x0, u);
+      x1 = Math.max(x1, u);
+      y0 = Math.min(y0, v);
+      y1 = Math.max(y1, v);
+    }
+  }
+  if (x1 < x0) return FULL;
+  const at = (n) => Math.max(0, Math.min(1, n));
+  return [at(x0 - RECT_PAD), at(y0 - RECT_PAD), at(x1 + RECT_PAD), at(y1 + RECT_PAD)];
+}
+
 export class WaterReflection {
   constructor(scene, waterMat, atlas, ratio = 0.4) {
     this.scene = scene;
@@ -236,6 +270,20 @@ export class WaterReflection {
     // alle Objekte der Szene als „Licht geändert“ – das kostete pro Bild über 10 ms.
     this.list = [];
     tex.getCustomRenderList = () => this.list;
+    // Gebraucht wird das Spiegelbild nur dort, wo Wasser im Bild ist: der Rest wird gar nicht erst gezeichnet
+    const engine = scene.getEngine();
+    tex.onBeforeRenderObservable.add(
+      () => {
+        const r = (this.rect = waterRect(this.visible, scene.getTransformMatrix())),
+          { width: w, height: h } = tex.getSize();
+        engine.enableScissor(Math.floor(r[0] * w), Math.floor(r[1] * h), Math.ceil((r[2] - r[0]) * w), Math.ceil((r[3] - r[1]) * h));
+      },
+      undefined,
+      true, // vor dem Spiegeln der Kamera
+    );
+    tex.onAfterRenderObservable.add(() => engine.disableScissor());
+    /** Wasserflächen, die gerade zu sehen sind */
+    this.visible = [];
     /** Himmel und Ferne (immer dabei), Kandidaten der Umgebung, Wasserflächen in der Nähe */
     this.fixed = [];
     this.near = [];
@@ -330,6 +378,8 @@ export class WaterReflection {
       return true;
     };
     let wet = false;
+    const V = this.visible;
+    V.length = 0;
     for (const m of this.water) {
       if (m.isDisposed() || !m.isEnabled()) continue;
       const { boundingSphere: b, boundingBox: q } = m.getBoundingInfo();
@@ -341,11 +391,9 @@ export class WaterReflection {
       const lo = q.minimumWorld,
         hi = q.maximumWorld;
       const near = cam && cam.x > lo.x - 2 && cam.x < hi.x + 2 && cam.y > lo.y - 2 && cam.y < hi.y + 2 && cam.z > lo.z - 2 && cam.z < hi.z + 2;
-      if (near || !m.isOccluded) {
-        wet = true;
-        break;
-      }
+      if (near || !m.isOccluded) V.push(m);
     }
+    wet = V.length > 0;
     // kurz nachlaufen lassen, damit der Spiegel an Kanten nicht flackert
     if (wet) this.hold = HOLD;
     else if (this.hold > 0) {
