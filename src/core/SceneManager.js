@@ -283,7 +283,6 @@ export class SceneManager {
       m.setFloat('low', Math.min(1, day.dusk * 1.2));
       m.setFloat('vis', bodyVis);
       m.setFloat('time', this.skyTime);
-      m.setFloat('style', this.bodyStyle);
     }
     this.moonMesh.isVisible = skyVis && moonDir.y > -0.15 && bodyVis > 0.02;
     if (this.moonMesh.isVisible) {
