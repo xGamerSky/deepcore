@@ -57,7 +57,8 @@ void main() {
   // Licht: Dichte ein Stück und ein größeres Stück weiter zur Sonne hin – dichter dort = Schatten auf dieser Seite
   vec2 sd = normalize(sunDir.xz + vec2(0.0001));
   float near = density(p + sd * 0.16), far = density(p + sd * 0.42);
-  float light = clamp(0.64 + (d - near) * 2.1 + (d - far) * 1.1 + (d - thr) * 0.7, 0.0, 1.0);
+  float light = clamp(0.55 + (d - near) * 2.3 + (d - far) * 1.2 + (d - thr) * 0.45, 0.0, 1.0);
+  light *= mix(1.0, 0.84, soft); // knapp unter der Schwelle des Leuchtens bleiben, sonst entstehen harte weiße Flecken
   // Gewitter: dichter Kern wird fast schwarz (Unterseite der Gewitterwolke), Kontrast stärker
   light = mix(light, light * light * (1.0 - smoothstep(thr + 0.05, thr + 0.3, d) * 0.6), storm);
   float a;

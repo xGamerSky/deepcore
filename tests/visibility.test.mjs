@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ChunkVisibility, LINKS_OPEN, LINKS_SHUT, chunkLinks } from '../src/world/ChunkVisibility.js';
 import { CS, chunkKey } from '../src/world/Chunk.js';
-import { OCC } from '../src/world/BlockRegistry.js';
+import { OCC, FLUID, FLUID_LEVEL } from '../src/world/BlockRegistry.js';
+import { meshPad, PAD_SIZE } from '../src/world/ChunkMesher.js';
 
 const ROCK = OCC.findIndex((v, i) => i > 0 && v);
 const R = 3;
@@ -75,4 +76,27 @@ test('Gegenprobe: Was ein Sichtstrahl erreicht, wird nie ausgeblendet', () => {
     for (let i = 0; i < 300; i++) if (!v.sees((rnd() - 0.5) * 90, rnd() * 60 - 31, (rnd() - 0.5) * 90, 0, 0, 0) || !v.has(((rnd() * 7) | 0) - 3, ((rnd() * 4) | 0) - 2, ((rnd() * 7) | 0) - 3)) hidden++;
   }
   assert.ok(hits > 5000 && hidden > 20, `${hits} Strahlpunkte, ${hidden} verdeckt`);
+});
+
+test('Wasseroberfläche kennt Ufer (Grün) und Tiefe (Blau)', () => {
+  const P = CS + 2,
+    WATER = FLUID.findIndex((v, i) => v === 1 && FLUID_LEVEL[i] === 0);
+  const pad = new Uint16Array(PAD_SIZE);
+  // Becken: Ufer bei x < 4, flach (1 Block) bis x < 9, dahinter tief; Wasserspiegel auf y = 12
+  for (let y = 0; y < P; y++)
+    for (let z = 0; z < P; z++)
+      for (let x = 0; x < P; x++) {
+        const wx = x - 1,
+          wy = y - 1;
+        if (wy > 12) continue;
+        pad[x + z * P + y * P * P] = wx < 4 || wy < (wx < 9 ? 12 : 2) ? ROCK : WATER;
+      }
+  const tiles = new Proxy([], { get: (t, k) => (k === 'rects' ? [{ r: 1, g: 1, b: 1, u: 0, v: 0, du: 1, dv: 1, w: 1, h: 1 }] : [0, 0, 0, null]) });
+  const { water } = meshPad(pad, 0, 0, 0, tiles);
+  const at = (x) => {
+    for (let i = 0; i < water.positions.length / 3; i++) if (water.normals[i * 3 + 1] > 0.5 && water.positions[i * 3] === x) return [water.colors[i * 4 + 1], water.colors[i * 4 + 2]];
+  };
+  assert.deepEqual(at(4), [1, 0], 'Uferkante');
+  assert.deepEqual(at(6), [0, 0], 'flach, ohne Ufer');
+  assert.deepEqual(at(12), [0, 1], 'tief');
 });
