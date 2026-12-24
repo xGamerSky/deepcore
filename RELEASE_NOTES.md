@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.11.5 – Musikplayer und neue Einstellungen**
 
 - **Musikplayer [O]:** Alle fünf Soundtracks mit Cover, Titelliste und Favoriten. Dazu Pause, Vor und Zurück, Springen im Titel, Zufall, Wiederholung, Lautstärke und eine Anzeige, die sich zur Musik bewegt
 - **Passend zum Ort:** Wie bisher wählt das Spiel die Musik nach Höhle, Basis, Maschinenpark, Oberwelt oder Planet. Startest du selbst ein Stück, läuft deine Liste weiter
