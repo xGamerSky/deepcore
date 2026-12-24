@@ -377,7 +377,6 @@ export class WaterReflection {
       for (const p of planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.d < -r) return false;
       return true;
     };
-    let wet = false;
     const V = this.visible;
     V.length = 0;
     for (const m of this.water) {
@@ -393,7 +392,7 @@ export class WaterReflection {
       const near = cam && cam.x > lo.x - 2 && cam.x < hi.x + 2 && cam.y > lo.y - 2 && cam.y < hi.y + 2 && cam.z > lo.z - 2 && cam.z < hi.z + 2;
       if (near || !m.isOccluded) V.push(m);
     }
-    wet = V.length > 0;
+    let wet = V.length > 0;
     // kurz nachlaufen lassen, damit der Spiegel an Kanten nicht flackert
     if (wet) this.hold = HOLD;
     else if (this.hold > 0) {
