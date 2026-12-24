@@ -91,6 +91,8 @@ export class ChunkVisibility {
     Object.assign(this, { x0: cx - R, y0, z0: cz - R, W, H });
     const { vis, mark, open, queue } = this;
     vis.fill(0, 0, N);
+    this.rim = [-1, -1, -1, -1, -1, -1];
+    this.version = (this.version || 0) + 1;
     let i = 0;
     for (let y = y0; y <= y1; y++)
       for (let z = cz - R; z <= cz + R; z++)
@@ -131,6 +133,44 @@ export class ChunkVisibility {
         }
       }
     }
+  }
+
+  /** Kommt der Blick an einer Außenseite des untersuchten Bereichs an? (Seiten wie oben, erst bei Bedarf gerechnet) */
+  leaves(f) {
+    if (this.rim[f] < 0) {
+      const { vis, W, H } = this,
+        size = [W, H, W],
+        step = [1, W * W, W];
+      const a = f >> 1,
+        b = (a + 1) % 3,
+        c = (a + 2) % 3,
+        at = f & 1 ? 0 : (size[a] - 1) * step[a];
+      let hit = 0;
+      for (let i = 0; i < size[b] && !hit; i++) for (let j = 0; j < size[c] && !hit; j++) hit = vis[at + i * step[b] + j * step[c]];
+      this.rim[f] = hit;
+    }
+    return this.rim[f] === 1;
+  }
+
+  /**
+   * Kann man von einem Quader (Weltkoordinaten) etwas sehen? Für Maschinen und Tiere: Ihr Gelände wird schon
+   * ausgeblendet, sie selbst sollen es dann auch werden. Lässt wie compute() nie etwas Sichtbares weg.
+   */
+  sees(ax, ay, az, bx, by, bz) {
+    if (!this.vis) return true;
+    const x0 = Math.floor(ax / CS) - this.x0,
+      y0 = Math.floor(ay / CS) - this.y0,
+      z0 = Math.floor(az / CS) - this.z0,
+      x1 = Math.floor(bx / CS) - this.x0,
+      y1 = Math.floor(by / CS) - this.y0,
+      z1 = Math.floor(bz / CS) - this.z0,
+      { W, H, vis } = this;
+    // ragt er über den Bereich hinaus, muss der Blick dort erst einmal hinausgelangen
+    if ((x1 >= W && this.leaves(0)) || (x0 < 0 && this.leaves(1)) || (y1 >= H && this.leaves(2)) || (y0 < 0 && this.leaves(3)) || (z1 >= W && this.leaves(4)) || (z0 < 0 && this.leaves(5))) return true;
+    for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++)
+      for (let z = Math.max(0, z0); z <= Math.min(W - 1, z1); z++)
+        for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) if (vis[x + z * W + y * W * W]) return true;
+    return false;
   }
 
   /** Außerhalb des untersuchten Bereichs gilt alles als sichtbar */

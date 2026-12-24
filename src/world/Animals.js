@@ -875,12 +875,13 @@ export class Animals {
   }
 
   /**
-   * Sichtbarkeit eines Tiers: außerhalb des Blickfelds ganz ausblenden (spart Rechenzeit für Hunderte
+   * Sichtbarkeit eines Tiers: außerhalb des Blickfelds und hinter Gestein (sight) ganz ausblenden (spart Rechenzeit für Hunderte
    * Einzelteile). Rückgabe: true = sichtbar, Animation lohnt sich.
    */
   cull(v, x, y, z) {
     const planes = this.scene.frustumPlanes;
-    let vis = !v.hide;
+    // 3,5 Blöcke Rand wie beim Blickfeld: größer ist kein Tier
+    let vis = !v.hide && (!this.sight || this.sight.sees(x - 3.5, y - 3.5, z - 3.5, x + 3.5, y + 3.5, z + 3.5));
     if (vis && planes?.length) {
       for (const p of planes)
         if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.d < -3.5) {

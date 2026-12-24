@@ -564,6 +564,8 @@ export class Game extends Emitter {
     this.chunks.updateView(this.player.pos);
     this.chunks.update(this.player.pos, false, dt);
     this.chunks.updateVisibility(this.sceneManager.camera.position, dt);
+    this.machines.cull(this.chunks.vis, this.sceneManager.camera.position, dt);
+    this.animals && (this.animals.sight = this.chunks.vis);
     this.sceneManager.moonCycle = ((((this.state.meta.day || 0) + this.day.p) % 8) + 8) % 8 / 8;
     this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day, this.playerState.lavaproof);
     const sm = this.sceneManager;

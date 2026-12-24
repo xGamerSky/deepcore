@@ -56,6 +56,12 @@ function landed(at) {
   return lastLanding;
 }
 
+/** Dichte × Entfernung, ab der vom Nebel weniger als eine halbe Farbstufe übrig bleibt: exp(-2,5²) = 0,2 % */
+const FOG_END = 2.5;
+/** Radius je Block Entfernung, unter dem ein Teil keinen halben Bildpunkt mehr füllt */
+const TINY = 0.0004;
+const gap = (p, a, b) => Math.max(a - p, 0, p - b);
+
 export class MachineManager {
   constructor(scene, getState) {
     this.scene = scene;
@@ -95,6 +101,49 @@ export class MachineManager {
       this.updateIssue(v, m, issueOf(m, p), dt);
     }
     this.updateCables(machines);
+  }
+
+  /**
+   * Maschinen ausblenden, von denen nichts zu sehen ist: hinter Gestein (von unter Tage aus der ganze Maschinenpark
+   * oben) oder so weit weg, dass der Nebel sie ganz verschluckt. Gemessen wird mit allem, was dranhängt: Bohrgestänge
+   * reichen weit nach unten, Raketen und Warnsymbole nach oben. Aus der Ferne fallen auch Kleinteile weg, die
+   * keinen Bildpunkt mehr füllen.
+   * @param {import('../world/ChunkVisibility.js').ChunkVisibility} vis
+   * @param {{x: number, y: number, z: number}} cam
+   * @param {number} dt
+   */
+  cull(vis, cam, dt) {
+    const far = FOG_END / Math.max(1e-6, this.scene.fogDensity);
+    for (const v of this.views.values()) {
+      v.boxT = (v.boxT ?? 0) - dt;
+      const fresh = v.boxT <= 0;
+      if (fresh) {
+        v.boxT = 0.8 + Math.random() * 0.4; // nicht alle im selben Bild
+        v.box = v.root.getHierarchyBoundingVectors(true);
+      }
+      const { min, max } = v.box;
+      const d = Math.hypot(gap(cam.x, min.x, max.x), gap(cam.y, min.y, max.y), gap(cam.z, min.z, max.z));
+      if (fresh || v.visAt !== vis.version) {
+        v.visAt = vis.version;
+        v.open = vis.sees(min.x - 1, min.y - 1, min.z - 1, max.x + 1, max.y + 1, max.z + 1);
+      }
+      const on = !!v.landing || (v.open && d < far);
+      if (v.root.isEnabled(false) !== on) v.root.setEnabled(on);
+      // nach einem Teleport sofort, sonst zusammen mit der Box
+      if (on && (fresh || Math.abs(d - (v.trimAt ?? 0)) > 12)) this.trim(v, d);
+    }
+  }
+
+  /** Kleinteile einer Maschine in der Entfernung d weglassen bzw. wieder zeigen */
+  trim(v, d) {
+    v.trimAt = d;
+    const least = d * TINY;
+    if (least < 0.02 && !v.trimmed) return; // nah dran: alles zeigen
+    v.trimmed = least >= 0.02;
+    for (const m of v.root.getChildMeshes()) {
+      const show = !v.trimmed || m.getBoundingInfo().boundingSphere.radiusWorld >= least;
+      if (m.isVisible !== show) m.isVisible = show;
+    }
   }
 
   /** schwebendes Warnsymbol über der Maschine */
