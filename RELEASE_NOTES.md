@@ -4,7 +4,8 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 - **Begleiter laufen ruhig:** Sie schütteln sich nicht mehr, hüpfen nicht mehr auf Treppen und Stufen und entscheiden sich an Hindernissen für eine Seite. Sie drehen sich flüssig, laufen sanft an und bremsen vor dir ab
 - **Tiere gehen umeinander herum:** Kein Tier läuft mehr durch ein anderes, weder in der Herde noch im Gehege noch als Begleiter. Stehende Tiere machen Platz
-- **Schmale Zauntore:** Große Tiere wie Fuchs, Bär und Elefant lassen sich jetzt auch durch ein 1 Block breites Tor führen
+- **Schmale Zauntore:** Größere Tiere wie Fuchs und Bär lassen sich jetzt auch durch ein 1 Block breites Tor führen
+- **Breite Tiere brauchen Platz:** Elefant, Eis-Yeti und Schlackenschildkröte passen nicht mehr durch 1 Block breite Gänge und Tore, sondern warten davor. Grab ihnen den Gang 2 Blöcke breit, für Elefant und Eis-Yeti auch 3 hoch
 - **Kein Springen mehr:** Große Tiere sprangen mehrere Blöcke weit, wenn sie eine Kante oder einen Stamm nur streiften
 - **Eingeklemmte Tiere** befreien sich selbst, zum Beispiel wenn dicht neben ihnen gebaut wurde. In vollen Gehegen rücken sie auseinander
 - **Tastenhinweis:** Der Hinweis am Tier zeigt jetzt die Taste, die du in den Einstellungen gewählt hast

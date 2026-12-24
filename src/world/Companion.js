@@ -9,6 +9,13 @@ import { straight, walk } from './AnimalWalk.js';
 const TRAIL = 60;
 const RAYS = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.6, -2.6, Math.PI];
 
+/** Mitte des Gangs am Spieler, sonst die Mitte seines Blocks (breite Tiere: zwischen zwei Blöcken) */
+const middle = (G, p, size) => {
+  const [x, z] = G.lane(p.x, p.y, p.z);
+  const own = (v) => (size.foot > 0.5 ? Math.round(v) : Math.floor(v) + 0.5);
+  return [x ?? own(p.x), z ?? own(p.z)];
+};
+
 /** Spur des Spielers fortschreiben; Punkte dicht an einer Wand rücken in die Mitte des Durchgangs */
 export function track(pet, p, G, size) {
   const T = pet.trail,
@@ -17,8 +24,7 @@ export function track(pet, p, G, size) {
   const f = G.floor(p.x, p.z, p.y + 0.5);
   let [x, z] = [p.x, p.z];
   if (f !== undefined && !G.fits(x, z, f, size)) {
-    const cx = Math.floor(x) + 0.5,
-      cz = Math.floor(z) + 0.5;
+    const [cx, cz] = middle(G, p, size);
     [x, z] = [[x, cz], [cx, z], [cx, cz]].find(([u, w]) => G.fits(u, w, f, size)) || [x, z];
   }
   T.push([x, z, p.y, p.x, p.z]);
@@ -31,8 +37,7 @@ function spot(pet, p, owners, rest, inner, sizes, G, crowd) {
     from = Math.hypot(a.x - p.x, a.z - p.z),
     base = from > 0.05 ? Math.atan2(a.x - p.x, a.z - p.z) : a.yaw,
     pv = Math.hypot(pet.vx, pet.vz);
-  const cx = Math.floor(p.x) + 0.5,
-    cz = Math.floor(p.z) + 0.5;
+  const [cx, cz] = middle(G, p, sizes[1]);
   const list = [
     ...RAYS.map((o) => [p.x + Math.sin(base + o) * rest, p.z + Math.cos(base + o) * rest]),
     // im schmalen Gang genau in der Mitte
@@ -68,10 +73,21 @@ function onTrail(pet, p, inner, sizes, G) {
     const [x, z] = T[i];
     const d = Math.hypot(x - a.x, z - a.z);
     if (d > 9 || Math.hypot(x - p.x, z - p.z) < inner) continue;
-    if (d < 0.25) return null; // steht schon am besten Punkt
-    for (const slim of [false, true]) if (straight(G, a, x, z, sizes[+slim])) return [x, z, slim];
+    for (const slim of [false, true]) {
+      // schmal nur, wenn es danach auch weitergeht; vor einem zu engen Gang wartet er draußen mit genug Platz
+      if (slim && T.slice(i + 1, i + 4).some((q) => !fitsAt(G, q, sizes[1]))) continue;
+      if (!straight(G, a, x, z, sizes[+slim])) continue;
+      // steht schon am besten Punkt (ein breites Tier wartet mit etwas Spiel davor)
+      return d < (sizes[1].foot > 0.5 && !slim ? 1.8 : 0.25) ? null : [x, z, slim];
+    }
   }
   return null;
+}
+
+/** Passt er an diese Stelle der Spur? */
+function fitsAt(G, [x, z, y], size) {
+  const f = G.floor(x, z, y + 1);
+  return f !== undefined && G.fits(x, z, f, size);
 }
 
 /**
@@ -96,7 +112,7 @@ export function follow(pet, p, owners, { rest, inner, gap, near, sizes, sp, G, c
   }
   if (a.vy) return false;
   // kommt er so nicht weiter, macht er sich schmal
-  if (a.stuckT > 0.8) pet.thinT = 2;
+  if (a.stuckT > 0.8 && sizes[1].foot <= 0.5) pet.thinT = 2;
   if ((pet.thinT = (pet.thinT || 0) - dt) > 0) sizes = [sizes[1], sizes[1]];
   pet.goalT = (pet.goalT || 0) - dt;
   if (pet.goalT <= 0) {

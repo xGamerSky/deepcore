@@ -247,11 +247,36 @@ export class AnimalBody {
     return alongX ? [a.x, a.z + go] : [a.x + go, a.z];
   }
 
+  /** Mitte des Gangs an (x, z), je Achse; undefined, wo nicht auf beiden Seiten eine Wand nah ist (höchstens 3 breit) */
+  lane(x, y, z) {
+    const by = Math.floor(y + EPS),
+      bx = Math.floor(x),
+      bz = Math.floor(z);
+    const wall = (dx, dz) => {
+      for (let d = 1; d <= 3; d++) if (this.cell(bx + dx * d, by, bz + dz * d) || this.cell(bx + dx * d, by + 1, bz + dz * d)) return d;
+      return 9;
+    };
+    const mid = (b, lo, hi) => (lo + hi <= 4 ? b + 0.5 + (hi - lo) / 2 : undefined);
+    return [mid(bx, wall(-1, 0), wall(1, 0)), mid(bz, wall(0, -1), wall(0, 1))];
+  }
+
   /** Im schmalen Durchgang (der ganze Körper passt nicht) beim Laufen zur Mitte rücken, damit nichts am Rand streift */
   middle(a, full, slim, dt) {
     if (a.climb || a.vy || this.fits(a.x, a.z, a.y, full)) return;
-    const c = this.center(a, -Math.sin(a.yaw), -Math.cos(a.yaw), Math.min(dt * 1.2, (a.v || 0) * dt * 0.6));
-    if (c && this.step(a, c[0], c[1], slim) === (a.base ?? a.y)) [a.x, a.z] = c;
+    const [mx, mz] = this.lane(a.x, a.y, a.z),
+      len = Math.min(dt * 1.2, (a.v || 0) * dt * 0.6),
+      alongX = Math.abs(Math.sin(a.yaw)) > Math.abs(Math.cos(a.yaw));
+    let off = alongX ? mz - a.z : mx - a.x;
+    if (Number.isNaN(off)) {
+      // noch davor (Tür, Zauntor): auf die Öffnung ausrichten
+      const c = this.center(a, -Math.sin(a.yaw), -Math.cos(a.yaw), 1);
+      off = c ? (alongX ? c[1] - a.z : c[0] - a.x) : 0;
+    }
+    if (!(Math.abs(off) > 0.02)) return;
+    const d = Math.sign(off) * Math.min(Math.abs(off), len),
+      x = alongX ? a.x : a.x + d,
+      z = alongX ? a.z + d : a.z;
+    if (this.step(a, x, z, slim) === (a.base ?? a.y)) [a.x, a.z] = [x, z];
   }
 
   /** Einen Schritt ausführen. Vor einer Stufe steigt das Tier zuerst hoch, damit es nicht durch die Kante läuft */

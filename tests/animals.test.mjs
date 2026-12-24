@@ -246,3 +246,23 @@ test('Volles Gehege: Tiere rücken auseinander', async () => {
   for (const a of herd) for (const b of herd) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1, 'Abstand');
   for (const a of herd) assert.ok(a.x > 1 && a.x < 8 && a.z > 1 && a.z < 8, 'bleibt im Gehege');
 });
+
+test('Breite Tiere warten vor einem zu schmalen Gang und kommen durch einen breiten mit', () => {
+  for (const [wide, high, passes] of [[1, 3, false], [2, 2, false], [2, 3, true]]) {
+    const w = flat();
+    for (let x = 0; x <= 30; x++) for (let z = -6; z <= 8; z++) for (let y = 1; y <= 6; y++) if (!(z >= 0 && z < wide && y <= high)) w.set(x, y, z, 'stone');
+    const A = zoo(w, 'elephant');
+    let far = -99;
+    for (let t = 0; t < 24; t += 1 / 30) {
+      const x = t < 3 ? -6 : t < 13 ? Math.min(24, -6 + (t - 3) * 3) : Math.max(-6, 24 - (t - 13) * 3);
+      A.game.player.pos.set(x, 1, wide / 2);
+      A.ground.begin();
+      A.gather();
+      A.updatePets(1 / 30);
+      const a = A.pets.get('me').a;
+      far = Math.max(far, a.x);
+      if (t > 23.9) assert.ok(Math.hypot(a.x - x, a.z - wide / 2) < 6, 'ist danach wieder beim Spieler');
+    }
+    assert.equal(far > 15, passes, `Gang ${wide}x${high}: kam bis ${far.toFixed(1)}`);
+  }
+});

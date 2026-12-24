@@ -44,12 +44,20 @@ export function bodyRadius(sp) {
   return sp._r;
 }
 
+/** Breite des Rumpfs in Blöcken */
+export function bodyWidth(sp) {
+  return Math.max(0.2, ...(sp.model?.body || []).map((b) => Math.abs(b[3]) * 2 + b[0]));
+}
+/** Breiter als ein Block: passt nicht durch schmale Gänge und wartet dann davor */
+export const isWide = (sp) => bodyWidth(sp) > 1;
+
 /** Platzbedarf einer Art: Rumpfradius r, Standfläche foot, Höhe h in Blöcken */
 export function bodySize(sp) {
   if (!sp._size) {
     const r = bodyRadius(sp);
     const h = sp.model ? Math.max(1, Math.min(4, Math.ceil(modelHeight(sp.model) - 0.3))) : 1;
-    sp._size = { r, h, foot: Math.max(0.2, r * (h < 2 ? 0.9 : 0.7)), wide: r / 0.85 };
+    const half = bodyWidth(sp) / 2 + 0.02;
+    sp._size = { r: Math.max(r, half), h, foot: Math.max(0.2, r * (h < 2 ? 0.9 : 0.7), half), wide: Math.max(r / 0.85, half) };
   }
   return sp._size;
 }
@@ -59,9 +67,16 @@ const PET_GAP = 1.8;
 /** Darunter stünde der Begleiter im Spieler */
 const PET_HIDE = 0.9;
 
-/** Begleiter kommen überall durch, wo der Spieler durchkommt (1 Block breit, 2 hoch) */
+/**
+ * Begleiter kommen überall durch, wo der Spieler durchkommt (1 Block breit, 2 hoch). Nur Tiere, die breiter als ein
+ * Block sind, brauchen ihren ganzen Platz: Für sie muss der Spieler den Gang breit genug graben.
+ */
 export function petSize(sp) {
   const s = bodySize(sp);
+  if (isWide(sp)) {
+    const half = bodyWidth(sp) / 2 + 0.02;
+    return { r: half, foot: half, h: s.h };
+  }
   return { r: Math.min(0.42, s.r), foot: Math.min(0.3, s.foot), h: Math.min(1, s.h) };
 }
 
@@ -920,8 +935,12 @@ export class Animals {
   /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */
   petTo(pet, p, yaw, rest, size) {
     const a = pet.a,
-      G = this.ground;
+      G = this.ground,
+      wide = isWide(SPECIES[pet.kind]);
+    if (wide) size = bodySize(SPECIES[pet.kind]);
     const put = (x, y, z) => {
+      // breites Tier: nur umsetzen, wenn es dadurch wirklich näher kommt (sonst wartet es vor dem Gang)
+      if (wide && !pet.lost && Math.hypot(x - p.x, z - p.z) > Math.hypot(a.x - p.x, a.z - p.z) - 4 && Math.abs(a.y - p.y) < 6) return false;
       [a.x, a.y, a.z] = [x, y, z];
       a.base = y;
       a.vy = 0;
@@ -931,6 +950,7 @@ export class Animals {
       a.stuckT = a.tightT = a.v = 0;
       pet.goalT = 0;
       pet.slim = true;
+      return true;
     };
     /** Standhöhe an (x, z), wenn der Begleiter dort hinpasst */
     const stand = (x, z, y) => {
@@ -953,8 +973,12 @@ export class Animals {
       const f = stand(x, z, y);
       if (f !== null) return put(x, f, z);
     }
-    // nirgends Platz (enger Schacht): beim Spieler, dort bleibt er unsichtbar, bis er Abstand halten kann
-    put(...(G.nearest(p.x, p.y, p.z, size, 2.5) || [p.x, p.y, p.z]));
+    const near = G.nearest(p.x, p.y, p.z, size, 2.5);
+    if (near) return put(...near);
+    // ein breites Tier passt hier nirgends hin: es bleibt, wo es ist
+    if (wide) return false;
+    // enger Schacht: beim Spieler, dort bleibt er unsichtbar, bis er Abstand halten kann
+    return put(p.x, p.y, p.z);
   }
   /** Kommt der Begleiter zum Spieler: auf direktem Weg oder über dessen Spur? */
   pathOpen({ a, trail }, p) {
@@ -994,9 +1018,9 @@ export class Animals {
       if (!pet) {
         const a = { x: p.x, y: p.y, z: p.z, yaw, state: 'idle', timer: 0, phase: 0, graze: 0, speed: 0, view: null };
         a.view = this.buildAnimal(kind, sp);
-        pet = { kind, a, trail: [] };
+        pet = { kind, a, trail: [], lost: true };
         this.pets.set(id, pet);
-        this.petTo(pet, p, yaw, PET_GAP + bodyRadius(sp), size);
+        pet.lost = !this.petTo(pet, p, yaw, PET_GAP + bodyRadius(sp), size);
       }
       const a = pet.a;
       // Ruheabstand zum Spieler; näher als inner kommt der Begleiter niemandem
@@ -1018,12 +1042,19 @@ export class Animals {
       track(pet, p, this.ground, size);
       let moving = false;
       // zu weit weg (Teleport, Schacht): direkt zum Spieler
-      if (dist > 16 || Math.abs(p.y - a.y) > 6) this.petTo(pet, p, yaw, rest, size);
-      else moving = follow(pet, p, owners, { rest, inner, gap, near, sizes: [bodySize(sp), size], sp, G: this.ground, crowd: this.crowd, dt });
+      const far = pet.lost || dist > 16 || Math.abs(p.y - a.y) > 6;
+      if (far && (pet.seekT = (pet.seekT || 0) - dt) <= 0) {
+        // findet ein breites Tier dort keinen Platz, wartet es und versucht es gleich wieder
+        if (this.petTo(pet, p, yaw, rest, size)) pet.lost = false;
+        else pet.seekT = 0.5;
+      } else if (!pet.lost) moving = follow(pet, p, owners, { rest, inner, gap, near, sizes: [bodySize(sp), size], sp, G: this.ground, crowd: this.crowd, dt });
       a.speed = moving ? a.v : 0;
       // steht er nach einem engen Durchgang noch halb in der Wand: ein Stück zur Seite rücken
       if (moving && pet.slim) this.ground.middle(a, bodySize(sp), size, dt);
-      if (moving || a.follow || a.away) a.easeTo = null;
+      const waits = !moving && a.follow && !pet.goal && isWide(sp); // Gang zu eng: davor stehen bleiben, nicht halb darin
+      if (waits) {
+        if (this.ground.ease(a, bodySize(sp), dt, 2, (x, z) => !this.crowd.hit(a, x, z))) [moving, a.speed] = [true, 1.2];
+      } else if (moving || a.follow || a.away) a.easeTo = null;
       else if (this.ground.ease(a, bodySize(sp), dt, 1.2, (x, z) => owners.every(([, q]) => Math.hypot(q.x - x, q.z - z) > inner + 0.1) && Math.hypot(p.x - x, p.z - z) < rest + 1 && !this.crowd.hit(a, x, z))) [moving, a.speed] = [true, 1.2];
       // Kommt er nicht hinterher oder kann nicht ausweichen (Sackgasse), sucht er sich einen Platz beim Spieler
       if (a.follow) {
@@ -1034,7 +1065,7 @@ export class Animals {
           a.stuckT = Math.max(0, (a.stuckT || 0) - 0.5);
         } else if ((a.stuckT = (a.stuckT || 0) + dt) > 2.5) {
           // nur, wenn wirklich ein Weg offen ist: durch Wände, Zäune und geschlossene Türen geht es nicht
-          if (this.pathOpen(pet, p)) this.petTo(pet, p, yaw, rest, size);
+          if (!isWide(sp) && this.pathOpen(pet, p)) this.petTo(pet, p, yaw, rest, size);
           else a.stuckT = 1.5;
         }
       } else a.stuckT = 0;
@@ -1052,7 +1083,7 @@ export class Animals {
         this.ground.settle(a, pet.slim === false ? bodySize(sp) : size, dt, f !== undefined && f < p.y - 5 ? p.y : -Infinity);
       }
       // nie im Spieler stehen: ist wirklich kein Platz, bleibt er so lange unsichtbar
-      a.view.hide = owners.some(([, q]) => Math.hypot(q.x - a.x, q.z - a.z) < PET_HIDE && Math.abs(q.y - a.y) < 1.8);
+      a.view.hide = pet.lost || owners.some(([, q]) => Math.hypot(q.x - a.x, q.z - a.z) < PET_HIDE && Math.abs(q.y - a.y) < 1.8);
       this.animate(a, sp, dt, moving);
     }
     for (const [id, pet] of this.pets)
