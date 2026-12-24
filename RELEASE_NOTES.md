@@ -7,6 +7,8 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Sauber gestimmt:** Harfe, Laute, Hackbrett und gezupfte Streicher klangen in hohen Lagen etwas schief, das ist behoben
 - **Schönere Wolken:** Feinere Ränder und richtige Schattenseiten statt gleichmäßiger Schlieren
 - **Schöneres Wasser:** Schaum am Ufer, helles Türkis im Flachen, dunkles Blaugrün in der Tiefe und feinere Wellen
+- **Neues Gewitter:** Aufgetürmte dunkle Wolken, echte Blitze mit Verästelungen, die die Wolken von innen erhellen, dichter schräger Regen und Aufspritzer auf Boden und Wasser. Land und Himmel dunkeln jetzt gemeinsam ab
+- **Neue Sonne, neuer Mond:** Die Sonne hat einen Strahlenkranz und leuchtet durch dünne Wolken, der Mond ist größer und hat Krater, dunkle Meere und Mondphasen
 - **Mehr Leistung auf Hoch und Ultra:** Himmel, Wolken, Wasser und Leuchten brauchen deutlich weniger Grafikleistung
 
 **Neu in 0.11.5 – Musikplayer und neue Einstellungen**

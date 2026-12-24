@@ -10,6 +10,7 @@ import { MeshBuilder, StandardMaterial, Color3, Matrix, DynamicTexture, Texture,
 import { SOLID } from './BlockRegistry.js';
 import { weatherDef, updateWind, windSpeed, windDir, setDaylight, windFactor } from './WeatherState.js';
 import { DAY_LEN } from '../core/DayCycle.js';
+import { Lightning, RainVeil, Splashes } from './Storm.js';
 
 /** Farbstich der Wolken je Niederschlagsart (multipliziert mit Licht und Planetenfarbe) */
 const CLOUD_TINT = { rain: [1, 1, 1], snow: [1.04, 1.06, 1.1], none: [1, 1, 1], ash: [0.78, 0.68, 0.6], sand: [1.05, 0.92, 0.72], xeno: [0.85, 0.68, 1.05] };
@@ -18,7 +19,7 @@ const CLOUD_TINT = { rain: [1, 1, 1], snow: [1.04, 1.06, 1.1], none: [1, 1, 1], 
 const SANDY = new Set(['desert', 'savanna', 'badlands', 'palm_coast']);
 /** Aussehen des Niederschlags: Farbe, Deckkraft, Fallgeschwindigkeit, Flocke?, wie stark der Wind treibt */
 const LOOK = {
-  rain: { col: [0.62, 0.72, 0.86], a: 0.6, speed: 17, flake: false, drift: 0.35 },
+  rain: { col: [0.7, 0.79, 0.9], a: 0.42, speed: 24, flake: false, drift: 0.35 },
   snow: { col: [0.95, 0.97, 1], a: 0.85, speed: 2.2, flake: true, drift: 0.55 },
   ash: { col: [0.32, 0.3, 0.29], a: 0.85, speed: 2.2, flake: true, drift: 0.6 },
   sand: { col: [0.86, 0.7, 0.45], a: 0.7, speed: 1.2, flake: true, drift: 1.1 },
@@ -34,7 +35,9 @@ const FOG = {
   xeno: new Color3(0.55, 0.3, 0.75),
 };
 
-const N = 900;
+const N = 1400;
+/** Regentropfen: dünner, langer Strich (Breite, Länge) */
+const DROP = [0.016, 1.15];
 const R = 13; // halbe Kantenlänge des Niederschlags-Würfels
 const H = 20;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -47,11 +50,11 @@ export class Weather {
     // Regen: dünne Striche · Schnee: kleine Flocken (gleiche Instanzen, anders skaliert)
     const mat = new StandardMaterial('rainMat', scene);
     mat.disableLighting = true;
-    mat.emissiveColor = new Color3(0.62, 0.72, 0.86);
-    mat.alpha = 0.6;
+    mat.emissiveColor = new Color3(...LOOK.rain.col);
+    mat.alpha = LOOK.rain.a;
     mat.fogEnabled = true;
     this.mat = mat;
-    this.mesh = MeshBuilder.CreateBox('rain', { width: 0.035, height: 0.6, depth: 0.035 }, scene);
+    this.mesh = MeshBuilder.CreateBox('rain', { width: DROP[0], height: DROP[1], depth: DROP[0] }, scene);
     this.mesh.material = mat;
     this.mesh.isPickable = false;
     this.mesh.alwaysSelectAsActiveMesh = true;
@@ -71,6 +74,7 @@ export class Weather {
     this.mesh.thinInstanceSetBuffer('matrix', this.buf, 16, false);
     this.mesh.thinInstanceCount = 0;
     this.mesh.doNotSyncBoundingInfo = true;
+    this.bolt = new Lightning(scene);
     this.seeded = false;
     this.snow = false;
 
@@ -143,12 +147,13 @@ export class Weather {
     this.aurora = approach(this.aurora, def.aurora ? 1 : 0, dt / 15);
 
     // Wolken / Licht im SceneManager
-    this.flash = Math.max(0, this.flash - dt * 4);
+    this.bolt.update(dt);
+    this.flash = this.bolt.power * (this.boltGain || 0);
     // Wolken passen sich dem Wetter an: Gewitter dunkel und hoch aufgetürmt, Asche bräunlich, Xeno violett, Sand gelblich
     this.storm = approach(this.storm || 0, def.thunder ? 1 : def.gale ? 0.45 : 0, dt / 12);
     const ct = CLOUD_TINT[def.xeno ? 'xeno' : this.precip] || CLOUD_TINT.rain;
     this.cloudTint = (this.cloudTint || ct.slice()).map((v, i) => approach(v, ct[i], dt / 10));
-    g.sceneManager.weather = { cloud: this.cloud, rain: this.rain, flash: this.flash, fog: this.fog, fogCol: this.fogCol || FOG.fog, flashCol: def.xeno ? FOG.xeno : null, storm: this.storm, cloudTint: this.cloudTint, wind: ws };
+    g.sceneManager.weather = { cloud: this.cloud, rain: this.rain, flash: this.flash, fog: this.fog, fogCol: this.fogCol || FOG.fog, flashCol: def.xeno ? FOG.xeno : null, storm: this.storm, bolt: { x: this.bolt.pos.x, z: this.bolt.pos.z, power: this.bolt.power }, cloudTint: this.cloudTint, wind: ws };
     this._updateAurora(dt, cam, depth);
 
     // Niederschlag
@@ -158,17 +163,30 @@ export class Weather {
     if (this.precip !== this.look) {
       this.look = this.precip;
       this.snow = snow;
-      this.mesh.scaling.set(snow ? 3.2 : 1, snow ? 0.15 : 1, snow ? 3.2 : 1);
-      this.mat.emissiveColor = new Color3(...look.col);
+      // Flocken: kleine Würfel aus derselben Grundform
+      const wide = snow ? 0.1 / DROP[0] : 1,
+        tall = snow ? 0.09 / DROP[1] : 1;
+      for (let i = 0; i < N; i++) {
+        const o = i * 16;
+        this.buf[o] = this.buf[o + 10] = wide;
+        this.buf[o + 4] = this.buf[o + 6] = 0;
+        this.buf[o + 5] = tall;
+      }
       this.mat.alpha = look.a;
     }
     const show = this.rain * (1 - this.cover) * (depth <= 1 ? 1 : 0);
-    const count = Math.floor(N * Math.min(1, show) * this.density);
+    const count = Math.floor((snow ? 900 : N) * Math.min(1, show) * this.density);
+    // Licht: nachts bleiben die Tropfen dunkel, ein Blitz lässt sie aufleuchten
+    const bright = Math.min(1.3, (snow ? 0.35 : 0.22) + (g.day ? g.day.light : 1) * (snow ? 0.65 : 0.78) + this.flash * 0.5);
+    this.mat.emissiveColor.set(...look.col).scaleInPlace(bright);
+    const wd = windDir(),
+      tiltX = (Math.cos(wd) * ws * 0.45) / look.speed,
+      tiltZ = (Math.sin(wd) * ws * 0.45) / look.speed;
+    this._veil(dt, cam, this.precip === 'rain' ? show * this.density : 0, bright, tiltX, tiltZ);
     if (count > 0) {
       const speed = look.speed;
       // Wind treibt den Niederschlag seitlich (die Teilchen bleiben im Würfel um die Kamera)
-      const wd = windDir(),
-        drift = ws * look.drift * dt;
+      const drift = ws * look.drift * dt;
       const dxw = Math.cos(wd) * drift,
         dzw = Math.sin(wd) * drift;
       const b = this.buf;
@@ -195,6 +213,13 @@ export class Weather {
           z += Math.cos(this.ph[i] * 0.8) * 0.4;
         }
         const o = i * 16;
+        if (!snow) {
+          // Striche in Fallrichtung neigen
+          b[o + 4] = -tiltX;
+          b[o + 6] = -tiltZ;
+          // dicht vor den Augen schmaler, sonst werden aus Tropfen dicke Balken
+          b[o] = b[o + 10] = Math.min(1, (x * x + z * z) / 30);
+        }
         b[o + 12] = cam.x + x;
         b[o + 13] = cam.y + y;
         b[o + 14] = cam.z + z;
@@ -216,11 +241,32 @@ export class Weather {
       this.thunderT -= dt;
       if (this.thunderT <= 0) {
         this.thunderT = rnd(7, 22);
-        const near = Math.random();
-        if (depth <= 2) this.flash = (0.6 + near * 0.6) * (1 - this.cover * 0.5);
+        // meist dort, wohin man gerade schaut, sonst irgendwo ringsum
+        const dist = rnd(110, 380),
+          near = 1 - (dist - 110) / 270,
+          look = Math.PI / 2 - (g.player.yaw || 0),
+          a = Math.random() < 0.65 ? look + rnd(-0.6, 0.6) : rnd(0, Math.PI * 2);
+        const x = cam.x + Math.cos(a) * dist,
+          z = cam.z + Math.sin(a) * dist;
+        if (depth <= 2) {
+          const top = g.state.world.gen.surfaceTop?.(Math.round(x), Math.round(z)) ?? 0;
+          this.bolt.strike(cam, x, z, Math.max(-1, top), def.xeno ? [0.8, 0.45, 1] : undefined);
+          this.boltGain = (0.45 + near * 0.55) * (1 - this.cover * 0.5);
+        }
         setTimeout(() => g.sound.playFx('thunder', (0.4 + near * 0.6) * (1 - under * 0.8)), (0.3 + (1 - near) * 2.5) * 1000);
       }
     }
+  }
+
+  /** Regenschleier und Aufspritzer (erst beim ersten Regen gebaut) */
+  _veil(dt, cam, amount, bright, tiltX, tiltZ) {
+    if (amount <= 0.02 && !this.veil) return;
+    if (!this.veil) {
+      this.veil = new RainVeil(this.game.scene);
+      this.splashes = new Splashes(this.game.scene, this.game.state.world);
+    }
+    this.veil.update(dt, cam, amount, bright, tiltX, tiltZ);
+    this.splashes.update(dt, cam, amount, bright);
   }
 
   /** Polarlicht: wehende grüne Bänder hoch am Nachthimmel (nur bei Wetter 'aurora') */
@@ -284,11 +330,15 @@ export class Weather {
     mesh.material = mat;
     mesh.infiniteDistance = true;
     mesh.isPickable = false;
+    mesh.alphaIndex = 0;
     this.auroraMesh = mesh;
     this.auroraTex = tex;
   }
 
   dispose() {
+    this.bolt.dispose();
+    this.veil?.dispose();
+    this.splashes?.dispose();
     this.mesh.dispose();
     this.mat.dispose();
     this.auroraMesh?.material?.dispose();

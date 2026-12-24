@@ -3,8 +3,9 @@
  * An der Oberfläche: helles Tageslicht. Unter Tage wird Umgebungslicht schwächer
  * und die Stirnlampe des Spielers übernimmt.
  */
-import { Scene, Color3, Color4, Vector3, HemisphericLight, DirectionalLight, PointLight, MeshBuilder, StandardMaterial, FreeCamera, Mesh, VertexData, VertexBuffer, DynamicTexture, ShaderMaterial, Effect } from './babylon.js';
+import { Scene, Color3, Color4, Vector3, HemisphericLight, DirectionalLight, PointLight, MeshBuilder, StandardMaterial, FreeCamera, Mesh, VertexData, DynamicTexture, ShaderMaterial, Effect } from './babylon.js';
 import { noiseTexture } from '../world/NoiseTexture.js';
+import { createSun, createMoon } from '../world/SkyBodies.js';
 import { clamp, lerp } from './util.js';
 import { dayInfo, DAY_START } from './DayCycle.js';
 
@@ -16,8 +17,12 @@ const MOONLIGHT = new Color3(0.55, 0.65, 1);
 const SUNSET_LIGHT = new Color3(1, 0.72, 0.5);
 const WHITE = new Color3(1, 1, 1);
 const OVERCAST = new Color3(0.52, 0.56, 0.62);
+/** Gewitter: Dunst am Horizont und Himmel darüber */
+const STORM_HOR = new Color3(0.4, 0.46, 0.51);
+const STORM_ZEN = new Color3(0.14, 0.17, 0.22);
 const ZENITH_DAY = new Color3(0.2, 0.45, 0.88);
 const ZENITH_NIGHT = new Color3(0.008, 0.014, 0.05);
+const FLASH = new Color3(0.72, 0.8, 0.98);
 const DUSK_SKY = new Color3(1, 0.5, 0.25);
 const SUN_LOW = new Color3(1, 0.62, 0.35);
 /** Texturfilter ohne Mipmaps (sonst bleibt die Textur in WebGL schwarz) */
@@ -141,113 +146,12 @@ export class SceneManager {
     stars.infiniteDistance = true;
     stars.isPickable = false;
     stars.isVisible = false;
+    stars.alphaIndex = 0;
     this.stars = stars;
 
-    // Sonne: helle Scheibe mit weichem Strahlenkranz (additiv, tönt sich bei Auf-/Untergang)
-    const sunTex = new DynamicTexture('sunTex', { width: 256, height: 256 }, scene, false, BILINEAR);
-    {
-      const ctx = sunTex.getContext();
-      // additiv: Schwarz = unsichtbar, Helligkeit fällt nach außen ab
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, 256, 256);
-      const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-      g.addColorStop(0, 'rgb(255,255,250)');
-      g.addColorStop(0.1, 'rgb(255,253,240)');
-      g.addColorStop(0.125, 'rgb(190,170,120)');
-      g.addColorStop(0.2, 'rgb(85,70,45)');
-      g.addColorStop(0.4, 'rgb(28,22,14)');
-      g.addColorStop(0.7, 'rgb(8,6,4)');
-      g.addColorStop(1, 'rgb(0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 256, 256);
-      sunTex.update(false);
-    }
-    const sunMat = new StandardMaterial('sunDiscMat', scene);
-    sunMat.disableLighting = true;
-    sunMat.emissiveTexture = sunTex;
-    sunMat.diffuseColor = Color3.Black();
-    sunMat.emissiveColor = Color3.Black();
-    sunMat.fogEnabled = false;
-    sunMat.backFaceCulling = false;
-    sunMat.alphaMode = 1; // additiv
-    sunMat.alpha = 0.999;
-    this.sunMesh = MeshBuilder.CreatePlane('sunDisc', { size: 260 }, scene);
-    this.sunMesh.material = sunMat;
-    // Tönung (Auf-/Untergang, Wolken) über Vertexfarben – Leuchttexturen lassen sich sonst nicht einfärben
-    this.sunMesh.setVerticesData(VertexBuffer.ColorKind, new Array(16).fill(1), true);
-    this.sunTint = new Color3(1, 1, 1);
-    // Mond: Scheibe mit Kratern; die Phase wird in die Textur gezeichnet
-    this.moonTex = new DynamicTexture('moonTex', { width: 128, height: 128 }, scene, false, BILINEAR);
-    this.moonTex.hasAlpha = true;
-    const moonMat = new StandardMaterial('moonDiscMat', scene);
-    moonMat.disableLighting = true;
-    moonMat.emissiveTexture = this.moonTex;
-    moonMat.opacityTexture = this.moonTex;
-    moonMat.diffuseColor = Color3.Black();
-    moonMat.emissiveColor = Color3.Black();
-    moonMat.fogEnabled = false;
-    moonMat.backFaceCulling = false;
-    this.moonMesh = MeshBuilder.CreatePlane('moonDisc', { size: 80 }, scene);
-    this.moonMesh.material = moonMat;
-    this.moonPhase = -1;
-    this.drawMoon(0.5);
-    for (const m of [this.sunMesh, this.moonMesh]) {
-      m.infiniteDistance = true;
-      m.isPickable = false;
-    }
-
-  }
-
-  /** Mond mit Phase zeichnen (0 = Neumond, 0.5 = Vollmond) */
-  drawMoon(phase) {
-    const q = Math.round(phase * 16) / 16;
-    if (q === this.moonPhase) return;
-    this.moonPhase = q;
-    const ctx = this.moonTex.getContext();
-    const S = 128,
-      R = 52,
-      C = 64;
-    ctx.clearRect(0, 0, S, S);
-    // Lichthof
-    const halo = ctx.createRadialGradient(C, C, R * 0.9, C, C, 64);
-    halo.addColorStop(0, 'rgba(190,210,255,0.22)');
-    halo.addColorStop(1, 'rgba(190,210,255,0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(0, 0, S, S);
-    // beleuchtete Fläche mit Kratern
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(C, C, R, 0, Math.PI * 2);
-    ctx.clip();
-    const body = ctx.createRadialGradient(C - 14, C - 14, 4, C, C, R);
-    body.addColorStop(0, '#f6f7fb');
-    body.addColorStop(1, '#c9cfdd');
-    ctx.fillStyle = body;
-    ctx.fillRect(0, 0, S, S);
-    for (const [x, y, r, a] of [[48, 46, 13, 0.3], [80, 58, 9, 0.28], [58, 82, 11, 0.24], [86, 86, 6, 0.3], [40, 70, 5, 0.25], [70, 36, 6, 0.22], [95, 70, 4, 0.25], [62, 62, 4, 0.18]]) {
-      ctx.fillStyle = `rgba(120,128,150,${a})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgba(255,255,255,${a * 0.5})`;
-      ctx.beginPath();
-      ctx.arc(x + r * 0.25, y + r * 0.25, r * 0.7, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Schatten der Phase: Terminator als Ellipse
-    const k = Math.cos(q * Math.PI * 2); // 1 Neumond … -1 Vollmond
-    if (k > -0.98) {
-      ctx.fillStyle = 'rgba(14,20,40,0.93)';
-      ctx.beginPath();
-      const waxing = q < 0.5;
-      // dunkle Hälfte
-      ctx.arc(C, C, R + 1, waxing ? Math.PI / 2 : -Math.PI / 2, waxing ? (Math.PI * 3) / 2 : Math.PI / 2);
-      // Terminator
-      ctx.ellipse(C, C, Math.abs(k) * (R + 1), R + 1, 0, waxing ? (Math.PI * 3) / 2 : Math.PI / 2, waxing ? Math.PI / 2 : (Math.PI * 3) / 2, k < 0);
-      ctx.fill();
-    }
-    ctx.restore();
-    this.moonTex.update(false);
+    // Sonne und Mond (Shader, siehe SkyBodies.js)
+    this.sunMesh = createSun(scene);
+    this.moonMesh = createMoon(scene);
   }
 
   /** Sonne/Mond auf ihre Bahn setzen und zur Kamera drehen */
@@ -274,6 +178,8 @@ export class SceneManager {
     sky.isPickable = false;
     this.sky = sky;
     this.skyTime = 0;
+    /** Aussehen von Sonne und Mond (siehe SkyBodies.js) */
+    this.bodyStyle = 0;
   }
 
   /** Atmosphäre abhängig von Tiefe, Tageszeit und Flüssigkeit vor den Augen */
@@ -287,7 +193,13 @@ export class SceneManager {
     const wc = wx.cloud * (1 - t);
     let surf = Color3.Lerp(NIGHT, SKY, L);
     surf = Color3.Lerp(surf, DUSK, dusk * 0.5 * (1 - wc * 0.7));
-    surf = Color3.Lerp(surf, OVERCAST.scale(0.25 + 0.75 * L), wc * 0.7).multiply(this.planetTint);
+    surf = Color3.Lerp(surf, OVERCAST.scale(0.25 + 0.75 * L), wc * 0.7);
+    // Gewitter: Land und Himmel dunkeln gemeinsam ab, der Dunst trifft genau die Farbe am Horizont
+    const storm = (wx.storm || 0) * (1 - t),
+      bolt = Math.min(1, wx.flash) * (1 - t);
+    if (storm > 0) surf = Color3.Lerp(surf, STORM_HOR.scale(0.14 + 0.86 * L), storm * 0.9);
+    if (bolt > 0) surf = Color3.Lerp(surf, wx.flashCol || FLASH, bolt * 0.4);
+    surf = surf.multiply(this.planetTint);
     // Sonne bzw. Mond als Richtungslicht
     const sunDir = new Vector3(Math.cos(day.angle), Math.sin(day.angle), 0.32).normalize();
     const up = sunDir.y > -0.05;
@@ -296,7 +208,7 @@ export class SceneManager {
     this.sun.diffuse = up ? Color3.Lerp(WHITE, SUNSET_LIGHT, dusk) : MOONLIGHT;
     const sunI = up ? 0.75 * smoothUp(sunDir.y) : 0.16 * smoothUp(-sunDir.y);
     this.sun.intensity = lerp(sunI * (1 - wc * 0.7), 0.0, t);
-    this.hemi.intensity = lerp(lerp(0.24, 0.75, L) * (1 - wc * 0.25), 0.06, t) + wx.flash * 1.4 * (1 - t);
+    this.hemi.intensity = lerp(lerp(0.24, 0.75, L) * (1 - wc * 0.25) * (1 - storm * 0.22 * L), 0.06, t) + wx.flash * 0.8 * (1 - t);
     this.hemi.diffuse = Color3.Lerp(MOONLIGHT, WHITE, L);
     // Stirnlampe: unter Tage immer, an der Oberfläche nachts
     const under = clamp((depth - 1) / 8, 0, 1);
@@ -326,12 +238,9 @@ export class SceneManager {
     // Himmel: Horizont = Nebelfarbe (ferne Landschaft geht nahtlos über), Zenit tiefer
     let zen = Color3.Lerp(ZENITH_NIGHT, ZENITH_DAY, L);
     zen = Color3.Lerp(zen, OVERCAST.scale(0.25 + 0.65 * L), wc * 0.75);
-    let hor = surf.clone();
-    if (wx.flash > 0) {
-      const fl = wx.flashCol || WHITE;
-      zen = Color3.Lerp(zen, fl, Math.min(1, wx.flash));
-      hor = Color3.Lerp(hor, fl, Math.min(1, wx.flash));
-    }
+    if (storm > 0) zen = Color3.Lerp(zen, STORM_ZEN.scale(0.14 + 0.86 * L), storm);
+    const hor = surf.clone();
+    if (bolt > 0) zen = Color3.Lerp(zen, wx.flashCol || FLASH, bolt * 0.3);
     zen = zen.multiply(this.planetTint);
     this.skyTime += dt;
     // für den Wasser-Shader
@@ -348,7 +257,7 @@ export class SceneManager {
       m.setFloat('night', 1 - L);
       m.setFloat('haze', 1 - wc);
       m.setColor3('overcastCol', OVERCAST.scale(0.12 + 0.8 * L).multiply(this.planetTint));
-      m.setFloat('overcast', wx.cloud * 0.85);
+      m.setFloat('overcast', wx.cloud * 0.85 * (1 - storm)); // im Gewitter trägt der Verlauf von Horizont zu Zenit
       m.setColor3('fogCol', fc);
       m.setFloat('fogMix', Math.min(1, wf * 0.9));
       m.setFloat('time', this.skyTime);
@@ -365,20 +274,29 @@ export class SceneManager {
     this.placeBody(this.sunMesh, sunDir);
     const moonDir = new Vector3(-sunDir.x, -sunDir.y, sunDir.z * 0.6 + 0.15).normalize();
     this.placeBody(this.moonMesh, moonDir);
-    this.drawMoon(this.moonCycle ?? 0.5);
     const bodyVis = (1 - Math.min(1, wc * 1.3)) * (1 - Math.min(1, wf * 1.6));
     this.sunVis = bodyVis * (1 - t) * (up ? 1 : 0.25);
     this.sunMesh.isVisible = skyVis && sunDir.y > -0.15 && bodyVis > 0.02;
-    const tint = Color3.Lerp(WHITE, SUN_LOW, Math.min(1, day.dusk * 1.2)).scale(bodyVis);
-    if (!tint.equalsWithEpsilon(this.sunTint, 0.004)) {
-      this.sunTint = tint;
-      const c = [];
-      for (let i = 0; i < 4; i++) c.push(tint.r, tint.g, tint.b, 1);
-      this.sunMesh.updateVerticesData(VertexBuffer.ColorKind, c);
+    if (this.sunMesh.isVisible) {
+      const m = this.sunMesh.material;
+      m.setColor3('tint', Color3.Lerp(WHITE, SUN_LOW, Math.min(1, day.dusk * 1.2)));
+      m.setFloat('low', Math.min(1, day.dusk * 1.2));
+      m.setFloat('vis', bodyVis);
+      m.setFloat('time', this.skyTime);
+      m.setFloat('style', this.bodyStyle);
     }
     this.moonMesh.isVisible = skyVis && moonDir.y > -0.15 && bodyVis > 0.02;
-    this.moonMesh.material.alpha = bodyVis * clamp(1 - L * 0.55, 0, 1);
-    this.cloudLayer?.update(dt, camPos, up ? sunDir : sunDir.scale(-1), { L, dusk: day.dusk, cloud: wx.cloud, rain: wx.rain || 0, storm: wx.storm || 0, flash: wx.flash || 0, cloudTint: wx.cloudTint, fog: wf, tint: this.planetTint, windSpeed: wx.wind ?? 4, depthFade: t });
+    if (this.moonMesh.isVisible) {
+      // Phase: 0 = Neumond, 0,5 = Vollmond; das Licht wandert einmal um den Mond herum
+      const ph = (this.moonCycle ?? 0.5) * Math.PI * 2,
+        m = this.moonMesh.material;
+      m.setVector3('light', new Vector3(Math.sin(ph), 0.12, -Math.cos(ph)).normalize());
+      m.setFloat('bright', 0.15 + 0.85 * (0.5 - 0.5 * Math.cos(ph)));
+      m.setFloat('night', 1 - L);
+      m.setFloat('vis', bodyVis * clamp(1 - L * 0.55, 0, 1));
+      m.setFloat('style', this.bodyStyle);
+    }
+    this.cloudLayer?.update(dt, camPos, up ? sunDir : moonDir, { bolt: wx.bolt, L, dusk: day.dusk, cloud: wx.cloud, rain: wx.rain || 0, storm: wx.storm || 0, flash: wx.flash || 0, cloudTint: wx.cloudTint, fog: wf, tint: this.planetTint, windSpeed: wx.wind ?? 4, depthFade: t });
     if (this.cloudMat) {
       const cc = Color3.Lerp(new Color3(0.12, 0.14, 0.22), new Color3(0.85, 0.87, 0.9), L).add(DUSK.scale(dusk * 0.25));
       this.cloudMat.emissiveColor = Color3.Lerp(cc, cc.scale(0.45), wx.cloud);
