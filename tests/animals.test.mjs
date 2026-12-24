@@ -266,3 +266,25 @@ test('Breite Tiere warten vor einem zu schmalen Gang und kommen durch einen brei
     assert.equal(far > 15, passes, `Gang ${wide}x${high}: kam bis ${far.toFixed(1)}`);
   }
 });
+
+test('Hohe Tiere ziehen unter einer niedrigen Decke den Kopf ein, die Giraffe wartet davor', async () => {
+  const { stature, petSize, isBig } = await import('../src/world/Animals.js');
+  for (const k of ['deer', 'zebra', 'camel', 'reindeer']) {
+    assert.ok(stature(SPECIES[k]).top > 2 && stature(SPECIES[k]).low <= 2, k);
+    assert.ok(!isBig(SPECIES[k]), `${k} kommt durch einen Gang von 1x2`);
+  }
+  assert.ok(isBig(SPECIES.giraffe) && petSize(SPECIES.giraffe).h === 4);
+  const w = flat();
+  for (let x = 0; x <= 30; x++) for (let z = -4; z <= 4; z++) for (let y = 1; y <= 5; y++) if (!(z === 0 && y <= 2)) w.set(x, y, z, 'stone');
+  const A = zoo(w, 'deer');
+  for (let t = 0; t < 10; t += 1 / 30) {
+    A.game.player.pos.set(Math.min(18, -4 + t * 3), 1, 0.5);
+    A.ground.begin();
+    A.gather();
+    A.updatePets(1 / 30);
+  }
+  const a = A.pets.get('me').a;
+  assert.ok(a.x > 10, 'ist mit im Gang');
+  assert.equal(a.room, 2);
+  assert.ok(a.view.head.rotation.x < -0.3, 'Kopf ist gesenkt');
+});

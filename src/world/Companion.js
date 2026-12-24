@@ -66,19 +66,21 @@ function spot(pet, p, owners, rest, inner, sizes, G, crowd) {
 }
 
 /** Jüngster Punkt der Spur, den er gerade erreichen kann */
-function onTrail(pet, p, inner, sizes, G) {
+function onTrail(pet, p, inner, sizes, G, big) {
   const a = pet.a,
     T = pet.trail;
   for (let i = T.length - 1; i >= 0; i--) {
     const [x, z] = T[i];
     const d = Math.hypot(x - a.x, z - a.z);
     if (d > 9 || Math.hypot(x - p.x, z - p.z) < inner) continue;
+    let open = null;
     for (const slim of [false, true]) {
       // schmal nur, wenn es danach auch weitergeht; vor einem zu engen Gang wartet er draußen mit genug Platz
-      if (slim && T.slice(i + 1, i + 4).some((q) => !fitsAt(G, q, sizes[1]))) continue;
+      if (slim && !(open ??= T.slice(i + 1, i + 4).every((q) => fitsAt(G, q, sizes[1])))) continue;
       if (!straight(G, a, x, z, sizes[+slim])) continue;
-      // steht schon am besten Punkt (ein breites Tier wartet mit etwas Spiel davor)
-      return d < (sizes[1].foot > 0.5 && !slim ? 1.8 : 0.25) ? null : [x, z, slim];
+      // steht schon am besten Punkt; geht es dort weiter, stellt er sich genau davor, sonst wartet er mit etwas Spiel
+      open ??= T.slice(i + 1, i + 4).every((q) => fitsAt(G, q, sizes[1]));
+      return d < (big && !open ? 1.8 : 0.25) ? null : [x, z, slim];
     }
   }
   return null;
@@ -94,7 +96,7 @@ function fitsAt(G, [x, z, y], size) {
  * Ein Bild Bewegung. sizes: [ganzer Körper, schmal]; near/gap: nächster Spieler und Abstand zu ihm.
  * Liefert true, wenn er läuft.
  */
-export function follow(pet, p, owners, { rest, inner, gap, near, sizes, sp, G, crowd, dt }) {
+export function follow(pet, p, owners, { rest, inner, gap, near, sizes, big, sp, G, crowd, dt }) {
   const a = pet.a,
     dist = Math.hypot(p.x - a.x, p.z - a.z);
   const hit = crowd.hit(a, a.x, a.z);
@@ -112,13 +114,16 @@ export function follow(pet, p, owners, { rest, inner, gap, near, sizes, sp, G, c
   }
   if (a.vy) return false;
   // kommt er so nicht weiter, macht er sich schmal
-  if (a.stuckT > 0.8 && sizes[1].foot <= 0.5) pet.thinT = 2;
+  if (a.stuckT > 0.8 && !big) pet.thinT = 2;
   if ((pet.thinT = (pet.thinT || 0) - dt) > 0) sizes = [sizes[1], sizes[1]];
   pet.goalT = (pet.goalT || 0) - dt;
   if (pet.goalT <= 0) {
     pet.goalT = 0.25;
     const from = a.away && near ? near : p;
-    pet.goal = spot(pet, from, owners, rest + (a.away ? Math.min(3, closing * 0.6) : 0), inner, sizes, G, crowd) || (a.follow ? onTrail(pet, p, inner, sizes, G) : null);
+    pet.goal = spot(pet, from, owners, rest + (a.away ? Math.min(3, closing * 0.6) : 0), inner, sizes, G, crowd);
+    if (!pet.goal && a.follow && (pet.goal = onTrail(pet, p, inner, sizes, G, big)))
+      // vor einem Durchgang erst genau davor stellen, statt unterwegs umzuplanen
+      if (big && Math.hypot(pet.goal[0] - a.x, pet.goal[1] - a.z) < 3) pet.goalT = 1.2;
   }
   const t = pet.goal;
   if (!t) {
@@ -128,6 +133,7 @@ export function follow(pet, p, owners, { rest, inner, gap, near, sizes, sp, G, c
   const d = Math.hypot(t[0] - a.x, t[1] - a.z);
   if (d < 0.12) {
     a.v = 0;
+    pet.goalT = Math.min(pet.goalT, 0.05);
     return false;
   }
   // Rückstand bestimmt das Tempo: beim Sprinten kommt er nach, kurz vor dem Ziel wird er langsam

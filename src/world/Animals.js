@@ -44,12 +44,41 @@ export function bodyRadius(sp) {
   return sp._r;
 }
 
-/** Breite des Rumpfs in Blöcken */
+/** Breite des Tiers in Blöcken: Rumpf, Kopf (mit Ohren) und Geweih */
 export function bodyWidth(sp) {
-  return Math.max(0.2, ...(sp.model?.body || []).map((b) => Math.abs(b[3]) * 2 + b[0]));
+  if (sp._width) return sp._width;
+  const m = sp.model,
+    of = (parts, k = 1) => Math.max(0.2, ...(parts || []).map((b) => (Math.abs(b[3]) * 2 + b[0]) * k));
+  return (sp._width = Math.max(of(m?.body), of(m?.head?.parts, m?.headScale || 1), of(m?.horns, m?.headScale || 1)));
 }
-/** Breiter als ein Block: passt nicht durch schmale Gänge und wartet dann davor */
-export const isWide = (sp) => bodyWidth(sp) > 1;
+/** Höchster Punkt von Kopf und Hörnern, wenn der Kopf um den Winkel g gesenkt ist */
+function headTop(m, g) {
+  const at = m.head.at,
+    k = m.headScale || 1;
+  let top = 0;
+  for (const [, h, d, , y, z] of [...m.head.parts, ...(m.horns || [])])
+    for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) top = Math.max(top, at[1] + (y + a * h - at[1]) * k * Math.cos(g) + (z + b * d - at[2]) * k * Math.sin(g));
+  return top;
+}
+/** Wie klein macht sich eine Art unter einer niedrigen Decke? { top, body, low, steps: [[Winkel, Höhe], …] } */
+export function stature(sp) {
+  if (sp._stature) return sp._stature;
+  const m = sp.model;
+  if (!m?.head) return (sp._stature = { top: 1, body: 1, low: 1, steps: [[0, 1]] });
+  const body = Math.max(...m.body.map((b) => b[4] + b[1] / 2)),
+    steps = [[0, headTop(m, 0)]];
+  if (!sp.upright)
+    for (let g = 0.05; g <= (sp.graze || 0) + 0.001; g += 0.05) {
+      const h = headTop(m, g);
+      if (h < steps.at(-1)[1]) steps.push([g, h]);
+    }
+  return (sp._stature = { top: Math.max(body, steps[0][1]), body, low: Math.max(body, steps.at(-1)[1]) - CROUCH, steps });
+}
+/** So weit geht der Rumpf dabei in die Knie (m) */
+const CROUCH = 0.25;
+
+/** Breiter als ein Block oder selbst geduckt höher als zwei: passt nicht durch normale Gänge und wartet dann davor */
+export const isBig = (sp) => bodyWidth(sp) > 1 || petSize(sp).h > 2;
 
 /** Platzbedarf einer Art: Rumpfradius r, Standfläche foot, Höhe h in Blöcken */
 export function bodySize(sp) {
@@ -68,16 +97,17 @@ const PET_GAP = 1.8;
 const PET_HIDE = 0.9;
 
 /**
- * Begleiter kommen überall durch, wo der Spieler durchkommt (1 Block breit, 2 hoch). Nur Tiere, die breiter als ein
- * Block sind, brauchen ihren ganzen Platz: Für sie muss der Spieler den Gang breit genug graben.
+ * Begleiter kommen überall durch, wo der Spieler durchkommt (1 Block breit, 2 hoch), hohe Tiere ziehen dabei den Kopf
+ * ein. Nur wer breiter als ein Block oder auch geduckt zu hoch ist, braucht mehr: Für sie muss der Spieler den Gang
+ * groß genug graben.
  */
 export function petSize(sp) {
-  const s = bodySize(sp);
-  if (isWide(sp)) {
-    const half = bodyWidth(sp) / 2 + 0.02;
-    return { r: half, foot: half, h: s.h };
-  }
-  return { r: Math.min(0.42, s.r), foot: Math.min(0.3, s.foot), h: Math.min(1, s.h) };
+  if (sp._pet) return sp._pet;
+  const s = bodySize(sp),
+    // knapp unter zwei Blöcken (Geweih): etwas Luft lassen, damit es sicher durch einen 2 breiten Gang kommt
+    half = Math.min(bodyWidth(sp) / 2 + 0.02, bodyWidth(sp) < 2 ? 0.84 : 9),
+    h = s.h < 2 ? 1 : Math.max(2, Math.ceil(stature(sp).low - 0.02));
+  return (sp._pet = half > 0.52 ? { r: half, foot: half, h } : { r: Math.min(s.h < 2 ? 0.42 : 0.3, s.r), foot: Math.min(0.3, s.foot), h });
 }
 
 const FOREST = ['forest', 'birch_forest', 'autumn_forest', 'dark_forest', 'cherry_grove', 'redwood_forest'];
@@ -919,6 +949,29 @@ export class Animals {
     this.farm.update(dt, cam);
   }
 
+  /** Niedrige Decke: Kopf senken und etwas in die Knie gehen, damit nichts durch die Decke ragt */
+  duck(a, sp, dt) {
+    const S = stature(sp),
+      D = (a.dk ??= { t: Math.random() * 0.12, head: 0, body: 0, toHead: 0, toBody: 0 });
+    if ((D.t -= dt) <= 0 && this.world) {
+      D.t = 0.12;
+      const sx = Math.sin(a.yaw),
+        sz = Math.cos(a.yaw),
+        reach = a.view.reach?.front.len ?? 1;
+      let room = Infinity;
+      // über dem Rumpf, über dem Kopf und ein Stück voraus
+      for (const d of [0, reach * 0.7, reach + 0.5]) room = Math.min(room, this.ground.ceiling(a.x - sx * d, a.y || 0, a.z - sz * d, S.top));
+      a.room = room;
+      const step = S.steps.find(([, h]) => h <= room - 0.05) || S.steps.at(-1);
+      D.toHead = room === Infinity ? 0 : step[0];
+      D.toBody = room === Infinity ? 0 : Math.max(0, Math.min(CROUCH, Math.max(step[1], S.body) - room + 0.03));
+    }
+    const k = Math.min(1, dt * 7);
+    D.head += (D.toHead - D.head) * k;
+    D.body += (D.toBody - D.body) * k;
+    return D;
+  }
+
   /** Alle sichtbaren Bodentiere anmelden (einmal je Bild) */
   gather() {
     const C = this.crowd;
@@ -936,7 +989,7 @@ export class Animals {
   petTo(pet, p, yaw, rest, size) {
     const a = pet.a,
       G = this.ground,
-      wide = isWide(SPECIES[pet.kind]);
+      wide = isBig(SPECIES[pet.kind]);
     if (wide) size = bodySize(SPECIES[pet.kind]);
     const put = (x, y, z) => {
       // breites Tier: nur umsetzen, wenn es dadurch wirklich näher kommt (sonst wartet es vor dem Gang)
@@ -1047,11 +1100,11 @@ export class Animals {
         // findet ein breites Tier dort keinen Platz, wartet es und versucht es gleich wieder
         if (this.petTo(pet, p, yaw, rest, size)) pet.lost = false;
         else pet.seekT = 0.5;
-      } else if (!pet.lost) moving = follow(pet, p, owners, { rest, inner, gap, near, sizes: [bodySize(sp), size], sp, G: this.ground, crowd: this.crowd, dt });
+      } else if (!pet.lost) moving = follow(pet, p, owners, { rest, inner, gap, near, sizes: [bodySize(sp), size], big: isBig(sp), sp, G: this.ground, crowd: this.crowd, dt });
       a.speed = moving ? a.v : 0;
       // steht er nach einem engen Durchgang noch halb in der Wand: ein Stück zur Seite rücken
       if (moving && pet.slim) this.ground.middle(a, bodySize(sp), size, dt);
-      const waits = !moving && a.follow && !pet.goal && isWide(sp); // Gang zu eng: davor stehen bleiben, nicht halb darin
+      const waits = !moving && a.follow && !pet.goal && isBig(sp); // Gang zu eng: davor stehen bleiben, nicht halb darin
       if (waits) {
         if (this.ground.ease(a, bodySize(sp), dt, 2, (x, z) => !this.crowd.hit(a, x, z))) [moving, a.speed] = [true, 1.2];
       } else if (moving || a.follow || a.away) a.easeTo = null;
@@ -1065,7 +1118,7 @@ export class Animals {
           a.stuckT = Math.max(0, (a.stuckT || 0) - 0.5);
         } else if ((a.stuckT = (a.stuckT || 0) + dt) > 2.5) {
           // nur, wenn wirklich ein Weg offen ist: durch Wände, Zäune und geschlossene Türen geht es nicht
-          if (!isWide(sp) && this.pathOpen(pet, p)) this.petTo(pet, p, yaw, rest, size);
+          if (!isBig(sp) && this.pathOpen(pet, p)) this.petTo(pet, p, yaw, rest, size);
           else a.stuckT = 1.5;
         }
       } else a.stuckT = 0;
@@ -1194,7 +1247,8 @@ export class Animals {
       t = a.breath,
       go = a.go;
     if (v.reach) this.ground.tuck(a, v.reach, moving, dt);
-    const back = a.tuck || 0;
+    const back = a.tuck || 0,
+      low = this.duck(a, sp, dt);
     v.root.position.set(a.x + Math.sin(a.yaw) * back, a.y || 0, a.z + Math.cos(a.yaw) * back);
     v.root.rotation.y = a.yaw;
     // Grasen: Kopf langsam senken, dabei kauen und ab und zu aufschauen
@@ -1208,7 +1262,7 @@ export class Animals {
       v.head.rotation.y = look * 1.1 * (1 - go * 0.7);
       v.head.rotation.x = Math.sin(t * 0.9) * 0.04;
     } else {
-      v.head.rotation.x = -sp.graze * g + g * Math.sin(t * 5) * 0.035 + Math.sin(t * 0.8) * 0.03 * (1 - go) + Math.sin(p * 2 + 0.6) * 0.06 * go;
+      v.head.rotation.x = -Math.max(sp.graze * g, low.head) + g * Math.sin(t * 5) * 0.035 + Math.sin(t * 0.8) * 0.03 * (1 - go) + Math.sin(p * 2 + 0.6) * 0.06 * go;
       v.head.rotation.y = look * 0.45 * (1 - g) * (1 - go * 0.8);
     }
     v.tail.rotation.y = Math.sin(t * 1.7) * 0.22 * (1 - go) + Math.sin(p) * 0.28 * go;
@@ -1237,6 +1291,7 @@ export class Animals {
       v.body.position.y = (Math.cos(p * 2) * 0.012 - 0.012) * go + Math.sin(t * 1.6) * 0.004;
       v.body.rotation.z = Math.sin(p) * 0.02 * go;
     }
+    if (low.body > 0.005) v.body.position.y -= low.body;
     // Platz: Körper absenken, Beine einklappen (weich, auch beim Aufstehen)
     const down = a.state === 'sit' ? 1 : 0;
     a.down = (a.down ?? down) + (down - (a.down ?? down)) * Math.min(1, dt * 5);

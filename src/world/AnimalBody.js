@@ -70,6 +70,16 @@ export class AnimalBody {
     return from - DROP_SCAN;
   }
 
+  /** Freie Höhe über y bis zur Decke, soweit sie unter top liegt (sonst Infinity). Steht dort schon eine Wand: Infinity */
+  ceiling(x, y, z, top) {
+    const bx = Math.floor(x),
+      bz = Math.floor(z),
+      from = Math.floor(y + EPS);
+    if (this.cell(bx, from, bz) !== 0) return Infinity;
+    for (let by = from + 1; by < y + top; by++) if (this.cell(bx, by, bz) === 1) return by - y;
+    return Infinity;
+  }
+
   /** Boden unter der ganzen Standfläche: der höchste Punkt trägt */
   support(x, z, y, r) {
     let best = -Infinity;
@@ -138,7 +148,7 @@ export class AnimalBody {
     let n = 0;
     for (const [dir, e] of [[-1, R.front], [1, R.back]]) {
       const y0 = Math.floor(y + e.lo + 0.12),
-        y1 = Math.floor(y + e.hi - 0.08);
+        y1 = Math.floor(y + Math.min(e.hi, a.room ?? 99) - 0.08); // unter einer Decke zieht es den Kopf ein
       for (let k = 0; k <= TUCK_POINTS; k++) {
         const d = dir * (0.3 + ((e.len - 0.3) * k) / TUCK_POINTS) + shift;
         for (const w of [0, e.w, -e.w]) {
