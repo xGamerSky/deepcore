@@ -1,4 +1,4 @@
-/** Cover der fünf EPs (Vektorbilder 300 × 300) und Texte für den Musikplayer – Entwurf C, vom Nutzer gewählt */
+/** Cover der EPs (Vektorbilder 300 × 300) und Texte für den Musikplayer – Entwurf C, vom Nutzer gewählt */
 
 const grad = (id, stops, dir = 'x2="0" y2="1"') => `<linearGradient id="${id}" ${dir}>${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
 const dots = (list, c) => `<g fill="${c}">${list.map(([x, y, s, o]) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" opacity="${o ?? 1}"/>`).join('')}</g>`;
@@ -13,6 +13,9 @@ function gear(cx, cy, r, n, hole) {
   }
   return `<path fill-rule="evenodd" d="${d}ZM${cx - hole} ${cy}a${hole} ${hole} 0 1 0 ${hole * 2} 0a${hole} ${hole} 0 1 0 ${-hole * 2} 0Z"/>`;
 }
+
+/** Blütenblätter: [x, y, Größe, Drehung] */
+const petals = (list, c) => `<g fill="${c}">${list.map(([x, y, s, r]) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 0C5 -7 12 -6 14 0 12 6 5 7 0 0Z"/>`).join('')}</g>`;
 
 const ART = [
   // Echoes Beneath: Kristall in der Höhle
@@ -49,6 +52,13 @@ const ART = [
   <circle cx="150" cy="128" r="76" fill="url(#s)"/><g fill="#4a2570"><rect x="70" y="128" width="160" height="4"/><rect x="70" y="142" width="160" height="6"/><rect x="70" y="158" width="160" height="8"/><rect x="70" y="176" width="160" height="10"/></g>
   <path d="M0 200L46 146 74 176 112 122 150 188 186 136 222 180 256 150 300 200Z" fill="#251650"/><path d="M0 200L46 146 74 176 112 122 150 188 186 136 222 180 256 150 300 200" fill="none" stroke="#2fdccf" stroke-width="3" stroke-linejoin="round"/><path d="M112 122L104 160 122 178 112 200M186 136L180 170 196 200M46 146L42 176 52 200" fill="none" stroke="#2fdccf" stroke-width="1.5" opacity=".6"/>
   <rect y="200" width="300" height="100" fill="url(#f)"/><g stroke="#2fdccf" stroke-width="1.6" opacity=".85">${[-330, -230, -150, -90, -42, 0, 42, 90, 150, 230, 330].map((x) => `<path d="M${150 + x * 0.32} 200L${150 + x * 1.35} 300"/>`).join('')}${[200, 206, 215, 228, 246, 270].map((y) => `<path d="M0 ${y}H300"/>`).join('')}</g><path d="M0 199H300V202H0Z" fill="#9bfff5"/>`,
+  // Fallen Blossoms: Kirschzweig vor dem Mond
+  `<defs>${grad('b', [[0, '#151a33'], [0.6, '#3a2a4a'], [1, '#6b3a4c']])}<radialGradient id="g"><stop offset=".55" stop-color="#ffe9dc" stop-opacity=".4"/><stop offset="1" stop-color="#ffe9dc" stop-opacity="0"/></radialGradient></defs><rect width="300" height="300" fill="url(#b)"/>
+  <circle cx="168" cy="128" r="112" fill="url(#g)"/><circle cx="168" cy="128" r="66" fill="#f6e6d6"/><path d="M130 104l16 -8 18 6 -6 14 -20 4ZM176 142l20 -6 12 12 -14 12 -18 -6ZM150 160l12 -4 8 8 -10 8Z" fill="#e2cdbf"/>
+  <path d="M0 226L52 196 96 220 150 188 204 222 252 198 300 224V300H0Z" fill="#2c2440"/><path d="M0 256L70 232 140 256 216 234 300 258V300H0Z" fill="#1c1830"/>
+  <path d="M300 40L252 62 214 66 176 92 136 98 104 122 100 118 132 90 172 82 206 56 250 50 300 22Z" fill="#241a24"/><path d="M214 66L196 104 172 122 170 118 190 98 204 62ZM252 60L240 96 222 112 220 108 234 90 244 56Z" fill="#241a24"/>
+  <g fill="#f2a3b5"><circle cx="104" cy="118" r="11"/><circle cx="122" cy="104" r="9"/><circle cx="146" cy="92" r="12"/><circle cx="172" cy="118" r="11"/><circle cx="190" cy="92" r="10"/><circle cx="208" cy="62" r="13"/><circle cx="222" cy="108" r="11"/><circle cx="240" cy="78" r="12"/><circle cx="262" cy="50" r="13"/><circle cx="286" cy="38" r="12"/></g>
+  <g fill="#ffd0d8"><circle cx="101" cy="115" r="5"/><circle cx="143" cy="88" r="6"/><circle cx="169" cy="115" r="5"/><circle cx="205" cy="58" r="6"/><circle cx="219" cy="105" r="5"/><circle cx="237" cy="74" r="6"/><circle cx="259" cy="46" r="6"/></g>${petals([[84, 158, 1, 30], [126, 178, 0.8, 110], [58, 206, 1, 70], [152, 214, 0.9, 20], [196, 186, 0.8, 140], [104, 244, 1, 50], [36, 150, 0.7, 160], [228, 230, 0.9, 80], [170, 262, 1.1, 10], [250, 164, 0.7, 40]], '#f7b6c4')}`,
 ];
 
 const uri = (body) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">${body}</svg>`)}`;
@@ -64,4 +74,5 @@ export const EP_TEXT = [
   'Der weite Blick über den Gipfel. Hörner und Streicher begleiten jeden Aufbruch in unbekanntes Land.',
   'Geschichten am Feuer. Laute, Fiedel und Flöte erzählen vom Leben an der Grenze und vom Heimkommen.',
   'Signale aus der Zukunft. Neonlicht, Bohrkerne und ferne Planeten jenseits aller bekannten Karten.',
+  'Sechs Arten von Abschied. Bambusflöte, Koto und Kniegeige erzählen von Opfer, Einsamkeit, Trauer, Sehnsucht, Verzweiflung und Loslassen.',
 ];

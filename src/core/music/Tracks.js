@@ -1,6 +1,6 @@
 /**
  * DEEPCORE – Original Soundtrack Collection (nach dem Soundtrack-Plan):
- * 5 EPs × 6 eigenständige Stücke, je etwa 2:30–4:00 Minuten.
+ * 6 EPs × 6 eigenständige Stücke, je etwa 2:30–4:00 Minuten.
  *
  * Jedes Stück hat eigene Tonart, Tonleiter, Tempo, Akkordfolgen, Form und Hauptinstrument.
  * Die Melodien werden beim Start aus dem Titel abgeleitet (immer gleich für denselben Titel).
@@ -10,6 +10,7 @@
  *  form  Abschnitte mit Taktzahl: I = Intro, A = Thema, B = Gegenthema, C = Höhepunkt, O = Ausklang
  *        optional ":Stufe" (0 nur Fläche … 3 volle Besetzung)
  *  harm  Takte pro Akkord, prog Akkordstufen je Abschnitt (M = Dur, m = Moll, ^ = mit Septime)
+ *  penta Stufen der Fünftonleiter, an die sich die Melodie hält (0 = Grundton)
  *  lead  Melodie-Instrument, lead2 Verdopplung auf dem Höhepunkt, feat Besonderheiten
  */
 
@@ -19,6 +20,7 @@ export const EPS = [
   { key: 'orchestral', name: 'Beyond the Mountains', genre: 'Epic Orchestral', use: 'Oberwelt, Gebirge, Entdeckungen' },
   { key: 'folk', name: 'Tales of the Frontier', genre: 'Medieval Folk', use: 'Basis, Händler, friedliche Momente' },
   { key: 'synthwave', name: 'Deepcore Protocol', genre: 'Sci-Fi Synthwave', use: 'große Tiefen, Hightech, fremde Planeten' },
+  { key: 'elegy', name: 'Fallen Blossoms', genre: 'Japanese Elegy', use: 'Nacht, Regen, stille Wildnis' },
 ];
 
 export const TRACKS = [
@@ -61,6 +63,20 @@ export const TRACKS = [
   { ep: 4, t: 'Digital Frontier', key: 48, mode: 'lydian', bpm: 108, m: 4, harm: 1, form: 'I8 A16 B16 A16 C16 A8 O4', prog: { A: '1 2 6 5', B: '4 2 1 5', C: '6 2 3 5' }, lead: 'lead', feat: ['bright'] },
   { ep: 4, t: 'Core Overload', key: 47, mode: 'harm', bpm: 124, m: 4, harm: 1, form: 'I8 A16 B16 A16 C16 A16 O8', prog: { A: '1 6 4 5', B: '4 5 1 6', C: '6 4 5 5' }, lead: 'lead', feat: ['drive', 'dist'] },
   { ep: 4, t: 'Beyond the Singularity', key: 53, mode: 'minor', bpm: 84, m: 4, harm: 2, form: 'I8 A16 B16 A8 C16 A8 O8', prog: { A: '1 6 3 7', B: '6 4 1 5m', C: '4 6 7 1' }, lead: 'lead', feat: ['dreamy'] },
+
+  // ------------------------------------------------ EP 06 – Fallen Blossoms (Japanese Elegy): sechs Arten von Trauer
+  // Opfer und Abschied
+  { ep: 5, t: 'The Weight of Silence', key: 48, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 56, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5m', B: '6 3 4 1', C: '6 7 1 5M' }, lead: 'shaku', lead2: 'strings', feat: ['wind', 'bonsho', 'grand'] },
+  // unheimliche Einsamkeit
+  { ep: 5, t: 'Strings of the Puppeteer', key: 56, mode: 'phrygian', penta: [0, 1, 3, 4, 5], bpm: 58, m: 6, harm: 2, form: 'I8 A16 B16 A16 C16 A8:1 O4', prog: { A: '1 2 1 4', B: '6 4 2 1', C: '4 2 6 1' }, lead: 'koto', lead2: 'glass', feat: ['puppet', 'whisper'] },
+  // Trauer im Regen
+  { ep: 5, t: 'Rain on Empty Graves', key: 50, mode: 'harm', bpm: 60, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5', B: '4 1 6 5', C: '6 4 1 5' }, lead: 'piano', lead2: 'violin', feat: ['rain'] },
+  // Sehnsucht
+  { ep: 5, t: 'Letters Never Sent', key: 52, mode: 'dorian', penta: [0, 2, 3, 4, 6], bpm: 66, m: 4, harm: 1, form: 'I4 A16 B8 A8 C8 A8:1 O4', prog: { A: '1 7 4 1', B: '3 7 4 5', C: '3 4 7 1' }, lead: 'erhu', lead2: 'flute', feat: ['tender'] },
+  // Verzweiflung
+  { ep: 5, t: 'Last Stand at Dawn', key: 51, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 92, m: 4, harm: 1, form: 'I8 A16 B8:1 A16 C16 A8 O4', prog: { A: '1 6 7 1', B: '4 1 6 5m', C: '6 7 5M 1' }, lead: 'violin', lead2: 'shaku', feat: ['battle', 'grand'] },
+  // Loslassen
+  { ep: 5, t: 'When the Lanterns Fade', key: 52, mode: 'major', penta: [0, 1, 2, 4, 5], bpm: 44, m: 6, harm: 1, form: 'I4 A16:2 B8 A8:2 C8 A8:1 O4', prog: { A: '6 4 1 5', B: '4 5 3 6', C: '4 1 2 5' }, lead: 'choir', lead2: 'shaku', feat: ['furin', 'tender'] },
 ];
 
 /**
@@ -102,6 +118,13 @@ const CAST = [
   ['saw', 'celesta', 'epiano', -0.1, 1.6],
   ['saw', 'square', 'brass', -2.5, 2.9],
   ['choir', 'epiano', 'choir', -0.2, 3.1],
+
+  ['choir', 'koto', 'cello', -0.4, 2],
+  ['none', 'celesta', 'choir', 5.0, 1],
+  ['strings', 'piano', 'cello', 1.2, 3],
+  ['warm', 'koto', 'strings', -1.3, 1],
+  ['organ', 'shamisen', 'strings', -2.1, 1.5],
+  ['strings', 'koto', 'glass', 0.5, -7],
 ];
 TRACKS.forEach((t, i) => {
   [t.pad, t.comp, t.cnt, t.trim, t.leadDb] = CAST[i];

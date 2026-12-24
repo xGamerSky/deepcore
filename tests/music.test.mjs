@@ -9,7 +9,7 @@ import { Music } from '../src/core/Music.js';
 const plans = TRACKS.map(compose);
 const line = (m, p = 'p2') => m[p].flat();
 
-test('5 EPs mit je 6 Stücken, 2 bis 5 Minuten lang, vollständig besetzt', () => {
+test('6 EPs mit je 6 Stücken, 2 bis 5 Minuten lang, vollständig besetzt', () => {
   EPS.forEach((_, ep) => assert.equal(TRACKS.filter((t) => t.ep === ep).length, 6));
   for (const t of TRACKS) {
     const s = trackSeconds(t);
@@ -60,7 +60,7 @@ test('Schwere Taktzeiten liegen auf Akkordtönen', () => {
 });
 
 test('Ruhige, orchestrale und Folk-Stücke schließen auf dem Grundton', () => {
-  for (const p of plans) if (['ambient', 'orchestral', 'folk'].includes(p.genre)) for (const [s, m] of Object.entries(p.mel)) assert.equal(mod(line(m).at(-1).n - p.tr.key, 12), 0, `${p.tr.t} ${s}`);
+  for (const p of plans) if (['ambient', 'orchestral', 'folk', 'elegy'].includes(p.genre)) for (const [s, m] of Object.entries(p.mel)) assert.equal(mod(line(m).at(-1).n - p.tr.key, 12), 0, `${p.tr.t} ${s}`);
 });
 
 test('Die sechs Stücke einer EP haben eigene Rhythmen und Melodien', () => {
@@ -113,9 +113,9 @@ test('Zufall spielt jedes Stück einmal, bevor sich eines wiederholt', () => {
     if (!n) break;
     l.played(n);
     heard.push((cur = n));
-    assert.ok(heard.length <= 30);
+    assert.ok(heard.length <= TRACKS.length);
   }
-  assert.equal(new Set(heard).size, 30);
+  assert.equal(new Set(heard).size, TRACKS.length);
 });
 
 test('Zurück geht den gehörten Weg, Favoriten und Einstellungen bleiben erhalten', () => {
@@ -142,4 +142,17 @@ test('Automatik wählt die Musik nach dem Ort', () => {
   assert.equal(at({ cover: 20, depth: 4000 }), 4);
   assert.equal(at({ machines: 5 }), 1);
   assert.equal(at({ planet: 'ignis' }), 4);
+  assert.equal(at({ night: true }), 5);
+  assert.equal(at({ rain: true }), 5);
+  assert.equal(at({ rain: true, nearHome: true }), 3);
+});
+
+test('Japanische Stücke bleiben in ihrer Fünftonleiter', () => {
+  const P = plans.filter((p) => p.tr.penta);
+  assert.equal(P.length, 5);
+  for (const p of P) {
+    const L = Object.values(p.mel).flatMap((m) => [...m.p1.flat(), ...m.p2.flat()]);
+    const out = L.filter((n) => !p.tr.penta.includes(mod(n.i, 7))).length;
+    assert.ok(out / L.length < 0.15, `${p.tr.t}: ${out}/${L.length}`);
+  }
 });

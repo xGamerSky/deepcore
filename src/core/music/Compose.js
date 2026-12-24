@@ -12,7 +12,7 @@ import { SCALES, TRACKS, parseForm } from './Tracks.js';
 export const mod = (a, n) => ((a % n) + n) % n;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export const GENRE = ['ambient', 'industrial', 'orchestral', 'folk', 'synthwave'];
+export const GENRE = ['ambient', 'industrial', 'orchestral', 'folk', 'synthwave', 'elegy'];
 /** Länge einer Phrase in Takten */
 export const CYC = 8;
 
@@ -37,6 +37,10 @@ export const RANGE = {
   lute: [55, 76],
   harp: [60, 84],
   lead: [60, 81],
+  shaku: [62, 84],
+  erhu: [62, 84],
+  koto: [57, 81],
+  shamisen: [55, 76],
 };
 
 /** Motiv-Rhythmen: zwei Takte in Sechzehnteln, "r" = Pause */
@@ -109,14 +113,14 @@ function parseCell(txt) {
  * Bewertet eine Phrase (Liste {i, len, strong, ct}) nach Regeln, die man singen kann: vor allem Schritte,
  * Sprünge werden aufgefangen, ein klarer Höhepunkt, keine Tonwiederholungs-Ketten, Umfang um eine Oktave.
  */
-export function score(notes, mode) {
+export function score(notes, mode, near = null) {
   let sc = 0,
     steps = 0,
     reps = 0;
   for (let k = 1; k < notes.length; k++) {
     const d = notes[k].i - notes[k - 1].i;
     const a = Math.abs(d);
-    if (a === 1) steps++;
+    if (near ? near(notes[k - 1].i, notes[k].i) : a === 1) steps++;
     if (a === 0) {
       reps++;
       if (k > 1 && notes[k - 2].i === notes[k].i) sc -= 3;
@@ -219,7 +223,10 @@ export function compose(tr) {
     return out;
   };
   const tonic = voice(rawChord('1'), null);
-  const resolves = g === 'ambient' || g === 'orchestral' || g === 'folk';
+  const resolves = g === 'ambient' || g === 'orchestral' || g === 'folk' || g === 'elegy';
+  // Fünftonleiter: Nachbartöne liegen teils zwei Stufen auseinander und gelten trotzdem als Schritt
+  const inScale = tr.penta ? (i) => tr.penta.includes(mod(i, 7)) : null;
+  const near5 = tr.penta && ((a, b) => Math.abs(a - b) === 1 || (Math.abs(a - b) === 2 && !inScale((a + b) / 2)));
   const progs = {};
   for (const s of ['A', 'B', 'C']) if (tr.prog[s]) progs[s] = voiced(tr.prog[s].split(' '));
 
@@ -263,6 +270,7 @@ export function compose(tr) {
     orchestral: tr.bpm < 80 ? 0 : 1,
     folk: feat.has('jig') || tr.bpm >= 100 ? 2 : feat.has('calm') ? 0 : 1,
     synthwave: tr.bpm < 90 ? 0 : 1,
+    elegy: tr.bpm < 80 ? 0 : 1,
   }[g];
   const cellAt = (dv, k) => {
     const v = clamp(baseSpeed + dv, 0, g === 'ambient' ? 1 : 2);
@@ -305,6 +313,7 @@ export function compose(tr) {
         const i = x + imin;
         const ct = ch.idx.includes(mod(i, 7));
         let e = 0.75 * Math.abs(i - n.raw) + (ct ? 0 : heavy ? 7 : onBeat ? 0.9 : 0.1);
+        if (inScale && !inScale(i)) e += ct && heavy ? 2.4 : 5;
         if (k === seq.length - 1 && !goal(mod(i, 7))) e += 60;
         if (cost) {
           let bs = Infinity;
@@ -360,7 +369,7 @@ export function compose(tr) {
     for (let k = 0; k < 40; k++) {
       const m = make();
       const d = draft(m.motifs, m.plan, m.lift, c1, c2);
-      const v = score(flat(d.p1, c1), tr.mode) + score(flat(d.p2, c2), tr.mode);
+      const v = score(flat(d.p1, c1), tr.mode, near5) + score(flat(d.p2, c2), tr.mode, near5);
       if (v > ws) {
         ws = v;
         win = { ...d, motifs: m.motifs };

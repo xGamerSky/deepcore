@@ -601,7 +601,8 @@ Der Takt der Maschinen. Hämmer, Dampf und glühendes Metall treiben die Förder
 Der weite Blick über den Gipfel. Hörner und Streicher begleiten jeden Aufbruch in unbekanntes Land.|The wide view from the summit. Horns and strings accompany every journey into unknown land.
 Geschichten am Feuer. Laute, Fiedel und Flöte erzählen vom Leben an der Grenze und vom Heimkommen.|Stories by the fire. Lute, fiddle and flute tell of life on the frontier and of coming home.
 Signale aus der Zukunft. Neonlicht, Bohrkerne und ferne Planeten jenseits aller bekannten Karten.|Signals from the future. Neon light, drill cores and distant planets beyond every known map.
-Die ganze Reise von der ersten Hütte bis zum Kern: alle fünf Soundtracks am Stück.|The whole journey from the first hut to the core: all five soundtracks in one go.
+Die ganze Reise von der ersten Hütte bis zum Kern: alle sechs Soundtracks am Stück.|The whole journey from the first hut to the core: all six soundtracks in one go.
+Sechs Arten von Abschied. Bambusflöte, Koto und Kniegeige erzählen von Opfer, Einsamkeit, Trauer, Sehnsucht, Verzweiflung und Loslassen.|Six kinds of farewell. Bamboo flute, koto and erhu tell of sacrifice, loneliness, grief, longing, despair and letting go.
 Deine Lieblingsstücke aus allen Soundtracks an einem Ort.|Your favourite tracks from all soundtracks in one place.
 Soundtrack|Soundtrack
 Vor Käufen mit Lagermaterial nachfragen|Ask before purchases that use storage materials

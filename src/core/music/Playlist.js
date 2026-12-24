@@ -2,11 +2,11 @@
  * Reihenfolge der Wiedergabe im Musikplayer (ohne Tonausgabe, dadurch testbar).
  *
  * auto     das Spiel wählt passend zum Ort (Höhle, Basis, Maschinenpark …)
- * list     'all' | 'fav' | 0–4 (eine EP) – gilt, sobald man selbst ein Stück wählt
+ * list     'all' | 'fav' | 0–5 (eine EP) – gilt, sobald man selbst ein Stück wählt
  * shuffle  Zufall ohne Wiederholung, bis alle einmal dran waren
  * repeat   'off' | 'all' | 'one'
  */
-import { TRACKS } from './Tracks.js';
+import { TRACKS, EPS } from './Tracks.js';
 
 export const REPEATS = ['off', 'all', 'one'];
 
@@ -28,7 +28,7 @@ export class Playlist {
   load(s) {
     const o = s && typeof s === 'object' ? s : {};
     this.auto = o.auto !== false;
-    this.list = o.list === 'fav' || (Number.isInteger(o.list) && o.list >= 0 && o.list <= 4) ? o.list : 'all';
+    this.list = o.list === 'fav' || (Number.isInteger(o.list) && o.list >= 0 && o.list < EPS.length) ? o.list : 'all';
     this.shuffle = !!o.shuffle;
     this.repeat = REPEATS.includes(o.repeat) ? o.repeat : 'all';
     this.fav = new Set(Array.isArray(o.fav) ? o.fav.filter((t) => TRACKS.some((x) => x.t === t)) : []);

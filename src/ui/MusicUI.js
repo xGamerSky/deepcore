@@ -88,7 +88,7 @@ export function openMusic(game) {
     const L = list.tracks(key);
     const ep = EPS[key];
     const name = key === 'all' ? 'Alle Titel' : key === 'fav' ? 'Deine Favoriten' : ep.name;
-    const text = key === 'all' ? 'Die ganze Reise von der ersten Hütte bis zum Kern: alle fünf Soundtracks am Stück.' : key === 'fav' ? 'Deine Lieblingsstücke aus allen Soundtracks an einem Ort.' : EP_TEXT[key];
+    const text = key === 'all' ? 'Die ganze Reise von der ersten Hütte bis zum Kern: alle sechs Soundtracks am Stück.' : key === 'fav' ? 'Deine Lieblingsstücke aus allen Soundtracks an einem Ort.' : EP_TEXT[key];
     return `<div class="mu-hero"><img class="mu-cover" src="${coverOf(key)}" alt="">
       <div class="mu-det"><div class="mu-kick">DEEPCORE Original Soundtrack${ep ? ` · EP 0${key + 1}` : ''}</div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(text)}</p>
         <div class="mu-meta">${ep ? `<span>${ep.genre}</span> · ` : ''}<span>${L.length} Titel</span> · <span>${minutes(L)} Minuten</span></div>
@@ -98,7 +98,7 @@ export function openMusic(game) {
 
   const mainHtml = () => {
     if (view.tab === 'albums')
-      return `<main class="mu-main mu-albums">${[0, 1, 2, 3, 4, 'all'].map((k) => {
+      return `<main class="mu-main mu-albums">${[...EPS.keys(), 'all'].map((k) => {
         const L = list.tracks(k);
         return `<div class="mu-album"><button class="ghost" data-act="open" data-arg="${k}"><img src="${coverOf(k)}" alt=""></button><button class="ghost mu-go" data-act="playlist" data-arg="${k}" title="Abspielen">${I.play}</button><b>${k === 'all' ? 'Alle Titel' : escapeHtml(EPS[k].name)}</b><small>${k === 'all' ? `${L.length} Titel` : EPS[k].genre}</small></div>`;
       }).join('')}</main>`;

@@ -1,5 +1,5 @@
 /**
- * Spielmusik: "DEEPCORE – Original Soundtrack Collection" – 5 EPs × 6 Stücke (music/Tracks.js).
+ * Spielmusik: "DEEPCORE – Original Soundtrack Collection" – 6 EPs × 6 Stücke (music/Tracks.js).
  *
  * Alles wird live erzeugt: music/Compose.js schreibt das Stück (immer gleich für denselben Titel),
  * music/Arrange.js verteilt es auf die Instrumente, music/Synth.js macht den Klang. Diese Klasse ist
@@ -192,8 +192,9 @@ export class Music {
     if (info.machines >= 3) return [1];
     if (under) return info.depth >= 1500 ? [4, 0] : info.machines >= 1 ? [0, 1] : [0];
     if (info.planet && info.planet !== 'terra') return [4, 2];
-    if (info.nearHome) return info.night ? [3] : [3, 2];
-    return info.night ? [3, 0] : [2, 3];
+    if (info.nearHome) return info.rain ? [3, 5] : info.night ? [3] : [3, 2];
+    if (info.rain) return [5, 2];
+    return info.night ? [5, 3] : [2, 3];
   }
 
   /** ein Stück der passenden EPs, das zuletzt nicht lief */

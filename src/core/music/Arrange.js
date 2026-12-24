@@ -22,6 +22,7 @@ const MIX = {
   orchestral: { pad: [0.85, 0.5], pad2: [0.7, 0.6, 0, 0.3], lead: [1.7, 0.45, 0, -0.2], lead2: [1.1, 0.55, 0, 0.3], cnt: [1, 0.5, 0, 0.35], bass: [0.62, 0.35, 0, 0.15], comp: [0.9, 0.45], drums: [0.85, 0.4], perc: [0.8, 0.5, 0, 0.1], choir: [0.75, 0.7], fx: [0.7, 0.7] },
   folk: { pad: [0.55, 0.4], comp: [0.95, 0.4], strum: [0.6, 0.35, 0, 0.6], lead: [1.5, 0.45, 0, -0.2], lead2: [1.05, 0.4, 0, 0.35], cnt: [0.85, 0.4, 0, 0.3], bass: [0.6, 0.2], drums: [0.85, 0.22], perc: [0.7, 0.3], drone: [0.6, 0.4, 0, -0.3] },
   synthwave: { pad: [0.85, 0.5], comp: [0.85, 0.3, 0.32], lead: [1.9, 0.35, 0.32], lead2: [1.1, 0.4, 0.3, 0.3], cnt: [0.9, 0.45, 0.2, -0.35], bass: [0.6, 0.05], drums: [0.8, 0.08], snare: [0.85, 0.5], perc: [0.7, 0.25], fx: [0.6, 0.6, 0.4] },
+  elegy: { pad: [0.8, 0.6], pad2: [0.7, 0.65, 0, 0.3], drone: [0.4, 0.3], lead: [1.9, 0.5, 0.12, -0.08], lead2: [1, 0.6, 0, 0.32], cnt: [0.85, 0.55, 0, -0.32], comp: [0.95, 0.45, 0.14], bass: [0.66, 0.3], drums: [0.95, 0.4], perc: [0.8, 0.5], fx: [0.8, 0.8], air: [0.8, 0.12] },
 };
 
 export function setupMix(synth, p) {
@@ -76,13 +77,24 @@ function lead(m, kind, t, n, dur, vel, prev, ch) {
       return;
     case 'harp':
       return s.pluck(ch, t, n, 0.2 * vel, 0.4);
+    case 'shaku':
+      return s.shaku(ch, t, n, dur * 0.95, 0.06 * vel, { from: slide });
+    case 'erhu':
+      // singt gebunden: gleitet in jeden nahen Ton
+      return s.erhu(ch, t, n, dur, 0.05 * vel, { from: prev != null && prev !== n && Math.abs(prev - n) <= 5 ? prev : null });
+    case 'koto':
+      s.koto(ch, t, n, 0.24 * vel, 0, dur > 1);
+      if (dur > 1.6) s.koto(ch, t + dur / 2, n - 12, 0.08 * vel);
+      return;
+    case 'shamisen':
+      return s.shamisen(ch, t, n, 0.22 * vel);
     default:
       return s.lead(ch, t, n, dur * 0.92, 0.045 * vel, { from: slide, cut: m.plan.feat.has('dreamy') ? 2400 : 3600 });
   }
 }
 
 /** Vorschlagsnote kurz vor langen Tönen (Volksmusik, Flöte, Geige) */
-const GRACE = new Set(['fiddle', 'whistle', 'flute', 'violin']);
+const GRACE = new Set(['fiddle', 'whistle', 'flute', 'violin', 'shaku', 'erhu']);
 
 function melody(m, e) {
   const p = m.plan;
@@ -165,6 +177,10 @@ function comp(m, e, n, vel, o = {}) {
       return s.pluck('comp', t, n, vel * 4.6, 0.65, 2.2, pan);
     case 'dulcimer':
       return s.dulcimer('comp', t, n, vel * 4, pan);
+    case 'koto':
+      return s.koto('comp', t, n, vel * 4.6, pan, o.bend);
+    case 'shamisen':
+      return s.shamisen('comp', t, n, vel * 4.4, pan);
     case 'pizz':
       return s.pizz('comp', t, n, vel * 4.5, pan);
     case 'square':
@@ -382,7 +398,80 @@ function synthwave(m, e) {
   if (e.rise && st === 0) s.swell('fx', t, p.sd * p.spb, 0.045);
 }
 
-const PLAY = { ambient, industrial, orchestral, folk, synthwave };
+/** EP 06 – Japanese Elegy: viel Stille, wenige Töne; jedes Stück hat eine eigene Art zu trauern (feat) */
+function elegy(m, e) {
+  const s = m.synth;
+  const { t, st, lv, ch } = e;
+  const p = m.plan;
+  const f = p.feat;
+  const bar = p.spb * p.sd;
+  const dur = e.hold * bar;
+  const battle = f.has('battle');
+  const puppet = f.has('puppet');
+  if (e.hold) {
+    pad(m, e, (0.034 + lv * 0.008) * e.arc, { a: battle ? 0.3 : 1.1, r: battle ? 0.8 : 1.8, cut: 1600 + lv * 500 });
+    if (puppet) s.drone('drone', t, Math.max(28, p.tonic.root - 12), dur + 0.5, 0.05 + lv * 0.006, 240 + lv * 60);
+    else if (lv >= 1 && !battle) s.bass('bass', t, ch.root, dur, 0.05 + lv * 0.01, 'bowed');
+    if (lv >= 3 && !puppet) s.strings('pad2', t, [ch.notes.at(-1) + 12], dur, 0.03, { a: 0.8, r: 1.4, cut: 3200 });
+    // Höhepunkt: der Chor öffnet sich
+    if (lv >= 3 && f.has('grand')) s.choir('pad2', t, ch.notes.map((n) => n + 12), dur, 0.05, 'a', { a: 0.5, r: 1.4 });
+  }
+
+  // Begleitung: einzelne Töne mit Raum dazwischen, nur im Kampf durchgehend
+  const T = tones(ch);
+  if (battle) {
+    if (lv >= 1 || e.bar >= 4) {
+      const hit = [1, 0, 0.55, 0.7, 0, 0.55, 0.9, 0, 0.8, 0, 0.55, 0.7, 0.45, 0, 0.8, 0.5][st];
+      const calm = e.sec.s === 'B';
+      if (hit && (!calm || st % 4 === 0)) comp(m, e, (st % 8 === 0 ? ch.root + 12 : T[arpOf(p, e)[st >> 1] % T.length]), (0.026 + lv * 0.004) * hit, { pan: st % 4 ? 0.35 : -0.35 });
+    }
+  } else if (puppet) {
+    // Spieluhr: läuft stur weiter, stockt aber jeden vierten Takt
+    if (st % 2 === 0 && !(e.bar % 4 === 3 && st >= 6) && (lv >= 1 || e.bar >= 2)) comp(m, e, T[[0, 2, 1, 3, 2, 1][st / 2] % T.length], (0.02 + lv * 0.003) * (st ? 0.7 : 1), { pan: 0.4 });
+  } else {
+    const every = p.beat === 6 ? 2 : lv >= 2 || f.has('tender') ? 2 : 4;
+    if (st % every === 0 && !(lv === 0 && st >= p.spb / 2)) {
+      const k = st / every;
+      const deep = [ch.root + 12, ...T];
+      comp(m, e, deep[[0, 2, 3, 4, 5, 4, 3, 2][k % 8] % deep.length], (0.022 + lv * 0.004) * (st ? 0.72 : 1), { len: 1.8, bend: st === 0 && e.bar % 4 === 2 });
+    }
+  }
+  // Koto-Lauf führt in stärkere Abschnitte
+  if (e.rise && !battle && st === p.spb - 4 && p.tr.comp === 'koto') s.kotoRun('comp', t, (p.tr.penta || [0, 1, 2, 4, 5]).concat(7, 8, 9).map((i) => p.tonic.root + 12 + p.semis(i)), p.sd * 4, 0.11);
+
+  // Umgebung
+  if (f.has('wind') && st === 0 && e.bar % 4 === 0) s.air('air', t, bar * 3.2, 0.05, true);
+  if (f.has('rain')) {
+    if (st === 0 && e.bar % 2 === 0) s.air('air', t, bar * 2, 0.02 + (e.sec.s === 'C' ? 0.008 : 0));
+    if (Math.random() < 0.1) s.marimba('fx', t + rnd(0, p.sd), p.base + 24 + p.semis([0, 2, 4, 7][Math.floor(rnd(0, 4))]), 0.012, rnd(-0.9, 0.9));
+  }
+  if (f.has('bonsho') && st === 0 && e.bar === 0) s.bonsho('fx', t, p.tonic.root, 0.15);
+  if (f.has('furin') && Math.random() < 0.035) s.bell('fx', t + rnd(0, p.sd), p.base + 24 + p.semis([0, 1, 2, 4, 5][Math.floor(rnd(0, 5))]), 0.014, 0.6, rnd(-0.9, 0.9));
+  if (puppet) {
+    // Holzgelenke: unregelmäßiges Klacken, das näher kommt
+    const joint = [0, 5, 7][e.bar % 3];
+    if (st === joint || (lv >= 2 && st === joint + 1) || (lv >= 3 && st === 10)) s.clack('perc', t + rnd(0, 0.02), 0.05 + lv * 0.014, 0.8 + ((e.gbar * 7 + st) % 5) * 0.12, e.bar % 2 ? 0.7 : -0.7);
+    if (f.has('whisper') && st === 0 && e.bar % 4 === 2 && Math.random() < 0.6) s.whisper('fx', t, rnd(2, 3.5), 0.03, rnd(400, 900));
+    if (lv >= 3 && st === 0) s.taiko('drums', t, 0.2);
+  }
+
+  // Trommeln
+  if (battle && lv >= 1 && e.sec.s !== 'B') {
+    const hit = { 0: 0.4, 6: 0.22, 8: 0.32, 14: lv >= 2 ? 0.2 : 0, 11: lv >= 3 ? 0.2 : 0 }[st];
+    if (hit) s.taiko('drums', t, hit, st % 8 ? (st > 8 ? 0.45 : -0.45) : 0);
+    if (st % 2 === 0) s.bass('bass', t, ch.root + (st % 8 === 6 ? 12 : 0), p.sd * 1.5, (st % 8 ? 0.055 : 0.085) + lv * 0.006, 'bowed');
+    if (lv >= 2 && (st === 4 || st === 12)) s.clack('perc', t, 0.07, 1.1, st === 4 ? -0.5 : 0.5);
+    if (e.hold && lv >= 3) s.timpani('perc', t, low(ch.root), 0.24);
+  } else if (battle && e.sec.s === 'B' && st === 0) s.taiko('drums', t, 0.16);
+  if (battle && e.sec.s === 'I' && st === 0) s.taiko('drums', t, 0.2 + e.bar * 0.02);
+  if (f.has('grand') && !battle && lv >= 3 && (st === 0 || st === 10)) s.taiko('drums', t, st ? 0.16 : 0.32);
+  if (e.rise && lv >= 1 && st === p.spb / 2 && f.has('grand')) {
+    s.roll('drums', t, low(ch.root), bar / 2, 0.13);
+    s.swell('fx', t, bar / 2, 0.04);
+  }
+}
+
+const PLAY = { ambient, industrial, orchestral, folk, synthwave, elegy };
 
 export function tick(m, e) {
   PLAY[m.plan.genre](m, e);
@@ -400,6 +489,10 @@ export function finale(m, t) {
     s.strings('pad', t, N, 3.2, 0.06, { a: 0.1, r: 2.5 });
     s.timpani('perc', t, low(root), 0.25);
   } else if (p.genre === 'folk') [...N, N[0] + 12].forEach((n, k) => s.pluck('comp', t + k * 0.035, n, 0.16, 0.6, 2.2, (k - 1.5) * 0.3));
-  else s.pad('pad', t, N, 3.2, { wave: 'sawtooth', voices: 3, det: 12, cut: 2000, a: 0.05, r: 3, vel: 0.06 });
-  s.bass('bass', t, root, 3, 0.07, p.genre === 'folk' ? 'bowed' : 'sub');
+  else if (p.genre === 'elegy') {
+    [root + 12, ...N, N[0] + 12].forEach((n, k) => s.koto('comp', t + k * 0.09, n, 0.12, (k - 2) * 0.3));
+    s.strings('pad', t, N, 3, 0.035, { a: 0.5, r: 3, cut: 2000 });
+    if (p.feat.has('bonsho') || p.feat.has('battle')) s.bonsho('fx', t, root, 0.14);
+  } else s.pad('pad', t, N, 3.2, { wave: 'sawtooth', voices: 3, det: 12, cut: 2000, a: 0.05, r: 3, vel: 0.06 });
+  s.bass('bass', t, root, 3, 0.07, p.genre === 'folk' || p.genre === 'elegy' ? 'bowed' : 'sub');
 }

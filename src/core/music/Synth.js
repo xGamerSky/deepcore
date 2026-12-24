@@ -14,6 +14,7 @@ const ROOMS = {
   orchestral: [2.9, 0.7, 0.03, 0.95], // Konzertsaal
   folk: [1.1, 0.8, 0.012, 0.75], // Wirtsstube
   synthwave: [2.4, 0.35, 0.03, 0.9], // Hallplatte
+  elegy: [3.6, 0.72, 0.035, 0.95], // Tempelhalle
 };
 
 /** je Tonausgabe: berechnete Räume und Rauschen – gelten für alle Stücke */
@@ -546,7 +547,7 @@ export class Synth {
   }
 
   /** gezupfte Saite (Karplus-Strong, vorab berechnet und zwischengespeichert) */
-  pluck(ch, t, n, vel = 0.1, bright = 0.5, secs = 2.2, pan = 0) {
+  pluck(ch, t, n, vel = 0.1, bright = 0.5, secs = 2.2, pan = 0, bend = null) {
     const key = `${n}:${Math.round(bright * 9)}:${secs}`;
     let buf = this.ksCache.get(key);
     const sr = this.ctx.sampleRate;
@@ -573,12 +574,144 @@ export class Synth {
     const c = { in: this.at(ch, pan) };
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
-    src.playbackRate.value = period / (N + 0.5);
+    const rate = (N + 0.5) / period; // die Schleife schwingt mit N + 0,5 Abtastwerten, genau gestimmt wird hier
+    src.playbackRate.value = rate;
+    // Saite nach dem Anschlag nachziehen: bend = [Halbtöne, ab s, Dauer s]
+    if (bend) {
+      const [st, at, len] = bend;
+      src.playbackRate.setValueAtTime(rate, t + at);
+      src.playbackRate.linearRampToValueAtTime(rate * Math.pow(2, st / 12), t + at + len * 0.4);
+      src.playbackRate.linearRampToValueAtTime(rate, t + at + len);
+    }
     const g = this._gain(c.in, vel);
     src.connect(g);
     src.start(t);
     src.stop(t + buf.duration);
     return t + buf.duration;
+  }
+
+  // ------------------------------------------------------------------ Japanische Klänge
+
+  /** Shakuhachi (Bambusflöte): viel Atem, von unten angeschliffen, Vibrato wächst mit der Länge */
+  shaku(ch, t, n, dur, vel = 0.06, o = {}) {
+    const c = this.ch(ch);
+    const g = this._gain(c.in);
+    const end = this._env(g.gain, t, dur, 0.09, vel, 0.28, 0.82, 0.3);
+    const f = mtof(n);
+    const from = o.from != null ? mtof(o.from) : f * 0.955;
+    const oscs = [[1, 'sine', 1], [2, 'sine', 0.16], [3, 'triangle', 0.07]].map(([k, wave, a]) => {
+      const x = this._osc(wave, from * k, t, end, a === 1 ? g : this._gain(g, a));
+      x.frequency.exponentialRampToValueAtTime(f * k, t + (o.from != null ? 0.09 : 0.14));
+      // lange Töne sinken am Ende ein wenig ab
+      if (dur > 1.2) {
+        x.frequency.setValueAtTime(f * k, t + dur - 0.05);
+        x.frequency.exponentialRampToValueAtTime(f * k * 0.975, t + dur + 0.28);
+      }
+      return x;
+    });
+    this._vibrato(oscs, t, end, 4.4 + Math.random() * 0.6, Math.min(34, 12 + dur * 9), Math.min(0.7, dur * 0.45));
+    // Atem: kräftiger Anblasstoß, danach ein leises Rauschen im Ton
+    const bg = this._gain(g, 0.3);
+    bg.gain.setValueAtTime(1.1, t);
+    bg.gain.setTargetAtTime(0.26, t + 0.05, 0.09);
+    this._noise(t, end, this._filter('bandpass', f * 2.1, 1.1, bg));
+    return end;
+  }
+
+  /** Erhu (zweisaitige Kniegeige): nasal, singend, gleitet von Ton zu Ton */
+  erhu(ch, t, n, dur, vel = 0.05, o = {}) {
+    const c = this.ch(ch);
+    const g = this._gain(c.in);
+    const end = this._env(g.gain, t, dur, 0.1, vel, 0.24, 0.88, 0.3);
+    const lp = this._filter('lowpass', 3600, 0.5, g);
+    const k1 = this._filter('peaking', 780, 2.2, lp);
+    k1.gain.value = 8;
+    const k2 = this._filter('peaking', 1850, 2, k1);
+    k2.gain.value = 5;
+    const hp = this._filter('highpass', 240, 0.6, k2);
+    const f = mtof(n);
+    const oscs = [this._osc('sawtooth', f, t, end, hp, -3), this._osc('triangle', f, t, end, this._gain(hp, 0.7), 3)];
+    const from = o.from != null ? mtof(o.from) : f * 0.97;
+    for (const x of oscs) {
+      x.frequency.setValueAtTime(from, t);
+      x.frequency.exponentialRampToValueAtTime(f, t + (o.from != null ? 0.13 : 0.08));
+    }
+    this._vibrato(oscs, t, end, 5.6, Math.min(30, 14 + dur * 8), 0.16);
+    this._noise(t, end, this._filter('bandpass', 3200, 0.8, this._gain(g, 0.03)));
+    return end;
+  }
+
+  /** Koto: helle, lange Saite; long = Ton nach dem Anschlag nachziehen */
+  koto(ch, t, n, vel = 0.15, pan = 0, long = false) {
+    const g = this._gain(this.at(ch, pan));
+    const e = this._decay(g.gain, t, vel * 0.22, 0.03, 0.001);
+    this._noise(t, e, this._filter('bandpass', 3400, 1.4, g));
+    return this.pluck(ch, t, n, vel, 0.78, 3.2, pan, long ? [0.9, 0.32, 0.5] : null);
+  }
+
+  /** Shamisen: kurzer, schnarrender Ton mit Schlag auf das Fell */
+  shamisen(ch, t, n, vel = 0.15, pan = 0) {
+    const to = this.at(ch, pan);
+    const g = this._gain(to);
+    const e = this._decay(g.gain, t, vel * 0.6, 0.07, 0.001);
+    this._osc('triangle', 210, t, e, g);
+    this._noise(t, e, this._filter('bandpass', 1500, 0.9, g));
+    const b = this._gain(to);
+    const be = this._decay(b.gain, t, vel * 0.2, 0.28, 0.002);
+    this._osc('sawtooth', mtof(n), t, be, this._filter('bandpass', 2300, 1.6, b), 7);
+    this.pluck(ch, t, n, vel, 0.95, 0.9, pan);
+    return e;
+  }
+
+  /** Koto-Lauf durch die Töne notes */
+  kotoRun(ch, t, notes, dur, vel = 0.08) {
+    notes.forEach((n, k) => this.koto(ch, t + (dur * k) / notes.length, n, vel * (0.6 + (0.4 * k) / notes.length), -0.6 + (1.2 * k) / notes.length));
+  }
+
+  /** große Tempelglocke: tief, schwebend, sehr langer Ausklang */
+  bonsho(ch, t, n, vel = 0.12) {
+    const c = this.ch(ch);
+    const f = mtof(n);
+    let end = t;
+    for (const [r, a, d] of [[0.5, 0.7, 9], [1, 1, 7], [1.007, 0.6, 7], [1.62, 0.4, 4.5], [2.32, 0.3, 3], [3.17, 0.16, 1.6], [4.4, 0.1, 0.8]]) {
+      const g = this._gain(c.in);
+      const e = this._decay(g.gain, t, vel * a, d, 0.006);
+      this._osc('sine', f * r, t, e, g);
+      end = Math.max(end, e);
+    }
+    const ng = this._gain(c.in);
+    const ne = this._decay(ng.gain, t, vel * 0.6, 0.07, 0.002);
+    this._noise(t, ne, this._filter('lowpass', 420, 0.6, ng));
+    return end;
+  }
+
+  /** Schlaghölzer: trockenes Klacken, wie Gelenke einer Marionette */
+  clack(ch, t, vel = 0.08, pitch = 1, pan = 0) {
+    const to = this.at(ch, pan);
+    for (const [r, a, d] of [[1, 1, 0.05], [1.68, 0.6, 0.035], [2.9, 0.3, 0.02]]) {
+      const g = this._gain(to);
+      const e = this._decay(g.gain, t, vel * a, d, 0.001);
+      this._osc('sine', 980 * pitch * r, t, e, g);
+    }
+    const ng = this._gain(to);
+    const ne = this._decay(ng.gain, t, vel * 0.4, 0.012, 0.001);
+    this._noise(t, ne, this._filter('bandpass', 2600 * pitch, 1.2, ng));
+  }
+
+  /** Regen (Rauschteppich) oder Wind (wandernder, schmaler Ton im Rauschen) */
+  air(ch, t, dur, vel = 0.03, wind = false) {
+    const c = this.ch(ch);
+    const g = this._gain(c.in);
+    const end = this._env(g.gain, t, dur, wind ? dur * 0.45 : 1.2, vel, wind ? dur * 0.5 : 1.4);
+    const bp = this._filter('bandpass', wind ? 420 : 3800, wind ? 2.6 : 0.35, g);
+    if (wind) {
+      const f = 320 + Math.random() * 260;
+      bp.frequency.setValueAtTime(f, t);
+      bp.frequency.linearRampToValueAtTime(f * (1.3 + Math.random() * 0.7), t + dur * 0.5);
+      bp.frequency.linearRampToValueAtTime(f * 0.85, end);
+    }
+    this._noise(t, end, bp, wind ? 0.8 : 1);
+    return end;
   }
 
   /** Querflöte/Tin Whistle: Sinus + Atemgeräusch, verzögertes Vibrato */

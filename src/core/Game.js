@@ -1126,6 +1126,7 @@ export class Game extends Emitter {
       cover,
       depth: this.player.depth,
       night: this.day.night,
+      rain: this.weather.rain > 0.4,
       planet: this.state.meta.planet || 'terra',
       machines,
       nearHome: !!h && cover < 6 && Math.hypot(h.x - p.x, h.z - p.z) < 45,
