@@ -506,8 +506,8 @@ Sichtfeld (FOV)|Field of view (FOV)
 Lautstärke|Volume
 Musik|Music
 Für schwache Rechner: weniger Details, gröberes Bild.|For slow computers: less detail, coarser image.
-Ausgewogen, ohne Spiegelungen im Wasser.|Balanced, without water reflections.
-Mit Spiegelungen im Wasser und glatten Kanten.|With water reflections and smooth edges.
+Ausgewogen: normale Auflösung, einfacheres Wasser.|Balanced: normal resolution, simpler water.
+Volle Auflösung, schönes Wasser und glatte Kanten.|Full resolution, beautiful water and smooth edges.
 Wie Hoch, dazu Schatten und leuchtende Lichter.|Like High, plus shadows and glowing lights.
 Richtet sich nach der Grafikqualität.|Follows the graphics quality.
 Bringt am meisten Bilder pro Sekunde.|Gives the most frames per second.
@@ -545,7 +545,7 @@ Weitere Designs schaltest du mit Tiefe und Forschung frei.|Unlock more designs w
 Charakter|Character
 So sehen dich deine Mitspieler.|This is how your teammates see you.
 Gestalten|Customise
-Für Chat, Karte und Rangliste. Ist sie vergeben, bekommst du eine freie.|For chat, map and leaderboard. If it is taken, you get a free one.
+Für Chat, Karte und Rangliste. Farben deiner Mitspieler sind gesperrt.|For chat, map and leaderboard. Your teammates' colours are locked.
 Vor Käufen nachfragen|Ask before purchases
 Fragt nach, bevor ein Kauf Material aus dem gemeinsamen Lager nimmt.|Asks before a purchase takes material from the shared storage.
 Tutorial-Tipps|Tutorial tips
@@ -2159,6 +2159,7 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^In dieses Fenster passen höchstens (\d+) %\.$/, 'This window fits at most $1 %.'],
   [/^(\d+) Titel$/, '$1 tracks'],
   [/^(\d+) Minuten$/, '$1 minutes'],
   [/^Aufträge \((\d+)\)$/, 'Contracts ($1)'],

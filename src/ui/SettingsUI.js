@@ -10,7 +10,7 @@ import { GameConfig, QUALITY, VIEW_RANGES, PLAYER_COLORS, DEFAULT_VOLUME, DEFAUL
 import { ACTIONS, ACTION_BY_ID, RESERVED, keyFor, keyLabel, conflicts } from '../core/KeyBindings.js';
 import { LANGUAGES, language, setLanguage, tr } from '../core/i18n.js';
 import { escapeHtml } from '../core/util.js';
-import { UI_SIZES, UI_COLORS, canZoom } from './Display.js';
+import { UI_SIZES, UI_COLORS, canZoom, uiZoom } from './Display.js';
 import { SHOP_THEMES, unlockedLevel, themeIndex, unifiedShop } from './ShopUI.js';
 import { openCharacterEditor, profilePortrait } from './CharacterEditor.js';
 import { openMusic, MINI_MODES, miniMode } from './MusicUI.js';
@@ -33,6 +33,17 @@ const FIXED = { sensitivity: 1, fov: 75, invertY: false };
 const pct = (v) => Math.round(v * 100) + ' %';
 
 let capturing = null; // Aktion, die gerade eine neue Taste bekommt
+let stopCapture = null; // beendet das Warten auf eine Taste
+
+/** Erklärung zur Größe: In kleinen Fenstern wird die Vergrößerung begrenzt (Display.js) */
+function sizeText(s) {
+  if (!canZoom()) return 'Im Browser: Strg und + oder −.';
+  const most = Math.round(uiZoom() * 100);
+  return (UI_SIZES.includes(s.uiSize) ? s.uiSize : 100) > most + 1 ? `In dieses Fenster passen höchstens ${most} %.` : 'Vergrößert Schrift, Fenster und Anzeigen.';
+}
+
+/** Farben der Mitspieler (vergeben) */
+const takenColors = (game) => new Map([...(game.remotePlayers?.info?.values() || [])].filter((p) => p.id !== game.net?.localId).map((p) => [p.color, p.name]));
 
 /** Alle Einstellungen mit ihrem aktuellen Stand */
 export function items(game) {
@@ -40,13 +51,15 @@ export function items(game) {
   const q = QUALITY[s.quality] ? s.quality : 'high';
   const view = VIEW_RANGES[s.view] ? s.view : 'auto';
   const now = game.music?.now;
+  const mirror = QUALITY[q].water >= 2; // Standard dieser Grafikqualität
+  const taken = takenColors(game);
   const desktop = typeof window !== 'undefined' && !!window.deepcoreDesktop;
   return [
     // ---------------------------------------------------------------- Grafik
-    { id: 'quality', cat: 'gfx', name: 'Grafikqualität', keys: ['quality'], words: 'fps leistung schatten licht ruckeln', desc: { low: 'Für schwache Rechner: weniger Details, gröberes Bild.', medium: 'Ausgewogen, ohne Spiegelungen im Wasser.', high: 'Mit Spiegelungen im Wasser und glatten Kanten.', ultra: 'Wie Hoch, dazu Schatten und leuchtende Lichter.' }[q], seg: Object.entries(QUALITY).map(([k, x]) => [k, x.name]), val: q, set: (k) => ({ quality: k }) },
+    { id: 'quality', cat: 'gfx', name: 'Grafikqualität', keys: ['quality'], words: 'fps leistung schatten licht ruckeln', desc: { low: 'Für schwache Rechner: weniger Details, gröberes Bild.', medium: 'Ausgewogen: normale Auflösung, einfacheres Wasser.', high: 'Volle Auflösung, schönes Wasser und glatte Kanten.', ultra: 'Wie Hoch, dazu Schatten und leuchtende Lichter.' }[q], seg: Object.entries(QUALITY).map(([k, x]) => [k, x.name]), val: q, set: (k) => ({ quality: k }) },
     { id: 'view', cat: 'gfx', name: 'Sichtweite', keys: ['view'], words: 'fps leistung ferne entfernung chunks', desc: { auto: 'Richtet sich nach der Grafikqualität.', short: 'Bringt am meisten Bilder pro Sekunde.', medium: 'Guter Mittelweg für die meisten Rechner.', far: 'Weite Aussicht, braucht einen schnellen Rechner.' }[view], seg: Object.entries(VIEW_RANGES).map(([k, x]) => [k, x.name]), val: view, set: (k) => ({ view: k }) },
     { id: 'fov', cat: 'gfx', name: 'Sichtfeld', keys: ['fov'], words: 'fov kamera blickwinkel', desc: 'Wie breit du siehst. Höher zeigt mehr an den Seiten.', range: [60, 100, 1], val: s.fov, key: 'fov', fmt: (v) => v + '°' },
-    { id: 'mirror', cat: 'gfx', name: 'Spiegelungen im Wasser', keys: ['waterMirror'], words: 'reflexion fps see fluss', desc: 'Bäume und Himmel spiegeln sich. Aus: mehr Bilder pro Sekunde am Wasser.', on: !!(s.waterMirror ?? QUALITY[q].water >= 2), set: (v) => ({ waterMirror: v }) },
+    { id: 'mirror', cat: 'gfx', name: 'Spiegelungen im Wasser', keys: ['waterMirror'], words: 'reflexion fps see fluss', desc: 'Bäume und Himmel spiegeln sich. Aus: mehr Bilder pro Sekunde am Wasser.', on: !!(s.waterMirror ?? mirror), set: (v) => ({ waterMirror: v === mirror ? undefined : v }) },
     { id: 'autoScale', cat: 'gfx', name: 'Auflösung automatisch', keys: ['autoScale'], words: 'fps leistung ruckeln unscharf', desc: 'Macht das 3D-Bild kurz gröber, wenn es ruckelt. Schrift bleibt scharf.', on: !!s.autoScale, set: (v) => ({ autoScale: v }) },
     { id: 'fps', cat: 'gfx', name: 'Bildrate anzeigen', keys: ['fps'], words: 'fps bilder pro sekunde', desc: 'Zeigt die Bilder pro Sekunde oben rechts.', on: !!s.fps, set: (v) => ({ fps: v }) },
     // ---------------------------------------------------------------- Ton
@@ -61,14 +74,14 @@ export function items(game) {
     { id: 'help', cat: 'ctl', name: 'Alle Tasten im Überblick', words: 'steuerung controller gamepad hilfe', desc: 'Auch für den Controller. Im Spiel jederzeit mit F1.', html: '<button class="st-btn" data-act="controls">Ansehen</button>' },
     { id: 'keys', cat: 'ctl', name: 'Tastenbelegung', keys: ['keys'], wide: true, words: 'tastatur ' + ACTIONS.map((a) => a.label).join(' '), desc: 'Klicke auf eine Taste und drücke die neue. Esc, F1, F5, Tab und 1–9 sind fest belegt.', html: keysHtml(s), big: true },
     // ---------------------------------------------------------------- Anzeige
-    { id: 'size', cat: 'ui', name: 'Größe der Anzeige', keys: ['uiSize'], words: 'schrift zoom skalierung lesbar', desc: canZoom() ? 'Vergrößert Schrift, Fenster und Anzeigen.' : 'Im Browser: Strg und + oder −.', ...(canZoom() ? { seg: UI_SIZES.map((v) => [v, `${v} %`]), val: UI_SIZES.includes(s.uiSize) ? s.uiSize : 100, set: (k) => ({ uiSize: +k }) } : {}) },
+    { id: 'size', cat: 'ui', name: 'Größe der Anzeige', keys: ['uiSize'], words: 'schrift zoom skalierung lesbar', desc: sizeText(s), ...(canZoom() ? { seg: UI_SIZES.map((v) => [v, `${v} %`]), val: UI_SIZES.includes(s.uiSize) ? s.uiSize : 100, set: (k) => ({ uiSize: +k }) } : {}) },
     { id: 'lang', cat: 'ui', name: 'Sprache / Language', words: 'deutsch english englisch', desc: 'Gilt sofort für das ganze Spiel.', seg: LANGUAGES.map((l) => [l.key, l.name]), val: language(), act: 'lang' },
     { id: 'colors', cat: 'ui', name: 'Farben', keys: ['uiColors'], words: 'farbenblind rot grün blau orange', desc: 'Farbenblind: Blau und Orange statt Grün und Rot.', seg: Object.entries(UI_COLORS).map(([k, c]) => [k, c.name]), val: UI_COLORS[s.uiColors] ? s.uiColors : 'normal', set: (k) => ({ uiColors: k }) },
     { id: 'contrast', cat: 'ui', name: 'Hoher Kontrast', keys: ['uiContrast'], words: 'lesbar schrift ränder', desc: 'Dunklere Flächen, hellere Schrift, deutliche Ränder.', on: !!s.uiContrast, set: (v) => ({ uiContrast: v }) },
     { id: 'shop', cat: 'ui', name: 'Shop-Design', keys: ['shopStyle'], wide: true, words: 'aussehen händler thema', desc: 'Weitere Designs schaltest du mit Tiefe und Forschung frei.', html: shopHtml(game), big: true },
     // ---------------------------------------------------------------- Spieler
     { id: 'character', cat: 'me', name: 'Charakter', words: 'aussehen figur skin kleidung haare', desc: 'So sehen dich deine Mitspieler.', html: `<span class="st-face" style="background-image:url(${portrait(game)})"></span><button class="primary st-btn" data-act="character">Gestalten</button>` },
-    { id: 'color', cat: 'me', name: 'Spielerfarbe', words: 'name chat karte rangliste', desc: 'Für Chat, Karte und Rangliste. Ist sie vergeben, bekommst du eine freie.', html: `<div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" title="${c}"></button>`).join('')}</div>`, big: true },
+    { id: 'color', cat: 'me', name: 'Spielerfarbe', words: 'name chat karte rangliste', desc: 'Für Chat, Karte und Rangliste. Farben deiner Mitspieler sind gesperrt.', html: `<div class="color-pick">${PLAYER_COLORS.map((c) => `<button class="swatch ${(s.color || '') === c ? 'on' : ''}" style="background:${c}" data-act="pcolor" data-arg="${c}" ${taken.has(c) ? 'disabled' : ''} title="${escapeHtml(taken.get(c) || c)}"></button>`).join('')}</div>`, big: true },
     // ---------------------------------------------------------------- Spiel
     { id: 'confirm', cat: 'game', name: 'Vor Käufen nachfragen', keys: ['confirmStorage'], words: 'lager material bestätigen gemeinsam', desc: 'Fragt nach, bevor ein Kauf Material aus dem gemeinsamen Lager nimmt.', on: s.confirmStorage !== false, set: (v) => ({ confirmStorage: v }) },
     { id: 'tutorial', cat: 'game', name: 'Tutorial-Tipps', words: 'einführung anfänger hilfe', desc: 'Kurze Einführung: Laufen, Graben, Verkaufen, Shop.', on: !!game.tutorial?.active, act: 'tutorial', more: '<button class="st-btn" data-act="tutorialRestart">Neu starten</button>' },
@@ -113,13 +126,22 @@ function keysHtml(s) {
 
 /** Nächste Taste abfangen und der Aktion zuweisen (Esc bricht ab) */
 function captureKey(game, id) {
+  stopCapture?.();
   capturing = id;
   game.ui.refresh();
+  stopCapture = () => {
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('pointerdown', stopCapture, true);
+    capturing = stopCapture = null;
+    const el = document.querySelector(`.st-keys [data-arg="${id}"]`);
+    if (el) el.textContent = keyLabel(keyFor(game.profile.settings.keys, id));
+    game.ui._lastSig = ''; // das Feld wurde ohne Neuzeichnen geändert
+  };
   const onKey = (e) => {
+    stopCapture();
+    if (!game.ui.isPanel('settings')) return; // Fenster ist schon zu: Taste gehört dem Spiel
     e.preventDefault();
     e.stopImmediatePropagation();
-    window.removeEventListener('keydown', onKey, true);
-    capturing = null;
     if (e.code === 'Escape' || RESERVED.has(e.code)) {
       if (e.code !== 'Escape') game.ui.toast(`${keyLabel(e.code)} ist fest belegt.`, 'warn');
       return game.ui.refresh();
@@ -130,6 +152,7 @@ function captureKey(game, id) {
     game.updateSettings({ keys });
   };
   window.addEventListener('keydown', onKey, true);
+  window.addEventListener('pointerdown', stopCapture, true); // Klick woandershin bricht ab
 }
 
 function shopHtml(game) {

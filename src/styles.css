@@ -3373,3 +3373,11 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 @media (max-width: 900px) { .st-grid, .keymap.st-keys { grid-template-columns: 1fr; } .st-find { width: 150px; } }
 .st-tile input[type='range']::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 2px solid #e9fffb; cursor: pointer; }
 .st-tile input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+.color-pick .swatch:disabled { opacity: 0.3; cursor: not-allowed; }
+/* Hoher Kontrast in Einstellungen und Musikplayer (eigene Flächenfarben) */
+:root[data-contrast='high'] .panel.d.settings-panel, :root[data-contrast='high'] .panel.d.music-panel { background: #05070b; }
+:root[data-contrast='high'] .panel.d.settings-panel header, :root[data-contrast='high'] .panel.d.music-panel header { background: #0a0e15; border-color: rgba(255, 255, 255, 0.34); }
+:root[data-contrast='high'] .panel.d .setting.st-tile, :root[data-contrast='high'] .panel.d.settings-panel .tabs button:not(.active) { background: #0c1018; border-color: rgba(255, 255, 255, 0.34); }
+:root[data-contrast='high'] .st-seg, :root[data-contrast='high'] .st-find { background: #05070b; border-color: rgba(255, 255, 255, 0.34); color: #cdd5e2; }
+:root[data-contrast='high'] .st-text small, :root[data-contrast='high'] .panel.d.settings-panel header h2 span, :root[data-contrast='high'] .panel.d.music-panel header h2 span, :root[data-contrast='high'] .panel.d .st-sw:not(.on) { color: #cdd5e2; }
+:root[data-contrast='high'] .panel.d .st-seg button:not(.on), :root[data-contrast='high'] .panel.d.settings-panel .tabs button:not(.active), :root[data-contrast='high'] .panel.d.music-panel button.ghost:not(.on) { color: #fff; }

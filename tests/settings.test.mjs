@@ -40,3 +40,20 @@ test('Zurücksetzen betrifft nur den eigenen Bereich und nie Charakter oder Farb
   assert.equal(defaultsFor(list, 'gfx').fov, 75);
   assert.deepEqual(defaultsFor(list, 'me'), {});
 });
+
+test('Spiegelungen folgen der Grafikqualität, bis man selbst davon abweicht', () => {
+  const mirror = (s) => items(game(s)).find((i) => i.id === 'mirror');
+  assert.equal(mirror({ quality: 'low' }).on, false);
+  assert.equal(mirror({ quality: 'ultra' }).on, true);
+  assert.deepEqual(mirror({ quality: 'ultra' }).set(false), { waterMirror: false });
+  assert.deepEqual(mirror({ quality: 'ultra', waterMirror: false }).set(true), { waterMirror: undefined });
+});
+
+test('Farben der Mitspieler sind gesperrt, die eigene nicht', () => {
+  const g = game({ color: '#4fc3f7' });
+  g.net = { localId: 1 };
+  g.remotePlayers = { info: new Map([[1, { id: 1, name: 'Ich', color: '#4fc3f7' }], [2, { id: 2, name: 'Mia', color: '#f06292' }]]) };
+  const html = items(g).find((i) => i.id === 'color').html;
+  assert.equal(html.match(/disabled/g).length, 1);
+  assert.match(html, /data-arg="#f06292" disabled title="Mia"/);
+});
