@@ -1,5 +1,4 @@
-/** Orte auf Ignis: Vulkantempel (groß), Schmiede, Brücke und Lager (mittel), Basaltsäulen, Dampfquelle und Knochen (klein) */
-import { dragon, serpent, colossus } from './Skeletons.js';
+/** Orte auf Ignis: Vulkantempel (groß), Schmiede, Brücke und Lager (mittel), Basaltsäulen und Dampfquelle (klein) */
 import { pyramid, ring, volcano } from './VolcanoTemple.js';
 
 const abs = Math.abs;
@@ -40,14 +39,6 @@ function vent(b) {
       for (let y = Math.max(h, g < 0 ? h : 0) + 1; y <= 6; y++) b.set(x, y, z, null);
     }
   b.site.vent = b.world(0.5, 4, 0.5);
-}
-
-const SKELETONS = [dragon, serpent, colossus];
-/** Skelett eines Riesentiers in der Asche */
-function bones(b, r) {
-  const n = Math.floor(r(1) * SKELETONS.length);
-  SKELETONS[n](b, Math.floor(r(2) * 4));
-  b.site.variant = n;
 }
 
 // ------------------------------------------------------------------ mittel
@@ -240,6 +231,5 @@ export const IGNIS_SITES = {
   small: [
     { kind: 'columns', name: 'Basaltsäulen', r: 8, slope: 4, build: columns },
     { kind: 'vent', name: 'Dampfquelle', r: 7, slope: 2, high: 6, build: vent },
-    { kind: 'bones', name: 'Riesenknochen', r: 20, clear: 22, slope: 3, high: 16, build: bones },
   ],
 };

@@ -170,30 +170,6 @@ for (const [crop, c] of Object.entries(CROPS))
     PARTS.push([id++, `${crop}_${s}`, c.name, 'plant', 0.1, 1, 1, color, 'decor', { part: true, shape: 'plant', crop, stage: s, drop: s === STAGES - 1 ? crop : c.seed, tiles: tiles(s), boxes: boxes(s) }]);
   }
 
-/** Knochen der Riesenskelette (seit 0.12): rissige Oberfläche in warmem Elfenbein */
-const BONE = ['Knochen', 'rock', 2.4, 1, 6, '#dccfb0'],
-  BONE_TILE = [{ t: 'borax', c: '#fbeccb' }];
-part('bone', ...BONE, { tiles: BONE_TILE });
-/** Knochenstücke aus Teilwürfeln (Bit x + 2y + 4z): benachbarte Würfel werden zu größeren Quadern zusammengefasst */
-const octants = (m) => {
-  const out = [],
-    has = (x, y, z) => m & (1 << (x + y * 2 + z * 4));
-  let left = m;
-  for (const [w, h, d] of [[2, 2, 1], [2, 1, 2], [1, 2, 2], [2, 1, 1], [1, 2, 1], [1, 1, 2], [1, 1, 1]])
-    for (let x = 0; x + w <= 2; x++)
-      for (let y = 0; y + h <= 2; y++)
-        for (let z = 0; z + d <= 2; z++) {
-          let bits = 0,
-            ok = true;
-          for (let i = x; i < x + w; i++) for (let j = y; j < y + h; j++) for (let k = z; k < z + d; k++) (ok &&= !!has(i, j, k)), (bits |= 1 << (i + j * 2 + k * 4));
-          if (!ok || (left & bits) !== bits) continue;
-          left &= ~bits;
-          out.push([x / 2, y / 2, z / 2, (x + w) / 2, (y + h) / 2, (z + d) / 2]);
-        }
-  return out;
-};
-for (let m = 1; m < 255; m++) part(`bone_${m}`, ...BONE, { shape: 'bone', mask: m, drop: 'bone', tiles: BONE_TILE, boxes: octants(m) });
-
 /** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
 export const PART_PLACE = {
   sign: (d) => `sign_${d}`,

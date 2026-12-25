@@ -2139,8 +2139,6 @@ Zerbrochene Brücke|Broken bridge
 Lager eines Siedlers|Settler's camp
 Basaltsäulen|Basalt columns
 Dampfquelle|Steam vent
-Riesenknochen|Giant bones
-Knochen|Bone
 Entdeckter Ort|Discovered place
 Ansprechen|Talk
 Hinweis|Hint
