@@ -18,15 +18,24 @@ const HELD_ITEMS = {
   hook: 1,
   torch: [0.36, 0.022, 10, -0.25],
   ladder: [0.4, 0.02, 6, -0.1],
-  bucket: [0.22, 0.05, 30, 0],
-  bucket_water: [0.22, 0.05, 30, 0],
-  bucket_lava: [0.22, 0.05, 30, 0],
-  dynamite: [0.2, 0.04, 20, -0.2],
+  bucket: [0.22, 0.018, 14, 0],
+  bucket_water: [0.22, 0.018, 14, 0],
+  bucket_lava: [0.22, 0.018, 14, 0],
+  dynamite: [0.2, 0.02, 12, -0.2],
 };
 import { baseProtected } from './BaseZone.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { heatFactor, climateFactor } from '../progression/Heat.js';
 import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
+
+/** Form der Waffen in der Hand: Klingen dünn und scharf, Stab und Bogen rund */
+const SHAPE = {
+  sword: { height: 0.66, thick: 0.013, round: 12, edge: 0.15 },
+  heavy: { height: 0.74, thick: 0.02, round: 16, edge: 0.2 },
+  dagger: { height: 0.46, thick: 0.011, round: 10, edge: 0.18 },
+  bow: { height: 0.72, thick: 0.014, round: 6, step: 1 },
+  staff: { height: 0.86, thick: 0.016, round: 6 },
+};
 
 export class MiningSystem {
   constructor(game) {
@@ -307,10 +316,9 @@ export class MiningSystem {
     const name = 'w_' + art,
       kind = art.split('_')[1];
     if (!hasPainted(name)) return; // Bild lädt noch, danach wird neu gebaut
-    const height = { sword: 0.66, heavy: 0.74, dagger: 0.46, bow: 0.72, staff: 0.86 }[kind] || 0.6;
     // ab Selten leuchten die kräftigen Farben
     const glow = 'nu'.includes(art[0]) ? null : (r, g, b, sat, hi) => sat > 0.5 && hi > 170;
-    const m = paintedMesh(this.game.scene, name, { height, thick: kind === 'heavy' ? 0.03 : 0.018, round: kind === 'staff' || kind === 'bow' ? 6 : 10, glow });
+    const m = paintedMesh(this.game.scene, name, { ...SHAPE[kind], glow });
     const holder = add(new TransformNode('vmWeapon', this.game.scene));
     m.parent = holder;
     m.isPickable = false;
@@ -318,12 +326,12 @@ export class MiningSystem {
     this.vmParts.push(m);
     if (glow) this.vmGlowTex.push(m.material);
     if (kind === 'bow') {
-      m.position.y = -height / 2;
+      m.position.y = -SHAPE.bow.height / 2;
       holder.position.set(-0.06, 0.1, 0.06);
       holder.rotation.set(0.1, 0.55, -0.18);
     } else {
       m.position.y = kind === 'staff' ? -0.34 : -0.1;
-      m.rotation.y = -0.35;
+      m.rotation.y = 0.35;
       holder.position.set(0.05, -0.04, 0);
       holder.rotation.set(0.62, -0.15, 0.3);
     }

@@ -7,6 +7,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Held mit Level bis 60:** Leben, Ausdauer, Ausweichen und Heiltränke. Wer besiegt wird, verliert nur etwas Gold
 - **Ausrüstung in acht Seltenheiten:** Fünf Waffenarten mit eigener Fähigkeit, sieben Rüstungs- und Schmuckteile und drei Sets
 - **Schmied:** Zerlegt alte Stücke und stellt aus Eisen, Stahl und Titan neue her. Abgebaute Erze geben ebenfalls Material
+- **Gegenstände in der Hand überarbeitet:** Alle Werkzeuge, Bohrer, Eimer, Fackeln und Waffen haben jetzt glatte Kanten, echte Tiefe und keine schwarzen Ränder mehr
 
 **Neu in 0.12.1 – Orte auf Terra und neue Musik**
 
