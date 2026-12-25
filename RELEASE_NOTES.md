@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Orte auf Ignis (nur neue Welten):** Vulkantempel, verlassene Schmieden, zerbrochene Brücken über Lavaflüsse, Lager von Siedlern, Basaltsäulen, Dampfquellen und Riesenknochen. Tempel liegen meist mehr als 2 km auseinander
+- **Rauchsäulen:** Tempel erkennt ihr schon aus über 800 m Entfernung am Rauch, nachts glüht es dort
+- **Bewohner:** Siedler und alte Roboter tauschen Waren aus dem Lager gegen Seltenes und verraten den Weg zum nächsten Tempel
+- **Tempelschatz:** In der Haupttruhe liegen Erze aus mehreren Schichten und 5 Energiekerne
+- **Karte:** Entdeckte Orte erscheinen auf der Karte, auch Minen, Kristallhöhlen und Ruinen
+
 **Neu in 0.11.6 – Rakete, Himmel und Fallen Blossoms**
 
 - **Neuer Soundtrack „Fallen Blossoms“:** Sechs traurige Stücke mit japanischen Klängen, jedes mit eigener Stimmung: Opfer, Einsamkeit, Trauer, Sehnsucht, Verzweiflung und Loslassen. Läuft nachts und bei Regen in der Wildnis oder jederzeit im Musikplayer [O]

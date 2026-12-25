@@ -11,7 +11,7 @@ import { TerrainGenerator } from '../src/world/TerrainGenerator.js';
 const FILE = new URL('./terrain.json', import.meta.url);
 const WRITE = process.env.TERRAIN_WRITE === '1';
 const known = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
-const GENS = [1, 2, 3, 4, 5, 6, 7];
+const GENS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 for (const planet of ['terra', 'ignis', 'glacius', 'nexaris'])
   test(`Gelände unverändert: ${planet}`, () => {

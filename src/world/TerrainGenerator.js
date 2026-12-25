@@ -17,6 +17,7 @@
  * "depth" bleibt die Tiefe unter der Grundoberfläche (y = -1); Berge liegen darüber (depth < 0).
  */
 import { Places } from './Places.js';
+import { Sites, hasSites } from './Sites.js';
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
 import { B, BLOCKS, MAX_BLOCK_IDS, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
@@ -135,6 +136,8 @@ export class TerrainGenerator {
     };
     /** gen 7: verlassene Minen, Kristallhöhlen, Ruinen */
     this.places = this.genVersion >= 7 ? new Places(this) : null;
+    /** gen 8: Bauwerke und Spuren an der Oberfläche */
+    this.sites = this.genVersion >= 8 && hasSites(planet.key) ? new Sites(this) : null;
   }
 
   /** Liegt (x,z) im alten Grundstück einer Welt von vor 0.6? Dort bleibt das alte Gelände. */
@@ -635,6 +638,7 @@ export class TerrainGenerator {
     if (oy + CS > Math.min(0, lo - 4) && oy < Math.max(32, hi + 48)) this.addTrees(data, ox, oy, oz);
     if (this.relief && oy + CS > lo && oy <= hi + 2) this.addPlants(data, ox, oy, oz, tops, wets);
     this.places?.apply(data, ox, oy, oz);
+    this.sites?.apply(data, ox, oy, oz);
     return data;
   }
 
@@ -691,7 +695,7 @@ export class TerrainGenerator {
 
   /** Keine Bäume: altes Grundstück alter Welten, Start-Grundstück, Weltrand */
   noTreeAt(x, z) {
-    if (this.places?.clears(x, z)) return true;
+    if (this.places?.clears(x, z) || this.sites?.clears(x, z)) return true;
     if (this.legacyAt(x, z)) return true;
     if (x > -44 && x < 43 && z > -44 && z < 80) return true; // Start-Grundstück (−32…31) mit Rand und die Basis dahinter
     return Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z)) < 4;

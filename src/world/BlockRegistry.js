@@ -443,8 +443,14 @@ export function joinedId(world, x, y, z, id, fluidMachine = null) {
 }
 
 /** Beute einer Schatztruhe; auf anderen Planeten Erze aus deren ersten drei Schichten (gen: Geländegenerator) */
-export function lootItems(rand = Math.random, gen = null) {
+export function lootItems(rand = Math.random, gen = null, big = false) {
   const r = (a, b) => a + Math.floor(rand() * (b - a + 1));
+  if (big && gen) {
+    // Haupttruhe eines Tempels: von jedem Erz der ersten fünf Schichten etwas
+    const out = { gold: r(15, 25) };
+    for (const o of gen.layers.slice(0, 5).flatMap((l) => l.oreIds)) if (BLOCKS[o.id].drop !== 'none') out[BLOCKS[o.id].drop] = r(8, 16);
+    return out;
+  }
   if (gen && gen.planet.key !== 'terra') {
     const ores = [...new Set(gen.layers.slice(0, 3).flatMap((l) => l.oreIds.map((o) => BLOCKS[o.id].drop)))].filter((k) => k !== 'none');
     const out = { gold: r(2, 5) };

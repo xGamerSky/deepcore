@@ -42,6 +42,7 @@ import { DYNAMITE, simulateThrow } from '../player/Dynamite.js';
 import { ROD_RANGE, BITE_S, STAGES, GROW_DRY, GROW_WET, WATER_REACH, biteWait, rollCatch, harvest } from '../resources/Nature.js';
 import { buildPlan } from './BuildPlans.js';
 import { WorldEvents } from './WorldEvents.js';
+import { onResident } from './Residents.js';
 import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -670,7 +671,7 @@ export class HostManager {
           const bl = BLOCKS[id];
           if (!id || !bl.solid || bl.unbreakable || w.gen.hardnessAt(x, y, z, id) > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
           this.setBlock(x, y, z, 0);
-          if (bl.loot) for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen))) items[k] = (items[k] || 0) + v;
+          if (bl.loot) for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen, w.gen.sites?.hoardAt(x, y, z)))) items[k] = (items[k] || 0) + v;
           else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
           if (bl.key === 'treasure' || bl.key === 'duck' || bl.key === 'fossil') found.push(bl.key);
           if (bl.coreChance && Math.random() < bl.coreChance) cores++;
@@ -1286,6 +1287,8 @@ export class HostManager {
           return this.onPing(pl, msg);
         case 'rights':
           return this.onRights(pl, msg);
+        case 'resident':
+          return onResident(this, pl, msg);
         case 'trade':
           return this.worldEvents.trade(pl, msg);
         case 'planBuild':
@@ -1477,8 +1480,12 @@ export class HostManager {
       }
       if (b.loot) {
         // Schatztruhe: Beute statt Block
-        for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen))) items[k] = (items[k] || 0) + v;
-        if (Math.random() < 0.3) cores++;
+        const hoard = world.gen.sites?.hoardAt(cx, cy, cz);
+        for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen, hoard))) items[k] = (items[k] || 0) + v;
+        if (hoard) {
+          cores += 5;
+          this.notice(`${pl.name} hat den Tempelschatz gefunden!`);
+        } else if (Math.random() < 0.3) cores++;
       } else {
         const amount = b.type === 'loot' ? 1 : 1 + Math.floor(stats.yieldChance) + (Math.random() < stats.yieldChance % 1 ? 1 : 0);
         items[b.drop] = (items[b.drop] || 0) + amount;

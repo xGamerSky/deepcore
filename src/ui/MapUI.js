@@ -56,6 +56,44 @@ function text(ctx, x, y, str, col = '#fff', size = 12, align = 'center') {
   ctx.fillText(str, x, y);
 }
 
+const MARK = '#2fdccf';
+/** Umrisse der Ortszeichen in einem Feld von −10 bis 10 */
+const MARKS = {
+  temple: [[-9, 8, 9, 8, 9, 5, -9, 5], [-7, 5, -4, 5, -4, -2, -7, -2], [-1.5, 5, 1.5, 5, 1.5, -2, -1.5, -2], [4, 5, 7, 5, 7, -2, 4, -2], [-9, -2, 9, -2, 0, -9]],
+  forge: [[-8, 8, 8, 8, 8, -1, 3, -1, 3, -8, -1, -8, -1, -1, -8, -1]],
+  camp: [[-9, 8, 0, -8, 9, 8, 3, 8, 0, 2, -3, 8]],
+  bridge: [[-9, 6, -6, 6, -6, 1, -2, 1, -2, -3, -9, -3], [9, 6, 6, 6, 6, 1, 2, 1, 2, -3, 9, -3]],
+  mine: [[-8, 8, -8, -3, 0, -8, 8, -3, 8, 8, 5, 8, 5, -1, -5, -1, -5, 8]],
+  crystal: [[0, -9, 5, -2, 0, 9, -5, -2]],
+  ruin: [[-8, 8, -4, 8, -4, -7, -8, -7], [4, 8, 8, 8, 8, -2, 4, 1], [-2, 8, 2, 8, 2, 5, -2, 5]],
+};
+/** Entdeckter Ort: große mit eigenem Zeichen, kleine als Raute */
+function placeMark(ctx, x, y, kind) {
+  const shapes = MARKS[kind],
+    s = shapes ? 1 : 0.5;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.lineJoin = 'round';
+  for (const pass of [0, 1]) {
+    ctx.beginPath();
+    for (const p of shapes || [[0, -9, 9, 0, 0, 9, -9, 0]]) {
+      for (let i = 0; i < p.length; i += 2) i ? ctx.lineTo(p[i], p[i + 1]) : ctx.moveTo(p[i], p[i + 1]);
+      ctx.closePath();
+    }
+    if (pass) {
+      ctx.fillStyle = MARK;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#0b1218';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+const placeSvg = `<svg viewBox="-12 -12 24 24" width="22" height="22"><path d="${MARKS.temple.map((p) => 'M' + p.reduce((o, v, i) => o + (i ? (i % 2 ? ' ' : 'L') : '') + v, '') + 'Z').join('')}" fill="${MARK}" stroke="#0b1218" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+
 /** Stecknadel; die Spitze zeigt auf (x, y) */
 function pin(ctx, x, y, col, active) {
   ctx.beginPath();
@@ -237,6 +275,15 @@ function draw(game, canvas) {
     });
   }
 
+  // Entdeckte Orte des Planeten
+  for (const k of game.playerState.places || []) {
+    const [planet, kind, pos] = k.split(':');
+    if (planet !== game.state.meta.planet) continue;
+    const [wx, wz] = pos.split(',').map(Number),
+      [x, y] = at(wx + 0.5, wz + 0.5);
+    if (inside(x, y, 20)) placeMark(ctx, x, y, kind);
+  }
+
   // Wegpunkte (außerhalb des Ausschnitts am Rand)
   for (const w of game.state.waypoints || []) {
     const [x, y] = at(w.x + 0.5, w.z + 0.5);
@@ -308,11 +355,12 @@ const LEGEND = [
   ['chest', 'Lager'],
   ['map_rocket', 'Startrampe'],
   ['map_power', 'Akkubetrieb'],
+  ['place', 'Entdeckter Ort'],
   ['map_machine', 'Maschine läuft', OK],
   ['map_machine', 'Maschine: Problem', BAD],
 ];
 const legendRow = ([icon, name, dot]) =>
-  `<div class="lg-row"><span class="lg-ico">${icon === 'chest' ? `<img class="sm" src="${blockIconUrl('chest') || ''}" alt="">` : iconImg(icon)}${dot ? `<i style="background:${dot}"></i>` : ''}</span><span>${name}</span></div>`;
+  `<div class="lg-row"><span class="lg-ico">${icon === 'chest' ? `<img class="sm" src="${blockIconUrl('chest') || ''}" alt="">` : icon === 'place' ? placeSvg : iconImg(icon)}${dot ? `<i style="background:${dot}"></i>` : ''}</span><span>${name}</span></div>`;
 
 const pinSvg = (c) =>
   `<svg class="wp-pin" viewBox="0 0 22 30"><path d="M11 28C8 20 2 17 2 11a9 9 0 0 1 18 0c0 6-6 9-9 17z" fill="${c}" stroke="#10141c" stroke-width="2"/><circle cx="11" cy="11" r="3.6" fill="#10141c"/></svg>`;

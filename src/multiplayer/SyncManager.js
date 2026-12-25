@@ -306,6 +306,10 @@ export class SyncManager {
         case 'sg':
           st.signs.set(e[1], e[2]);
           break;
+        case 'rb':
+          (st.meta.residents ||= {})[e[1]] = e[2];
+          g.ui.refresh();
+          break;
         case 'tr':
           st.meta.trader = e[1];
           g.ui.refresh();

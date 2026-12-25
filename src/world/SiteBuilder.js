@@ -1,0 +1,128 @@
+/** Sammelt die Blöcke eines Ortes (Koordinaten relativ zur Mitte, y = 0 ist der Boden) und legt sie in Chunks. */
+import { BLOCK_BY_KEY, FLUID } from './BlockRegistry.js';
+import { hash3 } from './Noise.js';
+
+const CS = 16;
+const ids = new Map();
+const idOf = (k) => {
+  if (k === null) return 0;
+  let id = ids.get(k);
+  if (id === undefined) {
+    if (!BLOCK_BY_KEY[k]) throw new Error('Unbekannter Block: ' + k);
+    ids.set(k, (id = BLOCK_BY_KEY[k].id));
+  }
+  return id;
+};
+
+export class Site {
+  constructor(p) {
+    Object.assign(this, p);
+    this.chunks = new Map();
+  }
+  /** Blöcke berechnen, falls noch nicht geschehen */
+  ready() {
+    const plan = this.plan;
+    this.plan = null;
+    plan?.();
+    return this;
+  }
+  apply(data, ox, oy, oz) {
+    // außerhalb der Reichweite muss nichts berechnet werden
+    if (this.plan && (Math.abs(ox + 8 - this.x) > this.r + 16 || Math.abs(oz + 8 - this.z) > this.r + 16)) return;
+    this.ready();
+    const l = this.chunks.get(`${ox / CS},${oy / CS},${oz / CS}`);
+    if (!l) return;
+    // Eintrag: [Index, Block, nur in Luft oder Flüssigkeit?]
+    for (let i = 0; i < l.length; i += 3) if (!l[i + 2] || !data[l[i]] || FLUID[data[l[i]]]) data[l[i]] = l[i + 1];
+  }
+}
+
+export class Builder {
+  constructor(p) {
+    this.site = new Site(p);
+    this.cells = new Map();
+  }
+  at(x, y, z) {
+    Object.assign(this.site, { x, y, z });
+  }
+  /** Zufall je Block, 0–1 */
+  rnd(x, y, z, n = 0) {
+    return hash3(this.site.x + x, y * 16 + n, this.site.z + z, 0x3c17);
+  }
+  /** Block setzen (null = Luft) */
+  set(x, y, z, key) {
+    this.cells.set((x + 100) * 65536 + (z + 100) * 256 + y + 100, [x, y, z, idOf(key), 0]);
+  }
+  get(x, y, z) {
+    return this.cells.get((x + 100) * 65536 + (z + 100) * 256 + y + 100)?.[3];
+  }
+  /** nur, wo sonst Luft oder Flüssigkeit wäre */
+  fill(x, y, z, key) {
+    const k = (x + 100) * 65536 + (z + 100) * 256 + y + 100;
+    if (!this.cells.has(k)) this.cells.set(k, [x, y, z, idOf(key), 1]);
+  }
+  /** Quader; key: Name, null oder Funktion (x, y, z) => Name | null | undefined (nichts tun) */
+  box(x0, y0, z0, x1, y1, z1, key) {
+    for (let y = y0; y <= y1; y++)
+      for (let z = z0; z <= z1; z++)
+        for (let x = x0; x <= x1; x++) {
+          const k = typeof key === 'function' ? key(x, y, z) : key;
+          if (k !== undefined) this.set(x, y, z, k);
+        }
+  }
+  /**
+   * Sockel: Grundfläche nach unten auffüllen, damit nichts schwebt. Rundherum gleichen vier Stufen das Gelände an,
+   * nach unten wie nach oben – so kommt man von jeder Seite heran.
+   */
+  base(inside, R, key, depth = 8) {
+    const kind = typeof key === 'function' ? key : () => key,
+      W = R + 5,
+      N = 2 * W + 1,
+      ring = new Int8Array(N * N).fill(-1);
+    const at = (x, z) => (x + W) * N + z + W;
+    for (let z = -R; z <= R; z++) for (let x = -R; x <= R; x++) if (inside(x, z)) ring[at(x, z)] = 0;
+    for (let k = 1; k <= 4; k++)
+      for (let z = -W + 1; z < W; z++)
+        for (let x = -W + 1; x < W; x++) if (ring[at(x, z)] < 0 && [at(x + 1, z), at(x - 1, z), at(x, z + 1), at(x, z - 1)].some((i) => ring[i] === k - 1)) ring[at(x, z)] = k;
+    for (let z = -W; z <= W; z++)
+      for (let x = -W; x <= W; x++) {
+        const k = ring[at(x, z)];
+        if (k < 0) continue;
+        for (let y = -k; y >= -depth; y--) this.fill(x, y, z, kind(x, y, z));
+        if (k) for (let y = this.ground(x, z); y > k; y--) this.set(x, y, z, null);
+      }
+  }
+  /** Lava seitlich und unten abdichten; nur über tiefer liegender Lava darf sie offen sein (Kaskade) */
+  seal(key) {
+    const lava = idOf('lava');
+    for (const [x, y, z, block] of [...this.cells.values()]) {
+      if (block !== lava) continue;
+      for (const [i, j, k] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) {
+        const n = this.get(x + i, y + j, z + k);
+        if ((n === 0 || n === undefined) && (j || this.get(x + i, y - 1, z + k) !== lava)) this.set(x + i, y + j, z + k, key);
+      }
+    }
+  }
+  /** Weltkoordinaten eines Punkts */
+  world(x, y, z) {
+    const s = this.site;
+    return { x: s.x + x, y: s.y + y, z: s.z + z };
+  }
+  done() {
+    const s = this.site;
+    for (const [x, y, z, block, soft] of this.cells.values()) {
+      const wx = s.x + x,
+        wy = s.y + y,
+        wz = s.z + z,
+        cx = Math.floor(wx / CS),
+        cy = Math.floor(wy / CS),
+        cz = Math.floor(wz / CS),
+        k = `${cx},${cy},${cz}`;
+      let l = s.chunks.get(k);
+      if (!l) s.chunks.set(k, (l = []));
+      l.push(wx - cx * CS + (wz - cz * CS) * CS + (wy - cy * CS) * CS * CS, block, soft);
+    }
+    this.cells = null;
+    return s;
+  }
+}

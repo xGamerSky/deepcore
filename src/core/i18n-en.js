@@ -2133,6 +2133,35 @@ Holzkiste (Deko)|Wooden crate (decor)
 Rohr|Pipe
 Am Himmel leuchtet etwas – ein Meteorit!|Something is glowing in the sky – a meteorite!
 Verlassene Mine|Abandoned mine
+Vulkantempel|Volcano temple
+Verlassene Schmiede|Abandoned forge
+Zerbrochene Brücke|Broken bridge
+Lager eines Siedlers|Settler's camp
+Basaltsäulen|Basalt columns
+Dampfquelle|Steam vent
+Riesenknochen|Giant bones
+Entdeckter Ort|Discovered place
+Ansprechen|Talk
+Hinweis|Hint
+Tauschhandel|Barter
+Tauschen|Swap
+Aufgebraucht|Used up
+📍 Wegpunkt|📍 Waypoint
+Norden|the north
+Nordosten|the north-east
+Osten|the east
+Südosten|the south-east
+Süden|the south
+Südwesten|the south-west
+Westen|the west
+Nordwesten|the north-west
+Besuch! Hier draußen kommt selten jemand vorbei. Setz dich ans Feuer.|A visitor! Hardly anyone comes by out here. Have a seat by the fire.
+Einheit läuft. Letzter Auftrag: Schmiede bewachen. Besucher seit 214 Jahren: 1.|Unit running. Last order: guard the forge. Visitors in 214 years: 1.
+Alle großen Orte in der Gegend kennst du schon.|You already know all the big places around here.
+Getauscht wird aus dem gemeinsamen Lager.|Goods are swapped from the shared storage.
+Geh näher heran.|Move closer.
+Es gibt inzwischen neue Angebote.|There are new offers by now.
+Davon ist nichts mehr da.|There is none of that left.
 Kristallhöhle|Crystal cave
 Ruine|Ruin
 Bis zu 4 Zeilen mit je 18 Zeichen.|Up to 4 lines of 18 characters each.
@@ -2371,6 +2400,7 @@ export const EN_PATTERNS = [
   [/^🌡 (\d+) °C · Hitze: Abbau −(\d+) %$/, '🌡 $1 °C · Heat: mining −$2 %'],
   [/^(\d+) \/ (\d+) kW$/, '$1 / $2 kW'],
   [/^Härte (\d+), Bohrtempo ×([\d.,]+)$/, 'hardness $1, drill speed ×$2'],
+  [/^Entdeckt: ([^!]+)!$/, (n) => `Discovered: ${t(n)}!`],
   [/^Entdeckt: (.+)! Schau dich nach Truhen um\.$/, (n) => `Discovered: ${t(n)}! Look around for chests.`],
   [/^Der Host hat dir „(.+)“ nicht erlaubt\.$/, (r) => `The host has not given you permission for “${t(r)}”.`],
   [/^„(.+)“ hat keinen Strom\.$/, '“$1” has no power.'],
@@ -2415,6 +2445,13 @@ export const EN_PATTERNS = [
   [/^Zurück in die Tiefe \(([\d.]+) m\)$/, 'Back into the depths ($1 m)'],
   [/^(Terra|Ignis|Glacius|Nexaris) · ([\d.]+–[\d.]+ m) · (.+)$/, (p, d, l) => `${p} · ${d} · ${t(l)}`],
   [/^(Schmelzofen|Legierungsofen|Montagewerk|Kreissäge|Steinmetz|Treibstoff-Raffinerie): (.+)$/, (m, l) => `${t(m)}: ${l.replace(/(\d+× )([^+]+?)(?= \+ |$)/g, (a, n, k) => n + t(k))}`],
+  // Bewohner abgelegener Orte
+  [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km steigt Rauch über einem alten Tempel auf\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, smoke rises above an old temple.`],
+  [/^Getauscht wird aus dem gemeinsamen Lager\. Neue Angebote in (\d+) Minuten\.$/, 'Goods are swapped from the shared storage. New offers in $1 minutes.'],
+  [/^Noch (\d+)×$/, '$1× left'],
+  [/^Dafür fehlt (.+) im gemeinsamen Lager\.$/, (k) => `Not enough ${t(k)} in the shared storage.`],
+  [/^(.+) tauscht (\d+)× (.+) gegen (\d+)× (.+)\.$/, (p, n, a, m, b) => `${p} swaps ${n}× ${t(a)} for ${m}× ${t(b)}.`],
+  [/^(.+) hat den Tempelschatz gefunden!$/, '$1 has found the temple treasure!'],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

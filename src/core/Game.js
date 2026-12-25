@@ -9,6 +9,8 @@ import { AutoScale } from './AutoScale.js';
 import { Pings } from '../ui/Pings.js';
 import { openTrader } from '../ui/TraderUI.js';
 import { EventsFx } from '../world/EventsFx.js';
+import { SiteFx } from '../world/SiteFx.js';
+import { openResident } from '../ui/ResidentUI.js';
 import { ReturnPortal } from '../world/ReturnPortal.js';
 import { buildRemap } from './KeyBindings.js';
 import { Color3 } from './babylon.js';
@@ -136,6 +138,7 @@ export class Game extends Emitter {
     this.gear = new Gear(this);
     this.pings = new Pings(this);
     this.eventsFx = new EventsFx(this);
+    this.siteFx = new SiteFx(this);
     this.portal = new ReturnPortal(this);
     this.applySettings();
     this.sound = new Sound();
@@ -430,18 +433,18 @@ export class Game extends Emitter {
 
   /** Besonderen Ort betreten: einmal je Welt melden und als Wegpunkt vorschlagen */
   lookForPlaces(dt) {
-    const places = this.state.world.gen.places;
-    if (!places || (this.placeT = (this.placeT || 0) - dt) > 0) return;
+    const { places, sites } = this.state.world.gen;
+    if ((!places && !sites) || (this.placeT = (this.placeT || 0) - dt) > 0) return;
     this.placeT = 1;
     const p = this.player.pos,
-      here = places.here(p.x, p.y, p.z);
+      here = sites?.here(p.x, p.y, p.z) || places?.here(p.x, p.y, p.z);
     if (!here) return;
     const k = `${this.state.meta.planet}:${here.kind}:${here.x},${here.z}`,
       seen = (this.playerState.places ||= []);
     if (seen.includes(k)) return;
     seen.push(k);
     this.sound.play('coin', 0.7);
-    this.ui.toast(`Entdeckt: ${tr(here.name)}! Schau dich nach Truhen um.`, 'good', 6000);
+    this.ui.toast(here.size === 'small' ? `Entdeckt: ${tr(here.name)}!` : `Entdeckt: ${tr(here.name)}! Schau dich nach Truhen um.`, 'good', here.size === 'small' ? 3500 : 6000);
   }
 
   /** Nächstgelegene Station / Maschine für [E] */
@@ -467,6 +470,8 @@ export class Game extends Emitter {
     }
     const shopman = this.state.meta.trader;
     if (shopman && shopman.planet === this.state.meta.planet && Math.hypot(shopman.x - p.x, shopman.z - p.z) < 3.5 && Math.abs(shopman.y - p.y) < 3) return { kind: 'trader', label: '<span class="key">E</span>Mit dem Händler handeln' };
+    const host = this.siteFx.residentNear(p);
+    if (host) return { kind: 'resident', site: host, label: '<span class="key">E</span>Ansprechen' };
     const pet = this.gear.taming.label();
     if (pet) return { kind: 'pet', label: pet };
     if (this.portal.near(p)) return { kind: 'portal', label: `<span class="key">E</span>${this.portal.label}` };
@@ -558,6 +563,7 @@ export class Game extends Emitter {
     this.remotePlayers.update(dt, this.animals?.day, this.rocket);
     this.effects.update(dt, this.sceneManager.camera.position);
     this.eventsFx.update(dt);
+    this.siteFx.update(dt);
     this.portal.update(dt);
     this.worldFx.update(dt);
     this.pings.update(dt);
@@ -749,6 +755,7 @@ export class Game extends Emitter {
         else if (it.kind === 'pet') this.gear.taming.command(!!e?.shiftKey);
         else if (it.kind === 'portal') this.portal.enter();
         else if (it.kind === 'trader') openTrader(this);
+        else if (it.kind === 'resident') openResident(this, it.site);
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);
@@ -1160,6 +1167,7 @@ export class Game extends Emitter {
     this.gear.dispose();
     this.pings.dispose();
     this.eventsFx.dispose();
+    this.siteFx.dispose();
     this.portal.dispose();
     this.worldFx?.dispose();
     this.ambience?.dispose();
