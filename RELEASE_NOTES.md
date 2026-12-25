@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.11.6 – Rakete, Himmel und Fallen Blossoms**
 
 - **Neuer Soundtrack „Fallen Blossoms“:** Sechs traurige Stücke mit japanischen Klängen, jedes mit eigener Stimmung: Opfer, Einsamkeit, Trauer, Sehnsucht, Verzweiflung und Loslassen. Läuft nachts und bei Regen in der Wildnis oder jederzeit im Musikplayer [O]
 - **Neue Instrumente:** Bambusflöte, Koto, Kniegeige, Shamisen, Tempelglocke und Schlaghölzer, dazu Regen und Wind
