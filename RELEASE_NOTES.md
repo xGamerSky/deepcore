@@ -2,7 +2,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
-- **Orte auf Ignis (nur neue Welten):** Vulkantempel, verlassene Schmieden, zerbrochene Brücken über Lavaflüsse, Lager von Siedlern, Basaltsäulen, Dampfquellen und Riesenknochen. Tempel liegen meist mehr als 2 km auseinander
+- **Orte auf Ignis (nur neue Welten):** Vulkantempel, verlassene Schmieden, zerbrochene Brücken über Lavaflüsse, Lager von Siedlern, Basaltsäulen, Dampfquellen und riesige Skelette (Drache, Riesenschlange, Urtier), die Knochen als Baumaterial geben. Tempel liegen meist mehr als 2 km auseinander
 - **Rauchsäulen:** Tempel erkennt ihr schon aus über 800 m Entfernung am Rauch, nachts glüht es dort
 - **Bewohner:** Siedler und alte Roboter tauschen Waren aus dem Lager gegen Seltenes und verraten den Weg zum nächsten Tempel
 - **Tempelschatz:** In der Haupttruhe liegen Erze aus mehreren Schichten und 5 Energiekerne

@@ -1,4 +1,5 @@
 /** Orte auf Ignis: Vulkantempel (groß), Schmiede, Brücke und Lager (mittel), Basaltsäulen, Dampfquelle und Knochen (klein) */
+import { dragon, serpent, colossus } from './Skeletons.js';
 import { pyramid, ring, volcano } from './VolcanoTemple.js';
 
 const abs = Math.abs;
@@ -41,33 +42,12 @@ function vent(b) {
   b.site.vent = b.world(0.5, 4, 0.5);
 }
 
-/** Skelett eines Riesentiers, halb in der Asche versunken */
+const SKELETONS = [dragon, serpent, colossus];
+/** Skelett eines Riesentiers in der Asche */
 function bones(b, r) {
-  const turn = r(1) < 0.5,
-    set = (l, y, q) => (turn ? b.set(q, y, l, 'limestone') : b.set(l, y, q, 'limestone')),
-    low = (l, q) => (turn ? b.ground(q, l) : b.ground(l, q));
-  // Wirbelsäule, zum Schwanz hin abfallend
-  const spine = (l) => Math.round(l < -2 ? 6 : 6 - (l + 2) * 0.55);
-  for (let l = -8; l <= 9; l++) if (l % 4 !== 3) set(l, Math.max(low(l, 0) + 1, spine(l)), 0);
-  // Rippen
-  for (let l = -8; l <= 4; l += 3)
-    for (const s of [-1, 1]) {
-      const h = spine(l),
-        w = l < 0 ? 4 : 3,
-        broken = b.rnd(l, s, 0, 8) < 0.3;
-      for (let k = 1; k <= w; k++) set(l, h - (k === w ? 1 : 0), s * k);
-      for (let y = h - 2; y >= low(l, s * w); y--) if (!broken || y < h - 4 || y > h - 3) set(l, y, s * (y < 2 ? w - 1 : w));
-    }
-  // Schädel mit Augenhöhlen und Kiefer
-  for (let l = -14; l <= -10; l++)
-    for (let q = -2; q <= 2; q++)
-      for (let y = 1; y <= 4; y++) {
-        if ((abs(q) === 2 && (y === 4 || l === -14)) || (l === -14 && y > 2)) continue;
-        if (abs(q) === 2 && l === -12 && y === 3) continue; // Auge
-        if (y === 1 && (abs(q) < 2 || l === -10)) continue; // offener Kiefer
-        set(l, y + Math.max(0, low(-12, 0)), q);
-      }
-  for (const s of [-1, 1]) set(-9, 4 + Math.max(0, low(-12, 0)), s);
+  const n = Math.floor(r(1) * SKELETONS.length);
+  SKELETONS[n](b, Math.floor(r(2) * 4));
+  b.site.variant = n;
 }
 
 // ------------------------------------------------------------------ mittel
@@ -260,6 +240,6 @@ export const IGNIS_SITES = {
   small: [
     { kind: 'columns', name: 'Basaltsäulen', r: 8, slope: 4, build: columns },
     { kind: 'vent', name: 'Dampfquelle', r: 7, slope: 2, high: 6, build: vent },
-    { kind: 'bones', name: 'Riesenknochen', r: 14, clear: 15, slope: 2, high: 8, build: bones },
+    { kind: 'bones', name: 'Riesenknochen', r: 20, clear: 22, slope: 3, high: 16, build: bones },
   ],
 };
