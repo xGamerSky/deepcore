@@ -51,3 +51,12 @@ export function rocketLift(m, now = Date.now()) {
 }
 /** Sekunden bis zum Start (negativ = gestartet), null ohne Countdown */
 export const countdownLeft = (m, now = Date.now()) => (launchTime(m) ? (launchTime(m) - now) / 1000 : null);
+
+// Im All ist immer nur ein Planet zu sehen: Der Startplanet schrumpft zum Punkt und verschwindet, erst danach taucht das Ziel auf.
+// k: Sekunden seit Erreichen des Alls. home: Größe des Startplaneten (1 bis 0), dest: Annäherung ans Ziel (0 bis 1)
+const HOME_GONE = 4,
+  DEST_SHOWS = 4.3;
+export function planetsInView(k, span = ASCENT - SPACE_AT) {
+  const x = Math.max(0, Math.min(1, (k - 2.3) / (HOME_GONE - 2.3)));
+  return { home: (1 - x * x * (3 - 2 * x)) ** 1.5, dest: Math.max(0, Math.min(1, (k - DEST_SHOWS) / (span - DEST_SHOWS))) };
+}

@@ -12,6 +12,7 @@ import { MeshBuilder, ShaderMaterial, Effect, Mesh, VertexData, TransformNode, V
 import { planetByKey } from '../progression/PlanetManager.js';
 import { Planet, SpaceSky, planetLook } from '../world/Planets.js';
 import { noiseTexture } from '../world/NoiseTexture.js';
+import { planetsInView } from './Rocket.js';
 
 export const SPACE_LAYER = 0x10000000;
 const NORMAL_LAYER = 0x0fffffff;
@@ -240,20 +241,22 @@ export class RocketFlight {
     m.setFloat('power', 0.12 + 0.6 * cruise);
     if (mode === 'up') {
       const k = t - spaceAt;
-      // Heimatplanet: erst nur ein gewölbter Horizont; die Rakete neigt sich, und er fällt als Kugel schräg hinter ihr zurück
+      // Heimatplanet: erst nur ein gewölbter Horizont; die Rakete neigt sich, und er fällt als Kugel schräg hinter ihr zurück, bis er verschwindet
+      const view = planetsInView(k, total - spaceAt);
       const alt = 4 + 3 * k * k + 6.2 * k * k * k,
         far = Math.min(HOME_R + alt, 1e5),
         scale = Math.min(1, 600 / far), // innerhalb der Sichtweite bleiben
         down = -Math.PI / 2 + 1.31 * smooth(0.6, 4.4, k),
         side = look + 0.62;
       const home = this.planet(from);
-      home.draw(dt, eye, cam, SPACE_SUN, [Math.sin(side) * Math.cos(down) * far * scale, Math.sin(down) * far * scale, Math.cos(side) * Math.cos(down) * far * scale], HOME_R * scale, 1 - smooth(20, 200, alt), TILT);
-      // Zielplanet: taucht oben auf, schwenkt vor das Seitenfenster und wächst
+      if (view.home <= 0) home.setEnabled(false);
+      else home.draw(dt, eye, cam, SPACE_SUN, [Math.sin(side) * Math.cos(down) * far * scale, Math.sin(down) * far * scale, Math.cos(side) * Math.cos(down) * far * scale], HOME_R * scale * view.home, 1 - smooth(20, 200, alt), TILT);
+      // Zielplanet: taucht danach als Punkt im Seitenfenster auf und wächst
       const dest = this.planet(to);
-      const q = clamp01((k - 1.6) / (total - spaceAt - 1.6)),
+      const q = view.dest,
         e = q * q * (3 - 2 * q);
-      const el = 0.42 - 0.44 * e,
-        size = 0.05 + 0.42 * e ** 1.6 + 0.5 * smooth(0.72, 1, q) ** 1.5; // Sinus des halben Sehwinkels
+      const el = 0.2 - 0.22 * e,
+        size = 0.05 * smooth(0, 0.12, q) + 0.42 * e ** 1.6 + 0.5 * smooth(0.72, 1, q) ** 1.5; // Sinus des halben Sehwinkels
       const d = 520;
       if (q > 0 && to !== from) dest.draw(dt, eye, cam, SPACE_SUN, [Math.sin(look) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(look) * Math.cos(el) * d], d * Math.min(0.94, size), smooth(0.7, 1, q) * 0.6);
       else if (to !== from) dest.setEnabled(false);

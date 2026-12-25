@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinState } from '../src/machines/CabinState.js';
-import { ASCENT, SPACE_AT, FUEL_CAP, countdownLeft, rocketLift } from '../src/machines/Rocket.js';
+import { ASCENT, SPACE_AT, FUEL_CAP, countdownLeft, rocketLift, planetsInView } from '../src/machines/Rocket.js';
 
 const trip = { here: 'terra', dest: 'ignis', total: ASCENT, spaceAt: SPACE_AT };
 const at = (mode, t, fuel = FUEL_CAP) => cabinState(mode, t, { fuel }, trip);
@@ -38,4 +38,17 @@ test('Rakete: die Startzeit eines früheren Flugs zählt nicht für den neuen', 
   assert.equal(rocketLift(old, now), 0);
   assert.equal(countdownLeft({ launchAt, launchLocal: now - 3 * 86400e3 }, now), 5);
   assert.equal(countdownLeft({ launchAt: 0, launchLocal: launchAt, launchFor: 0 }, now), null);
+});
+
+test('Raketenflug: nie zwei Planeten zugleich zu sehen', () => {
+  const span = ASCENT - SPACE_AT;
+  assert.deepEqual(planetsInView(0), { home: 1, dest: 0 });
+  assert.deepEqual(planetsInView(span), { home: 0, dest: 1 });
+  let last = planetsInView(0);
+  for (let k = 0; k <= span + 1; k += 0.02) {
+    const v = planetsInView(k);
+    assert.ok(v.home === 0 || v.dest === 0, `bei ${k.toFixed(2)} s`);
+    assert.ok(v.home <= last.home && v.dest >= last.dest, 'der eine schrumpft nur, der andere wächst nur');
+    last = v;
+  }
 });

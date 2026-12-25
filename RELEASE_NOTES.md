@@ -11,7 +11,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Neue Sonne, neuer Mond:** Die Sonne hat einen Strahlenkranz und leuchtet durch dünne Wolken, der Mond ist größer und hat Krater, dunkle Meere und Mondphasen
 - **Neue Raketenkabine:** Verkleidete Wände, Lichtring an der Decke, gepolsterte Sitze, Steuerpult mit Schubhebeln und eine schwere Luke mit Handrad. Die Sonne scheint durch die Fenster und wandert über Boden und Wände
 - **Echte Anzeigen an Bord:** Die Bildschirme zeigen Flugbahn, Höhe, Tempo, Schub, Tank und Ankunftszeit eures Flugs
-- **Neuer Raketenflug:** Rauch bei der Zündung, Wolken ziehen an den Fenstern vorbei, der Himmel wird schwarz und euer Planet fällt als Kugel zurück. Beim Eintritt in die Lufthülle glüht es vor den Scheiben, dazu dröhnt das Triebwerk
+- **Neuer Raketenflug:** Rauch bei der Zündung, Wolken ziehen an den Fenstern vorbei, der Himmel wird schwarz und euer Planet fällt als Kugel zurück, bis er verschwindet. Erst dann taucht das Ziel auf, es ist also immer nur ein Planet zu sehen. Beim Eintritt in die Lufthülle glüht es vor den Scheiben, dazu dröhnt das Triebwerk
 - **Neue Planeten im All:** Terra mit Meeren, Kontinenten und Wolken, Ignis mit glühenden Lavaspalten, Glacius mit Eisrissen und Polarlicht, Nexaris mit Kristalladern und Ring. Alle haben Tag- und Nachtseite, dahinter leuchtet die Milchstraße
 - **Begleiter in der Rakete:** Große Tiere standen in der Kabine im Weg. Sie warten jetzt unsichtbar und sind nach dem Aussteigen wieder da
 - **Mehr Leistung auf Hoch und Ultra:** Himmel, Wolken, Wasser und Leuchten brauchen deutlich weniger Grafikleistung
