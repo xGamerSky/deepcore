@@ -51,7 +51,7 @@ export class ReturnPortal {
   remember() {
     const g = this.game,
       pl = g.player,
-      h = g.state.base.home;
+      h = g.homeSpot();
     const s = pl.onGround && !pl.inFluid ? pl.pos : this.ground || pl.pos;
     if (Math.hypot(s.x - h.x, s.y - h.y, s.z - h.z) < MIN_DIST) return;
     g.playerState.cave = { x: s.x, y: s.y, z: s.z, yaw: pl.yaw, pitch: pl.pitch, planet: g.state.meta.planet };
@@ -66,7 +66,7 @@ export class ReturnPortal {
   /** Freier Platz vor dem Startpunkt, am liebsten im Blickfeld */
   findSpot() {
     const g = this.game,
-      h = g.state.base.home,
+      h = g.homeSpot(),
       pl = g.player;
     const free = (x, y, z) =>
       [-0.9, 0, 0.9].every((dx) => [-0.9, 0, 0.9].every((dz) => !pl.collides(x + dx, y + 0.02, z + dz) && !pl.collides(x + dx, y + 1.1, z + dz))) && pl.collides(x, y - 0.3, z);
@@ -83,7 +83,7 @@ export class ReturnPortal {
 
   build() {
     const s = this.game.scene,
-      h = this.game.state.base.home,
+      h = this.game.homeSpot(),
       p = this.findSpot();
     this.pos = p;
     const root = (this.root = new TransformNode('returnPortal', s));
@@ -161,7 +161,7 @@ export class ReturnPortal {
       this.groundT = 0.5;
       if (pl.onGround && !pl.inFluid && !g.rocket?.seat) this.ground = { x: pl.pos.x, y: pl.pos.y, z: pl.pos.z };
     }
-    const h = g.state.base.home;
+    const h = g.homeSpot();
     const key = c ? `${h.x},${h.y},${h.z}` : '';
     // erst in der Nähe aufstellen: dann ist das Gelände geladen und der Platz lässt sich prüfen
     if (key !== this.key && (!key || Math.hypot(pl.pos.x - h.x, pl.pos.y - h.y, pl.pos.z - h.z) < 40)) {

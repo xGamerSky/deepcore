@@ -229,10 +229,15 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 
 Beim Erstellen einer Welt gibt es zwei Modi: **Bergbau** (alles oben Beschriebene) und **Abenteuer**. Im Abenteuer gibt es keine Maschinen, keinen Shop und keine Rakete:
 
-- **Kampf:** Linksklick greift an, Rechtsklick löst die Fähigkeit der Waffe aus, Q weicht aus (dabei unverwundbar), C trinkt einen Heiltrank. Monster holen sichtbar aus, wer zur Seite geht, wird verfehlt.
-- **Monster:** Zehn Arten mit Anführern. Das Level steigt mit der Entfernung vom Startpunkt und mit der Tiefe; die ersten 70 m sind friedlich.
+- **Start im Dorf:** Jede Welt beginnt in einem Dorf mit Schmied, Händler, Bauer, Jäger und Dorfältester. Weiter draußen liegen weitere Dörfer, ländliche Vorstädte und Burgen in drei Stufen (Wehrburg, Ritterburg, Königsburg – je weiter weg, desto größer). Siedlungen sind sicher und vor Abbau geschützt, die zuletzt besuchte ist euer Zuhause (Rückkehr mit H, Aufstehen nach einer Niederlage).
+- **Aufträge:** Bewohner mit einem ! haben Arbeit. Gelb: Früchte, Beeren, Pilze und Kräuter sammeln oder einfache Monster besiegen. Rot: Dungeons. Orange: eine Burg verteidigen. Höchstens fünf gleichzeitig, Ziele stehen im Kompass und auf der Karte.
+- **Dungeons:** Sechs Arten mit eigenen Monstern. Man findet sie auch ohne Auftrag. Am Ende wartet ein Endgegner mit angekündigten Angriffen (rote Flächen am Boden). Seine Truhe gibt jedem Beteiligten Rüstung auf dem eigenen Level und Material für den Schmied. Nach 15 Minuten füllt sich ein Dungeon wieder.
+- **Überfälle:** Ab Level 8 greifen Monster in Wellen die Burg an, in der ihr euch aufhaltet, oder der Hauptmann schlägt Alarm. Fällt das Banner, ist die Burg besetzt, bis ihr alle Angreifer vertrieben habt.
+- **Kampf:** Linksklick greift an, Rechtsklick löst die Fähigkeit der Waffe aus, Q weicht aus (dabei unverwundbar), C trinkt einen Heiltrank. Wer genau im richtigen Moment ausweicht, landet danach einen kritischen Konter. Jede Waffe hat eine Eigenheit: Schwert (jeder dritte Schlag stärker), Schwere Klinge (unterbricht), Dolch (Gift, doppelt von hinten), Bogen (Kopftreffer), Zauberstab (Feuer). Monster holen sichtbar aus, wer zur Seite geht, wird verfehlt.
+- **Monster:** Zehn Arten mit Anführern. Das Level steigt mit der Entfernung vom Startdorf und mit der Tiefe.
 - **Held (K):** Level bis 60, acht Ausrüstungsplätze, acht Seltenheiten, drei Sets. Schaufel, Spitzhacke und Axt werden mit Level 5, 10 und 15 besser.
-- **Schmied:** Stücke zerlegen und aus Eisen, Stahl und Titan neue herstellen. Natürliche Erze geben beim Abbauen Material.
+- **Händler und Schmied:** Der Händler verkauft Heiltränke und Rüstung auf eurem Level und kauft Beute und Gesammeltes. Der Schmied zerlegt Stücke und stellt aus Eisen, Stahl und Titan neue her. Je größer die Siedlung, desto Selteneres gibt es. Natürliche Erze geben beim Abbauen Material.
+- **Begleiter:** Zu Beginn keiner. Ab Level 8 verdient ihr euch bei Tierhüterinnen Hund, Katze, Fuchs und Pinguin, jeder mit einem kleinen Bonus.
 - **Niederlage:** kostet 10 % des Goldes, Ausrüstung und Level bleiben.
 
 Alle Werte und Formeln stehen in `src/adventure/Rules.js`. Der Host berechnet Monster, Treffer und Beute.
@@ -325,7 +330,8 @@ src/
   resources/          Economy (Preise, Kosten, Bezahlen)
   machines/           MachineRegistry, Machine (3D-Ansicht), MachineManager, ProductionManager (zeitbasierte Simulation),
                       BuildSystem (Bau-Modus), Placement (gemeinsame Regeln für Host & Client)
-  adventure/          Abenteuermodus: Rules (Werte), AdventureHost (Monster, Kampf, Beute), AdventureClient, AdventureUI, MobView, MonsterModels
+  adventure/          Abenteuermodus: Rules (Werte), AdventureHost (Monster, Kampf, Beute), AdventureClient, AdventureUI, MobView, MonsterModels,
+                      Quests (Aufträge, Bewohner, Handel), TownHost/TownClient/TownUI, world/ (Siedlungen, Burgen, Dungeons)
   multiplayer/        MultiplayerManager (Fassade/Loopback), SignalingClient, PeerManager (WebRTC + Relay + Fragmentierung),
                       HostManager (autoritativ), SyncManager, SnapshotManager, WorldVersionManager, Protocol
   progression/        ToolRegistry, UpgradeManager, PlanetManager, Achievements (Erfolge & Aufträge)

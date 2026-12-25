@@ -1,0 +1,172 @@
+/**
+ * Orte der Abenteuerwelt, aus dem Seed: Startdorf am Startpunkt mit dem ersten Dungeon in der Nähe, dazu Dörfer, Vorstädte und
+ * weitere Dungeons (mittel), Burgen in drei Stufen (groß, je weiter weg desto mächtiger) und die kleinen Orte von Terra.
+ */
+import { Sites } from '../../world/Sites.js';
+import { Builder } from '../../world/SiteBuilder.js';
+import { TERRA_SITES } from '../../world/SitesTerra.js';
+import { hash3 } from '../../world/Noise.js';
+import { chunkKey } from '../../world/Chunk.js';
+import { zoneLevel } from '../Rules.js';
+import { village, suburb, castle, castleR, CASTLE_NAMES, VILLAGE_R, SUBURB_R } from './Towns.js';
+import { dungeon, DUNGEON_R } from './Dungeons.js';
+
+/** Mitte des Startdorfs: liegt im flachen Gelände, das jede Welt am Startpunkt hat */
+export const START = { x: 0, z: 53 };
+const SIZES = {
+  start: { cell: 320, off: 160 },
+  large: { cell: 1504, edge: 270, base: 640, chance: 1, tries: 46 },
+  medium: { cell: 608, edge: 130, base: 330, chance: 0.95, tries: 26 },
+  small: { cell: 208, edge: 34, base: 70, chance: 0.7, tries: 5 },
+};
+const A = ['Birken', 'Eichen', 'Sonnen', 'Mühl', 'Stein', 'Wolfs', 'Raben', 'Silber', 'Honig', 'Nebel', 'Falken', 'Linden'],
+  V = ['dorf', 'hain', 'bach', 'feld', 'furt', 'tal'],
+  C = ['fels', 'stein', 'wacht', 'burg', 'trutz'];
+const pick = (l, v) => l[Math.floor(v * l.length) % l.length];
+const mod = (a, n) => ((a % n) + n) % n;
+
+const DEFS = {
+  village: { kind: 'village', r: VILLAGE_R + 10, slope: 5, high: 18, safe: VILLAGE_R + 2, tier: 1, build: village },
+  suburb: { kind: 'suburb', r: SUBURB_R + 11, slope: 6, high: 24, safe: SUBURB_R + 2, tier: 2, build: suburb },
+  dungeon: { kind: 'dungeon', r: DUNGEON_R, flat: 16, slope: 5, high: 10, clear: 22, build: (b, r, g) => dungeon(b, r, g, b.site.level) },
+};
+for (const s of [1, 2, 3]) DEFS['castle' + s] = { kind: 'castle' + s, r: castleR(s) + 11, slope: [0, 6, 8, 10][s], high: [0, 34, 48, 76][s], safe: castleR(s), tier: 2 + s, square: true, stage: s, build: (b, r, g) => castle(b, r, g, s) };
+const ROUND = ['village', 'dungeon', 'suburb', 'dungeon'];
+
+export class AdventureSites extends Sites {
+  constructor(gen) {
+    super(gen, SIZES, { start: [1], large: [1], medium: [1], small: TERRA_SITES.small });
+  }
+
+  /** Startpunkt im Startdorf */
+  home() {
+    const h = this.cell('start', 0, 0).ready().home;
+    return { ...h, y: h.y + 0.05 };
+  }
+
+  distHome(x, z) {
+    return Math.hypot(x - START.x, z - START.z);
+  }
+
+  make(size, gx, gz) {
+    if (size === 'small') return super.make(size, gx, gz);
+    const g = this.gen,
+      S = SIZES[size],
+      seed = g.seed ^ (0x6ad1 + S.cell),
+      r = (n) => hash3(gx, n, gz, seed);
+    if (size === 'start') {
+      if (gx === 0 && gz === 0) return this.place('village', size, START.x, START.z, { top: -1 }, r, 1);
+      if (gx !== 0 || gz !== -1) return null;
+      // erster Dungeon nördlich des Startdorfs; notfalls auch auf unebenem Boden, die Aufgabe dafür gibt es immer
+      // und möglichst nicht oben auf einem Berg
+      let best = null;
+      for (let i = 0; i < 160 && !(best?.[2].top < 9); i++) {
+        const x = Math.floor((r(i * 2 + 10) - 0.5) * 190),
+          z = -230 - Math.floor(r(i * 2 + 11) * 170),
+          spot = this.flat(x, z, { r: 16, slope: 4 + (i >> 4) });
+        if (spot && (!best || spot.top < best[2].top)) best = [x, z, spot];
+      }
+      // überall steil: die tiefste trockene Stelle, der Bau ebnet sie ein
+      if (!best || best[2].top > 24)
+        for (let i = 0; i < 160; i++) {
+          const x = Math.floor((r(i * 2 + 510) - 0.5) * 190),
+            z = -230 - Math.floor(r(i * 2 + 511) * 170),
+            top = g.surfaceTop(x, z);
+          if (top >= 0 && !g.wetAt(x, z) && !g.pondDepth(x, z) && (!best || top < best[2].top)) best = [x, z, { top }];
+        }
+      const [x, z, spot] = best || [0, -230, { top: Math.max(0, g.surfaceTop(0, -230)) }];
+      return this.place('dungeon', size, x, z, spot, r, 2);
+    }
+    if (r(0) > S.chance) return null;
+    const room = S.cell - 2 * S.edge;
+    let key = ROUND[mod(gx + 2 * gz, 4)];
+    for (let i = 0; i < S.tries; i++) {
+      const x = gx * S.cell + S.edge + Math.floor(r(10 + i * 2) * room),
+        z = gz * S.cell + S.edge + Math.floor(r(11 + i * 2) * room);
+      if (Math.min(x - g.minX, g.maxX - x, z - g.minZ, g.maxZ - z) < 160 || g.baseEdge(x, z) < S.base) continue;
+      if (size === 'large') {
+        const d = this.distHome(x, z);
+        // findet eine große Burg keinen Platz, wird es eine kleinere
+        key = 'castle' + Math.max(1, (d < 2300 ? 1 : d < 4600 ? 2 : 3) - Math.floor(i / 23));
+      } else if (i > 16 && key === 'suburb') key = 'village';
+      const def = DEFS[key],
+        spot = this.flat(x, z, { r: def.flat || def.r, slope: def.slope });
+      if (!spot || this.taken(size, x, z, def.r)) continue;
+      return this.place(key, size, x, z, spot, r, zoneLevel(this.distHome(x, z)) + (key === 'dungeon' ? 1 : 0));
+    }
+    return null;
+  }
+
+  place(key, size, x, z, spot, r, level) {
+    const def = DEFS[key],
+      g = this.gen,
+      name = key === 'dungeon' ? 'Dungeon' : size === 'start' ? 'Birkenhain' : def.stage ? `${CASTLE_NAMES[def.stage]} ${pick(A, r(5))}${pick(C, r(6))}` : pick(A, r(5)) + pick(V, r(6));
+    const b = new Builder({ kind: def.kind, key: `${x},${z}`, name, size, r: def.r, clear: def.clear ?? def.r + 1, high: def.high, safe: def.safe || 0, tier: def.tier || 0, stage: def.stage || 0, square: !!def.square, level, resident: null, smoke: null, vent: null });
+    b.at(x, spot.top, z);
+    b.ground = (dx, dz) => g.surfaceTop(x + dx, z + dz) - spot.top;
+    b.site.plan = () => {
+      def.build(b, (n) => r(100 + n), g);
+      b.done();
+    };
+    return b.site;
+  }
+
+  /** Siedlung an dieser Stelle (pad: Rand dazu) oder null; schnell genug für jeden Schritt eines Monsters */
+  town(x, z, pad = 0) {
+    for (const size of ['start', 'medium', 'large']) {
+      const s = this.near(size, x, z);
+      if (!s?.safe) continue;
+      const dx = Math.abs(s.x - x),
+        dz = Math.abs(s.z - z);
+      if ((s.square ? Math.max(dx, dz) : Math.hypot(dx, dz)) < s.safe + pad) return s;
+    }
+    return null;
+  }
+
+  /** Dungeon unter bzw. an dieser Stelle oder null */
+  dungeonAt(x, y, z) {
+    for (const size of ['start', 'medium']) {
+      const s = this.near(size, x, z);
+      if (s?.kind !== 'dungeon' || Math.max(Math.abs(s.x - x), Math.abs(s.z - z)) > s.r) continue;
+      const d = s.ready().dungeon;
+      if (Math.hypot(s.x - x, s.z - z) < 14 ? y < s.y + 9 : y < d.floor + 12 && y > d.floor - 4) return s;
+    }
+    return null;
+  }
+
+  /** Nicht graben und nicht bauen: Siedlungen (nicht tief darunter) und Dungeons */
+  guarded(x, y, z) {
+    const t = this.town(x, z, 2);
+    if (t && y > t.y - 9 && y < t.y + t.high + 8) return true;
+    return !!this.dungeonAt(x, y, z);
+  }
+
+  here(x, y, z) {
+    const t = this.town(x, z, 3);
+    if (t && y > t.y - 14 && y < t.y + t.high + 6) return t.ready();
+    const d = this.dungeonAt(x, y, z);
+    return d || super.here(x, y, z);
+  }
+
+  /** Chunks der Siedlungen, die über die Sichtweite hinaus gezeigt werden (nur, was über den Boden ragt) */
+  farChunks(x, z) {
+    const out = [];
+    for (const [size, dist] of [['start', 170], ['medium', 170], ['large', 250]])
+      for (const { site } of this.around(size, x, z, dist)) {
+        if (!site.safe) continue;
+        const low = Math.floor((site.y + 1) / 16);
+        site.far ??= [...site.ready().chunks.keys()].map((k) => k.split(',').map(Number)).filter(([, cy]) => cy >= low).map((c) => chunkKey(...c));
+        out.push(...site.far);
+      }
+    return out;
+  }
+
+  /** nächster Ort einer Art: filter(site) */
+  nearest(x, z, dist, filter) {
+    let best = null,
+      bd = dist;
+    for (const size of ['start', 'medium', 'large'])
+      for (const { d, site } of this.around(size, x, z, dist)) if (d < bd && filter(site)) [best, bd] = [site.ready(), d];
+    return best;
+  }
+}

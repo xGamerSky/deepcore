@@ -4,6 +4,118 @@
  */
 
 const PAIRS = `
+Tipp: Festgesteckt? [H] bringt dich zurück in deine Siedlung.|Tip: Stuck? [H] takes you back to your settlement.
+Siedlungen und Dungeons sind geschützt – hier wird nicht gebaut und nicht abgebaut.|Settlements and dungeons are protected – no building or mining here.
+Händler|Merchant
+Dorfälteste|Village Elder
+Späherin|Scout
+Bauer|Farmer
+Jäger|Hunter
+Tierhüterin|Animal Keeper
+Hauptmann|Captain
+Wache|Guard
+Bewohner|Villager
+Dorfbewohner|Townsfolk
+Startdorf|Starting village
+Dorf|Village
+Vorstadt|Suburb
+Annehmen|Accept
+Annehmen – der Angriff beginnt gleich|Accept – the attack is about to begin
+Abschließen|Complete
+Auftrag aufgeben|Abandon quest
+Erneut Alarm schlagen|Raise the alarm again
+Zu viele Aufträge|Too many quests
+Auftrag angenommen|Quest accepted
+Auftrag erledigt|Quest complete
+Sprich mit den Bewohnern, die ein|Talk to the people who have a
+über dem Kopf haben. Rot führt in einen Dungeon.|above their head. Red leads into a dungeon.
+Du hast gerade keinen Auftrag. Bewohner mit einem ! über dem Kopf brauchen Hilfe.|You have no quest right now. People with a ! above their head need help.
+Du hast es geschafft! Hier, das hast du dir verdient.|You did it! Here, you have earned this.
+Wie steht es um meine Bitte?|How is my request coming along?
+Ein Tier möchte dich begleiten. Welches soll es sein?|An animal wants to join you. Which one will it be?
+Begleiter deiner Wahl|Companion of your choice
+🐾 Begleiter deiner Wahl|🐾 Companion of your choice
+Zu Hause lassen|Leave at home
+Mitnehmen|Take along
+Auswählen|Choose
+Noch nicht gefunden|Not found yet
+Begleiter verdienst du dir: Sprich ab Level 8 mit einer Tierhüterin. Du findest sie in Vorstädten und großen Burgen.|You earn companions: from level 8, talk to an animal keeper. You will find them in suburbs and large castles.
++6 % Schaden|+6 % damage
++4 % kritische Treffer|+4 % critical hits
++12 % Gold von Gegnern|+12 % gold from enemies
++8 % Leben|+8 % health
+Platz frei|Free slot
+Gesammelt in der Natur|Gathered in the wild
+Deine Tasche ist leer.|Your bag is empty.
+Verkaufen kannst du beim Händler, zerlegen beim Schmied.|You can sell to a merchant and dismantle at a blacksmith.
+Eigenheit|Trait
+Jeder dritte Schlag trifft weiter und 60 % härter|Every third hit reaches further and hits 60 % harder
+Unterbricht Gegner beim Ausholen|Interrupts enemies as they wind up
+Vergiftet Gegner; von hinten doppelter Schaden|Poisons enemies; double damage from behind
+Kopftreffer: 60 % mehr Schaden|Headshots: 60 % more damage
+Setzt Gegner in Brand|Sets enemies on fire
+Vergiftet|Poisoned
+☠️ Vergiftet|☠️ Poisoned
+Brennt|Burning
+🔥 Brennt|🔥 Burning
+⚔️ Konter bereit|⚔️ Counter ready
+Konter! Dein nächster Schlag trifft kritisch|Counter! Your next hit is critical
+Kopftreffer|Headshot
+Eisen bekommst du aus jedem zerlegten Stück, Stahl ab Episch und Titan ab Mystisch. Am meisten Material liegt in den Truhen der Dungeons, auch abgebaute Erze geben etwas. Schmiede in größeren Siedlungen können Selteneres herstellen, Göttliches nur der einer Königsburg.|Every dismantled item gives iron, steel from Epic and titanium from Mythic. Most material lies in dungeon chests, and mined ores give some too. Blacksmiths in larger settlements can craft rarer items, only the one in a royal castle can craft Divine ones.
+Apfel|Apple
+Äpfel|Apples
+Waldbeere|Forest berry
+Waldbeeren|Forest berries
+Pilz|Mushroom
+Pilze|Mushrooms
+Heilkraut|Healing herb
+Heilkräuter|Healing herbs
+Zu finden in der Natur zwischen den Orten. Laufe einfach darüber.|Found in the wild between settlements. Simply walk over them.
+Futter für die Tiere. Danach darf eines mit dir kommen.|Food for the animals. Afterwards one of them may come with you.
+Zu finden außerhalb der Siedlungen, einzeln oder in kleinen Gruppen.|Found outside the settlements, alone or in small groups.
+Verteidige die Burg|Defend the castle
+Gutes Eisen lügt nicht. Was soll es werden?|Good iron does not lie. What shall it be?
+Bring mir Eisen, Stahl und Titan. Den Rest macht mein Hammer.|Bring me iron, steel and titanium. My hammer does the rest.
+Siedlung|Settlement
+Frische Ware, ehrliche Preise! Meistens jedenfalls.|Fresh goods, honest prices! Most of the time, anyway.
+Ein Abenteurer ohne Rüstung ist nur ein mutiger Spaziergänger.|An adventurer without armour is just a brave hiker.
+Unter der Erde regt sich etwas. Wir brauchen jemanden mit Mut.|Something is stirring underground. We need someone with courage.
+Ich habe einen Eingang gefunden. Allein gehe ich da nicht hinein.|I have found an entrance. I am not going in there alone.
+Die Vorräte gehen zur Neige. Könntest du etwas sammeln?|Our supplies are running low. Could you gather something?
+Draußen wächst genug, aber seit den Monstern traut sich keiner hin.|Plenty grows out there, but since the monsters came nobody dares to go.
+Sie kommen jede Nacht näher. Dünne ihre Reihen aus.|They come closer every night. Thin their ranks.
+Tiere spüren, wem sie vertrauen können. Zeig ihnen, dass du dazugehörst.|Animals sense whom they can trust. Show them that you belong.
+Diese Mauern halten nur, wenn jemand auf ihnen steht.|These walls only hold if someone stands on them.
+Halte die Augen offen.|Keep your eyes open.
+Schönen Tag!|Good day!
+Zurzeit ist es hier ruhig.|It is quiet here at the moment.
+Alle Tiere, die ich kenne, laufen schon mit dir.|All the animals I know already walk with you.
+Verfallene Unterstadt|Ruined Undercity
+Spinnengewölbe|Spider Vault
+Goblinlager|Goblin Camp
+Trollschlucht|Troll Gorge
+Orkhöhlen|Orc Caves
+Runenhalle|Hall of Runes
+Dein Zuhause|Your home
+Hier stehst du nach einer Niederlage wieder auf|This is where you get back up after a defeat
+Dungeon bezwungen|Dungeon conquered
+Truhe des Endgegners|Boss chest
+Burg verteidigt|Castle defended
+Burg befreit|Castle liberated
+Haltet das Tor!|Hold the gate!
+Der Heerführer greift an!|The warlord attacks!
+Truhe öffnen|Open chest
+Zurück an die Oberfläche|Back to the surface
+Versiegelt: Besiege zuerst den Endgegner|Sealed: defeat the boss first
+Die Truhe ist versiegelt. Besiege zuerst den Endgegner.|The chest is sealed. Defeat the boss first.
+Die Truhe ist leer.|The chest is empty.
+Die Burg ist besetzt. Vertreibt zuerst die Angreifer.|The castle is occupied. Drive out the attackers first.
+Die Burg wird bereits angegriffen!|The castle is already under attack!
+Das brauchst du noch für einen Auftrag.|You still need that for a quest.
+Verkaufen kannst du nur bei einem Händler.|You can only sell to a merchant.
+Zerlegen kann nur ein Schmied.|Only a blacksmith can dismantle.
+Dafür brauchst du einen Schmied.|You need a blacksmith for that.
+So etwas Seltenes kann dieser Schmied nicht. Suche eine größere Siedlung.|This blacksmith cannot make anything that rare. Look for a larger settlement.
 Wasser (Quelle)|Water (source)
 Wasser (fallend)|Water (falling)
 Lava (Quelle)|Lava (source)
@@ -2783,10 +2895,13 @@ export const EN_PATTERNS = [
   [/^(.+) hat die Melodie nachgespielt: Der Steinkreis öffnet sich!$/, '$1 played the melody: the stone circle opens!'],
   [/^(.+) hat die Station wieder eingeschaltet!$/, '$1 has switched the station back on!'],
   // Abenteuermodus
-  [/^(.+) · (.+) · Level (\d+)$/, (x, a, b, l) => `${t(a)} · ${t(b)} · Level ${l}`],
-  [/^(\S+) · Level (\d+)( · )?$/, (x, a, l, e) => `${t(a)} · Level ${l}${e || ''}`],
-  [/^(.+) · Schaden ([\d.–]+)$/, (x, a, d) => `${t(a)} · Damage ${d}`],
-  [/^Set: (.+)$/, (x, a) => `Set: ${t(a)}`],
+  [/^(.+) · (.+) · Level (\d+)$/, (a, b, l) => `${t(a)} · ${t(b)} · Level ${l}`],
+  [/^(\S+) · Level (\d+)( · )?$/, (a, l, e) => `${t(a)} · Level ${l}${e || ''}`],
+  [/^(.+) · (.+) · Schaden ([\d.–]+)$/, (a, b, d) => `${t(a)} · ${t(b)} · Damage ${d}`],
+  [/^(.+) · Schaden ([\d.–]+)$/, (a, d) => `${t(a)} · Damage ${d}`],
+  [/^(\S+) · (Schmied|Händler|Dorfälteste|Späherin|Bauer|Jäger|Tierhüterin|Hauptmann|Dorfbewohner)$/, (a, b) => `${t(a)} · ${t(b)}`],
+  [/^((?:\+[\d.,]+ (?:% )?(?:Schaden|Leben|Rüstung|kritisch)(?: · )?)+)$/, (a) => a.replace(/Leben/g, 'health').replace(/Schaden/g, 'damage').replace(/Rüstung/g, 'armour').replace(/kritisch/g, 'critical').replace(/(\d),(\d)/g, '$1.$2')],
+  [/^Set: (.+)$/, (a) => `Set: ${t(a)}`],
   [/^Level (\d+)$/, 'Level $1'],
   [/^([\d.]+) \/ ([\d.]+) EP$/, '$1 / $2 XP'],
   [/^\+([\d.]+) EP$/, '+$1 XP'],
@@ -2800,13 +2915,54 @@ export const EN_PATTERNS = [
   [/^Tasche voll – verkauft für ([\d.]+) Gold$/, 'Bag full – sold for $1 gold'],
   [/^Verloren: ([\d.]+) Gold$/, 'Lost: $1 gold'],
   [/^\+([\d,]+) % Schaden und Leben$/, '+$1 % damage and health'],
-  [/^((?:\+?[\d,]+ % (?:Leben|Schaden|kritisch|Ausweichen)(?: · )?)+)( ab 4 Teilen)?$/, (x, a, b) => a.replace(/Leben/g, 'health').replace(/Schaden/g, 'damage').replace(/kritisch/g, 'critical').replace(/Ausweichen/g, 'dodge') + (b ? ' from 4 pieces' : '')],
-  [/^🔨 Hergestellt: (.+)$/, (x, a) => `🔨 Crafted: ${t(a)}`],
-  [/^(\d+) (?:Stück|Stücke) verwertet: (.+)$/, (x, n, a) => `${n} ${n === '1' ? 'item' : 'items'} recycled: ${a.replace(/Eisen/, 'iron').replace(/Stahl/, 'steel').replace(/Titan/, 'titanium').replace(/Gold/, 'gold')}`],
+  [/^((?:\+?[\d,]+ % (?:Leben|Schaden|kritisch|Ausweichen)(?: · )?)+)( ab 4 Teilen)?$/, (a, b) => a.replace(/Leben/g, 'health').replace(/Schaden/g, 'damage').replace(/kritisch/g, 'critical').replace(/Ausweichen/g, 'dodge') + (b ? ' from 4 pieces' : '')],
+  [/^🔨 Hergestellt: (.+)$/, (a) => `🔨 Crafted: ${t(a)}`],
+  [/^(\d+) (?:Stück|Stücke) verwertet: (.+)$/, (n, a) => `${n} ${n === '1' ? 'item' : 'items'} recycled: ${a.replace(/Eisen/, 'iron').replace(/Stahl/, 'steel').replace(/Titan/, 'titanium').replace(/Gold/, 'gold')}`],
   [/^⭐ (.+) erreicht Level (\d+)!$/, '⭐ $1 reaches level $2!'],
   [/^💀 (.+) wurde besiegt\.$/, '💀 $1 was defeated.'],
-  [/^(.+) ist zu hart – mit deinem Level werden auch deine Werkzeuge besser\.$/, (x, a) => `${t(a)} is too hard – your tools improve with your level.`],
-  [/^(\D+) · (\d+)$/, (x, a, l) => `${t(a)} · ${l}`],
+  [/^(.+) ist zu hart – mit deinem Level werden auch deine Werkzeuge besser\.$/, (a) => `${t(a)} is too hard – your tools improve with your level.`],
+  [/^(\D+) · (\d+)$/, (a, l) => `${t(a)} · ${l}`],
+  // Siedlungen, Aufträge und Überfälle
+  [/^„(.+)“$/, (a) => `“${t(a)}”`],
+  [/^(\S+): „(.+)“$/, (a, b) => `${t(a)}: “${t(b)}”`],
+  [/^(.+) sammeln$/, (a) => `Gather ${t(a).toLowerCase()}`],
+  [/^(.+) besiegen$/, (a) => `Defeat: ${t(a)}`],
+  [/^Er haust in: (.+)\. Nimm Heiltränke mit\.$/, (a) => `Lair: ${t(a)}. Bring healing potions.`],
+  [/^Hilf den Wachen, das Banner zu schützen: (.+)\.$/, (a) => `Help the guards protect the banner: ${t(a)}.`],
+  [/^Erledigt! Zurück zu (.+)$/, 'Done! Return to $1'],
+  [/^Zurück zu (.+?)( · [\d.]+ m)?$/, (a, m) => `Return to ${a}${m || ''}`],
+  [/^Von (.+) \((.+)\)$/, 'From $1 ($2)'],
+  [/^(.+) ansprechen$/, 'Talk to $1'],
+  [/^🛡️ Ausrüstung ab (.+)$/, (a) => `🛡️ Gear, ${t(a)} or better`],
+  [/^Komm wieder, wenn du Level (\d+) erreicht hast\. Hier oben überlebst du sonst keine Nacht\.$/, 'Come back when you reach level $1. Otherwise you will not survive a night up here.'],
+  [/^Die Tiere trauen dir noch nicht\. Komm mit Level (\d+) wieder\.$/, 'The animals do not trust you yet. Come back at level $1.'],
+  [/^Mehr als (\d+) Aufträge gleichzeitig gehen nicht\.$/, 'You cannot have more than $1 quests at once.'],
+  [/^Angriff in (\d+) s$/, 'Attack in $1 s'],
+  [/^Nächste Welle in (\d+) s$/, 'Next wave in $1 s'],
+  [/^Besetzt – noch (\d+) Gegner$/, 'Occupied – $1 enemies left'],
+  [/^Welle (\d+) \/ (\d+) · (\d+) Gegner$/, 'Wave $1 / $2 · $3 enemies'],
+  [/^Welle (\d+) von (\d+)$/, 'Wave $1 of $2'],
+  [/^Heilt 45 % deines Lebens · du hast (\d+) von (\d+)$/, 'Restores 45 % of your health · you have $1 of $2'],
+  [/^Die Ware passt zu deinem Level\. Neue Ware gibt es nach (\d+) weiteren Siegen oder beim nächsten Level\. Größere Siedlungen führen bessere Stücke\.$/, 'The goods match your level. New stock arrives after $1 more victories or at your next level. Larger settlements carry better items.'],
+  [/^(\d+) brauchst du für einen Auftrag$/, 'You need $1 for a quest'],
+  [/^Schwächeres verkaufen \((\d+)\)$/, 'Sell weaker items ($1)'],
+  [/^Tasche (\d+) \/ (\d+)$/, 'Bag $1 / $2'],
+  [/^Gekauft: (.+)$/, (a) => `Bought: ${t(a)}`],
+  [/^Im Beutel: (\d+)$/, 'In your pouch: $1'],
+  [/^(.+): Öffne jetzt die Truhe$/, (a) => `${t(a)}: now open the chest`],
+  [/^Klicke, um wieder aufzustehen: (.+)$/, (a) => `Click to get back up: ${t(a)}`],
+  [/^🐾 (.+) hat einen neuen Begleiter: (.+)$/, (a, b) => `🐾 ${a} has a new companion: ${t(b)}`],
+  [/^🏆 (.+): (.+) ist besiegt!$/, (a, b) => `🏆 ${t(a)}: ${t(b)} is defeated!`],
+  [/^🔥 (.+) wird angegriffen! Helft den Wachen am Tor\.$/, (a) => `🔥 ${t(a)} is under attack! Help the guards at the gate.`],
+  [/^🏴 (.+) ist gefallen! Vertreibt die Besatzer, um die Burg zu befreien\.$/, (a) => `🏴 ${t(a)} has fallen! Drive out the occupiers to free the castle.`],
+  [/^🛡️ (.+) hält stand! Der Überfall ist abgewehrt\.$/, (a) => `🛡️ ${t(a)} holds! The raid has been repelled.`],
+  [/^⚔️ (.+) ist befreit!$/, (a) => `⚔️ ${t(a)} is free!`],
+  [/^Wehrburg (\S+)$/, 'Fort $1'],
+  [/^Ritterburg (\S+)$/, "Knights' Castle $1"],
+  [/^Königsburg (\S+)$/, 'Royal Castle $1'],
+  [/^(\D+) · ([\d.]+ m)$/, (a, m) => `${t(a)} · ${m}`],
+  [/^\+(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter)$/, (n, a) => `+${n} ${t(a)}`],
+  [/^(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter)$/, (n, a) => `${n} ${t(a)}`],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

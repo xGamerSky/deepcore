@@ -31,7 +31,7 @@ import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
-import { baseProtected, BASE_MSG, STATIONS, STATION_KEYS, updateGate, homeInFrontOf, setBaseLayout, stationRect } from '../world/BaseZone.js';
+import { baseProtected, BASE_MSG, STATIONS, STATION_KEYS, updateGate, homeInFrontOf, setBaseLayout, setGuard, stationRect } from '../world/BaseZone.js';
 import { checkStation, levelSite } from '../machines/StationPlacement.js';
 import { pickupAllowed, sanitizeSkip } from '../player/PickupFilter.js';
 
@@ -90,6 +90,7 @@ export class HostManager {
     this.worldEvents = new WorldEvents(this);
     /** Abenteuermodus: Helden, Monster und Kampf */
     this.adventure = isAdventure(this.state) ? new AdventureHost(this) : null;
+    setGuard(this.state.world);
     /** Laufzeitdaten der übrigen geladenen Planeten: key -> { …PLANET_RUNTIME } */
     this.pctx = {};
     /** Ereignisse für alle Planeten (Wirtschaft, Statistik …) */

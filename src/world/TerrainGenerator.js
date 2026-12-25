@@ -18,6 +18,7 @@
  */
 import { Places } from './Places.js';
 import { Sites, hasSites } from './Sites.js';
+import { AdventureSites } from '../adventure/world/AdventureSites.js';
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
 import { B, BLOCKS, MAX_BLOCK_IDS, BLOCK_BY_KEY, TERRA_LAYERS, TREE_BLOCKS } from './BlockRegistry.js';
 import { GameConfig } from '../core/GameConfig.js';
@@ -137,7 +138,7 @@ export class TerrainGenerator {
     /** gen 7: verlassene Minen, Kristallhöhlen, Ruinen */
     this.places = this.genVersion >= 7 ? new Places(this) : null;
     /** gen 8: Bauwerke und Spuren an der Oberfläche */
-    this.sites = hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
+    this.sites = opt.adventure && this.terra ? new AdventureSites(this) : hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
   }
 
   /** Liegt (x,z) im alten Grundstück einer Welt von vor 0.6? Dort bleibt das alte Gelände. */

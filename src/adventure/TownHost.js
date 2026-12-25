@@ -1,0 +1,582 @@
+/**
+ * Abenteuermodus beim Host, Teil 2: Siedlungen, Aufträge, Handel, Fundstellen, Dungeons und Überfälle auf Burgen.
+ * Monster, Kampf und Beute einzelner Gegner stehen in AdventureHost.js.
+ */
+import {
+  MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, itemGold, potionPrice, zoneLevel, xpFor,
+} from './Rules.js';
+import {
+  FORAGE, FORAGE_CELL, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, RAID_LEVEL,
+} from './Quests.js';
+
+const TALK = 6, // so nah muss man einem Bewohner sein (m)
+  REGROW = 8 * 60, // Fundstellen wachsen nach (s)
+  DUNGEON_BACK = 15 * 60, // Dungeon füllt sich wieder (s)
+  RAID_EVERY = [9 * 60, 16 * 60], // Abstand der Überfälle, solange jemand in der Burg ist (s)
+  WAVES = [0, 3, 4, 5],
+  BREAK = 9; // Pause zwischen den Wellen (s)
+const RAIDERS = [
+  { from: 1, l: ['goblin', 'goblin', 'wolf', 'archer'], boss: 'goblin' },
+  { from: 12, l: ['goblin', 'orc', 'archer', 'shaman'], boss: 'orc' },
+  { from: 20, l: ['orc', 'orc', 'troll', 'shaman', 'wolf'], boss: 'troll' },
+];
+
+export class TownHost {
+  constructor(adv) {
+    this.a = adv;
+    this.host = adv.host;
+    this.state = adv.state;
+    this.sites = this.state.world.gen.sites;
+    this.picked = new Map(); // "gx,gz" -> Zeitpunkt
+    this.crypts = new Map(); // Dungeons, in deren Nähe jemand ist: key -> { site, mobs, boss, at }
+    this.raids = new Map(); // laufende Überfälle: key -> Überfall
+    this.calm = new Map(); // Burg -> Sekunden bis zum nächsten Überfall
+    this.t = 0;
+    /** besiegte Endgegner: key -> { at: Zeitpunkt (ms), by: [Profile, die die Truhe noch öffnen dürfen] } */
+    this.cleared = this.state.meta.dungeons = Object.fromEntries(Object.entries(this.state.meta.dungeons || {}).filter(([, v]) => Number.isFinite(v?.at) && Array.isArray(v.by)));
+  }
+
+  // ------------------------------------------------------------------ Siedlungen
+
+  /** alle Mitspieler: in welcher Siedlung stehen sie gerade? Sie wird zum neuen Zuhause */
+  visit(pl) {
+    const [x, y, z] = pl.p,
+      s = this.sites.town(x, z),
+      a = pl.adv;
+    a.town = s && y > s.y - 9 ? s : null;
+    a.crypt = this.sites.dungeonAt(x, y, z);
+    if (!a.town || a.at === s.key) return;
+    a.at = s.key;
+    const h = this.a.hero(pl),
+      at = s.ready().home;
+    if (this.taken(s)) return;
+    const was = h.home;
+    if (was && Math.hypot(was.x - at.x, was.z - at.z) < 1) return;
+    h.home = { x: at.x, y: at.y + 0.05, z: at.z, yaw: at.yaw, n: s.name };
+    this.a.say(pl, { t: 'arrive', n: s.name, kind: s.kind, first: !was });
+    this.a.send(pl);
+  }
+
+  /** Bewohner, mit dem dieser Spieler gerade sprechen kann */
+  npc(pl, key, role = null) {
+    const f = findNpc(this.sites, key);
+    if (!f || Math.hypot(f.npc.x - pl.p[0], f.npc.z - pl.p[2]) > TALK || Math.abs(f.npc.y - pl.p[1]) > 5 || (role && f.npc.role !== role)) return null;
+    if (this.taken(f.site)) return void this.host.fail(pl.id, 'Die Burg ist besetzt. Vertreibt zuerst die Angreifer.');
+    return f;
+  }
+  /** Schmied in Reichweite? Sein Rang bestimmt, was er kann */
+  smithNear(pl) {
+    const s = this.sites.town(pl.p[0], pl.p[2]);
+    if (!s || this.taken(s)) return null;
+    return (s.ready().npcs || []).some((n) => n.role === 'smith' && Math.hypot(n.x - pl.p[0], n.z - pl.p[2]) < TALK + 2) ? s : null;
+  }
+  taken(site) {
+    return this.raids.get(site.key)?.st === 'lost';
+  }
+
+  // ------------------------------------------------------------------ Aufträge
+
+  onQuest(pl, msg) {
+    const h = this.a.hero(pl);
+    if (msg.op === 'drop') {
+      const n = h.quests.length;
+      h.quests = h.quests.filter((q) => q.id !== msg.id);
+      if (h.quests.length < n) this.a.send(pl);
+      return;
+    }
+    const f = this.npc(pl, msg.npc);
+    if (!f) return;
+    const key = f.site.key + ':' + f.i,
+      open = h.quests.find((q) => q.npc === key);
+    if (msg.op === 'take') {
+      // Überfall abgebrochen (alle waren weg): Der Hauptmann schlägt erneut Alarm
+      if (open?.type === 'raid' && !questDone(open, h) && !this.raids.has(f.site.key)) return void this.startRaid(f.site, h.level, 12);
+      if (open) return;
+      const q = offerOf(this.sites, key, h);
+      if (!q || q.wait) return;
+      if (h.quests.length >= MAX_QUESTS) return this.host.fail(pl.id, `Mehr als ${MAX_QUESTS} Aufträge gleichzeitig gehen nicht.`);
+      if (q.type === 'raid') {
+        if (this.raids.has(f.site.key)) return this.host.fail(pl.id, 'Die Burg wird bereits angegriffen!');
+        this.startRaid(f.site, h.level, 12);
+      }
+      h.quests.push(q);
+      this.a.send(pl);
+      this.a.say(pl, { t: 'quest', op: 'new', q });
+      return;
+    }
+    if (msg.op !== 'turn' || !open || !questDone(open, h)) return;
+    if (open.type === 'gather' || open.type === 'pet') h.food[open.what] -= open.need;
+    h.quests = h.quests.filter((q) => q !== open);
+    h.rounds[key] = (h.rounds[key] || 0) + 1;
+    h.done++;
+    h.gold += open.gold;
+    h.potions = Math.min(MAX_POTIONS, h.potions + (open.potion || 0));
+    const got = { t: 'quest', op: 'done', q: open };
+    if (open.item !== undefined) got.item = this.give(pl, makeItem(this.a.rnd, h.level, { rarity: Math.max(open.item, this.luckyRarity(open.item)) }));
+    if (open.pet) h.pick++;
+    this.a.say(pl, got);
+    this.a.gainXp(pl, open.xp);
+    this.a.send(pl);
+  }
+  /** kleine Aussicht auf eine Stufe mehr */
+  luckyRarity(r) {
+    return this.a.rnd() < 0.18 ? Math.min(5, r + 1) : r;
+  }
+  /** Stück in die Tasche; ist sie voll, wird es verkauft. @returns {{item, sold?:number}} */
+  give(pl, it) {
+    const h = this.a.hero(pl);
+    if (h.bag.length < BAG_SIZE) {
+      h.bag.push(it);
+      return { item: it };
+    }
+    const g = itemGold(it);
+    h.gold += g;
+    return { item: it, sold: g };
+  }
+
+  /** ein Monster wurde besiegt: Aufträge aller Beteiligten zählen weiter */
+  slain(m, players) {
+    for (const pl of players) {
+      const h = this.a.hero(pl);
+      let hit = false;
+      for (const q of h.quests)
+        if (q.type === 'kill' && q.what === m.k && q.have < q.need) {
+          q.have++;
+          hit = true;
+          this.a.say(pl, { t: 'quest', op: 'step', q });
+        }
+      if (hit) pl.adv.dirty = true;
+    }
+    const c = m.crypt && this.crypts.get(m.crypt);
+    if (c) {
+      c.mobs.delete(m.id);
+      if (m.e === 2) this.bossDown(c, m, players);
+    }
+    const r = m.raid && this.raids.get(m.raid);
+    if (r) r.mobs.delete(m.id);
+  }
+
+  onPickPet(pl, msg) {
+    const h = this.a.hero(pl);
+    if (msg.op === 'choose') {
+      if (h.pick < 1 || !petOf(msg.k) || h.pets.includes(msg.k)) return;
+      h.pick--;
+      h.pets.push(msg.k);
+      h.pet = msg.k;
+      this.host.notice(`🐾 ${pl.name} hat einen neuen Begleiter: ${petOf(msg.k).name}`);
+    } else {
+      if (msg.k !== null && !h.pets.includes(msg.k)) return;
+      h.pet = msg.k;
+    }
+    h.hp = Math.min(h.hp, heroStats(h).maxHp);
+    this.a.send(pl);
+  }
+
+  // ------------------------------------------------------------------ Handel
+
+  onBuy(pl, msg) {
+    const h = this.a.hero(pl),
+      f = this.npc(pl, msg.npc, 'merchant');
+    if (!f) return;
+    if (msg.potion) {
+      const n = Math.max(1, Math.min(5, msg.potion | 0)),
+        cost = potionPrice(h.level) * n;
+      if (h.potions + n > MAX_POTIONS) return this.host.fail(pl.id, 'Mehr Heiltränke kannst du nicht tragen.');
+      if (h.gold < cost) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
+      h.gold -= cost;
+      h.potions += n;
+    } else {
+      const stock = stockOf(f.site, h),
+        i = msg.i | 0,
+        it = stock.items[i];
+      if (!it || stock.key !== msg.key) return;
+      if (h.gold < shopPrice(it)) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
+      if (h.bag.length >= BAG_SIZE) return this.host.fail(pl.id, 'Deine Tasche ist voll.');
+      h.gold -= shopPrice(it);
+      h.shop = { key: stock.key, sold: [...(h.shop?.key === stock.key ? h.shop.sold : []), i] };
+      const own = { ...it, id: `b${Date.now().toString(36)}${Math.floor(this.a.rnd() * 1e6).toString(36)}` };
+      h.bag.push(own);
+      // Lücke in der Ausrüstung: gleich anlegen
+      if (!h.gear[own.s] && own.l <= h.level) {
+        h.bag.pop();
+        h.gear[own.s] = own;
+      }
+      this.a.say(pl, { t: 'bought', item: own });
+    }
+    this.a.send(pl);
+  }
+  /** Gesammeltes verkaufen */
+  onSellFood(pl, msg) {
+    const h = this.a.hero(pl);
+    if (!Object.hasOwn(FORAGE, String(msg.k)) || !this.npc(pl, msg.npc, 'merchant')) return;
+    // was ein offener Auftrag braucht, bleibt im Beutel
+    const need = h.quests.reduce((s, q) => s + ((q.type === 'gather' || q.type === 'pet') && q.what === msg.k ? q.need : 0), 0),
+      n = Math.max(0, h.food[msg.k] - need);
+    if (!n) return this.host.fail(pl.id, 'Das brauchst du noch für einen Auftrag.');
+    const gold = n * forageGold(msg.k, h.level);
+    h.food[msg.k] -= n;
+    h.gold += gold;
+    this.a.say(pl, { t: 'scrapped', n, gold });
+    this.a.send(pl);
+  }
+
+  // ------------------------------------------------------------------ Fundstellen
+
+  forage(pl) {
+    const [x, y, z] = pl.p,
+      gx = Math.floor(x / FORAGE_CELL),
+      gz = Math.floor(z / FORAGE_CELL);
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++) {
+        const id = `${gx + i},${gz + j}`,
+          at = this.picked.get(id);
+        if (at !== undefined && this.a.time - at < REGROW) continue;
+        const f = forageAt(this.state.world.gen, gx + i, gz + j);
+        if (!f || Math.hypot(f.x - x, f.z - z) > 1.7 || Math.abs(f.y - y) > 2.2) continue;
+        this.picked.set(id, this.a.time);
+        const h = this.a.hero(pl);
+        h.food[f.k] += f.n;
+        // zuerst der neue Stand, dann die Meldungen dazu
+        this.a.send(pl);
+        this.host.net.broadcast({ t: 'picked', id, left: REGROW, by: pl.id, k: f.k, n: f.n }, { includeLocal: true });
+        for (const q of h.quests) if ((q.type === 'gather' || q.type === 'pet') && q.what === f.k) this.a.say(pl, { t: 'quest', op: 'step', q });
+      }
+  }
+
+  // ------------------------------------------------------------------ Dungeons
+
+  isCleared(site) {
+    const c = this.cleared[site.key];
+    return !!c && Date.now() - c.at < DUNGEON_BACK * 1000;
+  }
+
+  dungeons(players) {
+    const seen = new Set();
+    for (const pl of players) {
+      const s = this.sites.nearest(pl.p[0], pl.p[2], 90, (q) => q.kind === 'dungeon');
+      if (s) seen.add(s);
+    }
+    for (const s of seen) {
+      if (this.crypts.has(s.key)) continue;
+      const c = { site: s, mobs: new Set(), boss: null };
+      this.crypts.set(s.key, c);
+      if (!this.isCleared(s)) this.fill(c);
+    }
+    for (const [k, c] of this.crypts) {
+      if (!seen.has(c.site)) {
+        for (const id of c.mobs) this.a.mobs.delete(id);
+        this.crypts.delete(k);
+      } else if (c.done && !this.isCleared(c.site) && !players.some((p) => p.adv.crypt === c.site)) {
+        // nach einer Weile zieht wieder jemand ein – aber nie, während noch jemand unten ist
+        c.done = false;
+        this.fill(c);
+      }
+    }
+  }
+  fill(c) {
+    const d = c.site.dungeon;
+    const put = (at, k, l, e) => {
+      const m = this.a.spawn(k, at.x, at.y, at.z, l, e);
+      m.crypt = c.site.key;
+      c.mobs.add(m.id);
+      return m;
+    };
+    for (const q of d.spawns) {
+      const night = MOBS[q.k].from > d.level + 3 ? 'goblin' : q.k;
+      put(q, night, d.level + (this.a.rnd() < 0.2 ? 1 : 0), this.a.rnd() < 0.08 ? 1 : 0);
+    }
+    c.boss = put(d.boss, d.boss.k, d.level + 1, 2);
+  }
+
+  bossDown(c, m, players) {
+    const s = c.site;
+    c.done = true;
+    // das Gefolge ergibt sich
+    for (const id of [...c.mobs]) {
+      const o = this.a.mobs.get(id);
+      if (o && Math.hypot(o.x - s.dungeon.boss.x, o.z - s.dungeon.boss.z) < 14) {
+        this.a.mobs.delete(id);
+        c.mobs.delete(id);
+        this.a.fx.push(['die', id]);
+      }
+    }
+    const team = players.filter((p) => p.adv.crypt === s || m.hate[p.id]);
+    this.cleared[s.key] = { at: Date.now(), by: team.map((p) => p.profileId) };
+    for (const pl of team) {
+      const h = this.a.hero(pl);
+      h.dungeons++;
+      for (const q of h.quests)
+        if (q.type === 'dungeon' && q.what === s.key && q.have < q.need) {
+          q.have++;
+          this.a.say(pl, { t: 'quest', op: 'step', q });
+        }
+      this.a.say(pl, { t: 'crypt', op: 'won', n: s.name });
+      pl.adv.dirty = true;
+    }
+    this.sync();
+    // die Beteiligten sehen es groß, alle anderen als Meldung
+    for (const p of this.host.players.values()) if (!team.includes(p)) this.host.net.sendTo(p.id, { t: 'notice', text: `🏆 ${s.name}: ${mobName(m.k, 2)} ist besiegt!` });
+  }
+
+  /** Truhe des Endgegners: für jeden Beteiligten einmal. Rüstung seines Levels und Material für den Schmied */
+  onChest(pl) {
+    const s = this.sites.dungeonAt(...pl.p),
+      c = s && this.cleared[s.key],
+      at = s?.dungeon.chest;
+    if (!s || Math.hypot(at.x - pl.p[0], at.z - pl.p[2]) > 4.5) return;
+    if (!c || !this.isCleared(s)) return this.host.fail(pl.id, 'Die Truhe ist versiegelt. Besiege zuerst den Endgegner.');
+    if (!c.by.includes(pl.profileId)) return this.host.fail(pl.id, 'Die Truhe ist leer.');
+    c.by = c.by.filter((id) => id !== pl.profileId);
+    const h = this.a.hero(pl),
+      l = Math.min(h.level, s.dungeon.level + 3),
+      rnd = this.a.rnd,
+      items = [];
+    // ein Rüstungsteil an der schwächsten Stelle, dazu ein beliebiges Stück
+    const weak = ['helmet', 'chest', 'gloves', 'legs', 'boots'].sort((x, y) => (h.gear[x] ? h.gear[x].l * RARITIES[h.gear[x].r].mult : 0) - (h.gear[y] ? h.gear[y].l * RARITIES[h.gear[y].r].mult : 0))[0];
+    items.push(this.give(pl, makeItem(rnd, l, { slot: weak, rarity: this.luckyRarity(l >= 20 ? 3 : 2) })));
+    items.push(this.give(pl, makeItem(rnd, l, { luck: 2.2, better: 1 })));
+    const mat = { e: 6 + Math.round(l * 1.6), s: 2 + Math.round(l * 0.9), t: l >= 8 ? 1 + Math.floor(l / 12) : 0 };
+    for (const k of Object.keys(MATS)) h.mat[k] += mat[k];
+    const gold = Math.round(40 + l * 22);
+    h.gold += gold;
+    h.potions = Math.min(MAX_POTIONS, h.potions + 2);
+    this.a.say(pl, { t: 'crypt', op: 'chest', items, mat, gold });
+    this.sync();
+    this.a.send(pl);
+  }
+  /** Stand der Dungeons an alle (für Truhen, Karte und den Speicherstand der Mitspieler) */
+  sync() {
+    const now = Date.now();
+    for (const [k, v] of Object.entries(this.cleared)) if (now - v.at > DUNGEON_BACK * 1000) delete this.cleared[k];
+    this.host.net.broadcast({ t: 'crypt', op: 'state', l: this.cleared }, { includeLocal: true });
+  }
+
+  /** In Dungeons erscheinen keine fremden Monster, in Siedlungen gar keine */
+  quiet(x, y, z) {
+    return !!this.sites.town(x, z, 8) || !!this.sites.dungeonAt(x, y, z);
+  }
+
+  // ------------------------------------------------------------------ Überfälle
+
+  /** level: Stärke der Angreifer, delay: Zeit bis zur ersten Welle */
+  startRaid(site, level, delay = 25) {
+    const s = site.ready(),
+      l = Math.max(1, Math.min(level, Math.max(level - 3, zoneLevel(this.sites.distHome(s.x, s.z)) + 3)));
+    const r = { site: s, l, st: 'warn', t: delay, wave: 0, waves: WAVES[s.stage] || 3, hp: 1, max: 1, mobs: new Set(), allies: [], team: new Set() };
+    r.max = r.hp = Math.round(mobHp('goblin', l) * (9 + s.stage * 4));
+    s.npcs.forEach((n, i) => {
+      if (n.role !== 'guard') return;
+      const hp = Math.round(mobHp('orc', l) * 1.9);
+      r.allies.push({ id: `g${i}`, i, ally: r, p: [n.x, n.y, n.z], hx: n.x, hz: n.z, yaw: n.yaw, hp, max: hp, wait: 0, s: 'idle' });
+    });
+    r.heart = { id: 'heart', ally: r, heart: true, p: [s.heart.x, s.heart.y, s.heart.z] };
+    this.raids.set(s.key, r);
+    this.host.notice(`🔥 ${s.name} wird angegriffen! Helft den Wachen am Tor.`);
+    return r;
+  }
+
+  raidWave(r) {
+    const s = r.site,
+      set = RAIDERS.filter((q) => q.from <= r.l).at(-1),
+      team = Math.max(1, r.team.size),
+      n = 4 + r.wave + s.stage + (team - 1) * 2,
+      last = r.wave === r.waves;
+    const put = (k, e) => {
+      for (let i = 0; i < 14; i++) {
+        // vor dem Tor auf der Straße
+        const x = s.gate.x + (this.a.rnd() - 0.5) * 16,
+          z = s.gate.z - 3 - this.a.rnd() * (6 + i),
+          y = this.a.floor(x, z, s.gate.y, MOBS[k].h * (e === 2 ? 1.75 : 1), 3, 6);
+        if (y === null) continue;
+        const m = this.a.spawn(k, x, y, z, r.l + (last ? 1 : 0), e);
+        Object.assign(m, { raid: s.key, yaw: 0, way: 0 });
+        r.mobs.add(m.id);
+        return m;
+      }
+      return null;
+    };
+    for (let i = 0; i < n; i++) put(set.l[Math.floor(this.a.rnd() * set.l.length)], this.a.rnd() < 0.08 + r.wave * 0.03 ? 1 : 0);
+    if (last) put(set.boss, 2);
+  }
+
+  raidStep(r, dt, players) {
+    const s = r.site,
+      near = players.filter((p) => Math.hypot(p.p[0] - s.x, p.p[2] - s.z) < s.safe + 45);
+    for (const p of near) r.team.add(p.id);
+    // niemand mehr da: Der Überfall verläuft sich
+    r.lone = near.length ? 0 : (r.lone || 0) + dt;
+    if (r.lone > 60) return this.endRaid(r, null);
+    if (r.st === 'warn' || r.st === 'pause') {
+      if ((r.t -= dt) > 0) return;
+      r.st = 'fight';
+      r.wave++;
+      this.raidWave(r);
+      return;
+    }
+    if (r.st === 'fight') {
+      this.guards(r, dt);
+      if (r.hp <= 0) {
+        r.st = 'lost';
+        r.allies = [];
+        this.host.notice(`🏴 ${s.name} ist gefallen! Vertreibt die Besatzer, um die Burg zu befreien.`);
+        return;
+      }
+      if (r.mobs.size) return;
+      if (r.wave >= r.waves) return this.endRaid(r, true);
+      r.st = 'pause';
+      r.t = BREAK;
+      // Wachen erholen sich, Gefallene kommen zurück
+      for (const g of r.allies) g.hp = Math.min(g.max, Math.max(g.hp, 0) + g.max * 0.5);
+      return;
+    }
+    // besetzt: Sind alle Angreifer besiegt, ist die Burg frei
+    if (!r.mobs.size) this.endRaid(r, false);
+  }
+
+  /** won: true = gehalten, false = zurückerobert, null = abgebrochen */
+  endRaid(r, won) {
+    const s = r.site;
+    this.raids.delete(s.key);
+    this.calm.set(s.key, RAID_EVERY[0] + this.a.rnd() * (RAID_EVERY[1] - RAID_EVERY[0]));
+    for (const id of r.mobs) this.a.mobs.delete(id);
+    if (won === null) return;
+    this.host.notice(won ? `🛡️ ${s.name} hält stand! Der Überfall ist abgewehrt.` : `⚔️ ${s.name} ist befreit!`);
+    for (const pl of this.a.alive()) {
+      if (!r.team.has(pl.id) || Math.hypot(pl.p[0] - s.x, pl.p[2] - s.z) > s.safe + 60) continue;
+      const h = this.a.hero(pl),
+        k = won ? 1 : 0.4,
+        gold = Math.round((60 + r.l * 26) * k * (1 + s.stage * 0.25)),
+        mat = { e: Math.round((8 + r.l) * k), s: Math.round((2 + r.l * 0.6) * k), t: won && r.l >= 8 ? s.stage : 0 };
+      h.gold += gold;
+      h.raids++;
+      for (const m of Object.keys(MATS)) h.mat[m] += mat[m];
+      const items = won ? [this.give(pl, makeItem(this.a.rnd, h.level, { rarity: this.luckyRarity(s.stage > 1 ? 3 : 2) }))] : [];
+      for (const q of h.quests)
+        if (q.type === 'raid' && q.what === s.key && q.have < q.need) {
+          q.have++;
+          this.a.say(pl, { t: 'quest', op: 'step', q });
+        }
+      this.a.say(pl, { t: 'raidEnd', won: !!won, gold, mat, items, xp: Math.round(xpFor(h.level) * 0.35 * k) });
+      this.a.gainXp(pl, Math.round(xpFor(h.level) * 0.35 * k));
+      this.a.send(pl);
+    }
+  }
+
+  /** Wachen: den nächsten Angreifer in ihrer Nähe stellen, sonst zurück auf den Posten */
+  guards(r, dt) {
+    for (const g of r.allies) {
+      if (g.hp <= 0) continue;
+      let foe = null,
+        best = 13;
+      for (const id of r.mobs) {
+        const m = this.a.mobs.get(id);
+        if (!m || Math.hypot(m.x - g.hx, m.z - g.hz) > 20) continue;
+        const d = Math.hypot(m.x - g.p[0], m.z - g.p[2]);
+        if (d < best && Math.abs(m.y - g.p[1]) < 4) [foe, best] = [m, d];
+      }
+      g.wait -= dt;
+      const tx = foe ? foe.x : g.hx,
+        tz = foe ? foe.z : g.hz,
+        dx = tx - g.p[0],
+        dz = tz - g.p[2],
+        d = Math.hypot(dx, dz),
+        stop = foe ? 1.5 + MOBS[foe.k].r : 0.4;
+      g.s = 'idle';
+      if (d > 0.3) g.yaw = Math.atan2(dx, dz);
+      if (d > stop) {
+        const k = Math.min(3.6 * dt, d - stop + 0.05) / d,
+          x = g.p[0] + dx * k,
+          z = g.p[2] + dz * k,
+          y = this.a.floor(x, z, g.p[1], 1.8, 1, 3);
+        if (y !== null) {
+          g.p = [x, y, z];
+          g.s = 'walk';
+        }
+      } else if (foe && g.wait <= 0) {
+        g.wait = 1.15;
+        g.s = 'hit';
+        this.a.wound(foe, Math.round(mobDmg('goblin', r.l) * (0.9 + this.a.rnd() * 0.5)), null);
+        if (!foe.target && this.a.mobs.has(foe.id)) foe.target = g.id;
+      }
+    }
+  }
+  /** ein Angreifer trifft eine Wache oder das Banner */
+  hurtAlly(p, dmg) {
+    const r = p.ally;
+    if (p.heart) r.hp = Math.max(0, r.hp - dmg);
+    else p.hp -= dmg;
+  }
+  /** Ziele eines Angreifers neben den Spielern */
+  foesOf(m, players) {
+    const r = this.raids.get(m.raid);
+    return r ? [...players, ...r.allies.filter((g) => g.hp > 0), r.heart] : players;
+  }
+  /** nächster Punkt auf dem Weg: Tor, dann Banner */
+  goal(m) {
+    const r = this.raids.get(m.raid);
+    if (!r) return null;
+    const s = r.site,
+      gate = s.stage ? { x: s.gate.x, z: s.gate.z + 9 } : r.heart;
+    if (!m.way && Math.hypot(gate.x - m.x, gate.z - m.z) < 3) m.way = 1;
+    if (!m.way && m.z > gate.z) m.way = 1;
+    return m.way ? { x: s.heart.x, z: s.heart.z, end: true } : gate;
+  }
+
+  /** Überfälle beginnen von selbst, wenn ein erfahrener Held eine Weile in einer Burg ist */
+  unrest(players, dt) {
+    for (const pl of players) {
+      const s = pl.adv.town;
+      if (!s?.stage || this.raids.has(s.key) || this.a.hero(pl).level < Math.max(RAID_LEVEL, s.level - 4)) continue;
+      const left = (this.calm.get(s.key) ?? 150 + this.a.rnd() * 240) - dt;
+      this.calm.set(s.key, left);
+      if (left <= 0) this.startRaid(s, this.a.hero(pl).level);
+      return;
+    }
+  }
+
+  // ------------------------------------------------------------------ Takt und Nachrichten
+
+  update(dt, players) {
+    for (const r of [...this.raids.values()]) this.raidStep(r, dt, players);
+    this.t -= dt;
+    if (this.t > 0) return;
+    this.t = 0.25;
+    for (const pl of players) {
+      this.visit(pl);
+      this.forage(pl);
+    }
+    this.dungeons(players);
+    this.unrest(players, 0.25);
+  }
+
+  /** Überfall, den dieser Spieler sieht (für die Anzeige) */
+  view(pl) {
+    for (const r of this.raids.values()) {
+      if (Math.hypot(pl.p[0] - r.site.x, pl.p[2] - r.site.z) > r.site.safe + 70) continue;
+      return { k: r.site.key, n: r.site.name, st: r.st, t: Math.ceil(r.t), w: r.wave, ws: r.waves, hp: Math.round((r.hp / r.max) * 100), left: r.mobs.size, g: r.allies.filter((g) => g.hp > 0).map((g) => [g.i, +g.p[0].toFixed(2), +g.p[1].toFixed(2), +g.p[2].toFixed(2), +g.yaw.toFixed(2), Math.round((g.hp / g.max) * 100), g.s]) };
+    }
+    return null;
+  }
+
+  handle(pl, msg) {
+    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest'].includes(msg.t);
+    switch (msg.t) {
+      case 'hQuest':
+        this.onQuest(pl, msg);
+        return true;
+      case 'hBuy':
+        this.onBuy(pl, msg);
+        return true;
+      case 'hSellFood':
+        this.onSellFood(pl, msg);
+        return true;
+      case 'hPet':
+        this.onPickPet(pl, msg);
+        return true;
+      case 'hChest':
+        this.onChest(pl);
+        return true;
+    }
+    return false;
+  }
+}

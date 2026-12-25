@@ -22,7 +22,9 @@ export class World extends Emitter {
     this.planet = planet;
     this.legacy = !!opt.legacy;
     this.genVersion = opt.gen || (this.legacy ? 1 : 2);
-    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy, gen: this.genVersion });
+    /** Abenteuermodus: Dörfer, Burgen und Dungeons statt der Orte des Bergbaus */
+    this.adventure = !!opt.adventure;
+    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy, gen: this.genVersion, adventure: this.adventure });
     /** @type {Map<number, Uint16Array>} */
     this.chunks = new Map();
     /** @type {Map<number, Map<number, number>>} chunkKey -> (lokaler Index -> Block-ID) */

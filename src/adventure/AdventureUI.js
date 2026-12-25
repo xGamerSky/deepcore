@@ -6,9 +6,11 @@ import { escapeHtml, fmt, fmtDec } from '../core/util.js';
 import { keyFor, keyLabel } from '../core/KeyBindings.js';
 import { profilePortrait } from '../ui/CharacterEditor.js';
 import {
-  SLOTS, SLOT_KEYS, RARITIES, SETS, WEAPONS, WEAPON_KEYS, MATS, EPIC, DIVINE, BAG_SIZE, MAX_LEVEL, MAX_POTIONS, POTION, STAMINA, DODGE,
-  itemName, itemArt, itemPower, itemGold, xpFor, dismantle, craftCost, canPay, potionPrice, mobName, mobPic,
+  SLOTS, SLOT_KEYS, RARITIES, SETS, WEAPONS, WEAPON_KEYS, MATS, EPIC, DIVINE, BAG_SIZE, MAX_LEVEL, POTION, STAMINA, DODGE,
+  DOTS, COMBO, itemName, itemArt, itemPower, xpFor, craftCost, canPay, mobName, mobPic,
 } from './Rules.js';
+
+import { FORAGE, FORAGE_KEYS } from './Quests.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}assets/adventure/`;
 export const itemUrl = (it) => `${BASE}items/${itemArt(it)}.webp`;
@@ -23,11 +25,12 @@ export class AdventureUI {
   constructor(client) {
     this.c = client;
     this.g = client.g;
+    this.queue = [];
     this.cache = {};
     const hud = document.getElementById('hud');
     this.el = document.createElement('div');
     this.el.id = 'adv-hud';
-    this.el.innerHTML = `<div id="adv-focus"></div><div id="adv-hurt"></div><div id="adv-msg"></div><div id="adv-loot"></div><div id="adv-level"></div><div id="adv-dead" class="hidden"></div>`;
+    this.el.innerHTML = `<div class="adv-top"><div id="adv-raid"></div><div id="adv-focus"></div></div><div id="adv-hurt"></div><div id="adv-msg"></div><div id="adv-loot"></div><div id="adv-level"></div><div id="adv-dead" class="hidden"></div>`;
     hud.append(this.el);
     this.vital = document.createElement('div');
     this.vital.id = 'adv-vital';
@@ -59,10 +62,10 @@ export class AdventureUI {
     const sp = st.weapon.special;
     if (!this.vital.firstChild) {
       this.vital.innerHTML = `<div class="av-skill" data-k="spec"><img alt=""><i></i><kbd></kbd></div>
-        <div class="av-bars"><div class="av-hp"><i class="trail"></i><i class="fill"></i><span></span></div><div class="av-st"><i></i></div><div class="av-xp"><i></i></div></div>
+        <div class="av-bars"><div class="av-info"><span class="av-dots"></span><span class="av-combo">${"<i></i>".repeat(COMBO.n)}</span></div><div class="av-hp"><i class="trail"></i><i class="fill"></i><span></span></div><div class="av-st"><i></i></div><div class="av-xp"><i></i></div></div>
         <div class="av-skill" data-k="dodge"><em>💨</em><i></i><kbd></kbd></div><div class="av-skill" data-k="potion"><em>🧪</em><i></i><b></b><kbd></kbd></div>`;
       const q = (s) => this.vital.querySelector(s);
-      this.v = { hp: q('.av-hp .fill'), trail: q('.av-hp .trail'), text: q('.av-hp span'), st: q('.av-st i'), xp: q('.av-xp i'), img: q('img'), spec: q('[data-k=spec]'), dodge: q('[data-k=dodge]'), potion: q('[data-k=potion]'), n: q('[data-k=potion] b') };
+      this.v = { hp: q('.av-hp .fill'), trail: q('.av-hp .trail'), text: q('.av-hp span'), st: q('.av-st i'), xp: q('.av-xp i'), img: q('img'), spec: q('[data-k=spec]'), dodge: q('[data-k=dodge]'), potion: q('[data-k=potion]'), n: q('[data-k=potion] b'), dots: q('.av-dots'), combo: q('.av-combo') };
     }
     const v = this.v;
     v.hp.style.width = pct((this.shown / st.maxHp) * 100) + '%';
@@ -84,6 +87,13 @@ export class AdventureUI {
     v.text.textContent = `${fmt(Math.ceil(hp))} / ${fmt(st.maxHp)}`;
     v.xp.style.width = pct(h.level >= MAX_LEVEL ? 100 : (h.xp / xpFor(h.level)) * 100) + '%';
     v.n.textContent = h.potions;
+    const me = c.party.get(this.g.net.localId),
+      dots = (me?.dots || []).map((k) => `<b style="color:${DOTS[k].color}">${DOTS[k].icon} ${DOTS[k].name}</b>`).join('') + (me?.counter ? '<b style="color:#ffe27a">⚔️ Konter bereit</b>' : '');
+    if (this.cache.dots !== dots) v.dots.innerHTML = this.cache.dots = dots;
+    // Schlagfolge des Schwerts: drei Punkte
+    const run = h.gear.weapon.w === 'sword' && c.time - c.atkAt < st.every * COMBO.window ? c.combo : 0;
+    v.combo.style.visibility = h.gear.weapon.w === 'sword' ? '' : 'hidden';
+    [...v.combo.children].forEach((x, i) => (x.className = i < run ? 'on' : ''));
     const url = itemUrl(h.gear.weapon);
     if (this.cache.img !== url) v.img.src = this.cache.img = url;
     const keys = this.key('dodge') + this.key('area');
@@ -96,6 +106,7 @@ export class AdventureUI {
       v.potion.title = 'Heiltrank';
     }
     v.spec.title = `${sp.name}: ${sp.desc}`;
+    this.vital.classList.toggle('counter', !!me?.counter);
     this.focusBar();
   }
 
@@ -107,7 +118,7 @@ export class AdventureUI {
       const p = this.g.player.pos;
       for (const x of c.mobs.values()) if (x.e && !x.dead && x.s !== 'idle' && Math.hypot(x.x - p.x, x.z - p.z) < 22) m = x;
     }
-    this.set('adv-focus', !m || m.dead ? '' : `<div class="af ${m.e ? 'elite' : ''}"><img src="${mobUrl(m.k, m.e)}" alt=""><div class="grow"><div class="af-n"><b>${escapeHtml(mobName(m.k, m.e))}</b><span>Level ${m.l}</span></div><div class="af-b"><i style="width:${m.hp}%"></i></div></div></div>`);
+    this.set('adv-focus', !m || m.dead ? '' : `<div class="af ${['', 'elite', 'elite boss'][m.e]}"><img src="${mobUrl(m.k, m.e)}" alt=""><div class="grow"><div class="af-n"><b>${escapeHtml(mobName(m.k, m.e))}</b><span>Level ${m.l}</span></div><div class="af-b"><i style="width:${m.hp}%"></i></div></div></div>`);
   }
 
   /** Karte oben links (ersetzt die Kasse) */
@@ -177,16 +188,41 @@ export class AdventureUI {
   }
 
   levelUp(level) {
-    const el = document.getElementById('adv-level');
-    el.innerHTML = `<div class="lvl"><small>Level aufgestiegen</small><b>${level}</b><span>Mehr Leben, mehr Schaden</span></div>`;
-    clearTimeout(this._lv);
-    this._lv = setTimeout(() => (el.innerHTML = ''), 3200);
+    this.big(`<div class="lvl"><small>Level aufgestiegen</small><b>${level}</b><span>Mehr Leben, mehr Schaden</span></div>`, 3200);
+  }
+
+  /** Schriftzug oben: Ankunft in einer Siedlung, Welle, Sieg */
+  banner(title, text, cls) {
+    this.big(`<div class="abn ${cls}"><b>${escapeHtml(title)}</b><span>${escapeHtml(text)}</span></div>`, 4000);
+  }
+
+  /** Große Meldungen in der Bildmitte: eine nach der anderen, wartet schon die nächste, geht es schneller */
+  big(html, ms) {
+    this.queue.push([html, ms]);
+    if (this.queue.length > 5) this.queue.shift();
+    if (!this._lv) this.nextBig();
+    else if (!this.hurry) {
+      this.hurry = true;
+      clearTimeout(this._lv);
+      this._lv = setTimeout(() => this.nextBig(), Math.max(0, 1700 - (performance.now() - this.bigAt)));
+    }
+  }
+  nextBig() {
+    const el = document.getElementById('adv-level'),
+      e = this.queue.shift();
+    this.hurry = this.queue.length > 0;
+    this._lv = 0;
+    if (!el) return;
+    el.innerHTML = e ? e[0] : '';
+    if (!e) return;
+    this.bigAt = performance.now();
+    this._lv = setTimeout(() => this.nextBig(), this.hurry ? 1700 : e[1]);
   }
 
   showDeath({ by, lost }) {
     const el = document.getElementById('adv-dead');
     el.classList.remove('hidden');
-    el.innerHTML = `<div><h1>Besiegt</h1>${by ? `<p>Gefallen durch: <b>${escapeHtml(by)}</b></p>` : ''}${lost ? `<p>Verloren: ${fmt(lost)} Gold</p>` : ''}<p class="muted">Deine Ausrüstung behältst du.</p><p class="go">Klicke, um am Startpunkt aufzustehen</p></div>`;
+    el.innerHTML = `<div><h1>Besiegt</h1>${by ? `<p>Gefallen durch: <b>${escapeHtml(by)}</b></p>` : ''}${lost ? `<p>Verloren: ${fmt(lost)} Gold</p>` : ''}<p class="muted">Deine Ausrüstung behältst du.</p><p class="go">Klicke, um wieder aufzustehen: ${escapeHtml(this.c.hero.home?.n || 'Startdorf')}</p></div>`;
   }
   hideDeath() {
     document.getElementById('adv-dead').classList.add('hidden');
@@ -209,14 +245,15 @@ export class AdventureUI {
       key: 'hero',
       cls: 'hero',
       icon: '<span>⚔️</span>',
-      title: (t) => (t === 'smith' ? 'Schmied' : 'Held'),
+      title: () => 'Held',
       tabs: [
         { key: 'gear', label: 'Ausrüstung', icon: '🛡️' },
-        { key: 'smith', label: 'Schmied', icon: '🔨' },
+        { key: 'quests', label: 'Aufträge', icon: '📜' },
+        { key: 'pets', label: 'Begleiter', icon: '🐾' },
       ],
       tab,
-      render: (t) => (t === 'smith' ? this.smithHtml() : this.gearHtml()),
-      footer: (t) => (t === 'smith' ? '' : this.footHtml()),
+      render: (t) => (t === 'quests' ? this.c.town.ui.listHtml() : t === 'pets' ? this.c.town.ui.petsHtml() : this.gearHtml()),
+      footer: () => this.footHtml(),
       onKey: (code) => {
         if (code === 'KeyK' || code === 'Tab') g.ui.closePanel();
       },
@@ -229,21 +266,24 @@ export class AdventureUI {
           send({ t: 'hEquip', id });
           this.sel = null;
         },
-        scrap: (id) => send({ t: 'hScrap', id }),
-        sell: (id) => send({ t: 'hScrap', id, sell: true }),
-        scrapAll: () => send({ t: 'hScrap', all: true }),
-        sellAll: () => send({ t: 'hScrap', all: true, sell: true }),
-        buy: () => send({ t: 'hBuyPotion' }),
-        slot: (s) => this.choose({ slot: s }),
-        kind: (w) => this.choose({ w }),
-        rare: (r) => this.choose({ r: +r }),
-        setk: (k) => this.choose({ set: k }),
-        craft: () => send({ t: 'hCraft', slot: this.smith.slot, w: this.smith.w, r: this.smith.r, set: this.smith.slot === 'weapon' ? undefined : this.smith.set }),
+        drop: (id) => send({ t: 'hQuest', op: 'drop', id }),
+        pet: (k) => send({ t: 'hPet', op: 'set', k: k || null }),
+        petPick: (k) => send({ t: 'hPet', op: 'choose', k }),
       },
       afterRender: (root) => {
         for (const el of root.querySelectorAll('.hi[data-bag]')) el.addEventListener('dblclick', () => send({ t: 'hEquip', id: el.dataset.arg }));
       },
     });
+  }
+  /** Knöpfe des Schmieds (Fenster: TownUI.smith) */
+  smithActions() {
+    return {
+      slot: (s) => this.choose({ slot: s }),
+      kind: (w) => this.choose({ w }),
+      rare: (r) => this.choose({ r: +r }),
+      setk: (k) => this.choose({ set: k }),
+      craft: () => this.g.net.sendToHost({ t: 'hCraft', slot: this.smith.slot, w: this.smith.w, r: this.smith.r, set: this.smith.slot === 'weapon' ? undefined : this.smith.set }),
+    };
   }
   choose(o) {
     Object.assign(this.smith, o);
@@ -273,7 +313,7 @@ export class AdventureUI {
       .join('');
     return `<div class="hd-head"><img src="${itemUrl(it)}" alt=""><div><h3 style="color:${r.color}">${escapeHtml(itemName(it))}</h3><div class="muted">${r.name} · ${SLOTS[it.s].name} · Level ${it.l}</div></div></div>
       <div class="hd-rows">${rows}</div>
-      ${w ? `<div class="hd-note"><b>${w.name}</b> · ${fmtDec(1 / w.every)} Schläge/s<br><span class="key">RMT</span><b>${w.special.name}</b>: ${w.special.desc}</div>` : ''}
+      ${w ? `<div class="hd-note"><b>${w.name}</b> · ${fmtDec(1 / w.every)} Schläge/s<br><b>Eigenheit</b>: ${w.perk}<br><span class="key">RMT</span><b>${w.special.name}</b>: ${w.special.desc}</div>` : ''}
       ${it.c ? `<div class="hd-note" style="color:${SETS[it.c].color}">Set: ${SETS[it.c].name}</div>` : ''}`;
   }
 
@@ -299,8 +339,7 @@ export class AdventureUI {
       ? `<div class="hd-stats">${row('Leben', `${fmt(Math.ceil(h.hp))} / ${fmt(st.maxHp)}`)}${row('Schaden', `${fmt(st.min)}–${fmt(st.max)}`)}${row('Rüstung', `${fmt(st.armor)} <em class="muted">−${Math.round(st.soak)} % Schaden</em>`)}${row('Kritisch', `${fmtDec(st.crit)} %`)}${st.dodge ? row('Ausweichen', `${fmtDec(st.dodge)} %`) : ''}${row('Erholung', `${fmtDec(st.regen)}/s`)}${row('Besiegte Gegner', fmt(h.kills))}</div>${sets.join('')}
         <p class="muted hd-tip">Klicke auf ein Stück für Einzelheiten. Ein Doppelklick legt es an.</p>`
       : `${this.detail(it, worn ? null : h.gear[it.s])}
-        ${worn ? '<p class="good">✓ angelegt</p>' : `<div class="hd-act"><button class="primary" data-act="equip" data-arg="${it.id}" ${it.l > h.level ? 'disabled' : ''}>${it.l > h.level ? `Ab Level ${it.l}` : 'Anlegen'}</button>
-          <button data-act="scrap" data-arg="${it.id}">Zerlegen ${this.costHtml(dismantle(it))}</button><button data-act="sell" data-arg="${it.id}">Verkaufen <span class="credits">🪙 ${fmt(itemGold(it))}</span></button></div>`}`;
+        ${worn ? '<p class="good">✓ angelegt</p>' : `<div class="hd-act"><button class="primary" data-act="equip" data-arg="${it.id}" ${it.l > h.level ? 'disabled' : ''}>${it.l > h.level ? `Ab Level ${it.l}` : 'Anlegen'}</button></div><p class="muted hd-tip">Verkaufen kannst du beim Händler, zerlegen beim Schmied.</p>`}`;
     // bessere Stücke zuerst, damit man Neues sofort sieht
     const bag = [...h.bag].sort((a, b) => b.r - a.r || itemPower(b) - itemPower(a));
     const doll = (list) => list.map((s) => this.tile(h.gear[s], { slot: s })).join('');
@@ -319,12 +358,8 @@ export class AdventureUI {
   }
 
   footHtml() {
-    const h = this.c.hero,
-      weak = h.bag.filter((it) => it.r < EPIC && h.gear[it.s] && (it.s !== 'weapon' || it.w === h.gear[it.s].w) && itemPower(it) <= itemPower(h.gear[it.s])).length,
-      price = potionPrice(h.level);
-    return `<div class="hero-foot"><span class="credits">🪙 ${fmt(h.gold)}</span>${this.mats(h.mat)}<span class="grow"></span>
-      <button data-act="buy" ${h.gold < price || h.potions >= MAX_POTIONS ? 'disabled' : ''}>🧪 ${h.potions} · Heiltrank kaufen <span class="credits">🪙 ${price}</span></button>
-      <button data-act="sellAll" ${weak ? '' : 'disabled'}>Schwächeres verkaufen</button><button data-act="scrapAll" ${weak ? '' : 'disabled'}>Schwächeres zerlegen (${weak})</button></div>`;
+    const h = this.c.hero;
+    return `<div class="hero-foot"><span class="credits">🪙 ${fmt(h.gold)}</span>${this.mats(h.mat)}<span class="grow"></span><span>🧪 ${h.potions}</span>${FORAGE_KEYS.filter((k) => h.food[k]).map((k) => `<span title="${FORAGE[k].name}">${FORAGE[k].icon} ${h.food[k]}</span>`).join('')}</div>`;
   }
 
   smithHtml() {
@@ -343,9 +378,9 @@ export class AdventureUI {
         <div class="hs-row">${SLOT_KEYS.map((x) => opt('slot', x, s.slot === x, `<img src="${slotUrl(x)}" alt=""><span>${SLOTS[x].name}</span>`)).join('')}</div>
         ${s.slot === 'weapon' ? `<div class="section-title">Waffenart</div><div class="hs-row">${WEAPON_KEYS.map((x) => opt('kind', x, s.w === x, `<img src="${BASE}items/${RARITIES[s.r].q}_${x}.webp" alt=""><span>${WEAPONS[x].name}</span>`)).join('')}</div>` : ''}
         <div class="section-title">Seltenheit</div>
-        <div class="hs-row">${RARITIES.map((x, i) => opt('rare', i, s.r === i, `<b>${x.name}</b><span>${this.costHtml(craftCost(h.level, i), h.mat)}</span>`, `--rc:${x.color}`)).join('')}</div>
+        <div class="hs-row">${RARITIES.slice(0, (this.smithTop ?? 2) + 1).map((x, i) => opt('rare', i, s.r === i, `<b>${x.name}</b><span>${this.costHtml(craftCost(h.level, i), h.mat)}</span>`, `--rc:${x.color}`)).join('')}</div>
         ${s.slot !== 'weapon' && s.r >= EPIC ? `<div class="section-title">Set</div><div class="hs-row">${Object.entries(SETS).map(([x, d]) => opt('setk', x, s.set === x, `<b>${d.name}</b><span>${this.bonusText(d.base)} ab 4 Teilen</span>`, `--rc:${d.color}`)).join('')}</div>` : ''}
-        <p class="muted hd-tip">Eisen bekommst du aus jedem zerlegten Stück, Stahl ab Episch und Titan ab Mystisch. Auch Erze, die du abbaust, geben Material. Göttliches gibt es nur hier.</p>
+        <p class="muted hd-tip">Eisen bekommst du aus jedem zerlegten Stück, Stahl ab Episch und Titan ab Mystisch. Am meisten Material liegt in den Truhen der Dungeons, auch abgebaute Erze geben etwas. Schmiede in größeren Siedlungen können Selteneres herstellen, Göttliches nur der einer Königsburg.</p>
       </div>
       <div class="hero-side">${this.detail(look, h.gear[s.slot])}
         <div class="hd-act"><button class="primary" data-act="craft" ${canPay(h.mat, cost) && h.bag.length < BAG_SIZE ? '' : 'disabled'}>Herstellen ${this.costHtml(cost, h.mat)}</button></div>

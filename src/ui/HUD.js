@@ -118,15 +118,16 @@ export class HUD {
     );
 
     // Darunter: aktueller Auftrag (Early-Game-Leitfaden)
-    if (!adv) this.set('hud-quest', this.questHtml());
+    this.set('hud-quest', adv ? adv.town.ui.trackHtml() : this.questHtml());
 
     // Oben rechts: Tiefe & Schicht
     const depth = g.player.depth;
     const px = g.player.pos.x,
       pz = g.player.pos.z;
-    const atBase = g.env.nearBase(px, pz);
+    const town = adv && g.state.world.gen.sites.here(px, g.player.pos.y, pz);
+    const atBase = !adv && g.env.nearBase(px, pz);
     // im Canyon oder am Berg zählt das Biom, unter der Erde die Gesteinsschicht
-    const layer = depth > 0 && g.player.cover > 0 ? layerLabel(layerAtDepth(depth, g.state.world?.gen?.layers || g.planet?.layers)) : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
+    const layer = town && (town.safe || town.dungeon) ? town.name : depth > 0 && g.player.cover > 0 ? layerLabel(layerAtDepth(depth, g.state.world?.gen?.layers || g.planet?.layers)) : atBase ? 'Basis' : 'Biom: ' + g.env.biomeAt(px, pz).name;
     const alt = g.player.altitude;
     this.set(
       'hud-tr',
@@ -249,7 +250,7 @@ export class HUD {
     };
     const names = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
     for (let a = 0; a < 360; a += 15) put(a, a % 45 === 0 ? names[a / 45] : '', a % 90 === 0 ? 'major' : a % 45 === 0 ? 'minor' : 'tick');
-    const sp = g.state.base.home;
+    const sp = g.homeSpot();
     const dx = sp.x - pl.pos.x,
       dz = sp.z - pl.pos.z;
     const dist = Math.hypot(dx, dz);
@@ -262,9 +263,10 @@ export class HUD {
       if (Math.hypot(wx, wz) < 2) continue;
       put(deg(Math.atan2(wx, -wz)), `<b style="color:${w.c}">${w === act ? '📍' : '•'}</b>`, w === act ? 'wp active' : 'wp');
     }
+    for (const m of g.adventure?.town.marks() || []) put(deg(Math.atan2(m.x - pl.pos.x, -(m.z - pl.pos.z))), `<b style="color:${m.c}">${m.icon}</b>`, 'wp active');
     // Markierungen der Spieler, Meteoriten
     for (const p of g.pings.list) put(deg(Math.atan2(p.x - pl.pos.x, -(p.z - pl.pos.z))), `<b style="color:${escapeHtml(p.c)}">◆</b>`, 'wp');
-    let target = `Basis ${dist > 3 ? fmt(Math.round(dist)) + ' m' : 'hier'}`;
+    let target = `${g.adventure ? escapeHtml(g.adventure.hero.home?.n || 'Startdorf') : 'Basis'} ${dist > 3 ? fmt(Math.round(dist)) + ' m' : 'hier'}`;
     if (act) {
       const dd = Math.round(Math.hypot(act.x + 0.5 - pl.pos.x, act.z + 0.5 - pl.pos.z));
       const dy = Math.round(act.y - pl.pos.y);

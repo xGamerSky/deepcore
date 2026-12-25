@@ -85,10 +85,12 @@ export class WorldState {
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
     // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume
-    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1 });
+    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure: this.meta.mode === 'adventure' });
     this.world.loadMods(data.terrain || {});
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */
     this.base = loadBase(data.base);
+    // Abenteuer: Startpunkt ist der Brunnenplatz des Startdorfs
+    if (this.world.adventure) Object.assign(this.base, { home: this.world.gen.sites.home(), gate: false });
   }
 
   /**

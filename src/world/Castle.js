@@ -28,7 +28,7 @@ export function castleInfo(b) {
 }
 
 /** Wendeltreppe um einen Kern von 3 × 3, je Seite drei Stufen und ein Absatz */
-function spiral(b, X, Z, y0, sides) {
+export function spiral(b, X, Z, y0, sides) {
   const go = [[1, 0, 'e'], [0, 1, 'n'], [-1, 0, 'w'], [0, -1, 's']];
   let x = X - 2,
     z = Z - 2,

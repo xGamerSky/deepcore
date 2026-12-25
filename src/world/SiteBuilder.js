@@ -1,4 +1,4 @@
-/** Sammelt die Blöcke eines Ortes (Koordinaten relativ zur Mitte, y = 0 ist der Boden) und legt sie in Chunks. */
+/** Sammelt die Blöcke eines Ortes (Koordinaten relativ zur Mitte: x/z ±255, y −128 bis 383, y = 0 ist der Boden) und legt sie in Chunks. */
 import { BLOCKS, BLOCK_BY_KEY, FLUID, joinedId } from './BlockRegistry.js';
 import { hash3 } from './Noise.js';
 
@@ -57,14 +57,14 @@ export class Builder {
   }
   /** Block setzen (null = Luft) */
   set(x, y, z, key) {
-    this.cells.set((x + 100) * 65536 + (z + 100) * 256 + y + 100, [x, y, z, idOf(key), 0]);
+    this.cells.set(((x + 256) * 512 + z + 256) * 512 + y + 128, [x, y, z, idOf(key), 0]);
   }
   get(x, y, z) {
-    return this.cells.get((x + 100) * 65536 + (z + 100) * 256 + y + 100)?.[3];
+    return this.cells.get(((x + 256) * 512 + z + 256) * 512 + y + 128)?.[3];
   }
   /** nur, wo sonst Luft oder Flüssigkeit wäre */
   fill(x, y, z, key) {
-    const k = (x + 100) * 65536 + (z + 100) * 256 + y + 100;
+    const k = ((x + 256) * 512 + z + 256) * 512 + y + 128;
     if (!this.cells.has(k)) this.cells.set(k, [x, y, z, idOf(key), 1]);
   }
   /** Quader; key: Name, null oder Funktion (x, y, z) => Name | null | undefined (nichts tun) */

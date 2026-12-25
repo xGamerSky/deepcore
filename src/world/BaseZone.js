@@ -19,7 +19,14 @@ import { CUSTOM_BLUEPRINTS } from './CustomBlueprints.js';
 
 /** Abstand (Blöcke) um die Gebäude, in dem nicht gebaut/abgebaut wird */
 export const BASE_PAD = 5;
-export const BASE_MSG = 'Schutzzone der Basis – rund um die Gebäude wird nicht gebaut und nicht abgebaut.';
+export let BASE_MSG = 'Schutzzone der Basis – rund um die Gebäude wird nicht gebaut und nicht abgebaut.';
+const MINING_MSG = BASE_MSG;
+/** Abenteuermodus: Siedlungen und Dungeons sind geschützt */
+let guard = null;
+export function setGuard(world) {
+  guard = world?.adventure ? world.gen.sites : null;
+  BASE_MSG = guard ? 'Siedlungen und Dungeons sind geschützt – hier wird nicht gebaut und nicht abgebaut.' : MINING_MSG;
+}
 
 /** Die drei Basis-Gebäude: Bauplan, Name und Symbol */
 export const STATIONS = {
@@ -149,6 +156,7 @@ function baseBoxes() {
 
 /** Liegt der Block (x,y,z) in der Schutzzone der Basis? */
 export function baseProtected(x, y, z) {
+  if (guard) return guard.guarded(x, y, z);
   for (const b of baseBoxes()) if (x >= b.x0 && x < b.x1 && z >= b.z0 && z < b.z1 && y >= b.y0 && y <= b.y1) return true;
   return false;
 }

@@ -3,9 +3,14 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 **Neu in der nächsten Version**
 
 - **Neuer Spielmodus Abenteuer:** Wählt beim Erstellen einer Welt „Abenteuer“ statt „Bergbau“. Ohne Maschinen und Rakete, dafür mit Monstern, Leveln und Ausrüstung, allein oder zusammen
-- **Zehn Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Spinnen, Trolle, Orks, Golems und mehr. Je weiter weg vom Startpunkt und je tiefer, desto stärker – nachts kommen Phantome dazu
+- **Dörfer, Vorstädte und Burgen:** Ihr startet in einem Dorf mit Schmied, Händler und Bewohnern. Draußen warten ländliche Vorstädte und Burgen in drei Größen, bis hin zur riesigen Königsburg
+- **Aufträge:** Sammelt Früchte, jagt Monster und verdient Gold. Rote Aufträge führen in Dungeons
+- **Dungeons mit Endgegnern:** Sechs Arten, auch ohne Auftrag zu finden. Weicht den roten Flächen aus und holt euch Rüstung und Material aus der Truhe
+- **Überfälle auf Burgen:** Monster greifen in Wellen an. Helft den Wachen, das Banner zu halten
+- **Begleiter verdienen:** Ab Level 8 schließen sich euch Hund, Katze, Fuchs oder Pinguin an
+- **Zehn Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Spinnen, Trolle, Orks, Golems und mehr. Je weiter weg vom Startdorf und je tiefer, desto stärker – nachts kommen Phantome dazu
 - **Held mit Level bis 60:** Leben, Ausdauer, Ausweichen und Heiltränke. Wer besiegt wird, verliert nur etwas Gold
-- **Ausrüstung in acht Seltenheiten:** Fünf Waffenarten mit eigener Fähigkeit, sieben Rüstungs- und Schmuckteile und drei Sets
+- **Ausrüstung in acht Seltenheiten:** Fünf Waffenarten mit eigener Fähigkeit und Eigenheit (Gift, Feuer, Kopftreffer, Schlagfolge, Unterbrechen), sieben Rüstungs- und Schmuckteile und drei Sets
 - **Schmied:** Zerlegt alte Stücke und stellt aus Eisen, Stahl und Titan neue her. Abgebaute Erze geben ebenfalls Material
 - **Gegenstände in der Hand überarbeitet:** Alle Werkzeuge, Bohrer, Eimer, Fackeln und Waffen haben jetzt glatte Kanten, echte Tiefe und keine schwarzen Ränder mehr
 

@@ -7,7 +7,9 @@ import { registerPainted } from '../player/PaintedTools.js';
 import { heroTools } from '../progression/ToolRegistry.js';
 import { MobView } from './MobView.js';
 import { AdventureUI, handUrl, itemUrl } from './AdventureUI.js';
-import { heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, EPIC, mobName, MATS, toolLevel } from './Rules.js';
+import { TownClient } from './TownClient.js';
+import { raycastVoxel } from '../world/VoxelRaycast.js';
+import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, EPIC, mobName, MATS, toolLevel } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
   FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff' };
@@ -35,6 +37,7 @@ export class AdventureClient {
     this.layer.id = 'adv-layer';
     document.getElementById('hud').prepend(this.layer);
     this.mats = {};
+    this.town = new TownClient(this);
     heroTools.on = true;
     this.refreshHero();
   }
@@ -115,13 +118,15 @@ export class AdventureClient {
         this.dead = false;
         g.input.enabled = true;
         this.ui.hideDeath();
-        g.goHome();
+        if (msg.at) g.player.setPosition({ x: msg.at[0], y: msg.at[1], z: msg.at[2], yaw: msg.at[3], pitch: 0 });
+        else g.goHome();
         return true;
     }
-    return false;
+    return this.town.handle(msg);
   }
 
   onMobs(msg) {
+    this.town.onRaid(msg.raid || null);
     const seen = new Set();
     for (const m of msg.l) {
       seen.add(m[0]);
@@ -135,7 +140,7 @@ export class AdventureClient {
         if (v.dead) this.gone.push(v);
         else v.dispose();
       }
-    this.party = new Map(msg.party.map((p) => [p[0], { hp: p[1], max: p[2], level: p[3], stamina: p[4] }]));
+    this.party = new Map(msg.party.map((p) => [p[0], { hp: p[1], max: p[2], level: p[3], stamina: p[4], pet: p[5] || null, dots: p[6] ? p[6].split(',') : [], counter: !!p[7] }]));
     const me = this.party.get(this.g.net.localId);
     if (me) {
       if (!this.g.net.isHost) this.hero.hp = me.hp;
@@ -185,7 +190,13 @@ export class AdventureClient {
     return a?.root?.position || null;
   }
 
+  /** Begleiter eines Spielers (id oder 'me'): nur, was er sich verdient hat */
+  petOf(id) {
+    return id === 'me' ? this.hero.pet : this.party.get(id)?.pet || null;
+  }
+
   onFx(e) {
+    if (this.town.onFx(e)) return;
     const g = this.g,
       me = g.net.localId,
       fx = g.effects;
@@ -229,6 +240,33 @@ export class AdventureClient {
           const p = this.spotOf(e[1]);
           if (p) fx.burst(p.x, p.y + 1, p.z, '#b8483a', 5, 0.4);
         }
+        return;
+      }
+      case 'counter':
+        if (e[1] === me) {
+          this.ui.float('Konter! Dein nächster Schlag trifft kritisch', 'counter');
+          this.sfx('counter');
+        }
+        return;
+      case 'dot':
+        if (e[1] === me) {
+          const p = g.player.pos;
+          this.number(p.x, p.y + 1.3, p.z, e[2], e[3]);
+        }
+        return;
+      case 'mdot': {
+        const m = this.mobs.get(e[1]);
+        if (!m) return;
+        this.number(m.x, m.y + m.height * 0.9, m.z, e[2], e[3]);
+        fx.burst(m.x, m.y + m.height * 0.5, m.z, DOTS[e[3]].color, 3, 0.5);
+        return;
+      }
+      case 'head':
+        if (e[1] === me) this.ui.float('Kopftreffer', 'counter');
+        return;
+      case 'cast': {
+        const m = this.mobs.get(e[1]);
+        if (m) this.sfx('roar', this.near(m.x, m.z));
         return;
       }
       case 'miss':
@@ -303,11 +341,13 @@ export class AdventureClient {
 
   attack() {
     if (this.time - this.atkAt < this.stats.every) return;
+    // Schlagfolge wie beim Host: nur im Takt zählt sie weiter
+    this.combo = this.time - this.atkAt < this.stats.every * COMBO.window ? (this.combo % COMBO.n) + 1 : 1;
     this.atkAt = this.time;
-    this.combo++;
-    this.swing = { t: 0, len: Math.min(0.42, this.stats.every * 0.85), kind: this.hero.gear.weapon.w, side: this.combo % 2 ? 1 : -1 };
+    const end = this.combo === COMBO.n && this.hero.gear.weapon.w === 'sword';
+    this.swing = { t: 0, len: Math.min(0.42, this.stats.every * 0.85), kind: this.hero.gear.weapon.w, side: this.combo % 2 ? 1 : -1, special: end };
     this.g.net.sendToHost({ t: 'hAttack', ...this.aim() });
-    if (!this.stats.weapon.shot) this.sfx('swish', this.stats.weapon.dmg > 2 ? 1 : 0.7);
+    if (!this.stats.weapon.shot) this.sfx('swish', this.stats.weapon.dmg > 2 || end ? 1 : 0.7);
   }
   special() {
     const sp = this.stats.weapon.special;
@@ -381,7 +421,8 @@ export class AdventureClient {
     this.lean = (this.lean || 0) * Math.max(0, 1 - dt * 7);
     cam.rotation.z = -this.lean * 0.09 + (this.kick ? (Math.random() - 0.5) * this.kick : 0);
     if (this.kick) cam.rotation.x += (Math.random() - 0.5) * this.kick;
-    this.project(dt);
+    const at = this.project(dt);
+    this.town.update(dt, at);
     this.ui.update(dt);
   }
 
@@ -456,6 +497,14 @@ export class AdventureClient {
     this.numbers.push({ el, x: x + (Math.random() - 0.5) * 0.5, y, z: z + (Math.random() - 0.5) * 0.5, t: 0, life: cls === 'see' ? 0.8 : 0.95 });
   }
 
+  /** Sieht man das Monster, oder steht es hinter einer Wand? Je Monster höchstens viermal in der Sekunde geprüft */
+  visible(m, c, d) {
+    if (this.time < (m.lookAt || 0)) return m.inSight;
+    m.lookAt = this.time + 0.2 + Math.random() * 0.1;
+    const y = m.y + m.height * 0.8 - c.y;
+    return (m.inSight = d < 1.5 || !raycastVoxel(this.g.state.world, c.x, c.y, c.z, (m.x - c.x) / d, y / d, (m.z - c.z) / d, d - 0.8));
+  }
+
   project(dt) {
     const g = this.g,
       eng = g.engine,
@@ -488,7 +537,7 @@ export class AdventureClient {
     const list = [...this.mobs.values()]
       .filter((m) => !m.dead)
       .map((m) => [Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z), m])
-      .filter(([d, m]) => d < 26 || (m.e && d < 40))
+      .filter(([d, m]) => (d < 26 || (m.e && d < 40)) && this.visible(m, c, d))
       .sort((a, b) => a[0] - b[0])
       .slice(0, BARS);
     while (this.bars.length < list.length) {
@@ -509,12 +558,13 @@ export class AdventureClient {
         b.key = key;
         const over = m.l - this.hero.level;
         b.name.textContent = `${mobName(m.k, m.e)} · ${m.l}`;
-        b.el.className = `adv-bar ${m.e ? 'elite' : ''} ${over >= 3 ? 'hard' : over <= -4 ? 'easy' : ''}`;
+        b.el.className = `adv-bar ${['', 'elite', 'elite boss'][m.e]} ${over >= 3 ? 'hard' : over <= -4 ? 'easy' : ''}`;
       }
       if (b.hp !== m.hp) b.fill.style.width = (b.hp = m.hp) + '%';
       b.el.style.opacity = Math.min(1, (40 - e[0]) / 14).toFixed(2);
       b.el.style.transform = `translate(-50%,-100%) translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(0.65, Math.min(1, 9 / e[0])).toFixed(2)})`;
     });
+    return at;
   }
 
   // ------------------------------------------------------------------ Klang
@@ -554,6 +604,15 @@ export class AdventureClient {
       s._tone(t, 0.35, 'triangle', 1180 * r, 1160 * r, v * 0.16);
       s._tone(t, 0.22, 'sine', 2430 * r, 2400 * r, v * 0.09);
       s._noise(t, 0.05, 'highpass', 2600, 2600, v * 0.25, 2);
+    } else if (kind === 'counter') {
+      s._tone(t, 0.3, 'triangle', 880, 1320, v * 0.2);
+      s._tone(t + 0.05, 0.3, 'sine', 1760, 2640, v * 0.1);
+    } else if (kind === 'roar') {
+      s._tone(t, 0.7, 'sawtooth', 95 * r, 48, v * 0.3);
+      s._noise(t, 0.6, 'lowpass', 620, 160, v * 0.55, 1.4);
+    } else if (kind === 'horn') for (let i = 0; i < 2; i++) {
+      s._tone(t + i * 0.55, 0.6, 'sawtooth', 147, 147, v * 0.12);
+      s._tone(t + i * 0.55, 0.7, 'triangle', 220, 220, v * 0.2);
     } else if (kind === 'coin') {
       s._tone(t, 0.09, 'sine', 1180, 1180, v * 0.12);
       s._tone(t + 0.07, 0.18, 'sine', 1560, 1560, v * 0.12);
@@ -563,6 +622,7 @@ export class AdventureClient {
   dispose() {
     for (const v of [...this.mobs.values(), ...this.gone]) v.dispose();
     for (const s of this.shots.values()) s.m.dispose();
+    this.town.dispose();
     heroTools.on = false;
     this.g.input.enabled = true;
     this.layer.remove();

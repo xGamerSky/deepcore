@@ -2,7 +2,7 @@
  * Ein sichtbares Monster: Figur, weiche Bewegung zwischen den Nachrichten des Hosts und Animation
  * (laufen, ausholen, zuschlagen, taumeln, umfallen).
  */
-import { MOBS, ELITE } from './Rules.js';
+import { MOBS, RANK } from './Rules.js';
 import { MONSTER_MODELS } from './MonsterModels.js';
 
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -12,10 +12,10 @@ export class MobView {
   constructor(animals, [id, k, l, e, x, y, z, yaw, hp, s]) {
     Object.assign(this, { id, k, l, e, x, y, z, yaw, hp, s, tx: x, ty: y, tz: z, tyaw: yaw });
     this.def = MOBS[k];
-    this.size = e ? ELITE.size : 1;
+    this.size = RANK[e].size;
     this.height = this.def.h * this.size;
     const look = MONSTER_MODELS[k];
-    this.model = look.model[e];
+    this.model = look.model[Math.min(e, 1)];
     this.stride = look.stride;
     this.v = animals.buildAnimal(`mob_${k}_${e}`, { model: this.model, emis: look.emis });
     this.parts = this.model.legs.flatMap((g, i) => g.at.map(([x0]) => ({ arm: g.arm || null, fan: g.fan, side: x0 < 0 ? -1 : 1, group: i })));

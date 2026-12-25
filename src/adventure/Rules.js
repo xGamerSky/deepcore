@@ -59,11 +59,11 @@ const DIVINE_SET = { base: 25, per: 3.75, max: 8 };
  * special: Rechtsklick, cost: Ausdauer, cd: Abklingzeit (s)
  */
 export const WEAPONS = {
-  sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 3.3, arc: 0.75, push: 3, special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 4, arc: Math.PI, push: 5 } },
-  heavy: { name: 'Schwere Klinge', set: 'v', dmg: 2.2, every: 0.95, range: 3.6, arc: 0.6, push: 7, special: { name: 'Erdstoß', desc: 'Schleudert Gegner im Umkreis weg und betäubt sie', cost: 45, cd: 7, dmg: 2.6, range: 5.5, arc: Math.PI, push: 9, stun: 1.8 } },
-  dagger: { name: 'Dolch', set: 's', dmg: 0.62, every: 0.27, range: 2.7, arc: 0.6, push: 1, special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 } },
-  bow: { name: 'Bogen', set: 's', dmg: 1.2, every: 0.7, range: 45, shot: 34, push: 2, special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 4, dmg: 1.1, shots: [-0.12, 0, 0.12] } },
-  staff: { name: 'Zauberstab', set: 'w', dmg: 0.95, every: 0.6, range: 32, shot: 22, magic: true, push: 1, special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 10, heal: 0.35, range: 9 } },
+  sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 3.3, arc: 0.75, push: 3, perk: 'Jeder dritte Schlag trifft weiter und 60 % härter', special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 4, arc: Math.PI, push: 5 } },
+  heavy: { name: 'Schwere Klinge', set: 'v', dmg: 2.2, every: 0.95, range: 3.6, arc: 0.6, push: 7, breaks: true, perk: 'Unterbricht Gegner beim Ausholen', special: { name: 'Erdstoß', desc: 'Schleudert Gegner im Umkreis weg und betäubt sie', cost: 45, cd: 7, dmg: 2.6, range: 5.5, arc: Math.PI, push: 9, stun: 1.8 } },
+  dagger: { name: 'Dolch', set: 's', dmg: 0.62, every: 0.27, range: 2.7, arc: 0.6, push: 1, dot: { k: 'poison', chance: 0.3, dmg: 0.35, n: 4 }, perk: 'Vergiftet Gegner; von hinten doppelter Schaden', special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 } },
+  bow: { name: 'Bogen', set: 's', dmg: 1.2, every: 0.7, range: 45, shot: 34, push: 2, head: 1.6, perk: 'Kopftreffer: 60 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 4, dmg: 1.1, shots: [-0.12, 0, 0.12] } },
+  staff: { name: 'Zauberstab', set: 'w', dmg: 0.95, every: 0.6, range: 32, shot: 22, magic: true, push: 1, dot: { k: 'burn', chance: 0.35, dmg: 0.3, n: 3 }, perk: 'Setzt Gegner in Brand', special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 10, heal: 0.35, range: 9 } },
 };
 export const WEAPON_KEYS = Object.keys(WEAPONS);
 
@@ -100,10 +100,12 @@ export function rollRarity(rnd, luck = 1) {
 let itemSeq = 0;
 const SET_KEYS = Object.keys(SETS);
 /** Ausrüstungsstück erzeugen. Werte = Platz × Level × Seltenheit */
-export function makeItem(rnd, level, { slot = null, weapon = null, rarity = null, set = null, luck = 1 } = {}) {
+/** höchste Seltenheit, die Beute dieses Levels haben kann: Am Anfang Einfaches, das Beste erst spät */
+export const rarityCap = (level) => (level < 4 ? 2 : level < 9 ? 3 : level < 16 ? 4 : level < 26 ? 5 : 6);
+export function makeItem(rnd, level, { slot = null, weapon = null, rarity = null, set = null, luck = 1, better = 0 } = {}) {
   const s = slot || (rnd() < 0.26 ? 'weapon' : SLOT_KEYS[1 + Math.floor(rnd() * (SLOT_KEYS.length - 1))]),
     def = SLOTS[s],
-    r = rarity ?? rollRarity(rnd, luck),
+    r = rarity ?? Math.min(rarityCap(level) + better, rollRarity(rnd, luck)),
     l = Math.max(1, Math.min(MAX_LEVEL, Math.round(level))),
     k = l * RARITIES[r].mult;
   const it = { id: `i${Date.now().toString(36)}${(itemSeq++).toString(36)}${Math.floor(rnd() * 1296).toString(36)}`, s, l, r, n: Math.floor(rnd() * 12) };
@@ -163,20 +165,36 @@ export const potionPrice = (level) => 10 + level * 4;
 const xpOf = (level) => 4 + level * 4.5;
 export const xpFor = (level) => Math.round(xpOf(level) * (5 + level * 0.6));
 
-/** Neuer Held: rostiges Schwert, Leinenhemd, drei Heiltränke */
+/** Neuer Held: rostiges Schwert und drei Heiltränke; Rüstung findet oder kauft man, Begleiter verdient man sich */
 export function newHero() {
   const mid = () => 0;
   return {
     level: 1,
     xp: 0,
     gold: 0,
-    hp: 105,
+    hp: 100,
     potions: 3,
     mat: { e: 0, s: 0, t: 0 },
-    gear: { weapon: makeItem(mid, 1, { slot: 'weapon', weapon: 'sword', rarity: 0 }), chest: makeItem(mid, 1, { slot: 'chest', rarity: 0 }) },
+    gear: { weapon: makeItem(mid, 1, { slot: 'weapon', weapon: 'sword', rarity: 0 }) },
     bag: [],
     kills: 0,
     deaths: 0,
+    /** Siege seit dem letzten Fund: Wer länger leer ausgeht, findet sicher etwas */
+    dry: 0,
+    food: { apple: 0, berry: 0, shroom: 0, herb: 0 },
+    quests: [],
+    /** erledigte Aufträge je Bewohner: Davon hängt sein nächstes Angebot ab */
+    rounds: {},
+    done: 0,
+    dungeons: 0,
+    raids: 0,
+    pets: [],
+    pet: null,
+    /** offene Wahl eines Begleiters */
+    pick: 0,
+    shop: null,
+    /** zuletzt besuchte Siedlung: Dort steht man wieder auf, dorthin führt die Rückkehr */
+    home: null,
   };
 }
 
@@ -189,7 +207,24 @@ export function loadHero(h) {
   for (const s of SLOT_KEYS) if (good(h.gear?.[s]) && h.gear[s].s === s) gear[s] = h.gear[s];
   if (!gear.weapon) gear.weapon = newHero().gear.weapon;
   const mat = Object.fromEntries(Object.keys(MATS).map((k) => [k, Math.floor(n(h.mat?.[k], 0, 1e9, 0))]));
-  return { level: Math.floor(n(h.level, 1, MAX_LEVEL, 1)), xp: n(h.xp, 0, 1e9, 0), gold: Math.floor(n(h.gold, 0, 1e12, 0)), hp: n(h.hp, 0, 1e6, 100), potions: Math.floor(n(h.potions, 0, MAX_POTIONS, 0)), mat, gear, bag: (Array.isArray(h.bag) ? h.bag : []).filter(good).slice(0, BAG_SIZE), kills: n(h.kills, 0, 1e9, 0), deaths: n(h.deaths, 0, 1e9, 0) };
+  const int = (v, hi = 1e9) => Math.floor(n(v, 0, hi, 0)),
+    obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}),
+    fresh = newHero();
+  const quests = (Array.isArray(h.quests) ? h.quests : [])
+    .filter((q) => q && typeof q.id === 'string' && typeof q.npc === 'string' && ['gather', 'kill', 'dungeon', 'raid', 'pet'].includes(q.type) && typeof q.what === 'string' && q.need >= 1 && Number.isFinite(q.gold + q.xp) && (q.type !== 'kill' || Object.hasOwn(MOBS, q.what)) && (!['gather', 'pet'].includes(q.type) || Object.hasOwn(fresh.food, q.what)) && (!['dungeon', 'raid'].includes(q.type) || Number.isFinite(q.place?.x + q.place?.z)))
+    .slice(0, 5)
+    .map((q) => ({ ...q, have: int(q.have) }));
+  const pets = (Array.isArray(h.pets) ? h.pets : []).filter((k) => typeof k === 'string' && /^[a-z]{2,12}$/.test(k)).slice(0, 12);
+  return {
+    level: Math.floor(n(h.level, 1, MAX_LEVEL, 1)), xp: n(h.xp, 0, 1e9, 0), gold: int(h.gold, 1e12), hp: n(h.hp, 0, 1e6, 100), potions: int(h.potions, MAX_POTIONS), mat, gear, bag: (Array.isArray(h.bag) ? h.bag : []).filter(good).slice(0, BAG_SIZE), kills: int(h.kills), deaths: int(h.deaths), dry: int(h.dry),
+    food: Object.fromEntries(Object.keys(fresh.food).map((k) => [k, int(h.food?.[k])])),
+    quests,
+    rounds: Object.fromEntries(Object.entries(obj(h.rounds)).filter(([, v]) => Number.isInteger(v) && v > 0).slice(0, 2000)),
+    done: int(h.done), dungeons: int(h.dungeons), raids: int(h.raids),
+    pets, pet: pets.includes(h.pet) ? h.pet : null, pick: int(h.pick, 4),
+    shop: typeof h.shop?.key === 'string' && Array.isArray(h.shop.sold) ? { key: h.shop.key, sold: h.shop.sold.filter(Number.isInteger) } : null,
+    home: Number.isFinite(h.home?.x + h.home?.y + h.home?.z + h.home?.yaw) ? { x: h.home.x, y: h.home.y, z: h.home.z, yaw: h.home.yaw, n: String(h.home.n || '') } : null,
+  };
 }
 
 /** Getragene Teile je Set und wirkende Boni: { count: {w,v,s,g}, active: 'w'|…|null, hp, dmg, crit, dodge } (Prozent) */
@@ -213,6 +248,9 @@ export function setBonus(gear) {
   return out;
 }
 
+/** Boni der Begleiter in Prozent (Namen und Texte in Quests.js) */
+export const PET_ADD = { dog: { dmg: 6 }, cat: { crit: 4 }, fox: { gold: 12 }, penguin: { hp: 8 } };
+
 /** Werte eines Helden aus Level und Ausrüstung */
 export function heroStats(h) {
   const l = h.level - 1,
@@ -221,17 +259,20 @@ export function heroStats(h) {
   const set = setBonus(h.gear),
     cap = SETS[set.active] || NO_SET,
     weapon = WEAPONS[h.gear.weapon?.w] || WEAPONS.sword,
-    more = (1 + set.dmg / 100) * (1 + (set.divine || 0) / 100),
+    pet = PET_ADD[h.pet] || {},
+    more = (1 + (set.dmg + (pet.dmg || 0)) / 100) * (1 + (set.divine || 0) / 100),
     spread = Math.round((h.gear.weapon?.d || 0) * (h.gear.weapon?.sp || 0));
   const lo = (3 + l * 2 + sum.d - spread) * more,
     hi = (5 + l * 3 + sum.d + spread) * more;
   return {
-    maxHp: Math.round((100 + l * 22 + sum.h) * (1 + set.hp / 100) * (1 + (set.divine || 0) / 100)),
+    maxHp: Math.round((100 + l * 22 + sum.h) * (1 + (set.hp + (pet.hp || 0)) / 100) * (1 + (set.divine || 0) / 100)),
     armor: sum.a,
     /** Schaden vor dem Waffenfaktor */
     min: Math.max(1, Math.round(lo)),
     max: Math.max(1, Math.round(hi)),
-    crit: Math.min(cap.critCap, 5 + sum.k + set.crit),
+    crit: Math.min(cap.critCap, 5 + sum.k + set.crit + (pet.crit || 0)),
+    /** Zuschlag auf Gold von Gegnern (%) */
+    greed: pet.gold || 0,
     /** Schadensminderung in Prozent gegen einen Gegner gleichen Levels */
     soak: Math.min(cap.armorCap, (sum.a / (sum.a + h.level * 15)) * 100),
     armorCap: cap.armorCap,
@@ -257,8 +298,8 @@ export const MOBS = {
   goblin: { name: 'Goblin-Krieger', pic: 'goblin_krieger', lead: ['Goblin-Häuptling', 'goblin_haeuptling'], hp: 1, dmg: 1, r: 0.35, h: 1.35, speed: 3.9, reach: 2, wind: 0.5, every: 1.2, see: 16, pack: 2, from: 1, w: 5 },
   wolf: { name: 'Tollwütiger Wolf', pic: 'tollwuetiger_wolf', lead: ['Fluchwolf', 'fluchwolf'], hp: 0.85, dmg: 0.95, r: 0.5, h: 0.95, speed: 5.2, reach: 1.9, wind: 0.4, every: 1.1, see: 19, pack: 2, from: 2, w: 3.5 },
   archer: { name: 'Goblin-Bogenschütze', pic: 'goblin_bogenschuetze', lead: ['Goblin-Meisterschütze', 'goblin_bogenschuetze'], hp: 0.7, dmg: 0.85, r: 0.35, h: 1.35, speed: 3.4, reach: 20, wind: 0.8, every: 1.9, see: 22, shot: 19, from: 2, w: 2.5 },
-  spider: { name: 'Höhlenspinne', pic: 'kanalspinne', lead: ['Spinnenkönigin', 'kanalspinne'], hp: 0.75, dmg: 0.9, r: 0.6, h: 0.8, speed: 4.9, reach: 1.9, wind: 0.35, every: 1, see: 15, deep: 5, from: 3, w: 2.5 },
-  shaman: { name: 'Goblin-Schamane', pic: 'goblin_schamane', lead: ['Goblin-Oberschamane', 'goblin_schamane'], hp: 0.75, dmg: 1.15, r: 0.35, h: 1.4, speed: 3.2, reach: 17, wind: 0.9, every: 2.3, see: 20, shot: 13, magic: true, from: 4, w: 2 },
+  spider: { name: 'Höhlenspinne', pic: 'kanalspinne', lead: ['Spinnenkönigin', 'kanalspinne'], hp: 0.75, dmg: 0.9, r: 0.6, h: 0.8, speed: 4.9, reach: 1.9, wind: 0.35, every: 1, see: 15, deep: 5, dot: { k: 'poison', chance: 0.35, dmg: 0.22, n: 4 }, from: 3, w: 2.5 },
+  shaman: { name: 'Goblin-Schamane', pic: 'goblin_schamane', lead: ['Goblin-Oberschamane', 'goblin_schamane'], hp: 0.75, dmg: 1.15, r: 0.35, h: 1.4, speed: 3.2, reach: 17, wind: 0.9, every: 2.3, see: 20, shot: 13, magic: true, dot: { k: 'burn', chance: 0.4, dmg: 0.2, n: 3 }, from: 4, w: 2 },
   phantom: { name: 'Nebelphantom', pic: 'nebelphantom', lead: ['Ruheloses Phantom', 'nebelphantom'], hp: 0.65, dmg: 1.1, r: 0.4, h: 1.7, speed: 4.2, reach: 14, wind: 0.7, every: 1.9, see: 22, shot: 16, magic: true, float: true, from: 2, night: true, w: 4 },
   troll: { name: 'Waldtroll', pic: 'waldtroll', lead: ['Trollkönig', 'trollkoenig'], hp: 2.8, dmg: 1.9, r: 0.75, h: 2.6, speed: 3.1, reach: 3.1, wind: 0.95, every: 1.9, see: 18, big: true, from: 5, w: 1.3 },
   orc: { name: 'Ork-Krieger', pic: 'ork_krieger', lead: ['Ork-Kriegsfürst', 'ork_kriegsfuerst'], hp: 1.5, dmg: 1.35, r: 0.5, h: 1.95, speed: 3.8, reach: 2.4, wind: 0.6, every: 1.4, see: 18, pack: 1, from: 8, w: 4 },
@@ -266,27 +307,51 @@ export const MOBS = {
 };
 /** Anführer: größer, zäher, bessere Beute */
 export const ELITE = { hp: 3.2, dmg: 1.45, size: 1.35, xp: 5, chance: 0.07 };
-export const mobName = (kind, elite) => (elite ? MOBS[kind].lead[0] : MOBS[kind].name);
+/** Endgegner eines Dungeons und Heerführer eines Überfalls: eigene Angriffe mit Warnung am Boden */
+export const BOSS = { hp: 11, dmg: 1.6, size: 1.75, xp: 14 };
+/** Rang eines Monsters: 0 normal, 1 Anführer, 2 Endgegner */
+export const RANK = [{ hp: 1, dmg: 1, size: 1, xp: 1 }, ELITE, BOSS];
+/** Angriffe der Endgegner. wind: Vorwarnung (s), r: Umkreis (m), dmg: Vielfaches ihres Schadens, cd: Pause danach (s) */
+export const MOVES = {
+  slam: { wind: 1.15, r: 5, dmg: 1.7, cd: 5.5 },
+  charge: { wind: 0.85, r: 2.4, dmg: 1.5, cd: 6, len: 13 },
+  rain: { wind: 1.35, r: 2.6, dmg: 1.3, cd: 6.5, n: 4 },
+  summon: { wind: 0.9, r: 0, dmg: 0, cd: 5, n: 3 },
+};
+/** welche Angriffe eine Art als Endgegner beherrscht */
+export const BOSS_MOVES = { slime: ['slam', 'summon'], goblin: ['charge', 'slam', 'summon'], spider: ['charge', 'rain', 'summon'], shaman: ['rain', 'summon', 'rain'], troll: ['slam', 'charge', 'slam'], orc: ['charge', 'slam', 'rain'], golem: ['slam', 'rain', 'slam'] };
+const BOSS_NAMES = { goblin: 'Goblin-Häuptling', spider: 'Spinnenkönigin', shaman: 'Goblin-Oberschamane', troll: 'Trollkönig', orc: 'Ork-Kriegsfürst', golem: 'Runengolem', slime: 'Riesenschleim' };
+export const mobName = (kind, elite) => (elite === 2 ? BOSS_NAMES[kind] || MOBS[kind].lead[0] : elite ? MOBS[kind].lead[0] : MOBS[kind].name);
 export const mobPic = (kind, elite) => (elite ? MOBS[kind].lead[1] : MOBS[kind].pic);
 
 /** Leben und Schaden wachsen etwas schneller als das Level, weil auch die Ausrüstung besser wird */
-export const mobHp = (kind, level, elite) => Math.round((10 + 14 * Math.pow(level, 1.12)) * MOBS[kind].hp * (elite ? ELITE.hp : 1));
-export const mobDmg = (kind, level, elite) => (5 + 4.6 * Math.pow(level, 1.07)) * MOBS[kind].dmg * (elite ? ELITE.dmg : 1);
+/** Endgegner werden zäher, weil Helden mit guter Ausrüstung schneller an Schaden gewinnen */
+const bossHp = (level, e) => (e === 2 ? Math.min(3.2, 1 + 0.28 * (level - 1)) : 1);
+export const mobHp = (kind, level, elite = 0) => Math.round((10 + 14 * Math.pow(level, 1.12)) * MOBS[kind].hp ** (elite === 2 ? 0.5 : 1) * RANK[+elite].hp * bossHp(level, +elite));
+export const mobDmg = (kind, level, elite = 0) => (5 + 4.6 * Math.pow(level, 1.07)) * MOBS[kind].dmg ** (elite === 2 ? 0.6 : 1) * RANK[+elite].dmg;
 /** Erfahrung für einen Sieg; viel schwächere Monster lohnen sich kaum noch */
 export const mobXp = (kind, level, elite, heroLevel) => {
   const diff = level - heroLevel;
   const k = diff >= 0 ? Math.min(1.5, 1 + diff * 0.1) : Math.max(0.05, 1 + diff * 0.16);
-  return Math.max(1, Math.round(xpOf(level) * (0.6 + MOBS[kind].hp * 0.4) * (elite ? ELITE.xp : 1) * k));
+  return Math.max(1, Math.round(xpOf(level) * (0.6 + MOBS[kind].hp * 0.4) * RANK[+elite].xp * k));
 };
 /** Beute höchstens zwei Level über dem Helden, damit er sie bald tragen kann */
 export const lootLevel = (mobLevel, heroLevel) => Math.max(1, Math.min(mobLevel, heroLevel + 2));
 
-/** Je weiter vom Startpunkt weg und je tiefer, desto höher das Level; die ersten 70 m oben sind friedlich */
+/** Je weiter vom Startdorf weg und je tiefer, desto höher das Level; in Siedlungen erscheinen keine Monster */
 export const SAFE_R = 70;
 export const zoneLevel = (dist, depth = 0) => Math.max(1, Math.min(MAX_LEVEL, 1 + Math.floor(Math.max(0, dist - SAFE_R) / 110 + Math.max(0, depth - 10) / 40)));
 
 /** Ausweichen: so lange ist man unverwundbar (s), Ausdauer */
 export const DODGE = { cost: 28, safe: 0.42, cd: 0.6 };
 export const STAMINA = { max: 100, regen: 22 };
+/** Nahkampf-Folge: Jeder dritte Schlag in schneller Folge ist stärker (window: Vielfaches des Schlagabstands) */
+export const COMBO = { n: 3, dmg: 1.6, push: 1.8, arc: 0.3, range: 0.5, window: 2.4 };
+/** Wer genau im Moment des Treffers ausweicht, kontert: Der nächste Schlag trifft kritisch und stärker */
+export const COUNTER = { dmg: 1.6, time: 4 };
+/** Gift und Feuer: Schaden je Sekunde */
+export const DOTS = { poison: { name: 'Vergiftet', icon: '☠️', color: '#8fe04a' }, burn: { name: 'Brennt', icon: '🔥', color: '#ff8a3d' } };
+/** nach so vielen Siegen ohne Fund liegt sicher etwas da (anfangs früher) */
+export const DRY_MAX = (level) => (level < 4 ? 4 : 9);
 /** Anteil des Goldes, das man bei einer Niederlage verliert */
 export const DEATH_TAX = 0.1;

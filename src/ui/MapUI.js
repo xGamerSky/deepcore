@@ -65,8 +65,13 @@ const MARKS = {
   bridge: [[-9, 6, -6, 6, -6, 1, -2, 1, -2, -3, -9, -3], [9, 6, 6, 6, 6, 1, 2, 1, 2, -3, 9, -3]],
   mine: [[-8, 8, -8, -3, 0, -8, 8, -3, 8, 8, 5, 8, 5, -1, -5, -1, -5, 8]],
   crystal: [[0, -9, 5, -2, 0, 9, -5, -2]],
+  village: [[-7, 8, -7, -1, 7, -1, 7, 8, 2, 8, 2, 3, -2, 3, -2, 8], [-10, -1, 0, -9, 10, -1]],
+  dungeon: [[-8, 8, -8, -4, -4, -8, 4, -8, 8, -4, 8, 8, 4, 8, 4, -2, -4, -2, -4, 8]],
+  castle1: [[-9, 8, -9, -8, -5, -8, -5, -5, -2, -5, -2, -8, 2, -8, 2, -5, 5, -5, 5, -8, 9, -8, 9, 8, 3, 8, 3, 2, -3, 2, -3, 8]],
   ruin: [[-8, 8, -4, 8, -4, -7, -8, -7], [4, 8, 8, 8, 8, -2, 4, 1], [-2, 8, 2, 8, 2, 5, -2, 5]],
 };
+MARKS.suburb = MARKS.village;
+MARKS.castle2 = MARKS.castle3 = MARKS.castle1;
 /** Entdeckter Ort: große mit eigenem Zeichen, kleine als Raute */
 function placeMark(ctx, x, y, kind) {
   const shapes = MARKS[kind],
@@ -263,7 +268,7 @@ function draw(game, canvas) {
     placed.push([X, Y]);
     paint(X, Y, size);
   };
-  const home = game.state.base.home;
+  const home = game.homeSpot();
   place(home.x, home.z, 38, (x, y, k) => drawIcon(ctx, 'map_home', x, y, k));
   for (const k of STATION_KEYS) {
     const r = game.env.stationRects[k];
@@ -282,6 +287,15 @@ function draw(game, canvas) {
     const [wx, wz] = pos.split(',').map(Number),
       [x, y] = at(wx + 0.5, wz + 0.5);
     if (inside(x, y, 20)) placeMark(ctx, x, y, kind);
+  }
+
+  // Abenteuer: Ziele der Aufträge, außerhalb des Ausschnitts am Rand
+  for (const m of game.adventure?.town.marks() || []) {
+    const [x, y] = at(m.x, m.z),
+      X = Math.max(14, Math.min(W - 14, x)),
+      Y = Math.max(46, Math.min(H - 8, y));
+    pin(ctx, X, Y, m.c, false);
+    text(ctx, Math.max(70, Math.min(W - 70, X)), Y - 32, m.n);
   }
 
   // Wegpunkte (außerhalb des Ausschnitts am Rand)
@@ -359,6 +373,8 @@ const LEGEND = [
   ['map_machine', 'Maschine läuft', OK],
   ['map_machine', 'Maschine: Problem', BAD],
 ];
+/** Abenteuer: ohne Maschinen, Shop und Rakete */
+const ADV_LEGEND = LEGEND.filter(([k]) => ['map_you', 'map_player', 'map_home', 'place'].includes(k));
 const legendRow = ([icon, name, dot]) =>
   `<div class="lg-row"><span class="lg-ico">${icon === 'chest' ? `<img class="sm" src="${blockIconUrl('chest') || ''}" alt="">` : icon === 'place' ? placeSvg : iconImg(icon)}${dot ? `<i style="background:${dot}"></i>` : ''}</span><span>${name}</span></div>`;
 
@@ -415,7 +431,7 @@ export function openMap(game) {
           </div>
           <div class="map-card">
             <h3>Legende</h3>
-            <div class="lg">${LEGEND.map(legendRow).join('')}</div>
+            <div class="lg">${(game.adventure ? ADV_LEGEND : LEGEND).map(legendRow).join('')}</div>
           </div>
           <div class="muted small-note">Klick auf die Karte setzt einen Wegpunkt für alle. Ziehen verschiebt, Mausrad zoomt.</div>
         </div>

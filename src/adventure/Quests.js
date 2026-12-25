@@ -1,0 +1,188 @@
+/**
+ * Aufträge, Bewohner, Händlerware und Fundstellen des Abenteuermodus. Reine Rechnung aus Seed, Ort und Held:
+ * Host und Anzeige kommen unabhängig voneinander zum selben Ergebnis, nur der Host schreibt es fest.
+ */
+import { hash3 } from '../world/Noise.js';
+import { MOBS, MAX_LEVEL, RARITIES, SLOT_KEYS, WEAPON_KEYS, makeItem, xpFor } from './Rules.js';
+
+/** Sammelbares in der Natur; gold: Wert je Stück beim Händler (wächst leicht mit dem Level) */
+export const FORAGE = {
+  apple: { name: 'Äpfel', one: 'Apfel', icon: '🍎', color: '#d8402e', gold: 2 },
+  berry: { name: 'Waldbeeren', one: 'Waldbeere', icon: '🫐', color: '#4a5fd0', gold: 2 },
+  shroom: { name: 'Pilze', one: 'Pilz', icon: '🍄', color: '#c9543a', gold: 3 },
+  herb: { name: 'Heilkräuter', one: 'Heilkraut', icon: '🌿', color: '#6fd05a', gold: 3 },
+};
+export const FORAGE_KEYS = Object.keys(FORAGE);
+export const FORAGE_CELL = 24;
+export const forageGold = (k, level) => FORAGE[k].gold + Math.floor(level / 6);
+
+/** Fundstelle einer Zelle { k, x, y, z, n } oder null; in Siedlungen, Wasser und Dungeons wächst nichts */
+export function forageAt(gen, gx, gz) {
+  const h = (n) => hash3(gx, n, gz, gen.seed ^ 0x0f0d);
+  if (h(1) > 0.55) return null;
+  const x = gx * FORAGE_CELL + 2 + Math.floor(h(2) * (FORAGE_CELL - 4)),
+    z = gz * FORAGE_CELL + 2 + Math.floor(h(3) * (FORAGE_CELL - 4)),
+    y = gen.surfaceTop(x, z);
+  if (y < -1 || y > 40 || gen.wetAt(x, z) || gen.pondDepth(x, z) || gen.sites.clears(x, z)) return null;
+  return { k: FORAGE_KEYS[Math.floor(h(4) * FORAGE_KEYS.length) % FORAGE_KEYS.length], x: x + 0.5, y: y + 1, z: z + 0.5, n: 2 + Math.floor(h(5) * 2.5) };
+}
+
+// ------------------------------------------------------------------ Bewohner
+
+/** Berufe: talk: Begrüßungen, quest: Art der Aufträge */
+export const ROLES = {
+  smith: { title: 'Schmied', icon: '🔨', names: ['Borin', 'Harkon', 'Wieland'], talk: ['Gutes Eisen lügt nicht. Was soll es werden?', 'Bring mir Eisen, Stahl und Titan. Den Rest macht mein Hammer.'] },
+  merchant: { title: 'Händler', icon: '🪙', names: ['Marek', 'Osric', 'Tilo'], talk: ['Frische Ware, ehrliche Preise! Meistens jedenfalls.', 'Ein Abenteurer ohne Rüstung ist nur ein mutiger Spaziergänger.'] },
+  elder: { title: 'Dorfälteste', icon: '📜', names: ['Edda', 'Wilrun', 'Hildegard'], quest: 'dungeon', talk: ['Unter der Erde regt sich etwas. Wir brauchen jemanden mit Mut.'] },
+  scout: { title: 'Späherin', icon: '🧭', names: ['Runa', 'Isolde'], quest: 'dungeon', talk: ['Ich habe einen Eingang gefunden. Allein gehe ich da nicht hinein.'] },
+  farmer: { title: 'Bauer', icon: '🌾', names: ['Olm', 'Jasper', 'Henning'], quest: 'gather', talk: ['Die Vorräte gehen zur Neige. Könntest du etwas sammeln?', 'Draußen wächst genug, aber seit den Monstern traut sich keiner hin.'] },
+  hunter: { title: 'Jäger', icon: '🏹', names: ['Arvid', 'Falk', 'Jorin'], quest: 'kill', talk: ['Sie kommen jede Nacht näher. Dünne ihre Reihen aus.'] },
+  keeper: { title: 'Tierhüterin', icon: '🐾', names: ['Mira', 'Fenja'], quest: 'pet', talk: ['Tiere spüren, wem sie vertrauen können. Zeig ihnen, dass du dazugehörst.'] },
+  captain: { title: 'Hauptmann', icon: '🛡️', names: ['Roderich', 'Gerwin'], quest: 'raid', talk: ['Diese Mauern halten nur, wenn jemand auf ihnen steht.'] },
+  guard: { title: 'Wache', icon: '🛡️', names: ['Wache'], talk: ['Halte die Augen offen.'] },
+  folk: { title: 'Dorfbewohner', icon: '👤', names: ['Bewohner'], talk: ['Schönen Tag!'] },
+};
+const pick = (l, v) => l[Math.floor(v * l.length) % l.length];
+export const npcKey = (site, i) => `${site.key}:${i}`;
+const roll = (site, i, n, m = 0) => hash3(site.x + i * 31, n, site.z + m * 17, 0x71e5);
+export function npcInfo(site, i) {
+  const n = site.npcs?.[i];
+  if (!n) return null;
+  const r = ROLES[n.role];
+  return { ...n, name: pick(r.names, roll(site, i, 1)), title: r.title, icon: r.icon, talk: pick(r.talk, roll(site, i, 2)), quest: r.quest || null };
+}
+/** Bewohner aus einem Schlüssel */
+export function findNpc(sites, key) {
+  const m = /^(-?\d+),(-?\d+):(\d+)$/.exec(String(key));
+  if (!m) return null;
+  const site = sites.town(+m[1], +m[2]);
+  if (!site || site.key !== `${m[1]},${m[2]}` || !site.ready().npcs?.[m[3]]) return null;
+  return { site, i: +m[3], npc: npcInfo(site, +m[3]) };
+}
+
+// ------------------------------------------------------------------ Aufträge
+
+export const MAX_QUESTS = 5;
+export const PET_LEVEL = 8;
+export const RAID_LEVEL = 8;
+/** Diese Gegner gelten als einfach: Sie sind überall zu finden, wo man selbst kämpfen kann */
+const PREY = ['slime', 'goblin', 'wolf', 'archer', 'shaman', 'orc'];
+const NEED = { slime: 6, goblin: 6, wolf: 5, archer: 4, shaman: 3, orc: 5 };
+
+/**
+ * Das nächste Angebot eines Bewohners an diesen Helden oder { wait: Grund }.
+ * type: gather | kill | dungeon (rot) | raid | pet
+ */
+export function offerOf(sites, key, hero) {
+  const f = findNpc(sites, key);
+  if (!f?.npc.quest) return null;
+  const { site, i, npc } = f,
+    round = hero.rounds?.[key] || 0,
+    l = hero.level,
+    r = (n) => roll(site, i, 10 + n, round),
+    base = { id: `${key}#${round}`, npc: key, by: npc.name, from: site.name, type: npc.quest, lvl: l, have: 0 };
+  const pay = (gold, xp) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpFor(l) * xp) });
+  switch (npc.quest) {
+    case 'gather': {
+      const what = pick(FORAGE_KEYS, r(1));
+      return { ...base, what, need: 6 + Math.floor(r(2) * 5), ...pay(26 + l * 9, 0.3), potion: r(3) < 0.4 ? 1 : 0 };
+    }
+    case 'kill': {
+      const pool = PREY.filter((k) => MOBS[k].from <= l).slice(-4),
+        what = pick(pool, r(1));
+      return { ...base, what, need: NEED[what] + Math.floor(r(2) * 3), ...pay(34 + l * 13, 0.42), potion: r(3) < 0.5 ? 1 : 0 };
+    }
+    case 'dungeon': {
+      // nahe Dungeons, deren Gegner dem Helden noch etwas entgegensetzen
+      const l0 = sites.around('start', site.x, site.z, 1700).concat(sites.around('medium', site.x, site.z, 1700)).filter(({ site: s }) => s.kind === 'dungeon'),
+        fit = l0.filter(({ site: s }) => s.level <= l + 4 && s.level >= l - 8),
+        list = (fit.length ? fit : l0).sort((a, b) => a.d - b.d).slice(0, 3);
+      if (!list.length) return { wait: 'Zurzeit ist es hier ruhig.' };
+      const s = list[round % list.length].site.ready();
+      return { ...base, what: s.key, need: 1, lvl: s.level, place: { x: s.x, y: s.y, z: s.z, n: s.name }, boss: s.dungeon.boss.name, ...pay(90 + s.level * 34, 0.8), item: 2, potion: 2 };
+    }
+    case 'raid':
+      if (l < RAID_LEVEL) return { wait: `Komm wieder, wenn du Level ${RAID_LEVEL} erreicht hast. Hier oben überlebst du sonst keine Nacht.` };
+      return { ...base, what: site.key, need: 1, place: { x: site.x, y: site.y, z: site.z, n: site.name }, ...pay(140 + l * 45 + site.stage * 60, 0.9), item: site.stage > 1 ? 3 : 2, potion: 2 };
+    case 'pet': {
+      const left = PETS.filter((p) => !hero.pets.includes(p.key));
+      if (!left.length) return { wait: 'Alle Tiere, die ich kenne, laufen schon mit dir.' };
+      if (l < PET_LEVEL + hero.pets.length * 6) return { wait: `Die Tiere trauen dir noch nicht. Komm mit Level ${PET_LEVEL + hero.pets.length * 6} wieder.` };
+      return { ...base, what: hero.pets.length & 1 ? 'apple' : 'berry', need: 12, ...pay(10 + l * 4, 0.4), pet: 1 };
+    }
+  }
+  return null;
+}
+
+export function questTitle(q) {
+  if (q.type === 'gather' || q.type === 'pet') return `${FORAGE[q.what].name} sammeln`;
+  if (q.type === 'kill') return `${MOBS[q.what].name} besiegen`;
+  if (q.type === 'dungeon') return `${q.boss} besiegen`;
+  return 'Verteidige die Burg';
+}
+export function questText(q) {
+  if (q.type === 'gather') return 'Zu finden in der Natur zwischen den Orten. Laufe einfach darüber.';
+  if (q.type === 'pet') return 'Futter für die Tiere. Danach darf eines mit dir kommen.';
+  if (q.type === 'kill') return 'Zu finden außerhalb der Siedlungen, einzeln oder in kleinen Gruppen.';
+  if (q.type === 'dungeon') return `Er haust in: ${q.place.n}. Nimm Heiltränke mit.`;
+  return `Hilf den Wachen, das Banner zu schützen: ${q.place.n}.`;
+}
+/** Fortschritt; Gesammeltes zählt aus dem Beutel, alles andere im Auftrag */
+export const questHave = (q, hero) => Math.min(q.need, q.type === 'gather' || q.type === 'pet' ? hero.food[q.what] || 0 : q.have);
+export const questDone = (q, hero) => questHave(q, hero) >= q.need;
+/** Rot sind Dungeons, orange die Verteidigung einer Burg */
+export const QUEST_COLOR = { gather: '#ffd23f', kill: '#ffd23f', pet: '#7ee08a', dungeon: '#ff4d4d', raid: '#ff9a3d' };
+
+/** Zeichen über einem Bewohner: { t: '!' oder '?', c: Farbe } oder null */
+export function npcMark(sites, key, hero) {
+  const mine = hero.quests.find((q) => q.npc === key);
+  if (mine) return questDone(mine, hero) ? { t: '?', c: QUEST_COLOR[mine.type] } : { t: '…', c: '#b8c0cc' };
+  const o = offerOf(sites, key, hero);
+  return o && !o.wait ? { t: '!', c: QUEST_COLOR[o.type] } : null;
+}
+
+// ------------------------------------------------------------------ Begleiter
+
+/** Verdient man sich bei einer Tierhüterin; add: kleiner Bonus für den Helden */
+export const PETS = [
+  { key: 'dog', name: 'Hund', icon: '🐕', add: { dmg: 6 }, text: '+6 % Schaden' },
+  { key: 'cat', name: 'Katze', icon: '🐈', add: { crit: 4 }, text: '+4 % kritische Treffer' },
+  { key: 'fox', name: 'Fuchs', icon: '🦊', add: { gold: 12 }, text: '+12 % Gold von Gegnern' },
+  { key: 'penguin', name: 'Pinguin', icon: '🐧', add: { hp: 8 }, text: '+8 % Leben' },
+];
+export const petOf = (key) => PETS.find((p) => p.key === key) || null;
+
+// ------------------------------------------------------------------ Händler und Schmied
+
+/** Zufall mit festem Anfang */
+export function seeded(seed) {
+  let n = 0;
+  return () => hash3(seed, ++n, 7, 0x3a11);
+}
+/** neue Ware nach so vielen Siegen */
+export const STOCK_KILLS = 20;
+/** höchste Seltenheit je Rang der Siedlung (Dorf, Vorstadt, Burg 1–3): beim Händler und beim Schmied */
+export const SHOP_MAX = [0, 1, 2, 2, 3, 4];
+export const SMITH_MAX = [0, 2, 3, 4, 5, 7];
+export const shopPrice = (it) => Math.round((9 + it.l * 6.5) * RARITIES[it.r].mult ** 1.35 * (it.s === 'weapon' ? 1.3 : it.s === 'chest' ? 1.15 : 1));
+
+/** Ware dieses Händlers für diesen Helden: { key, items: [Stück oder null (gekauft)] } */
+export function stockOf(site, hero) {
+  const turn = Math.floor(hero.kills / STOCK_KILLS),
+    key = `${site.key}:${turn}:${hero.level}`,
+    rnd = seeded((site.x * 73856093) ^ (site.z * 19349663) ^ (turn * 83492791) ^ (hero.level * 2654435)),
+    top = SHOP_MAX[site.tier] ?? 1,
+    n = 6 + site.tier;
+  const items = [];
+  // zuerst die Rüstungsteile, die am Anfang fehlen, dann Gemischtes und zwei Waffen
+  for (let i = 0; i < n; i++) {
+    const weapon = i >= n - 2,
+      slot = weapon ? 'weapon' : i < 5 ? ['chest', 'helmet', 'legs', 'boots', 'gloves'][i] : SLOT_KEYS[6 + (i & 1)],
+      luck = rnd();
+    const rarity = Math.min(top, luck < 0.55 ? 0 : luck < 0.85 ? 1 : luck < 0.96 ? 2 : 3);
+    const it = makeItem(rnd, Math.min(MAX_LEVEL, hero.level), { slot, weapon: weapon ? WEAPON_KEYS[Math.floor(rnd() * WEAPON_KEYS.length)] : null, rarity });
+    items.push({ ...it, id: `s${i}` });
+  }
+  const sold = hero.shop?.key === key ? hero.shop.sold : [];
+  return { key, items: items.map((it, i) => (sold.includes(i) ? null : it)) };
+}

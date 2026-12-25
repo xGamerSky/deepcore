@@ -18,7 +18,7 @@ export const SIZES = {
   medium: { cell: 800, edge: 140, base: 140, chance: 0.85, tries: 16 },
   small: { cell: 208, edge: 34, base: 60, chance: 0.75, tries: 5 },
 };
-const ORDER = ['large', 'medium', 'small'];
+const ORDER = ['start', 'large', 'medium', 'small'];
 /** Planet -> Größe -> [{ kind, name, r, slope, build, on: passende Biome, low: auf den tiefsten Punkt setzen, info: vorab bekannte Punkte }] */
 const SITES = { ignis: IGNIS_SITES, glacius: GLACIUS_SITES, nexaris: NEXARIS_SITES, terra: TERRA_SITES };
 const mod = (a, n) => ((a % n) + n) % n;
@@ -27,9 +27,11 @@ const mod = (a, n) => ((a % n) + n) % n;
 export const hasSites = (planet, gen) => gen >= (SITES[planet]?.since ?? (SITES[planet] ? 8 : 1e9));
 
 export class Sites {
-  constructor(gen) {
+  /** sizes/defs: eigene Raster und Arten (Abenteuermodus, siehe adventure/world/AdventureSites.js) */
+  constructor(gen, sizes = SIZES, defs = SITES[gen.planet.key] || {}) {
     this.gen = gen;
-    this.defs = SITES[gen.planet.key] || {};
+    this.S = sizes;
+    this.defs = defs;
     this.sizes = ORDER.filter((s) => this.defs[s]?.length);
     this.cache = Object.fromEntries(ORDER.map((s) => [s, new Map()]));
     this.last = {};
@@ -52,12 +54,12 @@ export class Sites {
 
   /** Ort der Zelle, in der (x, z) liegt */
   near(size, x, z) {
-    const { cell } = SIZES[size];
-    return this.cell(size, Math.floor(x / cell), Math.floor(z / cell));
+    const { cell, off = 0 } = this.S[size];
+    return this.cell(size, Math.floor((x + off) / cell), Math.floor((z + off) / cell));
   }
 
   make(size, gx, gz) {
-    const S = SIZES[size],
+    const S = this.S[size],
       g = this.gen,
       defs = this.defs[size];
     if (!defs?.length) return null;
@@ -128,9 +130,14 @@ export class Sites {
   /** Bis in welche Höhe reicht ein großer Ort in dieser Chunk-Spalte? */
   roof(cx, cz) {
     const x = cx * 16 + 8,
-      z = cz * 16 + 8,
-      p = this.sizes.includes('large') && this.near('large', x, z);
-    return p && Math.abs(p.x - x) <= p.r + 8 && Math.abs(p.z - z) <= p.r + 8 ? p.y + p.high : -1e9;
+      z = cz * 16 + 8;
+    let top = -1e9;
+    for (const size of this.sizes) {
+      if (size === 'small' || (size === 'medium' && !this.sizes.includes('start'))) continue;
+      const p = this.near(size, x, z);
+      if (p && Math.abs(p.x - x) <= p.r + 8 && Math.abs(p.z - z) <= p.r + 8) top = Math.max(top, p.y + p.high);
+    }
+    return top;
   }
 
   /** Hier wachsen weder Bäume noch Büsche */
@@ -159,11 +166,11 @@ export class Sites {
 
   /** Alle Orte einer Größe im Umkreis: [{ d, site }], nächster zuerst */
   around(size, x, z, dist) {
-    const { cell } = SIZES[size],
+    const { cell, off = 0 } = this.S[size],
       out = [];
     if (!this.sizes.includes(size)) return out;
-    for (let gx = Math.floor((x - dist) / cell); gx <= Math.floor((x + dist) / cell); gx++)
-      for (let gz = Math.floor((z - dist) / cell); gz <= Math.floor((z + dist) / cell); gz++) {
+    for (let gx = Math.floor((x + off - dist) / cell); gx <= Math.floor((x + off + dist) / cell); gx++)
+      for (let gz = Math.floor((z + off - dist) / cell); gz <= Math.floor((z + off + dist) / cell); gz++) {
         const site = this.cell(size, gx, gz),
           d = site ? Math.hypot(site.x - x, site.z - z) : 1e9;
         if (d <= dist) out.push({ d, site });

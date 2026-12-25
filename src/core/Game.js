@@ -29,7 +29,7 @@ import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
 import { GameConfig, QUALITY, VIEW_RANGES, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
 import { Emitter, clamp, escapeHtml } from './util.js';
-import { setBaseLayout, loadBase, STATIONS, STATION_KEYS } from '../world/BaseZone.js';
+import { setBaseLayout, setGuard, loadBase, STATIONS, STATION_KEYS } from '../world/BaseZone.js';
 import { Environment } from '../world/Environment.js';
 import { ItemDrops } from '../world/ItemDrops.js';
 import { Gear } from '../player/Gear.js';
@@ -119,6 +119,7 @@ export class Game extends Emitter {
     this.scene = this.sceneManager.scene;
     this.input = new InputManager(this.canvas);
     setBaseLayout(state.base);
+    setGuard(state.world);
     this.env = new Environment(this.scene, state.meta.seed, state.meta.planet, state.base);
     // Biome wie im Gelände (neue Welten haben mehr Biome als die alte Karte)
     if (state.world?.gen?.biomes) this.env.biomes = state.world.gen.biomes;
@@ -309,8 +310,13 @@ export class Game extends Emitter {
   }
 
   /** Spieler zum Startpunkt vor dem Lager setzen (ist der Platz zugebaut: darüber) */
+  /** Ziel der Rückkehr: im Abenteuer die zuletzt besuchte Siedlung */
+  homeSpot() {
+    return this.adventure?.hero.home || this.state.base.home;
+  }
+
   goHome(spread = 1) {
-    const h = this.state.base.home;
+    const h = this.homeSpot();
     const x = h.x + (Math.random() - 0.5) * 2 * spread;
     const w = this.state.world;
     let y = h.y;
@@ -448,13 +454,15 @@ export class Game extends Emitter {
     if (seen.includes(k)) return;
     seen.push(k);
     this.sound.play('coin', 0.7);
-    this.ui.toast(here.size === 'small' ? `Entdeckt: ${tr(here.name)}!` : `Entdeckt: ${tr(here.name)}! Schau dich nach Truhen um.`, 'good', here.size === 'small' ? 3500 : 6000);
+    this.ui.toast(here.size === 'small' || here.safe || here.dungeon ? `Entdeckt: ${tr(here.name)}!` : `Entdeckt: ${tr(here.name)}! Schau dich nach Truhen um.`, 'good', here.size === 'small' ? 3500 : 6000);
   }
 
   /** Nächstgelegene Station / Maschine für [E] */
   computeInteraction() {
     if (this.rocket.seat) return this.rocket.interaction();
     const p = this.player.pos;
+    const folk = this.adventure?.town.interaction(p);
+    if (folk) return folk;
     const mt = this.mining.machineTarget;
     // fertige Rakete: [E] steigt direkt ein, Tank und Ziel gibt es am Steuerpult in der Kabine (oder [Shift+E])
     if (mt && this.rocket.canBoard(mt)) return { kind: 'machine', board: true, id: mt.id, label: `<span class="key">E</span>Einsteigen · <span class="key">Shift+E</span>${escapeHtml(MACHINES[mt.type].name)} öffnen` };
@@ -526,7 +534,7 @@ export class Game extends Emitter {
     // Einmaliger Tipp, wenn man sich tiefer eingegraben hat
     if (!this.stuckHintShown && this.player.cover >= 4) {
       this.stuckHintShown = true;
-      this.ui.toast('Tipp: Festgesteckt? [H] bringt dich zum Startpunkt. Leitern & Enterhaken gibt es im Shop.', 'info', 8000);
+      this.ui.toast(this.adventure ? 'Tipp: Festgesteckt? [H] bringt dich zurück in deine Siedlung.' : 'Tipp: Festgesteckt? [H] bringt dich zum Startpunkt. Leitern & Enterhaken gibt es im Shop.', 'info', 8000);
     }
     if (locked) this.build.update(dt, this.input);
     this.adventure?.update(dt, this.input, free);

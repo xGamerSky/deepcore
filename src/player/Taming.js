@@ -52,7 +52,8 @@ export class Taming {
 
   update(input, locked) {
     this.target = null;
-    if (!locked) return;
+    // Abenteuer: Begleiter verdient man sich, Tiere füttern gibt es dort nicht
+    if (!locked || this.game.adventure) return;
     const g = this.game,
       e = g.player.eye,
       f = g.player.forward;

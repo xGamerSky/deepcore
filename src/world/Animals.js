@@ -1059,8 +1059,8 @@ export class Animals {
     if (!this.world) return;
     const g = this.game;
     const owners = [];
-    if (g.player?.pos) owners.push(['me', g.player.pos, petKind(g.profile?.look), g.player.yaw || 0, !!g.rocket?.seat]);
-    for (const [id, av] of g.remotePlayers?.avatars || []) if (av.root) owners.push([id, av.root.position, petKind(av.look), av.target?.yaw || 0, !!av.target?.cabin]);
+    if (g.player?.pos) owners.push(['me', g.player.pos, g.adventure ? g.adventure.petOf('me') : petKind(g.profile?.look), g.player.yaw || 0, !!g.rocket?.seat]);
+    for (const [id, av] of g.remotePlayers?.avatars || []) if (av.root) owners.push([id, av.root.position, g.adventure ? g.adventure.petOf(id) : petKind(av.look), av.target?.yaw || 0, !!av.target?.cabin]);
     const seen = new Set();
     for (const [id, p, kind, yaw, aboard] of owners) {
       if (!kind || !SPECIES[kind]) continue;

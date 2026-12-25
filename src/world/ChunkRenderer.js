@@ -166,7 +166,7 @@ export class ChunkRenderer {
           console.warn('Mesh-Worker-Fehler, nutze Hauptthread', e.message);
           this.stopWorkers();
         };
-        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy, gen: this.world.genVersion } });
+        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy, gen: this.world.genVersion, adventure: this.world.adventure } });
         this.workers.push(w);
       }
     } catch (err) {
@@ -465,6 +465,8 @@ export class ChunkRenderer {
         // … und rund um den Spieler auch darunter/darüber (Höhlen, Schächte)
         if (d2 <= R.deepRadius * R.deepRadius) for (let cy = pcy - R.chunksBelow; cy <= pcy + R.chunksAbove; cy++) next.add(chunkKey(cx, cy, cz));
       }
+    // Abenteuer: Burgen und Dörfer sieht man schon von Weitem ganz, nicht nur das Stück in Sichtweite
+    if (under < 24) for (const k of g.sites?.farChunks?.(pcx * 16 + 8, pcz * 16 + 8) || []) next.add(k);
     this.showFar(under < FAR_HIDE_DEPTH);
     if (this.farHidden) this.farAt = '';
     else this.farNext = [pcx, pcz, surfR]; // im nächsten Bild (siehe stepAhead), sonst ruckelt es beim Chunkwechsel

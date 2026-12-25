@@ -59,6 +59,15 @@ function arena(s) {
   return { x: X + 0.5, y, z: Z + 0.5 };
 }
 
+/** Spieler neben den Bewohner mit diesem Beruf stellen. @returns {string} Schlüssel des Bewohners */
+function goTo(s, role, site = s.state.world.gen.sites.town(0, 53)) {
+  const i = site.ready().npcs.findIndex((n) => n.role === role);
+  assert.ok(i >= 0, role);
+  const n = site.npcs[i];
+  s.pl.p = [n.x, n.y, n.z + 1];
+  return `${site.key}:${i}`;
+}
+
 test('Nur der Abenteuermodus hat Helden und Monster, der Bergbau bleibt wie er war', () => {
   const a = setup(),
     b = setup(null);
@@ -158,14 +167,19 @@ test('Anlegen, zerlegen, herstellen: nur was man hat und bezahlen kann', () => {
   send({ t: 'hEquip', id: high.id });
   assert.equal(h.gear.ring, undefined, 'Level zu niedrig');
   send({ t: 'hEquip', id: 'gibtsnicht' });
+  send({ t: 'hScrap', id: high.id });
+  assert.equal(h.bag.length, 1, 'weit weg vom Schmied geht nichts');
+  goTo(s, 'smith');
   send({ t: 'hCraft', slot: 'ring', r: 3 });
   assert.equal(h.bag.length, 1, 'ohne Material kein Stück');
   send({ t: 'hScrap', id: high.id });
   assert.equal(h.bag.length, 0);
   assert.ok(h.mat.e > 0);
-  h.mat = { e: 50, s: 50, t: 0 };
+  h.mat = { e: 90, s: 90, t: 0 };
   send({ t: 'hCraft', slot: 'ring', r: 3, set: 'v' });
-  assert.deepEqual([h.bag[0].s, h.bag[0].r, h.bag[0].c], ['ring', 3, 'v']);
+  assert.equal(h.bag.length, 0, 'ein Dorfschmied kann nichts Episches');
+  send({ t: 'hCraft', slot: 'ring', r: 2, set: 'v' });
+  assert.deepEqual([h.bag[0].s, h.bag[0].r, h.bag[0].c], ['ring', 2, undefined]);
   for (const bad of [{ slot: '__proto__', r: 0 }, { slot: 'ring', r: 99 }, { slot: 'weapon', r: 0, w: 'toString' }, { slot: 'ring', r: 7 }]) send({ t: 'hCraft', ...bad });
   assert.equal(h.bag.length, 1);
 });
@@ -227,7 +241,7 @@ test('Jedes Stück hat ein Bild und jeder Name gibt es auf Englisch', () => {
         }
   });
   for (const k of Object.keys(R.MOBS))
-    for (const e of [0, 1]) {
+    for (const e of [0, 1, 2]) {
       file(`mobs/${R.mobPic(k, e)}.webp`);
       word(R.mobName(k, e));
     }
