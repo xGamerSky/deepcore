@@ -475,6 +475,8 @@ export class Game extends Emitter {
     if (host) return { kind: 'resident', site: host, label: '<span class="key">E</span>Ansprechen' };
     const plant = this.siteFx.consoleNear(p);
     if (plant) return { kind: 'station', site: plant, label: '<span class="key">E</span>Generator' };
+    const spot = this.siteFx.spotNear(p);
+    if (spot) return spot;
     const pet = this.gear.taming.label();
     if (pet) return { kind: 'pet', label: pet };
     if (this.portal.near(p)) return { kind: 'portal', label: `<span class="key">E</span>${this.portal.label}` };
@@ -760,6 +762,7 @@ export class Game extends Emitter {
         else if (it.kind === 'trader') openTrader(this);
         else if (it.kind === 'resident') openResident(this, it.site);
         else if (it.kind === 'station') openStation(this, it.site);
+        else if (it.kind === 'site') it.act();
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);

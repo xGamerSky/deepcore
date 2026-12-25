@@ -1,6 +1,7 @@
 /** Gespräch mit einem Bewohner: Hinweis auf den nächsten großen Ort und Tauschangebote */
 import { resourceName } from '../world/BlockRegistry.js';
 import { escapeHtml } from '../core/util.js';
+import { tr } from '../core/i18n.js';
 import { resIcon } from './InventoryUI.js';
 import { iconUrl } from './Icons.js';
 import { offersOf, residentKey, residentName, residentState, PER_ROUND } from '../multiplayer/Residents.js';
@@ -12,6 +13,7 @@ const HELLO = {
   settler: 'Besuch! Hier draußen kommt selten jemand vorbei. Setz dich ans Feuer.',
   robot: 'Einheit läuft. Letzter Auftrag: Schmiede bewachen. Besucher seit 214 Jahren: 1.',
   researcher: 'Tür zu, es zieht! Wir bohren hier nach altem Eis. Kaffee ist leider aus.',
+  xeno: 'Du leuchtest ja gar nicht! Bist du krank? Setz dich an den Kristall, der wärmt.',
   fisher: 'Pst, nicht so laut. Unter dem Eis sind heute richtig viele unterwegs.',
 };
 
@@ -19,6 +21,7 @@ const HELLO = {
 const SIGN = {
   ignis: 'steigt Rauch über einem alten Tempel auf.',
   glacius: 'blinkt das rote Licht einer verlassenen Station.',
+  nexaris: 'ragt eine Lichtsäule in den Himmel.',
 };
 
 /** Nächster großer Ort, den der Spieler noch nicht kennt */
@@ -26,6 +29,20 @@ function nextBig(game, site) {
   const seen = game.playerState.places || [],
     planet = game.state.meta.planet;
   return game.state.world.gen.sites.around('large', site.x, site.z, 6500).find(({ site: s }) => !seen.includes(`${planet}:${s.kind}:${s.x},${s.z}`));
+}
+
+const dirTo = (big, site) => DIRS[Math.round((((Math.atan2(big.site.x - site.x, -(big.site.z - site.z)) / (Math.PI * 2)) * 8 + 8) % 8)) % 8];
+const kmTo = (big) => (big.d / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+function markPlace(game, s) {
+  if (!(game.state.waypoints || []).some((w) => Math.hypot(w.x - s.x, w.z - s.z) < 3)) game.net.sendToHost({ t: 'waypoint', op: 'add', n: s.name, x: s.x, y: s.y + 1, z: s.z });
+}
+
+/** Blick durch das Fernrohr einer Sternwarte: zeigt den nächsten unbekannten großen Ort */
+export function lookAround(game, site) {
+  const big = nextBig(game, site);
+  if (!big) return game.ui.toast('Alle großen Orte in der Gegend kennst du schon.', 'info');
+  markPlace(game, big.site);
+  game.ui.toast(`Durchs Fernrohr entdeckt: ${tr(big.site.name)}, etwa ${kmTo(big)} km im ${dirTo(big, site)}. Wegpunkt gesetzt.`, 'good', 7000);
 }
 
 export function openResident(game, site) {
@@ -46,9 +63,8 @@ export function openResident(game, site) {
         return `<div class="trade-row">${iconOf(o.give)}<div class="grow"><b>${o.n}× ${escapeHtml(nameOf(o.give))}</b><div class="muted">Im Lager: ${have}</div></div><span class="muted">→</span>${iconOf(o.get)}<div class="grow"><b>${o.m}× ${escapeHtml(nameOf(o.get))}</b><div class="muted">${left > 0 ? `Noch ${left}×` : 'Aufgebraucht'}</div></div><button class="primary" ${ok ? '' : 'disabled'} data-act="swap" data-arg="${i}:${s.r}">Tauschen</button></div>`;
       };
       const wait = s.t ? Math.max(1, Math.ceil((s.t - Date.now()) / 60000)) : 0;
-      const dir = big && DIRS[Math.round((((Math.atan2(big.site.x - site.x, -(big.site.z - site.z)) / (Math.PI * 2)) * 8 + 8) % 8)) % 8];
       const hint = big
-        ? `<div class="row"><div class="grow">Halte dich nach ${dir}: Nach etwa ${(big.d / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} km ${SIGN[planet]}</div><button data-act="mark">📍 Wegpunkt</button></div>`
+        ? `<div class="row"><div class="grow">Halte dich nach ${dirTo(big, site)}: Nach etwa ${kmTo(big)} km ${SIGN[planet]}</div><button data-act="mark">📍 Wegpunkt</button></div>`
         : '<div>Alle großen Orte in der Gegend kennst du schon.</div>';
       return `<p class="muted">${HELLO[site.resident.type]}</p>
         <div class="section-title">Hinweis</div>${hint}
@@ -63,8 +79,7 @@ export function openResident(game, site) {
         game.sound.play('coin', 0.5);
       },
       mark: () => {
-        const b = big.site;
-        game.net.sendToHost({ t: 'waypoint', op: 'add', n: b.name, x: b.x, y: b.y + 1, z: b.z });
+        markPlace(game, big.site);
         game.ui.toast('Wegpunkt gesetzt – der Kompass zeigt den Weg.', 'good');
       },
     },

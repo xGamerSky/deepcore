@@ -179,6 +179,12 @@ part('lightbox_off', 'Leuchtblock', 'rock', 2, 1, 15, '#59616a', { drop: 'lightb
 part('screen', 'Bildschirm', 'rock', 2, 1, 15, '#2a8f9a', { tiles: ['screen'] });
 part('cloth_red', 'Roter Stoff', 'soil', 0.8, 1, 4, '#c0282d', { tiles: ['wool_red'] });
 part('cloth_white', 'Weißer Stoff', 'soil', 0.8, 1, 4, '#e9e4d8', { tiles: ['wool_white'] });
+// Schmuckkristalle: sehen wertvoll aus, sind aber kein Erz
+for (const [key, name, c] of [['teal', 'Türkiser Kristall', '#8cfff2'], ['pink', 'Rosa Kristall', '#ff86e2'], ['blue', 'Blauer Kristall', '#86c2ff'], ['violet', 'Violetter Kristall', '#b392ff'], ['amber', 'Bernsteinfarbener Kristall', '#ffb866']])
+  part('crystal_' + key, name, 'rock', 2, 1, 12, c, { tiles: [{ t: 'diamond', c }] });
+for (const [key, name, c, t] of [['cap_pink', 'Rosa Pilzhut', '#ff8ac0', 'snow'], ['cap_teal', 'Türkiser Pilzhut', '#62f0d8', 'snow'], ['cap_spot', 'Heller Pilzhut', '#fff4dc', 'snow'], ['stem', 'Pilzstiel', '#fff0dc', 'limestone']])
+  part(key, name, 'soil', 0.8, 1, 4, c, { tiles: [{ t, c }] });
+PARTS.push([id++, 'lightbridge', 'Lichtbrücke', 'rock', 0.6, 1, 1, '#7ff3ee', null, { see: 'glass_cyan', drop: 'none' }]);
 
 /** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
 export const PART_PLACE = {

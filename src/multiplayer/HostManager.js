@@ -43,7 +43,7 @@ import { ROD_RANGE, BITE_S, STAGES, GROW_DRY, GROW_WET, WATER_REACH, biteWait, r
 import { buildPlan } from './BuildPlans.js';
 import { WorldEvents } from './WorldEvents.js';
 import { onResident } from './Residents.js';
-import { onPower, lockedAt } from './SitePower.js';
+import { onPower, onSong, onBridge, lockedAt } from './SitePower.js';
 import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -1291,6 +1291,10 @@ export class HostManager {
           return this.onRights(pl, msg);
         case 'sitePower':
           return onPower(this, pl, msg);
+        case 'siteSong':
+          return onSong(this, pl, msg);
+        case 'siteBridge':
+          return onBridge(this, pl, msg);
         case 'resident':
           return onResident(this, pl, msg);
         case 'trade':
@@ -1427,7 +1431,8 @@ export class HostManager {
     const rejected = (why) => this.reply(pl.id, { t: 'mineFail', x, y, z, why });
     if (!id || block.unbreakable) return rejected('');
     if (baseProtected(x, y, z)) return rejected(BASE_MSG);
-    if (block.loot && lockedAt(this.state, this.cur, x, y, z)) return rejected('Verriegelt: Erst muss der Generator der Station laufen.');
+    const shut = block.loot && lockedAt(this.state, this.cur, x, y, z);
+    if (shut) return rejected(shut);
     const check = mineCheck(stats.tool, block, world.gen.hardnessAt(x, y, z, id));
     if (!check.ok) return rejected(check.why);
     const ex = pl.p[0],

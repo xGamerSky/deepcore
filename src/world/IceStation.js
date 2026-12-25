@@ -99,6 +99,18 @@ function dome(b) {
   b.box(-3, 0, -14, 3, 4, -8, (x, y, z) => (y === 0 ? 'steel_dark' : abs(x) === 3 || y === 4 ? (hypot(x, z) < 8 ? undefined : y === 4 && b.rnd(x, 1, z) < 0.6 ? 'snow' : 'container') : null));
   for (const x of [-2, 2]) b.box(x, 1, -14, x, 3, -14, 'steel_dark');
   b.box(-1, 1, -9, 1, 3, -7, null);
+  // Rampe davor: führt hinauf durch höheres Gelände oder hinunter zu tieferem
+  for (let k = 1; k <= 12; k++) {
+    const z = -14 - k,
+      g = [-2, 0, 2].map((x) => b.ground(x, z)),
+      up = Math.max(...g) > 0,
+      h = up ? Math.min(k - 1, Math.max(...g)) : Math.max(1 - k, Math.min(...g));
+    for (let x = -2; x <= 2; x++) {
+      for (let y = h + 1; y <= Math.max(h + 4, b.ground(x, z) + 1); y++) b.set(x, y, z, null);
+      for (let y = h; y > Math.min(h, b.ground(x, z)) - 2; y--) b.set(x, y, z, 'snow');
+    }
+    if (k > 2 && g.every((v) => Math.abs(v - h) <= 1)) break;
+  }
   // Einrichtung
   for (const [x, z, k] of [[-6, 4, 'crate'], [-6, 5, 'crate'], [-5, 5, 'barrel'], [6, 4, 'barrel'], [6, 3, 'crate'], [0, 7, 'screen'], [-1, 7, 'screen'], [1, 7, 'screen'], [5, -5, 'crate']]) b.set(x, 1, z, k);
   b.set(-6, 2, 5, 'crate');

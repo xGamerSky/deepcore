@@ -2158,6 +2158,29 @@ Leuchtblock|Light block
 Bildschirm|Screen
 Roter Stoff|Red cloth
 Weißer Stoff|White cloth
+Schwebende Kristallstadt|Floating crystal city
+Singender Steinkreis|Singing stone circle
+Pilzdorf|Mushroom village
+Alte Sternwarte|Old observatory
+Schwebende Felsen|Floating rocks
+Springpilze|Bouncy mushrooms
+Leuchtteich|Glowing pond
+Du leuchtest ja gar nicht! Bist du krank? Setz dich an den Kristall, der wärmt.|You're not glowing at all! Are you ill? Sit by the crystal, it's warm.
+Verriegelt: Erst muss die Melodie des Steinkreises erklingen.|Locked: the melody of the stone circle has to be played first.
+Durchs Fernrohr schauen|Look through the telescope
+Melodie anhören|Listen to the melody
+Kristall anschlagen|Strike the crystal
+Lichtsäule|Pillar of light
+Türkiser Kristall|Teal crystal
+Rosa Kristall|Pink crystal
+Blauer Kristall|Blue crystal
+Violetter Kristall|Violet crystal
+Bernsteinfarbener Kristall|Amber crystal
+Rosa Pilzhut|Pink mushroom cap
+Türkiser Pilzhut|Teal mushroom cap
+Heller Pilzhut|Pale mushroom cap
+Pilzstiel|Mushroom stem
+Lichtbrücke|Light bridge
 Entdeckter Ort|Discovered place
 Ansprechen|Talk
 Hinweis|Hint
@@ -2471,6 +2494,9 @@ export const EN_PATTERNS = [
   [/^(.+) tauscht (\d+)× (.+) gegen (\d+)× (.+)\.$/, (p, n, a, m, b) => `${p} swaps ${n}× ${t(a)} for ${m}× ${t(b)}.`],
   [/^(.+) hat den großen Schatz gefunden: (.+)!$/, (p, n) => `${p} has found the great treasure: ${t(n)}!`],
   [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km blinkt das rote Licht einer verlassenen Station\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, the red light of an abandoned station is blinking.`],
+  [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km ragt eine Lichtsäule in den Himmel\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, a pillar of light rises into the sky.`],
+  [/^Durchs Fernrohr entdeckt: (.+), etwa ([\d,.]+) km im (\S+)\. Wegpunkt gesetzt\.$/, (p, n, d) => `Spotted through the telescope: ${t(p)}, about ${n.replace(',', '.')} km to the ${t(d)}. Waypoint set.`],
+  [/^(.+) hat die Melodie nachgespielt: Der Steinkreis öffnet sich!$/, '$1 played the melody: the stone circle opens!'],
   [/^(.+) hat die Station wieder eingeschaltet!$/, '$1 has switched the station back on!'],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],

@@ -343,6 +343,15 @@ export class Sound {
     o.stop(t + len + 0.02);
   }
 
+  /** Angeschlagener Kristall: glockenhell, klingt lange nach */
+  chime(f, gain = 1) {
+    if (gain <= 0.02 || this.volume <= 0) return;
+    const ctx = this._ensure();
+    if (!ctx) return;
+    const v = this.volume * gain;
+    for (const [k, len, vol] of [[1, 2.2, 0.2], [2.01, 1.4, 0.08], [3.98, 0.7, 0.045], [0.5, 1.8, 0.07]]) this._tone(ctx.currentTime, len, 'sine', f * k, f * k, v * vol);
+  }
+
   /** Effekt-Sounds für Flüssigkeiten und Ausrüstung */
   playFx(kind, gain = 1) {
     if (gain <= 0.02 || this.volume <= 0) return;

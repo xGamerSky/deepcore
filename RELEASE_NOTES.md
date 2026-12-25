@@ -5,7 +5,11 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Orte auf Ignis (nur neue Welten):** Vulkantempel, verlassene Schmieden, zerbrochene Brücken über Lavaflüsse, Lager von Siedlern, Basaltsäulen und Dampfquellen. Tempel liegen meist mehr als 2 km auseinander
 - **Orte auf Glacius (nur neue Welten):** Stationen unter dem Eis, eingefrorene Schiffe, Forscherlager, Hütten von Eisfischern, Eisbögen und blaue Eishöhlen
 - **Stationen einschalten:** Bringt Kohle oder Uranerz ins gemeinsame Lager und startet unten den Generator: Das Licht geht an, das Eis taut und die Schatzkammer öffnet sich
-- **Neue Bausteine:** Stahlwände, Containerwand, Leuchtblock, Bildschirm und Stoff könnt ihr dort abbauen und zu Hause verbauen
+- **Orte auf Nexaris (nur neue Welten):** Schwebende Kristallstädte, singende Steinkreise, Pilzdörfer, alte Sternwarten, schwebende Felsen, Springpilze und Leuchtteiche
+- **Kristallstadt:** Eine Lichtsäule trägt euch nach oben (Shift: wieder hinunter), und zwischen den Inseln entstehen Brücken aus Licht vor euren Füßen
+- **Singender Steinkreis:** Hört euch am Altar die Melodie an und schlagt die Kristalle in derselben Reihenfolge an – dann öffnet sich die Kammer darunter
+- **Neue Bausteine:** Stahlwände, Containerwand, Leuchtblock, Bildschirm, Stoff, bunte Schmuckkristalle und Pilzhüte könnt ihr dort abbauen und zu Hause verbauen
+- **Schneller wieder zusammen:** Reist der Host zu einem anderen Planeten, sind Mitspieler nach wenigen Sekunden wieder verbunden statt nach bis zu einer halben Minute
 - **Rauchsäulen:** Tempel erkennt ihr schon aus über 800 m Entfernung am Rauch, nachts glüht es dort
 - **Bewohner:** Siedler und alte Roboter tauschen Waren aus dem Lager gegen Seltenes und verraten den Weg zum nächsten Tempel
 - **Tempelschatz:** In der Haupttruhe liegen Erze aus mehreren Schichten und 5 Energiekerne

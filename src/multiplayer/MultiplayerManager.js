@@ -219,8 +219,15 @@ export class MultiplayerManager extends Emitter {
           ),
         30000,
       );
+      // Host während des Beitritts weg (z. B. gerade abgereist): nicht erst die 30 s abwarten
+      const off = this.on('disconnected', (reason) => {
+        clearTimeout(timer);
+        off();
+        reject(new Error(reason));
+      });
       peer.on('open', () => {
         clearTimeout(timer);
+        off();
         resolve();
       });
     });

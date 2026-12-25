@@ -1,5 +1,5 @@
 /**
- * Bewohner abgelegener Orte: Siedler, Forscher und alte Roboter tauschen Waren aus dem gemeinsamen Lager gegen Seltenes.
+ * Bewohner abgelegener Orte: Siedler, Forscher, alte Roboter und Außerirdische tauschen Waren aus dem gemeinsamen Lager gegen Seltenes.
  * Was sie anbieten, folgt aus Ort und Runde; der Host merkt sich nur, wie oft getauscht wurde
  * (meta.residents: Ort -> { r: Runde, used: [n, n, n], t: Zeitpunkt der nächsten Lieferung }).
  */
@@ -10,21 +10,26 @@ export const PER_ROUND = 3;
 export const RESTOCK_MIN = 25;
 /** Tauschkurs: So viel mehr Wert bekommt man zurück */
 const GOOD_DEAL = 1.3;
+/** Mehr als so viele Stücke (bis zum Doppelten) will niemand haben, auch nicht für teure Kristalle */
+const MOST = 40;
 
 const WANTS = {
   settler: ['wheat', 'carrot', 'pumpkin', 'carp', 'trout'],
   robot: ['copper_bar', 'iron_bar', 'silver_bar', 'tin_bar'],
   researcher: ['circuit', 'pumpkin', 'copper_bar', 'wheat'],
   fisher: ['carrot', 'wheat', 'planks', 'coal'],
+  xeno: ['iron_bar', 'pumpkin', 'planks', 'gold_bar', 'circuit'],
 };
 const GIVES = {
   ignis: { settler: ['sulfur', 'ruby', 'cobalt'], robot: ['circuit', 'cobalt', 'energyCores'] },
   glacius: { researcher: ['sapphire', 'lithium', 'energyCores'], fisher: ['icefish', 'frostcrystal', 'aquamarine'] },
+  nexaris: { xeno: ['nexium', 'resocrystal', 'energyCores'] },
 };
 const NAMES = {
   settler: ['Aldo', 'Mira', 'Brann', 'Tessa', 'Ivo', 'Runa', 'Kjell', 'Ylva'],
   robot: ['K-7', 'BR-12', 'Otto-3', 'M-04', 'Rost-9'],
   researcher: ['Dr. Falk', 'Dr. Lind', 'Dr. Nyberg', 'Dr. Okoye', 'Dr. Haas', 'Dr. Sato'],
+  xeno: ['Oruu', 'Quiri', 'Vexa', 'Lumo', 'Ishka', 'Zeli', 'Nuuma'],
   fisher: ['Piet', 'Solveig', 'Hauke', 'Inga', 'Tjark', 'Maren'],
 };
 const CORE_VALUE = 4000;
@@ -53,7 +58,7 @@ export function offersOf(planet, site, round) {
       m = 1;
       n = Math.ceil(vGet / (vGive * GOOD_DEAL));
     }
-    return { give, n: Math.max(1, n), get, m: Math.min(m, 40) };
+    return { give, n: Math.max(1, Math.min(n, Math.round(MOST * (1 + r(5 + i))))), get, m: Math.min(m, 40) };
   });
 }
 

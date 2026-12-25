@@ -459,8 +459,9 @@ export class ChunkRenderer {
         const d2 = (cx - pcx) ** 2 + (cz - pcz) ** 2;
         if (d2 > surfR * surfR) continue;
         // Oberfläche der Spalte (bei Bergen mehrere Chunk-Ebenen, inkl. Baumkronen) immer …
-        const [lo, hi] = g.columnRange(cx, cz);
-        for (let cy = Math.min(-1, toChunk(lo - 2)); cy <= Math.max(0, toChunk(hi + 24)); cy++) next.add(chunkKey(cx, cy, cz));
+        const [lo, hi] = g.columnRange(cx, cz),
+          top = Math.max(hi + 24, g.sites?.roof(cx, cz) ?? -1e9); // hohe Bauwerke, schwebende Inseln
+        for (let cy = Math.min(-1, toChunk(lo - 2)); cy <= Math.max(0, toChunk(top)); cy++) next.add(chunkKey(cx, cy, cz));
         // … und rund um den Spieler auch darunter/darüber (Höhlen, Schächte)
         if (d2 <= R.deepRadius * R.deepRadius) for (let cy = pcy - R.chunksBelow; cy <= pcy + R.chunksAbove; cy++) next.add(chunkKey(cx, cy, cz));
       }

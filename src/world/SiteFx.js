@@ -1,11 +1,12 @@
 /**
- * Leben an den Orten (Sites.js): Rauchsäulen, die man von Weitem sieht, Dampfquellen, die ausbrechen, und die
- * Bewohner. Nur Darstellung – handeln und tauschen regelt der Host (multiplayer/Residents.js).
+ * Leben an den Orten (Sites.js): Rauchsäulen, die man von Weitem sieht, Dampfquellen, die ausbrechen, Lichtsäulen,
+ * Springpilze, Klangkristalle und die Bewohner. Nur Darstellung und Bewegung des eigenen Spielers – handeln und tauschen regelt der Host (multiplayer/Residents.js).
  */
 import { MeshBuilder, StandardMaterial, DynamicTexture, Color3, TransformNode, Mesh } from '../core/babylon.js';
 import { buildAvatar } from '../player/AvatarModel.js';
 import { hash3 } from './Noise.js';
-import { isPowered } from '../multiplayer/SitePower.js';
+import { isPowered, BRIDGE_REACH } from '../multiplayer/SitePower.js';
+import { lookAround } from '../ui/ResidentUI.js';
 import { residentKey } from '../multiplayer/Residents.js';
 
 const SEE = { large: 860, medium: 260, small: 150 };
@@ -251,6 +252,76 @@ export class SiteFx {
     return this.settler(r, PARKA, OILSKIN);
   }
 
+  /** Bewohner von Nexaris: schmal, großer Kopf mit dunklen Augen, leuchtende Fühler, Umhang */
+  xeno(r) {
+    const s = this.game.scene,
+      n = Math.floor(hash3(r.x, 5, r.z, 77) * 1e6),
+      [skin, dark, robe, trim] = [['#7fd6c4', '#5aa898', '#4a3a7a', '#ff86e2'], ['#a99be6', '#8274c0', '#235a63', '#5ef2e2'], ['#e0a3cf', '#b77ba8', '#2f3f73', '#ffd27a']][n % 3],
+      k = 'xeno' + (n % 3),
+      root = new TransformNode('xeno', s),
+      body = new TransformNode('xenoBody', s),
+      head = new TransformNode('xenoHead', s),
+      arms = [];
+    const box = (parent, w, h, d, x, y, z, key, hex, glow) => {
+      const b = MeshBuilder.CreateBox('xenoPart', { width: w, height: h, depth: d }, s);
+      b.position.set(x, y, z);
+      b.material = this.mat(k + key, hex, glow);
+      b.parent = parent;
+      b.isPickable = false;
+      return b;
+    };
+    body.parent = root;
+    head.parent = body;
+    head.position.y = 1.32;
+    for (const x of [-0.11, 0.11]) {
+      box(root, 0.11, 0.42, 0.12, x, 0.24, 0, 'dark', dark);
+      box(root, 0.15, 0.08, 0.26, x, 0.04, 0.05, 'skin', skin, 0.3);
+    }
+    // Umhang: nach unten weiter, mit leuchtendem Saum
+    box(body, 0.34, 0.34, 0.24, 0, 1.06, 0, 'robe', robe);
+    box(body, 0.4, 0.3, 0.3, 0, 0.78, 0, 'robe', robe);
+    box(body, 0.48, 0.26, 0.38, 0, 0.52, 0, 'robe', robe);
+    box(body, 0.5, 0.04, 0.4, 0, 0.4, 0, 'trim', trim, 0.8);
+    box(body, 0.06, 0.62, 0.02, 0, 0.84, 0.17, 'trim', trim, 0.8);
+    box(body, 0.42, 0.08, 0.32, 0, 1.24, 0, 'robeL', trim, 0.25);
+    box(body, 0.1, 0.12, 0.1, 0, 1.31, 0, 'dark', dark);
+    // Kopf: oben breit, unten schmal
+    box(head, 0.3, 0.12, 0.3, 0, 0.1, 0.01, 'skin', skin, 0.3);
+    box(head, 0.44, 0.24, 0.42, 0, 0.27, 0, 'skin', skin);
+    box(head, 0.36, 0.1, 0.36, 0, 0.43, -0.01, 'skin', skin);
+    const eyes = [];
+    for (const x of [-1, 1]) {
+      const e = box(head, 0.13, 0.15, 0.03, x * 0.115, 0.26, 0.21, 'eye', '#0e1020');
+      box(e, 0.04, 0.045, 0.012, -0.025, 0.035, 0.016, 'shine', '#ffffff', 1);
+      eyes.push(e);
+      for (let i = 0; i < 3; i++) box(head, 0.035, 0.1, 0.035, x * (0.11 + i * 0.03), 0.52 + i * 0.09, -0.06 - i * 0.025, 'dark', dark);
+      box(head, 0.09, 0.09, 0.09, x * 0.19, 0.81, -0.12, 'trim', trim, 0.8);
+      const a = new TransformNode('xenoArm', s);
+      a.parent = body;
+      a.position.set(x * 0.23, 1.2, 0);
+      box(a, 0.12, 0.26, 0.15, 0, -0.1, 0, 'robe', robe);
+      box(a, 0.075, 0.4, 0.075, 0, -0.42, 0, 'skin', skin);
+      for (const q of [-0.03, 0.03]) box(a, 0.03, 0.13, 0.05, q, -0.67, 0, 'skin', skin);
+      arms.push(a);
+    }
+    box(head, 0.1, 0.015, 0.02, 0, 0.11, 0.165, 'dark', dark);
+    root.position.set(r.x, r.y, r.z);
+    root.rotation.y = r.yaw;
+    return {
+      root,
+      move: (t, near) => {
+        body.position.y = Math.sin(t * 1.6) * 0.015;
+        head.rotation.z = Math.sin(t * 0.7) * 0.06 + (near ? 0.08 : 0);
+        head.rotation.y = near ? 0 : Math.sin(t * 0.4) * 0.6;
+        arms[0].rotation.x = Math.sin(t * 1.1) * 0.06;
+        arms[1].rotation.x = near ? -2.4 : -Math.sin(t * 1.1) * 0.06;
+        arms[1].rotation.z = near ? 0.25 + Math.sin(t * 5) * 0.25 : 0;
+        for (const e of eyes) e.scaling.y = t % 3.7 < 0.12 ? 0.1 : 1;
+      },
+      dispose: () => root.dispose(),
+    };
+  }
+
   settler(r, looks = LOOKS, coats = COATS) {
     const n = Math.floor(hash3(r.x, 5, r.z, 77) * 1e6),
       av = buildAvatar(this.game.scene, looks[n % looks.length], coats[(n >> 4) % coats.length], 'settler', { tool: false });
@@ -275,13 +346,14 @@ export class SiteFx {
       want = new Map();
     if (this.sites)
       for (const size of this.sites.sizes)
-        for (const { site } of this.sites.around(size, p.x, p.z, SEE[size])) if (site.smoke || site.vent || site.resident || site.beacon || site.lamps) want.set(`${site.kind}:${site.x},${site.z}`, site);
+        for (const { site } of this.sites.around(size, p.x, p.z, SEE[size])) if (site.smoke || site.vent || site.resident || site.beacon || site.lamps || site.bounce) want.set(`${site.kind}:${site.x},${site.z}`, site);
     for (const [k, o] of this.live)
       if (want.get(k) !== o.site) {
         o.smoke?.dispose();
         o.steam?.dispose();
         o.npc?.dispose();
         o.beacon?.dispose();
+        for (const x of o.extra || []) x.dispose();
         this.live.delete(k);
       }
     for (const [k, site] of want) {
@@ -299,6 +371,7 @@ export class SiteFx {
     const g = this.game,
       p = g.player.pos;
     this.t += dt;
+    this.carry(dt);
     if ((this.look -= dt) <= 0) {
       this.look = 0.7;
       this.scan();
@@ -308,6 +381,8 @@ export class SiteFx {
         d = Math.hypot(s.x - p.x, s.z - p.z);
       if (o.smoke) this.drift(o.smoke, dt, d);
       if (s.beacon) this.blink((o.beacon ||= this.light(s.beacon, s.size === 'large' ? 11 : 4)), s.power && this.powered(s), d);
+      if (s.lifts) this.shine(o, d);
+      if (s.song) this.sing(o, d);
       if (o.steam) {
         const now = (Date.now() / 1000 + o.phase) % ERUPT_EVERY,
           on = now < ERUPT_FOR,
@@ -378,13 +453,174 @@ export class SiteFx {
   lampsNear(p) {
     const out = [];
     for (const { site } of this.live.values()) {
-      if (!site.lamps || !this.powered(site)) continue;
+      if (!site.lamps || (!site.song && !this.powered(site))) continue;
       for (const l of site.lamps) {
         const d = (l.x - p.x) ** 2 + (l.y - p.y) ** 2 + (l.z - p.z) ** 2;
         if (d < 32 * 32) out.push({ x: l.x, y: l.y, z: l.z, d, lava: false, lamp: l.range || 15, col: l.col });
       }
     }
     return out;
+  }
+
+  // ------------------------------------------------------------------ Nexaris
+
+  /** Lichtsäulen, Springpilze und Lichtbrücken wirken auf den eigenen Spieler */
+  carry(dt) {
+    const g = this.game,
+      pl = g.player,
+      p = pl.pos;
+    this.beam = null;
+    if (pl.seatPos || pl.grapple) return;
+    this.askT = (this.askT || 0) - dt;
+    for (const { site } of this.live.values()) {
+      for (const l of site.lifts || []) {
+        if (Math.hypot(p.x - l.x, p.z - l.z) > l.r || p.y < l.y - 1 || p.y > l.top + 1.5) continue;
+        const down = g.input.isDown('ShiftLeft') || g.input.isDown('ShiftRight');
+        this.beam = l;
+        pl.vel.y = down ? -9 : Math.max(-3, Math.min(10, (l.top + 0.12 - p.y) * 6)) + 0.4;
+        if (!this.wasBeam) g.sound.chime(330, 0.5);
+      }
+      for (const b of site.bounce || []) {
+        if (!pl.onGround || p.y < b.y - 0.2 || p.y > b.y + 0.4 || Math.hypot(p.x - b.x, p.z - b.z) > b.r) continue;
+        pl.vel.y = 17;
+        pl.onGround = false;
+        g.sound._ensure() && g.sound._tone(g.sound.ctx.currentTime, 0.32, 'sine', 190, 520, g.sound.volume * 0.22);
+        g.effects.burst(p.x, p.y, p.z, '#ffd0ea', 10, 1.4);
+      }
+      if (site.bridges && this.askT <= 0) this.askBridge(site, p);
+    }
+    this.wasBeam = !!this.beam;
+  }
+
+  /** Fehlt vor den Füßen ein Stück Lichtbrücke? Dann den Host darum bitten */
+  askBridge(site, p) {
+    const g = this.game,
+      w = g.state.world;
+    let lack = 0;
+    for (const b of site.bridges)
+      for (const [x, y, z] of b.cells) {
+        if (Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) > BRIDGE_REACH - 1.5 || Math.abs(y + 1 - p.y) > 5 || w.getBlock(x, y, z)) continue;
+        if (lack++ < 6) g.effects.burst(x + 0.5, y + 1, z + 0.5, '#9ff6ee', 3, 0.7);
+      }
+    if (!lack) return;
+    this.askT = 0.2;
+    g.net.sendToHost({ t: 'siteBridge', x: site.x, z: site.z });
+    if (this.t - (this.rang || 0) > 0.35) g.sound.chime([523, 587, 698, 784, 880][Math.floor(this.t * 3) % 5], 0.35);
+    this.rang = this.t;
+  }
+
+  /** Lichtsäule, unten hell und nach oben verblassend */
+  shine(o, dist) {
+    const g = this.game;
+    o.extra ||= o.site.lifts.flatMap((l) =>
+      [[2.9, 0.38], [1.3, 0.42]].map(([d, a]) => {
+        const m = new StandardMaterial('siteRay', g.scene),
+          c = MeshBuilder.CreateCylinder('siteRay', { height: l.ray, diameter: d, tessellation: 20, cap: Mesh.NO_CAP }, g.scene);
+        if (!this.rayTex) {
+          const t = (this.rayTex = new DynamicTexture('siteRay', { width: 4, height: 256 }, g.scene, true)),
+            x = t.getContext(),
+            v = x.createLinearGradient(0, 0, 0, 256);
+          for (const [k, q] of [[0, 0], [0.5, 0.35], [1, 0.8]]) v.addColorStop(k, `rgba(255,255,255,${q})`);
+          x.clearRect(0, 0, 4, 256);
+          x.fillStyle = v;
+          x.fillRect(0, 0, 4, 256);
+          t.hasAlpha = true;
+          t.update();
+        }
+        m.diffuseTexture = this.rayTex;
+        m.useAlphaFromDiffuseTexture = true;
+        m.disableLighting = true;
+        m.emissiveColor = new Color3(0.4, 1, 0.95);
+        m.specularColor = Color3.Black();
+        m.disableDepthWrite = true;
+        m.backFaceCulling = false;
+        m.alphaMode = 1; // additiv
+        c.material = m;
+        c.isPickable = false;
+        c.applyFog = false;
+        c.position.set(l.x, l.y + l.ray / 2, l.z);
+        return {
+          c,
+          a,
+          dispose() {
+            m.dispose();
+            c.dispose();
+          },
+        };
+      }),
+    );
+    const day = g.day?.light ?? 1,
+      edge = Math.max(0, Math.min(1, (850 - dist) / 150)),
+      wide = 1 + dist / 220;
+    for (const r of o.extra) {
+      if (!r.c) continue;
+      r.c.scaling.set(wide, 1, wide);
+      r.c.visibility = r.a * (this.beam ? 0.35 : 1) * (0.5 + 0.35 * (1 - day)) * (0.92 + Math.sin(this.t * 2.1) * 0.08) * edge;
+    }
+    // nachts glimmen die Kristalle der Inseln
+    o.halos ||= o.site.halos.map((q) => {
+      const h = this.light(q, q.size);
+      h.m.emissiveColor.set(...q.col);
+      o.extra.push({ dispose: h.dispose });
+      return h;
+    });
+    for (const [i, h] of o.halos.entries()) h.p.visibility = Math.max(0, 0.8 - day) * (0.85 + Math.sin(this.t * 0.9 + i * 2) * 0.15) * edge;
+    const l = o.site.lifts[0];
+    if (dist < 60 && Math.random() < 0.25) g.effects.burst(l.x + (Math.random() - 0.5) * 2.4, l.y + Math.random() * (l.top - l.y), l.z + (Math.random() - 0.5) * 2.4, '#b8fff6', 1, 0.5);
+  }
+
+  /** Ein Kristall wurde angeschlagen (n) oder der Altar spielt die Melodie vor (-1) */
+  onSong(x, z, n) {
+    for (const o of this.live.values()) {
+      const s = o.site;
+      if (!s.song || s.x !== x || s.z !== z) continue;
+      o.tune = n < 0 ? s.song.seq.map((k, i) => ({ k, t: this.t + 0.3 + i * 0.75 })) : [...(o.tune || []).filter((q) => q.t <= this.t), { k: n, t: this.t }];
+    }
+  }
+
+  /** Klangkristalle: leuchten beim Klingen auf */
+  sing(o, dist) {
+    const { notes } = o.site.song,
+      g = this.game;
+    if (dist > 90 && !o.extra) return;
+    o.extra ||= notes.map((q) => {
+      const l = this.light({ x: q.x, y: q.y + 1, z: q.z }, 7);
+      l.m.emissiveColor.set(...q.col);
+      l.v = 0;
+      return l;
+    });
+    for (const q of o.tune || [])
+      if (!q.done && q.t <= this.t) {
+        q.done = true;
+        const c = notes[q.k];
+        o.extra[q.k].v = 1;
+        g.sound.chime(c.f, Math.max(0, 1 - dist / 60));
+        g.effects.burst(c.x, c.y + 1, c.z, Color3.FromArray(c.col).toHexString(), 14, 1.6);
+      }
+    if (o.tune) o.tune = o.tune.filter((q) => !q.done);
+    const night = 1 - (g.day?.light ?? 1);
+    for (const l of o.extra) {
+      l.v = Math.max(0, l.v - g.engine.getDeltaTime() / 1100);
+      l.p.visibility = Math.min(1, l.v * 1.2 + 0.1 + night * 0.2) * Math.max(0, Math.min(1, (90 - dist) / 30));
+    }
+  }
+
+  /** Klangkristall, Altar, Fernrohr oder Lichtsäule direkt vor dem Spieler */
+  spotNear(p) {
+    if (this.beam) return { kind: 'info', label: 'Lichtsäule · <span class="key">Shift</span>nach unten' };
+    const g = this.game,
+      by = (q, r) => q && Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 3;
+    for (const { site: s } of this.live.values()) {
+      if (by(s.scope, 2.8)) return { kind: 'site', label: '<span class="key">E</span>Durchs Fernrohr schauen', act: () => lookAround(g, s) };
+      if (!s.song) continue;
+      const strike = (n) => () => g.net.sendToHost({ t: 'siteSong', x: s.x, z: s.z, n });
+      // Altar und Kristalle stehen dicht beieinander: das Nächste zählt
+      const far = (q) => Math.hypot(q.x - p.x, q.z - p.z),
+        n = [s.power, ...s.song.notes].reduce((m, q, i, l) => (by(q, 2.4) && (m < 0 || far(q) < far(l[m])) ? i : m), -1) - 1;
+      if (n === -1) return { kind: 'site', label: '<span class="key">E</span>Melodie anhören', act: strike(-1) };
+      if (n >= 0) return { kind: 'site', label: '<span class="key">E</span>Kristall anschlagen', act: strike(n) };
+    }
+    return null;
   }
 
   /** Eine Station wurde eingeschaltet */
@@ -401,7 +637,7 @@ export class SiteFx {
   /** Schaltpult einer Station direkt vor dem Spieler (für [E]) */
   consoleNear(p) {
     for (const { site } of this.live.values()) {
-      const c = site.power;
+      const c = !site.song && site.power;
       if (c && Math.hypot(c.x - p.x, c.z - p.z) < 3 && Math.abs(c.y - p.y) < 3) return site;
     }
     return null;
@@ -422,8 +658,10 @@ export class SiteFx {
       o.steam?.dispose();
       o.npc?.dispose();
       o.beacon?.dispose();
+      for (const x of o.extra || []) x.dispose();
     }
     this.live.clear();
+    this.rayTex?.dispose();
     this.puff?.dispose();
     this.halo?.dispose();
     for (const m of Object.values(this.mats)) m.dispose();

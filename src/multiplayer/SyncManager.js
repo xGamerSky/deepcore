@@ -315,6 +315,9 @@ export class SyncManager {
           g.siteFx.onPower(e[1]);
           g.ui.refresh();
           break;
+        case 'ml':
+          g.siteFx.onSong(e[1], e[2], e[3]);
+          break;
         case 'tr':
           st.meta.trader = e[1];
           g.ui.refresh();

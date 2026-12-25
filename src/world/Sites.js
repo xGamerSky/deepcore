@@ -9,6 +9,7 @@ import { hash3 } from './Noise.js';
 import { Builder } from './SiteBuilder.js';
 import { IGNIS_SITES } from './SitesIgnis.js';
 import { GLACIUS_SITES } from './SitesGlacius.js';
+import { NEXARIS_SITES } from './SitesNexaris.js';
 
 /** cell: Raster (Vielfaches von 16), edge: Abstand zum Zellenrand, base: Abstand zur Basis, chance je Zelle */
 export const SIZES = {
@@ -18,7 +19,7 @@ export const SIZES = {
 };
 const ORDER = ['large', 'medium', 'small'];
 /** Planet -> Größe -> [{ kind, name, r, slope, build, on: passende Biome, low: auf den tiefsten Punkt setzen, info: vorab bekannte Punkte }] */
-const SITES = { ignis: IGNIS_SITES, glacius: GLACIUS_SITES };
+const SITES = { ignis: IGNIS_SITES, glacius: GLACIUS_SITES, nexaris: NEXARIS_SITES };
 const mod = (a, n) => ((a % n) + n) % n;
 
 export const hasSites = (planet) => !!SITES[planet];
@@ -120,6 +121,14 @@ export class Sites {
   /** Blöcke der Orte über das fertige Gelände eines Chunks legen */
   apply(data, ox, oy, oz) {
     for (const size of this.sizes) this.near(size, ox, oz)?.apply(data, ox, oy, oz);
+  }
+
+  /** Bis in welche Höhe reicht ein großer Ort in dieser Chunk-Spalte? */
+  roof(cx, cz) {
+    const x = cx * 16 + 8,
+      z = cz * 16 + 8,
+      p = this.sizes.includes('large') && this.near('large', x, z);
+    return p && Math.abs(p.x - x) <= p.r + 8 && Math.abs(p.z - z) <= p.r + 8 ? p.y + p.high : -1e9;
   }
 
   /** Hier wachsen weder Bäume noch Büsche */

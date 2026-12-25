@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TerrainGenerator } from '../src/world/TerrainGenerator.js';
-import { BLOCKS, FLUID, SOLID, RESOURCES } from '../src/world/BlockRegistry.js';
+import { BLOCKS, FLUID, SOLID, RESOURCES, resourceValue } from '../src/world/BlockRegistry.js';
 import { SIZES } from '../src/world/Sites.js';
 import { offersOf, onResident, residentState, residentKey, PER_ROUND } from '../src/multiplayer/Residents.js';
-import { onPower, lockedAt, STARTERS } from '../src/multiplayer/SitePower.js';
+import { onPower, onSong, onBridge, lockedAt, STARTERS } from '../src/multiplayer/SitePower.js';
 
-const gens = ['ignis', 'glacius'].flatMap((planet) => ['99', 'abc'].map((seed) => new TerrainGenerator(seed, planet, { gen: 8 })));
+const gens = ['ignis', 'glacius', 'nexaris'].flatMap((planet) => ['99', 'abc'].map((seed) => new TerrainGenerator(seed, planet, { gen: 8 })));
 /** Blöcke der Umgebung eines Orts, Chunks werden nur einmal erzeugt */
 function reader(g) {
   const chunks = new Map();
@@ -67,12 +67,12 @@ test('Aus keinem Ort läuft Lava aus, und jeder größere hat eine Truhe', () =>
 });
 
 /** Kommt man von außen zu Fuß bis kurz vor den Punkt? */
-function walkTo(g, s, at, goal) {
+function walkTo(g, s, at, goal, from) {
       const free = (x, y, z) => !SOLID[at(x, y, z)] && !FLUID[at(x, y, z)];
       const R = s.r + 8,
         key = (x, y, z) => `${x},${y},${z}`,
-        start = [];
-      for (let i = -R; i <= R; i += 6) for (const [x, z] of [[s.x + i, s.z - R], [s.x + i, s.z + R], [s.x - R, s.z + i], [s.x + R, s.z + i]]) start.push([x, g.surfaceTop(x, z) + 1, z]);
+        start = from ? [from] : [];
+      if (!from) for (let i = -R; i <= R; i += 6) for (const [x, z] of [[s.x + i, s.z - R], [s.x + i, s.z + R], [s.x - R, s.z + i], [s.x + R, s.z + i]]) start.push([x, g.surfaceTop(x, z) + 1, z]);
       const seen = new Set(start.map((p) => key(...p))),
         q = start.filter((p) => free(...p));
       let ok = false;
@@ -85,6 +85,8 @@ function walkTo(g, s, at, goal) {
             if (Math.abs(a - s.x) > R + 1 || Math.abs(c - s.z) > R + 1 || seen.has(key(a, b, c))) continue;
             if (!free(a, b, c) || !free(a, b + 1, c) || !SOLID[at(a, b - 1, c)]) continue;
             if (j > 0 && !free(x, y + 2, z)) continue;
+            // beim Hinunterspringen muss auch der Weg dorthin frei sein
+            if (j < 0 && !Array.from({ length: -j }, (_, n) => free(a, b + 2 + n, c)).every(Boolean)) continue;
             seen.add(key(a, b, c));
             q.push([a, b, c]);
           }
@@ -100,7 +102,7 @@ test('Schaltpult, Lampen und Mastlicht sind bekannt, bevor die Station berechnet
 
 test('Jede Haupttruhe ist zu Fuß erreichbar, in Stationen erst mit Strom', () => {
   for (const g of gens)
-    for (const s of oneEach(g).filter((q) => q.hoard)) {
+    for (const s of oneEach(g).filter((q) => q.hoard && !q.lifts)) {
       const raw = reader(g),
         where = `${s.name} bei ${s.x},${s.z}`;
       if (!s.power) {
@@ -135,13 +137,77 @@ test('Jede Haupttruhe ist zu Fuß erreichbar, in Stationen erst mit Strom', () =
     }
 });
 
+/** Gerade so viel Host, wie die Orte brauchen */
+function fakeHost(g) {
+  const raw = reader(g),
+    now = new Map(),
+    at = (x, y, z) => now.get(`${x},${y},${z}`) ?? raw(x, y, z);
+  return { at, now, h: { cur: g.planet.key, state: { world: { gen: g, getBlock: at }, meta: {}, economy: { storage: {} } }, events: [], fail() {}, notice() {}, setBlock: (x, y, z, id) => now.set(`${x},${y},${z}`, id) } };
+}
+
+test('Kristallstadt: Lichtsäule frei, jede Insel erst über Lichtbrücken erreichbar', () => {
+  for (const g of gens.filter((q) => q.planet.key === 'nexaris')) {
+    const plan = new TerrainGenerator('neu', 'nexaris', { gen: 8 }).sites.around('large', 0, 0, 6000)[0].site;
+    assert.ok(plan.plan && plan.lifts && plan.bridges.length === 3, 'Säule und Brücken sind vor dem Bauen bekannt');
+    const s = oneEach(g).find((q) => q.lifts),
+      { at, now, h } = fakeHost(g),
+      [l] = s.lifts,
+      X = Math.floor(l.x),
+      Z = Math.floor(l.z);
+    for (let y = l.y; y < l.top + 3; y++) for (const i of [-1, 0, 1]) for (const k of [-1, 0, 1]) assert.ok(!SOLID[at(X + i, y, Z + k)], `Lichtsäule bei ${y - s.y} verbaut`);
+    assert.ok(SOLID[at(X, l.y - 1, Z)] && SOLID[at(X, l.top - 1, Z + 2)]);
+    const edge = [X, l.top, Z + 2];
+    assert.ok(!walkTo(g, s, at, s.hoard, edge), 'ohne Brücke kommt man nicht hinüber');
+    onBridge(h, { p: [s.x + 200, s.y, s.z] }, { x: s.x, z: s.z });
+    assert.equal(now.size, 0, 'aus der Ferne entsteht keine Brücke');
+    for (const b of s.bridges) for (const [x, y, z] of b.cells) onBridge(h, { p: [x, y + 1, z] }, { x: s.x, z: s.z });
+    assert.ok(walkTo(g, s, at, s.hoard, edge), 'Schatz nicht erreichbar');
+    for (const b of s.bridges) assert.ok(walkTo(g, s, at, b.b, edge), 'Insel nicht erreichbar');
+  }
+});
+
+test('Steinkreis: Erst die richtige Melodie öffnet die Kammer', () => {
+  for (const g of gens.filter((q) => q.planet.key === 'nexaris'))
+    for (const { site } of g.sites.around('medium', 0, 0, 3500).filter((q) => q.site.kind === 'circle').slice(0, 4)) {
+      const s = site.ready(),
+        { at, h } = fakeHost(g),
+        { seq, notes } = s.song,
+        c = s.power.chest,
+        pl = { id: 'a', name: 'A', p: [s.x, s.y + 1, s.z] },
+        play = (n) => onSong(h, pl, { x: s.x, z: s.z, n }),
+        locked = () => !!lockedAt(h.state, h.cur, c.x, c.y, c.z);
+      assert.equal(BLOCKS[at(c.x, c.y, c.z)].key, 'treasure');
+      assert.ok(seq.every((n, i) => notes[n] && n !== seq[i - 1]));
+      assert.ok(walkTo(g, s, at, s.power) && !walkTo(g, s, at, c) && locked());
+      seq.slice(1).forEach(play);
+      play(99);
+      onSong(h, { ...pl, p: [s.x + 60, s.y, s.z] }, { x: s.x, z: s.z, n: seq[0] });
+      assert.ok(locked());
+      seq.slice(0, 3).forEach(play);
+      play(-1); // Vorspielen setzt zurück
+      seq.slice(3).forEach(play);
+      assert.ok(locked());
+      seq.forEach(play);
+      assert.ok(!locked() && walkTo(g, s, at, c), 'Kammer nicht erreichbar');
+    }
+});
+
+test('Orte sind keine Goldgrube: Gebäude bestehen nicht aus wertvollem Erz', () => {
+  for (const g of gens)
+    for (const s of oneEach(g)) {
+      let sum = 0;
+      for (const l of s.chunks.values()) for (let i = 1; i < l.length; i += 3) if (BLOCKS[l[i]]?.type === 'ore') sum += resourceValue(BLOCKS[l[i]].drop);
+      assert.ok(sum < 1.5e6, `${s.name}: Erz für ${Math.round(sum)} ¢`);
+    }
+});
+
 test('Tauschhandel: echte Waren, begrenzte Menge, neue Runde nach der Wartezeit', () => {
   for (const g of gens) {
     const l = g.sites.around('medium', 0, 0, 4000).map((q) => q.site).filter((s) => s.resident);
     assert.ok(l.length > 10);
     for (const s of l) {
       assert.equal(offersOf(g.planet.key, s, 0).length, 3);
-      for (const o of offersOf(g.planet.key, s, 0)) assert.ok(RESOURCES[o.give] && (RESOURCES[o.get] || o.get === 'energyCores') && o.n >= 1 && o.m >= 1);
+      for (const o of offersOf(g.planet.key, s, 0)) assert.ok(RESOURCES[o.give] && (RESOURCES[o.get] || o.get === 'energyCores') && o.n >= 1 && o.n <= 80 && o.m >= 1);
     }
   }
   const g = gens[0],
