@@ -2145,7 +2145,6 @@ Eingefrorenes Schiff|Frozen ship
 Hütte des Eisfischers|Ice fisher's hut
 Eisbogen|Ice arch
 Blaue Eishöhle|Blue ice cave
-Fahnenreihe|Row of flags
 Tür zu, es zieht! Wir bohren hier nach altem Eis. Kaffee ist leider aus.|Close the door, there's a draught! We drill for ancient ice here. We're out of coffee, sadly.
 Pst, nicht so laut. Unter dem Eis sind heute richtig viele unterwegs.|Shh, not so loud. There are lots of them under the ice today.
 Verriegelt: Erst muss der Generator der Station laufen.|Locked: the station's generator has to run first.

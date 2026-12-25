@@ -1,4 +1,4 @@
-/** Orte auf Glacius: Station unter dem Eis (groß), eingefrorenes Schiff, Forscherlager und Fischerhütte (mittel), Eisbogen, Eishöhle und Fahnenreihe (klein) */
+/** Orte auf Glacius: Station unter dem Eis (groß), eingefrorenes Schiff, Forscherlager und Fischerhütte (mittel), Eisbogen und Eishöhle (klein) */
 import { station, stationInfo } from './IceStation.js';
 import { noise3 } from './Noise.js';
 
@@ -59,24 +59,6 @@ function grotto(b, r) {
       h = 1 + floor(b.rnd(i, 0, 0, 5) * 3);
     for (let y = 1; y <= h; y++) b.set(x, y, z, b.rnd(i, y, 1, 5) < 0.5 ? 'aquamarine' : 'frostcrystal');
     if (i % 2) b.site.lamps.push({ ...b.world(x + 0.5 - cos(w) * 1.2, h + 0.8, z + 0.5 - sin(w) * 1.2), col: [0.35, 0.75, 1], range: 12 });
-  }
-}
-
-/** Fahnen im Schnee: Die Reihe zeigt zum nächsten größeren Ort */
-function flags(b, r, g) {
-  const s = b.site,
-    to = g.sites.around('medium', s.x, s.z, 1200)[0]?.site,
-    a = to ? Math.atan2(to.z - s.z, to.x - s.x) : r(1) * PI * 2;
-  for (let i = -3; i <= 3; i++) {
-    const x = round(cos(a) * i * 6.5 + sin(a) * (b.rnd(i, 0, 1) - 0.5) * 2.5),
-      z = round(sin(a) * i * 6.5 - cos(a) * (b.rnd(i, 0, 1) - 0.5) * 2.5),
-      y = b.ground(x, z);
-    if (b.rnd(i, 0, 2) < 0.12) continue; // umgeweht
-    for (let k = 0; k <= 4; k++) b.set(x, y + k, z, k ? 'fence_planks_dark' : 'cobble');
-    // Tuch weht quer zur Reihe, das letzte Fähnchen ist größer
-    const n = i === 3 ? 3 : 2,
-      along = abs(cos(a)) > abs(sin(a));
-    for (let w = 1; w <= n; w++) for (let k = 3; k <= 4; k++) if (w < n || k === 4 || i === 3) b.set(x + (along ? 0 : w), y + k, z + (along ? w : 0), 'cloth_red');
   }
 }
 
@@ -286,6 +268,5 @@ export const GLACIUS_SITES = {
   small: [
     { kind: 'arch', name: 'Eisbogen', r: 10, slope: 5, high: 12, build: arch },
     { kind: 'grotto', name: 'Blaue Eishöhle', r: 9, slope: 3, high: 8, on, build: grotto },
-    { kind: 'flags', name: 'Fahnenreihe', r: 20, slope: 7, high: 8, on, build: flags },
   ],
 };
