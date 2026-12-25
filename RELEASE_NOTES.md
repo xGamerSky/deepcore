@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.12.1 – Orte auf Terra und neue Musik**
 
 - **Orte auf Terra (nur neue Welten):** Burgruinen, versunkene Tempel, Windmühlen, Schiffswracks am Strand, alte Mineneingänge, Brunnen, verlassene Lagerfeuer und Wegweiser
 - **Burgruine:** Steigt auf den letzten heilen Turm und legt den alten Hebel um – dann öffnet sich tief im Kerker das Tor zur Schatzkammer
