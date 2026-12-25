@@ -2397,6 +2397,36 @@ Dolch|Dagger
 Bogen|Bow
 Zauberstab|Staff
 Wirbel|Whirl
+Klingenwoge|Blade wave
+Eine Welle, die alle Gegner vor dir durchschneidet|A wave that cuts through every enemy in front of you
+Klingensturm|Blade storm
+Drei Sekunden lang trifft dein Schwert alles um dich herum|For three seconds your sword hits everything around you
+Kriegsschrei|War cry
+Acht Sekunden lang 40 % weniger Schaden; Gegner in der Nähe greifen dich an statt deine Mitspieler|40% less damage for eight seconds; nearby enemies attack you instead of your teammates
+Weltenbrecher|Worldbreaker
+Ein gewaltiger Hieb, der alle im weiten Umkreis trifft und betäubt|A mighty blow that hits and stuns everyone in a wide radius
+Klingenfächer|Fan of blades
+Sieben Wurfdolche fliegen im Fächer und vergiften|Seven throwing daggers fan out and poison
+Schattentanz|Shadow dance
+Sechs Sekunden lang trifft jeder Schlag kritisch und heilt dich|For six seconds every hit is critical and heals you
+Pfeilhagel|Hail of arrows
+Pfeile regnen dorthin, wohin du zielst|Arrows rain down where you aim
+Pfeilsturm|Arrow storm
+Sechs Salven aus je fünf Pfeilen in Blickrichtung|Six volleys of five arrows where you look
+Feuerkugel|Fireball
+Explodiert beim Einschlag und setzt alle im Umkreis in Brand|Explodes on impact and sets everyone nearby on fire
+Meteorschlag|Meteor strike
+Ein Meteor schlägt dort ein, wohin du zielst|A meteor strikes where you aim
+🛡️ Kriegsschrei|🛡️ War cry
+🗡️ Schattentanz|🗡️ Shadow dance
+Taumelt!|Staggered!
+Taumelt: mehr Schaden!|Staggered: more damage!
+Zweite Fähigkeit der Waffe (ab Level 3)|Second ability of the weapon (from level 3)
+Meisterschlag der Waffe, lädt etwa 45 Sekunden (ab Level 6)|Master strike of the weapon, recharges in about 45 seconds (from level 6)
+Enterhaken · Abenteuer: zweite Fähigkeit|Grappling hook · Adventure: second ability
+Erzscanner · Abenteuer: Meisterschlag|Ore scanner · Adventure: master strike
+Im Abenteuer|In adventure mode
+LT Fähigkeit · [B] ausweichen · → zweite Fähigkeit · ↑ Meisterschlag · ↓ Heiltrank · ← Held|LT ability · [B] dodge · → second ability · ↑ master strike · ↓ healing potion · ← hero
 Erdstoß|Earthshock
 Schattensprung|Shadow leap
 Dreifachschuss|Triple shot

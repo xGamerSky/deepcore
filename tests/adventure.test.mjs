@@ -219,6 +219,122 @@ test('Stufen: stärkere Seltenheit ist besser, Erze geben Material, Werkzeuge wa
   assert.deepEqual([1, 5, 10, 15, 60].map(R.toolLevel), [1, 2, 3, 4, 4]);
 });
 
+/** Held mit einer Waffe, davor ein Anführer, der sich nicht rührt */
+function duel(weapon, level = 10, rank = 1) {
+  const s = setup(),
+    at = arena(s),
+    h = s.adv.hero(s.pl);
+  h.level = level;
+  h.gear.weapon = R.makeItem(() => 0, level, { slot: 'weapon', weapon, rarity: 0 });
+  s.pl.adv.safeTo = 1e9;
+  const m = s.adv.spawn('orc', at.x, at.y, at.z + 3, level, rank);
+  m.stun = 99;
+  const fx = (k) => s.net.local.filter((x) => x.t === 'advFx').flatMap((x) => x.l).filter((e) => e[0] === k);
+  return { ...s, at, h, m, fx, send: (t, o = {}) => s.adv.handle(s.pl, { t, yaw: 0, pitch: 0.1, ...o }) };
+}
+
+test('Zweite Fähigkeit und Meisterschlag wirken bei jeder Waffe', () => {
+  for (const w of R.WEAPON_KEYS) {
+    const s = duel(w);
+    s.m.hp = s.m.max = 1e6;
+    s.send('hSkill');
+    s.run(3);
+    if (w === 'heavy') {
+      assert.equal(s.m.target, 'host', 'Kriegsschrei zieht Gegner an');
+      assert.ok(s.pl.adv.cry > s.adv.time);
+    } else assert.ok(s.m.hp < 1e6, `${w}: zweite Fähigkeit trifft`);
+    s.pl.adv.stamina = 100;
+    const at = s.pl.adv.skillAt;
+    s.send('hSkill');
+    assert.equal(s.pl.adv.skillAt, at, 'lädt noch');
+    const hp = s.m.hp;
+    s.send('hUlt');
+    s.send('hUlt');
+    s.send('hAttack');
+    s.run(3.5);
+    assert.ok(s.m.hp < hp, `${w}: Meisterschlag trifft`);
+    s.send('hUlt');
+    s.run(0.2);
+    assert.equal(s.fx('ult').length, 1, 'der Meisterschlag lädt noch');
+    assert.equal(s.adv.tasks.length, 0);
+    assert.equal(s.adv.shots.length, 0);
+  }
+});
+
+test('Fähigkeiten brauchen ihr Level, der Meisterschlag lädt nach', () => {
+  const s = duel('sword', 2);
+  s.send('hSkill');
+  s.send('hUlt');
+  s.run(0.2);
+  assert.equal(s.fx('skill').length + s.fx('ult').length, 0);
+  const b = duel('sword', 10);
+  b.m.hp = b.m.max = 1e6;
+  b.send('hUlt');
+  b.run(R.WEAPONS.sword.ult.cd - 5);
+  b.send('hUlt');
+  b.run(0.2);
+  assert.equal(b.fx('ult').length, 1);
+  b.run(5);
+  b.send('hUlt');
+  b.run(0.2);
+  assert.equal(b.fx('ult').length, 2);
+  for (const bad of [{ yaw: NaN }, { yaw: 'x' }, { pitch: Infinity }]) b.send('hSkill', bad);
+  assert.equal(b.fx('skill').length, 0);
+});
+
+test('Standfestigkeit: Ein Endgegner taumelt, bricht seinen Angriff ab und nimmt mehr Schaden', () => {
+  const s = duel('heavy', 10, 2),
+    m = s.m;
+  m.hp = m.max = 1e6;
+  m.stun = 0;
+  m.nextMove = 0;
+  m.moves = 0;
+  m.target = 'host';
+  s.run(0.1);
+  assert.ok(m.cast, 'bereitet einen Angriff vor');
+  s.adv.warn({ x: m.x, y: m.y, z: m.z, r: 3, t: 1, dmg: 1, l: 1, name: '', by: m });
+  s.adv.shake(m, 1e3);
+  assert.equal(m.cast, null);
+  assert.equal(s.adv.zones.length, 0);
+  assert.ok(m.stun > 3 && m.broken > s.adv.time);
+  const old = s.adv.rnd;
+  s.adv.rnd = () => 0.5;
+  const hit = () => {
+    const was = m.hp;
+    s.adv.strike(s.pl, m, 1);
+    return was - m.hp;
+  };
+  const open = hit();
+  m.broken = -99;
+  const shut = hit();
+  s.adv.rnd = old;
+  assert.ok(open > shut * 1.2, `${open} / ${shut}`);
+  const small = s.adv.spawn('goblin', s.at.x + 2, s.at.y, s.at.z, 1);
+  s.adv.strike(s.pl, small, 0.01);
+  assert.notEqual(small.s, 'stun', 'gewöhnliche Monster haben keine Standfestigkeit');
+});
+
+test('Kriegsschrei mindert Schaden, Schattentanz trifft kritisch und heilt', () => {
+  const s = duel('dagger');
+  s.m.hp = s.m.max = 1e6;
+  s.h.hp = 20;
+  s.send('hUlt');
+  s.adv.strike(s.pl, s.m, 1);
+  assert.ok(s.h.hp > 20);
+  s.run(0.2);
+  assert.equal(s.fx('hit').at(-1)[3], 1);
+  const lose = (cry) => {
+    const t = duel('heavy');
+    t.pl.adv.safeTo = -1;
+    t.pl.adv.cry = cry ? 1e9 : -1;
+    t.adv.rnd = () => 0.5;
+    const was = t.h.hp;
+    t.adv.hurt(t.pl, 60, 10, { x: 0, z: 0 });
+    return was - t.h.hp;
+  };
+  assert.ok(lose(true) < lose(false) * 0.7);
+});
+
 test('Jedes Stück hat ein Bild und jeder Name gibt es auf Englisch', () => {
   globalThis.document ??= { documentElement: {}, body: null };
   try {

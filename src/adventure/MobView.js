@@ -9,8 +9,8 @@ const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const ease = (a, b, k) => a + (b - a) * Math.min(1, k);
 
 export class MobView {
-  constructor(animals, [id, k, l, e, x, y, z, yaw, hp, s]) {
-    Object.assign(this, { id, k, l, e, x, y, z, yaw, hp, s, tx: x, ty: y, tz: z, tyaw: yaw });
+  constructor(animals, [id, k, l, e, x, y, z, yaw, hp, s, poise]) {
+    Object.assign(this, { id, k, l, e, x, y, z, yaw, hp, s, poise, tx: x, ty: y, tz: z, tyaw: yaw });
     this.def = MOBS[k];
     this.size = RANK[e].size;
     this.height = this.def.h * this.size;
@@ -29,7 +29,7 @@ export class MobView {
   }
 
   /** Stand vom Host; er kommt etwa zehnmal pro Sekunde */
-  set([, , , , x, y, z, yaw, hp, s]) {
+  set([, , , , x, y, z, yaw, hp, s, poise]) {
     // zu weit weg von der gezeigten Stelle (neu im Blick): springen statt gleiten
     if (Math.hypot(x - this.x, z - this.z) > 6) Object.assign(this, { x, y, z });
     this.tx = x;
@@ -37,6 +37,7 @@ export class MobView {
     this.tz = z;
     this.tyaw = yaw;
     this.hp = hp;
+    this.poise = poise; // Standfestigkeit in Prozent, -1: taumelt
     if (s !== this.s) {
       this.s = s;
       this.act = 0;

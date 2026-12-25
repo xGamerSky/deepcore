@@ -767,6 +767,8 @@ export class Game extends Emitter {
       if (code === 'KeyK') return this.adventure.ui.open();
       if (code === 'KeyQ') return this.adventure.dodge();
       if (code === 'KeyC') return this.adventure.potion();
+      if (code === 'KeyF') return this.adventure.skill();
+      if (code === 'KeyR') return this.adventure.ult();
       // Maschinen, Aufträge und Rohrpost gibt es in diesem Modus nicht
       if (['KeyB', 'KeyN', 'KeyJ', 'KeyV', 'KeyX'].includes(code)) return;
     }

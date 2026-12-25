@@ -7,9 +7,10 @@ import { keyFor, keyLabel } from '../core/KeyBindings.js';
 import { profilePortrait } from '../ui/CharacterEditor.js';
 import {
   SLOTS, SLOT_KEYS, RARITIES, SETS, WEAPONS, WEAPON_KEYS, MATS, EPIC, DIVINE, BAG_SIZE, MAX_LEVEL, POTION, STAMINA, DODGE,
-  DOTS, COMBO, itemName, itemArt, itemPower, xpFor, craftCost, canPay, mobName, mobPic,
+  DOTS, BUFFS, SKILL_LEVEL, ULT_LEVEL, itemName, itemArt, itemPower, xpFor, craftCost, canPay, mobName, mobPic,
 } from './Rules.js';
 
+import { skillIcon } from './SkillIcons.js';
 import { FORAGE, FORAGE_KEYS } from './Quests.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}assets/adventure/`;
@@ -30,7 +31,7 @@ export class AdventureUI {
     const hud = document.getElementById('hud');
     this.el = document.createElement('div');
     this.el.id = 'adv-hud';
-    this.el.innerHTML = `<div class="adv-top"><div id="adv-raid"></div><div id="adv-focus"></div></div><div id="adv-hurt"></div><div id="adv-msg"></div><div id="adv-loot"></div><div id="adv-level"></div><div id="adv-dead" class="hidden"></div>`;
+    this.el.innerHTML = `<div class="adv-top"><div id="adv-raid"></div><div id="adv-focus"></div></div><div id="adv-low"></div><div id="adv-hurt"></div><div id="adv-msg"></div><div id="adv-loot"></div><div id="adv-level"></div><div id="adv-dead" class="hidden"></div>`;
     hud.append(this.el);
     this.vital = document.createElement('div');
     this.vital.id = 'adv-vital';
@@ -59,55 +60,121 @@ export class AdventureUI {
     const hp = Math.max(0, h.hp);
     this.shown = this.shown === undefined ? hp : this.shown + (hp - this.shown) * Math.min(1, dt * 12);
     this.trail = Math.max(this.shown, (this.trail ?? hp) - st.maxHp * dt * 0.35);
-    const sp = st.weapon.special;
-    if (!this.vital.firstChild) {
-      this.vital.innerHTML = `<div class="av-skill" data-k="spec"><img alt=""><i></i><kbd></kbd></div>
-        <div class="av-bars"><div class="av-info"><span class="av-dots"></span><span class="av-combo">${"<i></i>".repeat(COMBO.n)}</span></div><div class="av-hp"><i class="trail"></i><i class="fill"></i><span></span></div><div class="av-st"><i></i></div><div class="av-xp"><i></i></div></div>
-        <div class="av-skill" data-k="dodge"><em>💨</em><i></i><kbd></kbd></div><div class="av-skill" data-k="potion"><em>🧪</em><i></i><b></b><kbd></kbd></div>`;
-      const q = (s) => this.vital.querySelector(s);
-      this.v = { hp: q('.av-hp .fill'), trail: q('.av-hp .trail'), text: q('.av-hp span'), st: q('.av-st i'), xp: q('.av-xp i'), img: q('img'), spec: q('[data-k=spec]'), dodge: q('[data-k=dodge]'), potion: q('[data-k=potion]'), n: q('[data-k=potion] b'), dots: q('.av-dots'), combo: q('.av-combo') };
-    }
-    const v = this.v;
-    v.hp.style.width = pct((this.shown / st.maxHp) * 100) + '%';
-    v.trail.style.width = pct((this.trail / st.maxHp) * 100) + '%';
-    v.st.style.width = pct(((c.stamina ?? 100) / STAMINA.max) * 100) + '%';
-    const cd = (el, k, off) => {
-      el.children[1].style.height = (k * 100).toFixed(0) + '%';
-      el.classList.toggle('off', !!off);
+    const v = this.v || this.build(),
+      w = st.weapon,
+      part = (el, name, f) => el.style.setProperty(name, Math.max(0, Math.min(1, f)).toFixed(4));
+    part(v.life, '--v', this.shown / st.maxHp);
+    part(v.life, '--t', this.trail / st.maxHp);
+    part(v.stam, '--v', (c.stamina ?? 100) / STAMINA.max);
+    const cd = (k, at, time, off) => {
+      const left = c.cool(at, time),
+        s = Math.ceil(left * time);
+      part(v[k], '--c', left);
+      this.text(k, v[k].querySelector('u'), s > 1 ? s : '');
+      v[k].classList.toggle('off', !!off);
+      // gerade wieder bereit: kurz aufblitzen
+      if (this.busy[k] && left <= 0) {
+        v[k].classList.remove('pop');
+        void v[k].offsetWidth;
+        v[k].classList.add('pop');
+      }
+      this.busy[k] = left > 0;
     };
-    cd(v.spec, c.cool(c.specAt, sp.cd), c.stamina < sp.cost);
-    cd(v.dodge, c.cool(c.dodgeAt, DODGE.cd), c.stamina < DODGE.cost);
-    cd(v.potion, c.cool(c.potionAt, POTION.cd), !h.potions);
-    this.vital.classList.toggle('low', hp > 0 && hp / st.maxHp < 0.3);
+    cd('spec', c.specAt, w.special.cd, c.stamina < w.special.cost);
+    cd('skill', c.skillAt, w.skill.cd, c.stamina < w.skill.cost);
+    cd('ult', h.level < ULT_LEVEL ? -999 : c.ultAt, w.ult.cd);
+    cd('dodge', c.dodgeAt, DODGE.cd, c.stamina < DODGE.cost);
+    cd('potion', c.potionAt, POTION.cd, !h.potions);
+    const low = hp > 0 && hp / st.maxHp < 0.3;
+    this.vital.classList.toggle('low', low);
+    document.getElementById('adv-low').className = low ? 'on' : '';
+    if (low && (this.beat = (this.beat || 0) - dt) <= 0) {
+      this.beat = 1.1;
+      c.sfx('heart');
+    }
+    this.exp(dt, h);
 
     this.t = (this.t || 0) - dt;
     if (c.focus && (c.focus.t -= dt) <= 0) c.focus = null;
     if (this.t > 0) return;
     this.t = 0.1;
-    v.text.textContent = `${fmt(Math.ceil(hp))} / ${fmt(st.maxHp)}`;
-    v.xp.style.width = pct(h.level >= MAX_LEVEL ? 100 : (h.xp / xpFor(h.level)) * 100) + '%';
-    v.n.textContent = h.potions;
+    this.text('life', v.life.lastChild, `${fmt(Math.ceil(hp))} / ${fmt(st.maxHp)}`);
+    this.text('n', v.potion.querySelector('b'), h.potions);
     const me = c.party.get(this.g.net.localId),
-      dots = (me?.dots || []).map((k) => `<b style="color:${DOTS[k].color}">${DOTS[k].icon} ${DOTS[k].name}</b>`).join('') + (me?.counter ? '<b style="color:#ffe27a">⚔️ Konter bereit</b>' : '');
+      dots = (me?.dots || []).map((k) => [k, DOTS[k] || BUFFS[k]]).map(([, d]) => `<b style="--c:${d.color}">${d.icon} ${d.name}</b>`).join('') + (me?.counter ? '<b style="--c:#ffe27a">⚔️ Konter bereit</b>' : '');
     if (this.cache.dots !== dots) v.dots.innerHTML = this.cache.dots = dots;
-    // Schlagfolge des Schwerts: drei Punkte
-    const run = h.gear.weapon.w === 'sword' && c.time - c.atkAt < st.every * COMBO.window ? c.combo : 0;
-    v.combo.style.visibility = h.gear.weapon.w === 'sword' ? '' : 'hidden';
-    [...v.combo.children].forEach((x, i) => (x.className = i < run ? 'on' : ''));
-    const url = itemUrl(h.gear.weapon);
-    if (this.cache.img !== url) v.img.src = this.cache.img = url;
-    const keys = this.key('dodge') + this.key('area');
-    if (this.cache.keys !== keys) {
-      this.cache.keys = keys;
-      v.spec.querySelector('kbd').textContent = 'RMT';
-      v.dodge.querySelector('kbd').innerHTML = this.key('dodge');
-      v.potion.querySelector('kbd').innerHTML = this.key('area');
-      v.dodge.title = 'Ausweichen';
-      v.potion.title = 'Heiltrank';
+    // Symbole und Tasten, wenn sich Waffe, Level oder Belegung ändern
+    const kind = h.gear.weapon.w,
+      state = [kind, h.level >= SKILL_LEVEL, h.level >= ULT_LEVEL, ...['dodge', 'area', 'hook', 'scan', 'hero'].map((k) => this.key(k)), this.g.profile.look && JSON.stringify(this.g.profile.look)].join();
+    if (this.cache.state !== state) {
+      this.cache.state = state;
+      const put = (k, icon, key, title, from = 1) => {
+        const lock = h.level < from;
+        v[k].classList.toggle('lock', lock);
+        v[k].querySelector('span').innerHTML = skillIcon(icon);
+        v[k].querySelector('kbd').innerHTML = lock ? `Lv ${from}` : key;
+        v[k].title = title;
+      };
+      put('spec', kind + '_s', 'RMT', `${w.special.name}: ${w.special.desc}`);
+      put('skill', kind + '_k', this.key('hook'), `${w.skill.name}: ${w.skill.desc}`, SKILL_LEVEL);
+      put('ult', kind + '_u', this.key('scan'), `${w.ult.name}: ${w.ult.desc}`, ULT_LEVEL);
+      put('dodge', 'dodge', this.key('dodge'), 'Ausweichen');
+      put('potion', 'potion', this.key('area'), 'Heiltrank');
+      const p = this.g.profile,
+        face = profilePortrait(p.look, p.settings?.color || undefined, () => (this.cache.state = ''));
+      v.face.style.backgroundImage = `url(${face})`;
+      v.face.querySelector('kbd').innerHTML = this.key('hero');
     }
-    v.spec.title = `${sp.name}: ${sp.desc}`;
     this.vital.classList.toggle('counter', !!me?.counter);
+    // Pfeil am Porträt: In der Tasche liegt etwas Besseres
+    v.face.classList.toggle('better', h.bag.some((it) => it.l <= h.level && (it.s !== 'weapon' || it.w === kind) && itemPower(it) > itemPower(h.gear[it.s])));
     this.focusBar();
+  }
+
+  text(id, el, t) {
+    if (this.cache['t' + id] !== t) el.textContent = this.cache['t' + id] = t;
+  }
+
+  /** Heldentafel: Porträt mit Level, darin Leben, Ausdauer und Erfahrung, daneben die Fähigkeiten */
+  build() {
+    const skill = (k) => `<div class="av-skill" data-k="${k}"><span></span><i></i><u></u><b></b><kbd></kbd></div>`;
+    this.vital.innerHTML = `<div class="av-info"><span class="av-dots"></span></div>
+      <div class="av-face"><b></b><kbd></kbd></div>
+      <div class="av-life"><i class="trail"></i><i class="fill"></i><em></em><span></span></div>
+      <div class="av-stam" title="Ausdauer"><i class="fill"></i><em></em></div>
+      <div class="av-skills">${['spec', 'skill', 'ult', 'dodge', 'potion'].map(skill).join('')}</div>
+      <div class="av-exp"><i class="gain"></i><i class="fill"></i><em></em><span></span></div>`;
+    const q = (x) => this.vital.querySelector(x);
+    this.busy = {};
+    this.v = { life: q('.av-life'), stam: q('.av-stam'), exp: q('.av-exp'), face: q('.av-face'), dots: q('.av-dots') };
+    for (const k of ['spec', 'skill', 'ult', 'dodge', 'potion']) this.v[k] = q(`[data-k=${k}]`);
+    return this.v;
+  }
+
+  /** Erfahrung: Neues leuchtet kurz hell auf, dann zieht der Balken nach; beim Aufstieg läuft er erst voll */
+  exp(dt, h) {
+    const v = this.v.exp,
+      top = h.level >= MAX_LEVEL,
+      now = h.level + (top ? 0 : Math.min(0.9999, h.xp / xpFor(h.level)));
+    if (this.xp === undefined || now < this.xp || now - this.xp > 3) this.xp = now;
+    if (now - this.xp > 0.0005) {
+      if ((this.xpT = (this.xpT ?? 0.35) - dt) <= 0) this.xp = Math.min(now, this.xp + Math.max(0.15, (now - this.xp) * 2.5) * dt);
+    } else {
+      this.xp = now;
+      this.xpT = 0.35;
+    }
+    const lv = Math.floor(this.xp),
+      f = top ? 1 : this.xp - lv;
+    v.style.setProperty('--v', f.toFixed(4));
+    v.style.setProperty('--g', (top ? 1 : Math.min(1, now - lv)).toFixed(4));
+    if (this.xpLv !== undefined && lv > this.xpLv) {
+      v.classList.remove('up');
+      void v.offsetWidth;
+      v.classList.add('up');
+    }
+    this.xpLv = lv;
+    this.text('face', this.v.face.firstChild, lv);
+    this.text('xp', v.lastChild, top ? 'Höchstes Level' : `${fmt(Math.floor(h.xp))} / ${fmt(xpFor(h.level))} EP`);
   }
 
   /** Gegner oben in der Mitte: der zuletzt getroffene, sonst ein Anführer in der Nähe */
@@ -118,23 +185,19 @@ export class AdventureUI {
       const p = this.g.player.pos;
       for (const x of c.mobs.values()) if (x.e && !x.dead && x.s !== 'idle' && Math.hypot(x.x - p.x, x.z - p.z) < 22) m = x;
     }
-    this.set('adv-focus', !m || m.dead ? '' : `<div class="af ${['', 'elite', 'elite boss'][m.e]}"><img src="${mobUrl(m.k, m.e)}" alt=""><div class="grow"><div class="af-n"><b>${escapeHtml(mobName(m.k, m.e))}</b><span>Level ${m.l}</span></div><div class="af-b"><i style="width:${m.hp}%"></i></div></div></div>`);
+    this.set('adv-focus', !m || m.dead ? '' : `<div class="af ${['', 'elite', 'elite boss'][m.e]}"><img src="${mobUrl(m.k, m.e)}" alt=""><div class="grow"><div class="af-n"><b>${escapeHtml(mobName(m.k, m.e))}</b><span>Level ${m.l}</span></div><div class="af-b"><i style="width:${m.hp}%"></i></div>${m.e ? `<div class="af-p ${m.poise < 0 ? 'broken' : ''}"><i style="width:${Math.max(0, m.poise)}%"></i>${m.poise < 0 ? '<span>Taumelt: mehr Schaden!</span>' : ''}</div>` : ''}</div></div>`);
   }
 
-  /** Karte oben links (ersetzt die Kasse) */
-  cardHtml() {
-    const h = this.c.hero;
-    const mates = this.g.remotePlayers
+  /** oben links: Leben der Mitspieler; allein bleibt die Ecke leer */
+  matesHtml() {
+    return this.g.remotePlayers
       .list()
       .filter((p) => p.id !== this.g.net.localId && this.c.party.has(p.id))
       .map((p) => {
         const s = this.c.party.get(p.id);
-        return `<div class="ac-mate"><span style="color:${escapeHtml(p.color)}">●</span> ${escapeHtml(p.name)} <small>${s.level}</small><div class="ac-bar"><i style="width:${pct((s.hp / s.max) * 100)}%"></i></div></div>`;
+        return `<div class="ac-mate"><span style="color:${escapeHtml(p.color)}">●</span> ${escapeHtml(p.name)} <small>Level ${s.level}</small><div class="ac-bar"><i style="width:${pct((s.hp / s.max) * 100)}%"></i></div></div>`;
       })
       .join('');
-    return `<div class="ac-top"><div class="ac-lv">${h.level}</div><div class="grow"><b>${escapeHtml(this.g.profile.name)}</b><div class="muted">${h.level >= MAX_LEVEL ? 'Höchstes Level' : `${fmt(Math.floor(h.xp))} / ${fmt(xpFor(h.level))} EP`}</div></div></div>
-      <div class="ac-gold"><span class="credits">🪙 ${fmt(h.gold)}</span>${this.mats(h.mat)}</div>
-      <div class="muted" style="font-size:12px;margin-top:4px"><span class="key">${this.key('hero')}</span>Held & Ausrüstung${h.bag.length ? ` · ${h.bag.length}/${BAG_SIZE}` : ''}</div>${mates}`;
   }
   mats(m) {
     return Object.entries(MATS)
@@ -188,7 +251,10 @@ export class AdventureUI {
   }
 
   levelUp(level) {
-    this.big(`<div class="lvl"><small>Level aufgestiegen</small><b>${level}</b><span>Mehr Leben, mehr Schaden</span></div>`, 3200);
+    const w = this.c.stats.weapon,
+      learn = level === SKILL_LEVEL ? [w.skill, 'hook', 'k'] : level === ULT_LEVEL ? [w.ult, 'scan', 'u'] : null;
+    const extra = learn ? `<div class="lvl-new"><i>${skillIcon(`${this.c.hero.gear.weapon.w}_${learn[2]}`)}</i><div><b>${learn[0].name}</b> <span class="key">${this.key(learn[1])}</span><small>${learn[0].desc}</small></div></div>` : '';
+    this.big(`<div class="lvl"><small>Level aufgestiegen</small><b>${level}</b><span>Mehr Leben, mehr Schaden</span>${extra}</div>`, extra ? 5000 : 3200);
   }
 
   /** Schriftzug oben: Ankunft in einer Siedlung, Welle, Sieg */
@@ -313,7 +379,7 @@ export class AdventureUI {
       .join('');
     return `<div class="hd-head"><img src="${itemUrl(it)}" alt=""><div><h3 style="color:${r.color}">${escapeHtml(itemName(it))}</h3><div class="muted">${r.name} · ${SLOTS[it.s].name} · Level ${it.l}</div></div></div>
       <div class="hd-rows">${rows}</div>
-      ${w ? `<div class="hd-note"><b>${w.name}</b> · ${fmtDec(1 / w.every)} Schläge/s<br><b>Eigenheit</b>: ${w.perk}<br><span class="key">RMT</span><b>${w.special.name}</b>: ${w.special.desc}</div>` : ''}
+      ${w ? `<div class="hd-note"><b>${w.name}</b> · ${fmtDec(1 / w.every)} Schläge/s<br><b>Eigenheit</b>: ${w.perk}</div><div class="hd-skills">${[['s', w.special, 'RMT', 1], ['k', w.skill, this.key('hook'), SKILL_LEVEL], ['u', w.ult, this.key('scan'), ULT_LEVEL]].map(([k, a, key, from]) => `<div class="${this.c.hero.level < from ? 'lock' : ''}"><i>${skillIcon(`${it.w}_${k}`)}</i><div><b>${a.name}</b> <span class="key">${key}</span>${this.c.hero.level < from ? `<em>Ab Level ${from}</em>` : ''}<small>${a.desc}</small></div></div>`).join('')}</div>` : ''}
       ${it.c ? `<div class="hd-note" style="color:${SETS[it.c].color}">Set: ${SETS[it.c].name}</div>` : ''}`;
   }
 

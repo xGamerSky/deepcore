@@ -2,17 +2,19 @@
  * Abenteuermodus auf der Seite des Spielers: zeigt Monster, Geschosse und Treffer, nimmt Angriff, Fähigkeit,
  * Ausweichen und Heiltrank entgegen und hält die Waffe in der Hand. Gerechnet wird nur beim Host (AdventureHost.js).
  */
-import { MeshBuilder, StandardMaterial, Color3, Vector3, Matrix } from '../core/babylon.js';
+import { MeshBuilder, StandardMaterial, DynamicTexture, Color3, Vector3, Matrix } from '../core/babylon.js';
 import { registerPainted } from '../player/PaintedTools.js';
 import { heroTools } from '../progression/ToolRegistry.js';
 import { MobView } from './MobView.js';
 import { AdventureUI, handUrl, itemUrl } from './AdventureUI.js';
 import { TownClient } from './TownClient.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
-import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, EPIC, mobName, MATS, toolLevel } from './Rules.js';
+import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, mobName, MATS, toolLevel } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
-  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff' };
+  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d' };
+const TRAIL = { bolt: 1, spark: 1 };
+const BLAST = { fire: ['#ff8a3d', '#ffd23f'], hail: ['#e8dcc0', '#cfe8ff'], meteor: ['#ff5a2a', '#ffc04a'] };
 
 export class AdventureClient {
   constructor(game) {
@@ -24,6 +26,9 @@ export class AdventureClient {
     this.time = 0;
     this.atkAt = -9;
     this.specAt = -99;
+    this.skillAt = -99;
+    this.ultAt = -99;
+    this.flying = []; // Druckwellen, Klingenbögen, fallende Meteore
     this.dodgeAt = -9;
     this.potionAt = -99;
     this.combo = 0;
@@ -153,15 +158,146 @@ export class AdventureClient {
 
   onShot(msg) {
     const arrow = msg.k === 'arrow';
-    const m = arrow ? MeshBuilder.CreateBox('advArrow', { width: 0.035, height: 0.035, depth: 0.75 }, this.g.scene) : MeshBuilder.CreateSphere('advBolt', { diameter: 0.26, segments: 6 }, this.g.scene);
-    m.material = this.mat(FX_COLOR[msg.k] || FX_COLOR.bolt, !arrow);
+    const m = arrow
+      ? MeshBuilder.CreateBox('advArrow', { width: 0.035, height: 0.035, depth: 0.75 }, this.g.scene)
+      : msg.k === 'wave'
+        ? this.crescent(1.5, 1.15, 1.2)
+        : msg.k === 'knife'
+          ? MeshBuilder.CreateBox('advKnife', { width: 0.12, height: 0.03, depth: 0.55 }, this.g.scene)
+          : MeshBuilder.CreateSphere('advBolt', { diameter: msg.k === 'ball' ? 0.5 : 0.2, segments: 6 }, this.g.scene);
+    m.material = this.mat(msg.k === 'ball' ? '#fff0b8' : msg.k === 'wave' ? '#e8f6ff' : FX_COLOR[msg.k] || FX_COLOR.bolt, !arrow);
     m.isPickable = false;
     m.position.set(...msg.p);
     const v = new Vector3(...msg.v);
     m.lookAt(m.position.add(v));
+    if (msg.k === 'wave') {
+      // aufrecht und schräg, flach sähe man sie nur als Strich
+      m.rotation.x = -1.1;
+      m.rotation.z = 0.5;
+      m.visibility = 0.9;
+      const g = this.glow('#6fb8ff', 3.4);
+      g.parent = m;
+    } else if (msg.k !== 'arrow') {
+      const g = this.glow(FX_COLOR[msg.k] || FX_COLOR.bolt, { ball: 2.6, knife: 0.7 }[msg.k] || 1);
+      g.parent = m;
+    }
     this.shots.set(msg.id, { m, v, left: msg.d, k: msg.k, t: 0 });
-    this.sfx(arrow ? 'bow' : 'magic', this.near(msg.p[0], msg.p[2]) * 0.7);
+    if (msg.k !== 'wave' && msg.k !== 'knife') this.sfx(arrow ? 'bow' : 'magic', this.near(msg.p[0], msg.p[2]) * 0.7);
     return true;
+  }
+
+  /** weich leuchtender Fleck, der immer zur Kamera zeigt */
+  glow(color, size) {
+    const key = 'glow' + color;
+    if (!this.mats[key]) {
+      if (!this.soft) {
+        const t = (this.soft = new DynamicTexture('advSoft', 64, this.g.scene, false)),
+          c = t.getContext(),
+          r = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+        for (const [at, a] of [[0, 1], [0.25, 0.8], [0.55, 0.28], [1, 0]]) r.addColorStop(at, `rgba(255,255,255,${a})`);
+        c.clearRect(0, 0, 64, 64);
+        c.fillStyle = r;
+        c.fillRect(0, 0, 64, 64);
+        t.hasAlpha = true;
+        t.update();
+      }
+      const m = (this.mats[key] = new StandardMaterial('adv_' + key, this.g.scene));
+      m.diffuseColor = m.specularColor = Color3.Black();
+      m.emissiveColor = Color3.FromHexString(color);
+      m.opacityTexture = this.soft;
+      m.disableLighting = true;
+      m.backFaceCulling = false;
+      m.alphaMode = 1; // Licht addiert sich
+      m.fogEnabled = false;
+    }
+    const p = MeshBuilder.CreatePlane('advGlow', { size }, this.g.scene);
+    p.billboardMode = 7;
+    p.material = this.mats[key];
+    p.isPickable = false;
+    return p;
+  }
+  /** Leuchten, das an einer Stelle aufblitzt und vergeht */
+  flare(x, y, z, color, size, life = 0.3, grow = 0.6) {
+    const m = this.glow(color, size);
+    this.fly(m, null, life, (q, f) => {
+      q.position.set(x, y, z);
+      q.scaling.setAll(1 + f * grow);
+      q.visibility = (1 - f) ** 1.5;
+    });
+  }
+  /** Ring, der sich am Boden ausbreitet */
+  ring(x, y, z, r, color, life = 0.5) {
+    this.fly(MeshBuilder.CreateTorus('advRing', { diameter: 2, thickness: 0.14, tessellation: 40 }, this.g.scene), color, life, (m, f) => {
+      const k = r * (1 - (1 - f) ** 2);
+      m.position.set(x, y + 0.2, z);
+      m.scaling.set(Math.max(0.01, k), 1 + f * 4, Math.max(0.01, k));
+      m.visibility = 0.9 * (1 - f);
+    });
+  }
+  /** flacher Klingenbogen, Öffnung nach hinten */
+  crescent(r, arc = 1.15, back = 0) {
+    const a = [],
+      b = [];
+    for (let i = 0; i <= 16; i++) {
+      const f = i / 16,
+        w = (f - 0.5) * 2 * arc,
+        d = Math.sin(f * Math.PI) * 0.34 * r;
+      a.push(new Vector3(Math.sin(w) * r, 0, Math.cos(w) * r - back));
+      b.push(new Vector3(Math.sin(w) * (r - d), 0, Math.cos(w) * (r - d) - back));
+    }
+    return MeshBuilder.CreateRibbon('advArc', { pathArray: [a, b], sideOrientation: 2 }, this.g.scene);
+  }
+  /** Figur, die sich kurz bewegt und dann verschwindet; run(m, Fortschritt 0–1) */
+  fly(m, color, life, run) {
+    if (color) m.material = this.mat(color, true);
+    m.isPickable = false;
+    run(m, 0);
+    this.flying.push({ m, t: 0, life, run });
+  }
+  /** Klingenbogen, der einmal um einen Spieler fegt */
+  sweep(p, r, color, life = 0.28, from = 0) {
+    this.fly(this.crescent(r, 1.3), color, life, (m, f) => {
+      m.position.set(p.x, p.y + 0.75, p.z);
+      m.rotation.y = from + f * 6.283;
+      m.rotation.x = 0.12;
+      m.visibility = 0.75 * (1 - f * f);
+    });
+  }
+  /** Funken um einen Spieler herum; die eigenen im Kreis mit Abstand, sonst verdecken sie die Sicht */
+  aura(p, color, n) {
+    if (p !== this.g.player.pos) return this.g.effects.burst(p.x, p.y + 1, p.z, color, n, 1.5);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * 6.283;
+      this.g.effects.burst(p.x + Math.sin(a) * 3, p.y + 0.2, p.z + Math.cos(a) * 3, color, 1, 0.5);
+    }
+  }
+  blast(x, y, z, r, kind) {
+    const [c1, c2] = BLAST[kind] || BLAST.fire,
+      small = kind === 'hail';
+    if (!small) {
+      this.flare(x, y + 0.5, z, c1, r * 3.4, 0.45, 0.5);
+      this.flare(x, y + 0.5, z, '#fff2c8', r * 1.9, 0.28, 0.4);
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + Math.random();
+        this.flare(x + Math.sin(a) * r * 0.6, y + 0.6 + Math.random(), z + Math.cos(a) * r * 0.6, i & 1 ? c1 : c2, r * 0.9, 0.4 + Math.random() * 0.4, 0.8);
+      }
+      this.ring(x, y - 0.3, z, r, c2, 0.45);
+    }
+    for (let i = 0; i < (small ? 6 : 14); i++) {
+      const a = Math.random() * 6.283,
+        q = Math.sqrt(Math.random()) * r;
+      this.g.effects.burst(x + Math.sin(a) * q, y + 0.2, z + Math.cos(a) * q, i & 1 ? c1 : c2, small ? 1 : 3, 0.4);
+    }
+    if (small)
+      for (let i = 0; i < 7; i++) {
+        const a = Math.random() * 6.283,
+          q = Math.sqrt(Math.random()) * r,
+          h = 7 + Math.random() * 3;
+        this.fly(MeshBuilder.CreateBox('advRain', { width: 0.04, height: 0.8, depth: 0.04 }, this.g.scene), c1, 0.16 + Math.random() * 0.1, (m, f) => m.position.set(x + Math.sin(a) * q, y + h * (1 - f), z + Math.cos(a) * q));
+      }
+    const near = this.near(x, z);
+    this.sfx(small ? 'bow' : 'boom', near * (small ? 0.6 : 1));
+    if (!small) this.kick = Math.max(this.kick || 0, near * (kind === 'meteor' ? 0.09 : 0.04));
   }
 
   mat(hex, glow) {
@@ -206,7 +342,7 @@ export class AdventureClient {
         if (!m) return;
         m.flash = 1;
         const mine = e[4] === me;
-        this.number(m.x, m.y + m.height * 0.9, m.z, e[2], e[3] ? 'crit' : mine ? 'mine' : 'mate');
+        this.number(m.x, m.y + m.height * 0.9, m.z, e[2], (e[3] ? 'crit' : mine ? 'mine' : 'mate') + (e[5] ? ' open' : ''));
         fx.burst(m.x, m.y + m.height * 0.6, m.z, { slime: '#a4d62e', golem: '#9a9c9e', phantom: '#9a6cff', spider: '#4a4038' }[m.k] || '#b8483a', e[3] ? 9 : 5, 0.4);
         this.sfx(e[3] ? 'crit' : 'hit', this.near(m.x, m.z));
         if (mine) {
@@ -261,6 +397,72 @@ export class AdventureClient {
         fx.burst(m.x, m.y + m.height * 0.5, m.z, DOTS[e[3]].color, 3, 0.5);
         return;
       }
+      case 'break': {
+        const m = this.mobs.get(e[1]);
+        this.town.unwarn(e[1]);
+        if (!m) return;
+        m.poise = -1;
+        this.number(m.x, m.y + m.height + 0.5, m.z, 'Taumelt!', 'broke');
+        fx.burst(m.x, m.y + m.height * 0.7, m.z, '#ffe27a', 22, 1.2);
+        const near = this.near(m.x, m.z);
+        this.sfx('break', near);
+        this.kick = Math.max(this.kick || 0, near * 0.05);
+        return;
+      }
+      case 'area': {
+        const [, x, y, z, r, t, kind] = e;
+        this.town.warn(x, y, z, r, t, 0, kind === 'meteor' ? '#ff9a3a' : '#5ab8ff');
+        if (kind === 'meteor') {
+          const halo = this.glow('#ff7a2a', 8);
+          let puff = 0;
+          const m = MeshBuilder.CreateSphere('advMeteor', { diameter: 2.2, segments: 3 }, g.scene);
+          halo.parent = m;
+          this.fly(m, '#ffd27a', t, (q, f) => {
+            const k = 1 - f;
+            q.position.set(x + k * 14, y + 1 + k * 34, z + k * 9);
+            if (f > puff) {
+              puff = f + 0.03;
+              this.flare(q.position.x, q.position.y, q.position.z, f % 0.06 < 0.03 ? '#d8431a' : '#b8601a', 3.4, 0.45, -0.6);
+            }
+          });
+        }
+        return;
+      }
+      case 'blast':
+        return this.blast(...e.slice(1));
+      case 'skill':
+      case 'ult': {
+        const p = this.spotOf(e[1]);
+        if (!p) return;
+        const ult = e[0] === 'ult',
+          near = this.near(p.x, p.z);
+        if (ult) {
+          this.aura(p, '#ff6a3a', 24);
+          this.sfx('ult', near);
+        }
+        if (e[2] === 'heavy') {
+          const c = ult ? '#ffb04a' : '#ffc27a',
+            r = ult ? 8.5 : 6;
+          this.ring(p.x, p.y, p.z, r, c, ult ? 0.55 : 0.7);
+          if (ult) this.ring(p.x, p.y, p.z, r * 0.65, '#fff0c8', 0.4);
+          this.sfx(ult ? 'boom' : 'roar', near);
+          if (ult) {
+            this.kick = Math.max(this.kick || 0, near * 0.09);
+            for (let i = 9; i < 26; i++) fx.burst(p.x + Math.sin(i) * (i / 3), p.y + 0.3, p.z + Math.cos(i) * (i / 3), i & 1 ? '#c9a878' : '#8a7a68', 2, 0.6);
+          }
+        } else if (e[2] === 'dagger' && ult) this.aura(p, '#b58cff', 30);
+        else if (!ult) this.sfx(e[2] === 'staff' ? 'magic' : 'swish', near);
+        return;
+      }
+      case 'storm': {
+        const p = this.spotOf(e[1]);
+        if (!p) return;
+        const from = Math.random() * 6.283;
+        this.sweep(p, 3.9, '#d8f0ff', 0.32, from);
+        this.sweep(p, 3.2, '#8fc8ff', 0.32, from + 3.14);
+        this.sfx('swish', this.near(p.x, p.z));
+        return;
+      }
       case 'head':
         if (e[1] === me) this.ui.float('Kopftreffer', 'counter');
         return;
@@ -275,14 +477,14 @@ export class AdventureClient {
       case 'heal': {
         const p = this.spotOf(e[1]);
         if (!p) return;
-        fx.burst(p.x, p.y + 1, p.z, '#6dffb0', 16, 1);
+        this.aura(p, '#6dffb0', 14);
         if (e[1] === me && e[2]) this.ui.float(`+${e[2]}`, 'heal');
         this.sfx('heal', this.near(p.x, p.z));
         return;
       }
       case 'lv': {
         const p = this.spotOf(e[1]);
-        if (p) fx.burst(p.x, p.y + 1, p.z, '#ffe27a', 40, 1.6);
+        if (p) this.aura(p, '#ffe27a', 36);
         if (e[1] !== me) return;
         this.ui.levelUp(e[2]);
         g.sound.play('fanfare');
@@ -297,6 +499,7 @@ export class AdventureClient {
             r = e[2] === 'heavy' ? 2.6 : 1.8;
           if (e[2] !== 'bow' && e[2] !== 'dagger') fx.burst(p.x + Math.sin(a) * r, p.y + 0.4, p.z + Math.cos(a) * r, c, 2, 0.4);
         }
+        if (e[2] === 'sword') this.sweep(p, 3.6, '#dff1ff', 0.32);
         if (e[1] !== me) this.sfx('swish', this.near(p.x, p.z));
         return;
       }
@@ -340,7 +543,7 @@ export class AdventureClient {
   }
 
   attack() {
-    if (this.time - this.atkAt < this.stats.every) return;
+    if (this.time - this.atkAt < this.stats.every || this.time < (this.stormTo || 0)) return;
     // Schlagfolge wie beim Host: nur im Takt zählt sie weiter
     this.combo = this.time - this.atkAt < this.stats.every * COMBO.window ? (this.combo % COMBO.n) + 1 : 1;
     this.atkAt = this.time;
@@ -361,6 +564,31 @@ export class AdventureClient {
       p.dash = { x: Math.sin(p.yaw) * 22, z: Math.cos(p.yaw) * 22, t: sp.dash / 22 };
     }
     this.sfx(sp.stun ? 'slam' : 'swish', 1);
+  }
+  /** Zweite Fähigkeit der Waffe */
+  skill() {
+    if (this.dead || !this.weaponInHand) return;
+    const w = this.stats.weapon,
+      sk = w.skill;
+    if (this.hero.level < SKILL_LEVEL) return this.ui.float(`Ab Level ${SKILL_LEVEL}`, 'warn');
+    if (this.time - this.skillAt < sk.cd) return;
+    if ((this.stamina ?? STAMINA.max) < sk.cost) return this.ui.float('Zu wenig Ausdauer', 'warn');
+    this.skillAt = this.time;
+    this.stamina -= sk.cost;
+    this.swing = { t: 0, len: 0.45, kind: this.hero.gear.weapon.w, side: -1, special: true };
+    this.g.net.sendToHost({ t: 'hSkill', ...this.aim() });
+  }
+  /** Meisterschlag: lädt lange */
+  ult() {
+    if (this.dead || !this.weaponInHand) return;
+    const u = this.stats.weapon.ult;
+    if (this.hero.level < ULT_LEVEL) return this.ui.float(`Ab Level ${ULT_LEVEL}`, 'warn');
+    if (this.time - this.ultAt < u.cd) return;
+    this.ultAt = this.time;
+    if (u.storm) this.stormTo = this.time + u.storm.n * u.storm.every;
+    this.swing = { t: 0, len: 0.6, kind: this.hero.gear.weapon.w, side: 1, special: true };
+    this.g.net.sendToHost({ t: 'hUlt', ...this.aim() });
+    this.kick = Math.max(this.kick || 0, 0.03);
   }
   dodge() {
     if (this.dead || this.g.player.seatPos || this.time - this.dodgeAt < DODGE.cd) return;
@@ -408,12 +636,26 @@ export class AdventureClient {
     for (const [id, s] of this.shots) {
       s.t += dt;
       s.m.position.addInPlaceFromFloats(s.v.x * dt, s.v.y * dt, s.v.z * dt);
-      if (s.k !== 'arrow' && Math.random() < dt * 25) this.g.effects.burst(s.m.position.x, s.m.position.y, s.m.position.z, FX_COLOR[s.k], 1, 0.1);
+      if (s.k === 'ball' && (s.puff = (s.puff || 0) - dt) <= 0) {
+        s.puff = 0.03;
+        this.flare(s.m.position.x, s.m.position.y, s.m.position.z, '#ff6a2a', 1.3, 0.35, -0.6);
+      } else if (TRAIL[s.k] && s.t > 0.15 && Math.random() < dt * 25) this.g.effects.burst(s.m.position.x, s.m.position.y, s.m.position.z, FX_COLOR[s.k], 1, 0.1);
       if (s.t > s.left + 0.3) {
         s.m.dispose();
         this.shots.delete(id);
       }
     }
+    this.flying = this.flying.filter((q) => {
+      q.t += dt;
+      if (q.t >= q.life) {
+        q.m.dispose();
+        return false;
+      }
+      q.run(q.m, q.t / q.life);
+      return true;
+    });
+    // Klingensturm: das Schwert fegt ohne Pause hin und her
+    if (this.time < (this.stormTo || 0) && !this.swing) this.swing = { t: 0, len: 0.3, kind: 'sword', side: (this.turn = -(this.turn || 1)), special: true };
     this.moveHand(dt);
     // Kamera: kurzer Ruck bei Treffern, Neigung beim Ausweichen
     const cam = this.g.sceneManager.camera;
@@ -543,9 +785,9 @@ export class AdventureClient {
     while (this.bars.length < list.length) {
       const el = document.createElement('div');
       el.className = 'adv-bar';
-      el.innerHTML = '<span></span><i><b></b></i>';
+      el.innerHTML = '<span></span><i><b></b></i><u><b></b></u>';
       this.layer.append(el);
-      this.bars.push({ el, name: el.firstChild, fill: el.querySelector('b'), key: '', hp: -1 });
+      this.bars.push({ el, name: el.firstChild, fill: el.querySelector('i b'), poise: el.querySelector('u b'), key: '', hp: -1 });
     }
     this.bars.forEach((b, i) => {
       const e = list[i],
@@ -561,6 +803,10 @@ export class AdventureClient {
         b.el.className = `adv-bar ${['', 'elite', 'elite boss'][m.e]} ${over >= 3 ? 'hard' : over <= -4 ? 'easy' : ''}`;
       }
       if (b.hp !== m.hp) b.fill.style.width = (b.hp = m.hp) + '%';
+      if (m.e) {
+        b.poise.style.width = Math.max(0, m.poise) + '%';
+        b.el.classList.toggle('broken', m.poise < 0);
+      }
       b.el.style.opacity = Math.min(1, (40 - e[0]) / 14).toFixed(2);
       b.el.style.transform = `translate(-50%,-100%) translate(${s[0].toFixed(1)}px,${s[1].toFixed(1)}px) scale(${Math.max(0.65, Math.min(1, 9 / e[0])).toFixed(2)})`;
     });
@@ -607,6 +853,23 @@ export class AdventureClient {
     } else if (kind === 'counter') {
       s._tone(t, 0.3, 'triangle', 880, 1320, v * 0.2);
       s._tone(t + 0.05, 0.3, 'sine', 1760, 2640, v * 0.1);
+    } else if (kind === 'break') {
+      s._tone(t, 0.45, 'triangle', 1560 * r, 1500 * r, v * 0.22);
+      s._tone(t, 0.3, 'sine', 2900 * r, 2600 * r, v * 0.12);
+      s._noise(t, 0.3, 'lowpass', 1800, 160, v * 0.8, 1.8);
+    } else if (kind === 'boom') {
+      s._noise(t, 0.7, 'lowpass', 1100, 60, v * 1, 1.6);
+      s._tone(t, 0.55, 'sine', 105, 34, v * 0.8);
+    } else if (kind === 'ult') {
+      s._tone(t, 0.5, 'sawtooth', 110, 220, v * 0.16);
+      s._tone(t, 0.6, 'triangle', 220, 440, v * 0.2);
+      s._noise(t, 0.45, 'bandpass', 400, 2600, v * 0.4, 1.4, 0.8);
+    } else if (kind === 'ready') {
+      s._tone(t, 0.35, 'triangle', 440, 440, v * 0.16);
+      s._tone(t + 0.1, 0.5, 'triangle', 660, 660, v * 0.16);
+    } else if (kind === 'heart') {
+      s._tone(t, 0.12, 'sine', 62, 45, v * 0.6);
+      s._tone(t + 0.17, 0.14, 'sine', 55, 40, v * 0.45);
     } else if (kind === 'roar') {
       s._tone(t, 0.7, 'sawtooth', 95 * r, 48, v * 0.3);
       s._noise(t, 0.6, 'lowpass', 620, 160, v * 0.55, 1.4);
@@ -621,7 +884,8 @@ export class AdventureClient {
 
   dispose() {
     for (const v of [...this.mobs.values(), ...this.gone]) v.dispose();
-    for (const s of this.shots.values()) s.m.dispose();
+    for (const s of [...this.shots.values(), ...this.flying]) s.m.dispose();
+    this.soft?.dispose();
     this.town.dispose();
     heroTools.on = false;
     this.g.input.enabled = true;

@@ -120,6 +120,9 @@ test('Zu Beginn: Schwert, keine Rüstung, kein Begleiter; Gegner lassen bald Rü
   s.send({ t: 'hPet', op: 'choose', k: 'dog' });
   assert.deepEqual(s.h.pets, []);
   s.pl.p = [200, 0, 200];
+  // fester Zufall, sonst schlägt der Test etwa jedes fünfzigste Mal fehl
+  let r = 7;
+  s.adv.rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 14; i++) {
     const m = s.adv.spawn('slime', 201, 0, 200, 1);
     m.hate[s.pl.id] = 1;
@@ -324,8 +327,8 @@ test('Bewohner, Aufträge, Dungeons und Begleiter gibt es auch auf Englisch', as
   for (const r of Object.values(Q.ROLES)) for (const x of [r.title, ...r.talk]) word(x);
   for (const f of Object.values(Q.FORAGE)) for (const x of [f.name, `${f.name} sammeln`]) word(x);
   for (const p of Q.PETS) for (const x of [p.name, p.text]) word(x);
-  for (const w of Object.values(R.WEAPONS)) for (const x of [w.perk, w.special.name, w.special.desc]) word(x);
-  for (const d of Object.values(R.DOTS)) word(d.name);
+  for (const w of Object.values(R.WEAPONS)) for (const x of [w.perk, ...[w.special, w.skill, w.ult].flatMap((k) => [k.name, k.desc])]) word(x);
+  for (const d of [...Object.values(R.DOTS), ...Object.values(R.BUFFS)]) word(`${d.icon} ${d.name}`);
   for (const t of THEMES) word(t.name);
   for (const k of Object.keys(R.MOBS)) word(`${R.mobName(k, 2)} besiegen`);
   const s = setup();

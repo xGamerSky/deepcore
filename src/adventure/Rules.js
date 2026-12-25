@@ -59,11 +59,26 @@ const DIVINE_SET = { base: 25, per: 3.75, max: 8 };
  * special: Rechtsklick, cost: Ausdauer, cd: Abklingzeit (s)
  */
 export const WEAPONS = {
-  sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 3.3, arc: 0.75, push: 3, perk: 'Jeder dritte Schlag trifft weiter und 60 % härter', special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 4, arc: Math.PI, push: 5 } },
-  heavy: { name: 'Schwere Klinge', set: 'v', dmg: 2.2, every: 0.95, range: 3.6, arc: 0.6, push: 7, breaks: true, perk: 'Unterbricht Gegner beim Ausholen', special: { name: 'Erdstoß', desc: 'Schleudert Gegner im Umkreis weg und betäubt sie', cost: 45, cd: 7, dmg: 2.6, range: 5.5, arc: Math.PI, push: 9, stun: 1.8 } },
-  dagger: { name: 'Dolch', set: 's', dmg: 0.62, every: 0.27, range: 2.7, arc: 0.6, push: 1, dot: { k: 'poison', chance: 0.3, dmg: 0.35, n: 4 }, perk: 'Vergiftet Gegner; von hinten doppelter Schaden', special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 } },
-  bow: { name: 'Bogen', set: 's', dmg: 1.2, every: 0.7, range: 45, shot: 34, push: 2, head: 1.6, perk: 'Kopftreffer: 60 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 4, dmg: 1.1, shots: [-0.12, 0, 0.12] } },
-  staff: { name: 'Zauberstab', set: 'w', dmg: 0.95, every: 0.6, range: 32, shot: 22, magic: true, push: 1, dot: { k: 'burn', chance: 0.35, dmg: 0.3, n: 3 }, perk: 'Setzt Gegner in Brand', special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 10, heal: 0.35, range: 9 } },
+  sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 3.3, arc: 0.75, push: 3, perk: 'Jeder dritte Schlag trifft weiter und 60 % härter', special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 4, arc: Math.PI, push: 5 },
+    stagger: 16,
+    skill: { name: 'Klingenwoge', desc: 'Eine Welle, die alle Gegner vor dir durchschneidet', cost: 30, cd: 6, dmg: 1.6, wave: { range: 16, speed: 21 } },
+    ult: { name: 'Klingensturm', desc: 'Drei Sekunden lang trifft dein Schwert alles um dich herum', cd: 45, storm: { n: 10, every: 0.3, range: 4.6, dmg: 0.95 } } },
+  heavy: { name: 'Schwere Klinge', set: 'v', dmg: 2.2, every: 0.95, range: 3.6, arc: 0.6, push: 7, breaks: true, perk: 'Unterbricht Gegner beim Ausholen', special: { name: 'Erdstoß', desc: 'Schleudert Gegner im Umkreis weg und betäubt sie', cost: 45, cd: 7, dmg: 2.6, range: 5.5, arc: Math.PI, push: 9, stun: 1.8 },
+    stagger: 30,
+    skill: { name: 'Kriegsschrei', desc: 'Acht Sekunden lang 40 % weniger Schaden; Gegner in der Nähe greifen dich an statt deine Mitspieler', cost: 25, cd: 16, cry: 12 },
+    ult: { name: 'Weltenbrecher', desc: 'Ein gewaltiger Hieb, der alle im weiten Umkreis trifft und betäubt', cd: 45, quake: { range: 8.5, dmg: 6.5, push: 12, stun: 3 } } },
+  dagger: { name: 'Dolch', set: 's', dmg: 0.62, every: 0.27, range: 2.7, arc: 0.6, push: 1, dot: { k: 'poison', chance: 0.3, dmg: 0.35, n: 4 }, perk: 'Vergiftet Gegner; von hinten doppelter Schaden', special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 },
+    stagger: 12,
+    skill: { name: 'Klingenfächer', desc: 'Sieben Wurfdolche fliegen im Fächer und vergiften', cost: 30, cd: 6, dmg: 0.9, knives: 7 },
+    ult: { name: 'Schattentanz', desc: 'Sechs Sekunden lang trifft jeder Schlag kritisch und heilt dich', cd: 40, dance: 0.12 } },
+  bow: { name: 'Bogen', set: 's', dmg: 1.2, every: 0.7, range: 45, shot: 34, push: 2, head: 1.6, perk: 'Kopftreffer: 60 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 4, dmg: 1.1, shots: [-0.12, 0, 0.12] },
+    stagger: 12,
+    skill: { name: 'Pfeilhagel', desc: 'Pfeile regnen dorthin, wohin du zielst', cost: 35, cd: 9, dmg: 0.75, hail: { r: 3.2, n: 5, every: 0.35, wait: 0.6 } },
+    ult: { name: 'Pfeilsturm', desc: 'Sechs Salven aus je fünf Pfeilen in Blickrichtung', cd: 40, volley: { n: 6, every: 0.25, dmg: 0.75, turns: [-0.16, -0.08, 0, 0.08, 0.16] } } },
+  staff: { name: 'Zauberstab', set: 'w', dmg: 0.95, every: 0.6, range: 32, shot: 22, magic: true, push: 1, dot: { k: 'burn', chance: 0.35, dmg: 0.3, n: 3 }, perk: 'Setzt Gegner in Brand', special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 10, heal: 0.35, range: 9 },
+    stagger: 12,
+    skill: { name: 'Feuerkugel', desc: 'Explodiert beim Einschlag und setzt alle im Umkreis in Brand', cost: 30, cd: 6, dmg: 2, ball: { r: 3.4, speed: 18 } },
+    ult: { name: 'Meteorschlag', desc: 'Ein Meteor schlägt dort ein, wohin du zielst', cd: 45, meteor: { r: 5.5, wait: 1.1, dmg: 8 } } },
 };
 export const WEAPON_KEYS = Object.keys(WEAPONS);
 
@@ -306,9 +321,9 @@ export const MOBS = {
   golem: { name: 'Steingolem', pic: 'steingolem', lead: ['Runengolem', 'runengolem'], hp: 3.6, dmg: 2.1, r: 0.85, h: 2.5, speed: 2.3, reach: 3, wind: 1.1, every: 2.2, see: 13, big: true, deep: 4, from: 10, w: 1.3 },
 };
 /** Anführer: größer, zäher, bessere Beute */
-export const ELITE = { hp: 3.2, dmg: 1.45, size: 1.35, xp: 5, chance: 0.07 };
+export const ELITE = { hp: 4.6, dmg: 1.6, size: 1.35, xp: 5, chance: 0.07 };
 /** Endgegner eines Dungeons und Heerführer eines Überfalls: eigene Angriffe mit Warnung am Boden */
-export const BOSS = { hp: 11, dmg: 1.6, size: 1.75, xp: 14 };
+export const BOSS = { hp: 17, dmg: 1.95, size: 1.75, xp: 14 };
 /** Rang eines Monsters: 0 normal, 1 Anführer, 2 Endgegner */
 export const RANK = [{ hp: 1, dmg: 1, size: 1, xp: 1 }, ELITE, BOSS];
 /** Angriffe der Endgegner. wind: Vorwarnung (s), r: Umkreis (m), dmg: Vielfaches ihres Schadens, cd: Pause danach (s) */
@@ -349,8 +364,22 @@ export const STAMINA = { max: 100, regen: 22 };
 export const COMBO = { n: 3, dmg: 1.6, push: 1.8, arc: 0.3, range: 0.5, window: 2.4 };
 /** Wer genau im Moment des Treffers ausweicht, kontert: Der nächste Schlag trifft kritisch und stärker */
 export const COUNTER = { dmg: 1.6, time: 4 };
+/** Zweite Fähigkeit der Waffe (WEAPONS.skill) ab diesem Level */
+export const SKILL_LEVEL = 3;
+/** Meisterschlag der Waffe (WEAPONS.ult) ab diesem Level; er kostet nichts, lädt aber lange */
+export const ULT_LEVEL = 6;
+/** Wirkungen von Kriegsschrei und Schattentanz: Dauer (s) */
+export const CRY = { time: 8, soak: 0.4 };
+export const DANCE = { time: 6 };
+/**
+ * Standfestigkeit der Anführer und Endgegner: Treffer zehren sie auf (WEAPONS.stagger je Sekunde Schlagabstand). Ist sie weg,
+ * taumelt der Gegner, bricht seinen Angriff ab und nimmt mehr Schaden.
+ */
+export const POISE = { max: [0, 85, 300], time: [0, 2.5, 3.5], more: 1.35, counter: 20, rest: 3, back: 6 };
 /** Gift und Feuer: Schaden je Sekunde */
 export const DOTS = { poison: { name: 'Vergiftet', icon: '☠️', color: '#8fe04a' }, burn: { name: 'Brennt', icon: '🔥', color: '#ff8a3d' } };
+/** Stärkungen in der Anzeige */
+export const BUFFS = { cry: { name: 'Kriegsschrei', icon: '🛡️', color: '#ffc27a' }, dance: { name: 'Schattentanz', icon: '🗡️', color: '#c9a2ff' } };
 /** nach so vielen Siegen ohne Fund liegt sicher etwas da (anfangs früher) */
 export const DRY_MAX = (level) => (level < 4 ? 4 : 9);
 /** Anteil des Goldes, das man bei einer Niederlage verliert */

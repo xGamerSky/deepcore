@@ -112,7 +112,7 @@ export class HUD {
     const adv = g.adventure;
     this.set(
       'hud-tl',
-      adv ? adv.ui.cardHtml() : `<div class="label">Credits (gemeinsam)</div>
+      adv ? adv.ui.matesHtml() : `<div class="label">Credits (gemeinsam)</div>
        <div class="big credits">${fmt(eco.credits)} ¢</div>
        <div class="muted" style="font-size:12.5px;margin-top:4px">Vermögen ${fmt(netWorth(eco))} ¢ · ✦ ${eco.energyCores || 0} Energiekerne</div>`,
     );
@@ -131,7 +131,7 @@ export class HUD {
     const alt = g.player.altitude;
     this.set(
       'hud-tr',
-      `${alt > 2 ? `<div class="label">Höhe</div><div class="depth">+${alt} m</div>` : `<div class="label">Tiefe</div><div class="depth">${depth} m</div>`}
+      adv ? `${g.day ? `${g.day.icon}${wxIcon(g)} <b>${g.day.clock}</b> · ` : ''}${escapeHtml(layer.replace('Biom: ', ''))}${g.showFps ? ` · ${Math.round(g.engine.getFps())} FPS` : ''}` : `${alt > 2 ? `<div class="label">Höhe</div><div class="depth">+${alt} m</div>` : `<div class="label">Tiefe</div><div class="depth">${depth} m</div>`}
        <div>${escapeHtml(layer)}</div>${heatLine(g, depth)}${climateLine(g)}
        <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon}${wxIcon(g)} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>
        <div class="muted" style="font-size:12px">${escapeHtml(wxLine(g))}</div>${g.showFps ? `<div class="muted" style="font-size:12px">${Math.round(g.engine.getFps())} FPS</div>` : ''}`,
@@ -147,6 +147,11 @@ export class HUD {
       .map(([k, n]) => `<span class="${this.flashKeys.has(k) ? 'flash' : ''}"><i class="dot" style="background:${resourceColor(k)}"></i>${escapeHtml(resourceName(k))}</span><span>${fmt(n)}</span>`)
       .join('');
     this.flashKeys.clear();
+    // im Abenteuer nur, wenn es etwas zu melden gibt
+    if (adv) {
+      $('hud-bl').classList.toggle('quiet', !full);
+      $('hud-br').classList.toggle('quiet', !g.snapshots.status.error);
+    }
     this.set(
       'hud-bl',
       `<div class="row"><div class="label grow">Rucksack</div><div class="${full ? 'bad' : ''}">${inv.count} / ${inv.capacity}</div></div>
@@ -201,6 +206,7 @@ export class HUD {
       const have = slotHas(ps, e);
       const vis = hotSlotVisual(ps, e);
       if (act) label = hotSlotLabel(ps, e, stats);
+      if (!e && g.adventure && !act) return '';
       if (!e) return `<div class="slot empty ${act ? 'active' : ''}" title="Leerer Slot – im Inventar [I] belegen"><span class="n">${i + 1}</span></div>`;
       const cnt = slotCount(ps, e);
       return `<div class="slot ${act ? 'active' : ''} ${have ? '' : 'gone'}" title="${escapeHtml(vis.name)}"><span class="n">${i + 1}</span><img src="${vis.icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`;

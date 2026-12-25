@@ -6,6 +6,8 @@
 const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, BACK: 8, START: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 /** Taste des Controllers -> Taste der Tastatur (im Spiel) */
 const KEYS = { [B.A]: 'Space', [B.X]: 'KeyE', [B.Y]: 'KeyI', [B.B]: 'KeyB', [B.BACK]: 'KeyM', [B.START]: 'Escape', [B.R3]: 'KeyT', [B.UP]: 'KeyR', [B.DOWN]: 'KeyC', [B.LEFT]: 'KeyG', [B.RIGHT]: 'KeyF' };
+/** abweichend im Abenteuermodus: Ausweichen, Meisterschlag, zweite Fähigkeit, Heldenfenster */
+const ADV_KEYS = { [B.B]: 'KeyQ', [B.LEFT]: 'KeyK' };
 /** Beschriftung der Hinweise, solange der Controller benutzt wird */
 const LABEL = { E: 'X', P: 'X', B: 'B', T: 'R3', R: '↑', C: '↓', G: '←', F: '→', Esc: '☰', Leertaste: 'A', Rechtsklick: 'LT', Linksklick: 'RT', I: 'Y', M: '⧉' };
 const DEAD = 0.18;
@@ -21,6 +23,7 @@ export const PAD_CONTROLS = [
   ['B', 'Bau-Modus, in Fenstern: schließen'],
   ['LB · RB', 'Slot wechseln, in Fenstern: Reiter wechseln'],
   ['↑ ↓ ← →', 'Erzscanner/Drehen · Abbaufläche · Dynamit · Enterhaken'],
+  ['Im Abenteuer', 'LT Fähigkeit · [B] ausweichen · → zweite Fähigkeit · ↑ Meisterschlag · ↓ Heiltrank · ← Held'],
   ['Menü · Ansicht', 'Pausenmenü · Karte'],
   ['In Fenstern', 'Linker Stick bewegt den Zeiger, [A] klickt, [X] klickt mit Shift, rechter Stick blättert'],
 ];
@@ -83,7 +86,7 @@ export class Pad {
   release(input) {
     input.move = null;
     if (input.virtual) input.mouse.left = input.mouse.right = false;
-    for (const c of [...Object.values(KEYS), 'ShiftLeft']) input.keys.delete(c);
+    for (const c of [...Object.values(KEYS), ...Object.values(ADV_KEYS), 'ShiftLeft']) input.keys.delete(c);
     this.sprint = false;
   }
 
@@ -119,7 +122,8 @@ export class Pad {
     const sp = 900 * dt;
     input.mouse.dx += R[0] * Math.abs(R[0]) * sp;
     input.mouse.dy += R[1] * Math.abs(R[1]) * sp * 0.75;
-    for (const [btn, code] of Object.entries(KEYS)) {
+    for (const [btn, std] of Object.entries(KEYS)) {
+      const code = (game.adventure && ADV_KEYS[btn]) || std;
       if (hit(+btn)) {
         input.pressed.add(code);
         input.keys.add(code);

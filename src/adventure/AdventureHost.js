@@ -9,7 +9,7 @@ import { SOLID, SOFT, FLUID } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo } from '../core/DayCycle.js';
 import {
-  MOBS, ELITE, RANK, MOVES, BOSS_MOVES, COMBO, COUNTER, DRY_MAX, DODGE, STAMINA, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
+  MOBS, ELITE, RANK, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
   newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, zoneLevel, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
 } from './Rules.js';
 import { TownHost } from './TownHost.js';
@@ -34,6 +34,7 @@ export class AdventureHost {
     this.spawnT = 0;
     this.sendT = 0;
     this.fx = []; // Treffer, Heilung … seit der letzten Nachricht
+    this.tasks = []; // laufende Fähigkeiten: { pl, w, t, n, every, run }
     this.zones = []; // angekündigte Flächenangriffe: { x, y, z, r, t, dmg, l, name }
     const saved = this.state.heroes || {};
     this.state.heroes = Object.fromEntries(Object.entries(saved).map(([k, h]) => [k, loadHero(h)]));
@@ -46,7 +47,7 @@ export class AdventureHost {
     const H = this.state.heroes;
     const h = (H[pl.profileId] ||= newHero());
     if (!pl.adv) {
-      pl.adv = { stamina: STAMINA.max, hitAt: -99, atkAt: -99, specAt: -99, safeTo: 3, dodgeAt: -99, potionAt: -99, dead: h.hp <= 0, combo: 0, counter: -99, dots: {}, town: null, crypt: null };
+      pl.adv = { stamina: STAMINA.max, hitAt: -99, atkAt: -99, specAt: -99, safeTo: 3, dodgeAt: -99, potionAt: -99, dead: h.hp <= 0, combo: 0, counter: -99, dots: {}, skillAt: -99, ultAt: -99, cry: -99, dance: -99, storm: -99, town: null, crypt: null };
       pl.adv.safeTo = this.time + 3;
     }
     return h;
@@ -95,13 +96,14 @@ export class AdventureHost {
     }
     const st = heroStats(h);
     if (this.rnd() * 100 < st.dodge) return void this.fx.push(['miss', pl.id]);
-    const dmg = Math.max(1, Math.round(raw * soak(st, level) * (0.9 + this.rnd() * 0.2)));
+    const dmg = Math.max(1, Math.round(raw * soak(st, level) * (0.9 + this.rnd() * 0.2) * (a.cry > this.time ? 1 - CRY.soak : 1)));
     h.hp = Math.max(0, h.hp - dmg);
     a.hitAt = this.time;
     this.fx.push(['hurt', pl.id, dmg, r2(from.x), r2(from.z)]);
     if (from.dot && this.rnd() < from.dot.chance) a.dots[from.dot.k] = { dmg: dmg * from.dot.dmg, n: from.dot.n, t: 1 };
     if (h.hp <= 0) {
       a.dots = {};
+      Object.assign(a, { cry: -99, dance: -99, storm: -99 });
       const lost = Math.floor(h.gold * DEATH_TAX);
       h.gold -= lost;
       h.deaths++;
@@ -169,7 +171,7 @@ export class AdventureHost {
   spawn(kind, x, y, z, level, elite = false) {
     const id = ++this.seq,
       hp = mobHp(kind, level, elite);
-    const m = { id, k: kind, l: level, e: +elite, x, y, z, hx: x, hz: z, yaw: this.rnd() * 6.28, hp, max: hp, s: 'idle', t: this.rnd() * 3, target: null, hate: {}, vx: 0, vz: 0, stun: 0, wait: 0 };
+    const m = { id, k: kind, l: level, e: +elite, x, y, z, hx: x, hz: z, yaw: this.rnd() * 6.28, hp, max: hp, s: 'idle', t: this.rnd() * 3, target: null, hate: {}, vx: 0, vz: 0, stun: 0, wait: 0, poise: POISE.max[+elite], poiseAt: -99, broken: -99 };
     this.mobs.set(id, m);
     return m;
   }
@@ -267,6 +269,7 @@ export class AdventureHost {
       m.vx *= 1 - Math.min(1, dt * 7);
       m.vz *= 1 - Math.min(1, dt * 7);
     }
+    if (m.e && m.poise < POISE.max[m.e] && this.time - m.poiseAt > POISE.rest) m.poise = Math.min(POISE.max[m.e], m.poise + POISE.back * dt);
     if (m.stun > 0) {
       m.stun -= dt;
       m.s = 'stun';
@@ -439,7 +442,7 @@ export class AdventureHost {
           a = this.rnd() * 6.283;
         zone(p.p[0] + Math.sin(a) * off, p.p[1], p.p[2] + Math.cos(a) * off, mv.r);
       }
-    } else if (k === 'charge') this.fx.push(['lane', r2(m.x), r2(m.y), r2(m.z), r2(yaw), mv.len, mv.r, mv.wind]);
+    } else if (k === 'charge') this.fx.push(['lane', r2(m.x), r2(m.y), r2(m.z), r2(yaw), mv.len, mv.r, mv.wind, m.id]);
     this.fx.push(['cast', m.id, k]);
     return true;
   }
@@ -460,7 +463,7 @@ export class AdventureHost {
   /** Fläche ankündigen; nach Ablauf trifft sie alle, die noch darin stehen */
   warn(z) {
     this.zones.push(z);
-    this.fx.push(['warn', r2(z.x), r2(z.y), r2(z.z), z.r, z.t]);
+    this.fx.push(['warn', r2(z.x), r2(z.y), r2(z.z), z.r, z.t, z.by.id]);
   }
   runZones(dt, players) {
     for (const z of [...this.zones]) {
@@ -477,7 +480,7 @@ export class AdventureHost {
   // ------------------------------------------------------------------ Kampf
 
   /** factor: Vielfaches des Heldenschadens (Waffe bzw. Fähigkeit) */
-  strike(pl, m, factor, { push = 0, stun = 0, dir = null, crit = true, breaks = false, dot = null, back = false } = {}) {
+  strike(pl, m, factor, { push = 0, stun = 0, dir = null, crit = true, breaks = false, dot = null, back = false, poise = 1 } = {}) {
     const h = this.hero(pl),
       st = heroStats(h);
     const ctr = pl.adv.counter > this.time;
@@ -485,9 +488,13 @@ export class AdventureHost {
       pl.adv.counter = -99;
       factor *= COUNTER.dmg;
     }
+    // ein taumelnder Gegner ist offen
+    const open = m.broken > this.time,
+      dance = pl.adv.dance > this.time;
+    if (open) factor *= POISE.more;
     // Dolch in den Rücken
     if (back && dir && Math.cos(Math.atan2(dir[0], dir[1]) - m.yaw) > 0.5) factor *= 2;
-    const c = ctr || (crit && this.rnd() * 100 < st.crit);
+    const c = ctr || dance || (crit && this.rnd() * 100 < st.crit);
     const n = Math.max(1, Math.round((st.min + this.rnd() * (st.max - st.min)) * factor * (c ? 2 : 1)));
     m.hate[pl.id] = (m.hate[pl.id] || 0) + n;
     m.home = false;
@@ -506,8 +513,23 @@ export class AdventureHost {
       m.stun = Math.max(m.stun, 0.35);
     }
     if (dot && this.rnd() < dot.chance) m.dot = { k: dot.k, dmg: n * dot.dmg, n: dot.n, t: 1, pl };
-    this.fx.push(['hit', m.id, n, c ? 1 : 0, pl.id]);
+    if (dance && h.hp > 0 && h.hp < st.maxHp) {
+      h.hp = Math.min(st.maxHp, h.hp + n * st.weapon.ult.dance);
+      pl.adv.dirty = true;
+    }
+    this.fx.push(['hit', m.id, n, c ? 1 : 0, pl.id, open ? 1 : 0]);
     this.wound(m, n, null);
+    if (m.e && !open && this.mobs.has(m.id)) this.shake(m, st.every * st.weapon.stagger * poise + (ctr ? POISE.counter : 0));
+  }
+  /** Standfestigkeit abziehen; ist sie weg, taumelt der Gegner und sein angekündigter Angriff fällt aus */
+  shake(m, n) {
+    m.poise -= n;
+    m.poiseAt = this.time;
+    if (m.poise > 0) return;
+    const t = POISE.time[m.e];
+    Object.assign(m, { poise: POISE.max[m.e], stun: t, broken: this.time + t, cast: null, s: 'stun', wait: MOBS[m.k].every });
+    this.zones = this.zones.filter((z) => z.by !== m);
+    this.fx.push(['break', m.id]);
   }
   /** Leben abziehen; pl/kind nur bei Gift und Feuer (zeigt eine eigene Zahl) */
   wound(m, n, pl, kind = null) {
@@ -591,6 +613,56 @@ export class AdventureHost {
     this.host.net.broadcast({ t: 'shot', id: s.id, k: o.kind || (o.magic ? 'bolt' : 'arrow'), p: [a.x, a.y, a.z].map(r2), v: [s.vx, s.vy, s.vz].map(r2), d: r2(s.left / speed) }, { includeLocal: true });
   }
 
+  /** Explosion eines Helden: trifft alle Monster im Umkreis */
+  blast(pl, x, y, z, r, dmg, o = {}, kind = 'fire') {
+    this.fx.push(['blast', r2(x), r2(y), r2(z), r, kind]);
+    for (const m of [...this.mobs.values()]) {
+      const def = MOBS[m.k],
+        size = RANK[m.e].size,
+        dx = m.x - x,
+        dz = m.z - z,
+        d = Math.hypot(dx, dz);
+      if (d > r + def.r * size || y < m.y - 2.5 || y > m.y + def.h * size + 2.5) continue;
+      // nicht durch Wände
+      if (d > 1 && !this.sees({ x, z }, y + 0.6, m, m.y + def.h * size * 0.6)) continue;
+      this.strike(pl, m, dmg, { ...o, dir: d > 0.1 ? [dx / d, dz / d] : [0, 1] });
+    }
+  }
+  /** Stelle am Boden, auf die ein Held zielt: der erste Gegner oder Block in Blickrichtung, höchstens range Meter weit */
+  spot(pl, f, range = 30) {
+    const [px, py, pz] = pl.p,
+      s = { x: px, y: py + 1.5, z: pz };
+    for (let d = 0; d < range; d += 0.4) {
+      const x = s.x + f.x * 0.4,
+        y = s.y + f.y * 0.4,
+        z = s.z + f.z * 0.4;
+      if (this.solid(Math.floor(x), Math.floor(y), Math.floor(z))) break;
+      Object.assign(s, { x, y, z });
+      let m = null;
+      for (const o of this.mobs.values()) if (Math.hypot(o.x - x, o.z - z) < MOBS[o.k].r * RANK[o.e].size + 0.4 && y > o.y - 0.2 && y < o.y + MOBS[o.k].h * RANK[o.e].size + 0.3) m = o;
+      if (m) return { x: m.x, y: m.y, z: m.z };
+    }
+    for (let i = 0; i < 24 && !this.solid(Math.floor(s.x), Math.floor(s.y) - 1, Math.floor(s.z)); i++) s.y--;
+    return { ...s, y: Math.floor(s.y) };
+  }
+  /** Fähigkeit, die über eine Weile wirkt; endet mit dem Leben oder einem Waffenwechsel */
+  task(pl, { wait = 0, n = 1, every = 0 }, run) {
+    this.tasks.push({ pl, w: this.hero(pl).gear.weapon.w, t: wait, n, every, run });
+  }
+  runTasks(dt) {
+    for (const k of [...this.tasks]) {
+      const h = this.hero(k.pl);
+      let off = h.hp <= 0 || h.gear.weapon.w !== k.w || !this.host.players.has(k.pl.id);
+      k.t -= dt;
+      while (!off && k.t <= 0) {
+        k.run();
+        k.t += k.every;
+        off = --k.n <= 0;
+      }
+      if (off) this.tasks.splice(this.tasks.indexOf(k), 1);
+    }
+  }
+
   moveShots(dt, players) {
     for (const s of [...this.shots]) {
       const speed = Math.hypot(s.vx, s.vy, s.vz);
@@ -614,10 +686,21 @@ export class AdventureHost {
           for (const m of this.mobs.values()) {
             const def = MOBS[m.k],
               size = RANK[m.e].size;
-            if (Math.hypot(m.x - s.x, m.z - s.z) > def.r * size + 0.25 || s.y < m.y - 0.2 || s.y > m.y + def.h * size + 0.25) continue;
+            if (Math.hypot(m.x - s.x, m.z - s.z) > def.r * size + (s.wide || 0.25) || s.y < m.y - (s.tall || 0.2) || s.y > m.y + def.h * size + (s.tall || 0.25)) continue;
             // oberes Viertel des Körpers: Kopftreffer
+            if (s.hits) {
+              // Welle: geht durch alle hindurch, trifft jeden einmal
+              if (s.hits.has(m.id)) continue;
+              s.hits.add(m.id);
+              this.strike(s.pl, m, s.dmg, { push: s.push, dir: [s.vx / speed, s.vz / speed], poise: s.poise });
+              continue;
+            }
+            if (s.boom) {
+              gone = true;
+              break;
+            }
             const head = s.head && s.y > m.y + def.h * size * 0.74;
-            this.strike(s.pl, m, s.dmg * (head ? s.head : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], dot: s.dot });
+            this.strike(s.pl, m, s.dmg * (head ? s.head : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], dot: s.dot, poise: s.poise });
             if (head) this.fx.push(['head', s.pl.id]);
             gone = true;
             break;
@@ -626,6 +709,7 @@ export class AdventureHost {
       if (gone) {
         this.shots.splice(this.shots.indexOf(s), 1);
         this.fx.push(['end', s.id]);
+        if (s.boom) this.blast(s.pl, s.x - (s.vx / speed) * 0.4, s.y - (s.vy / speed) * 0.4, s.z - (s.vz / speed) * 0.4, s.boom, s.dmg, { push: 4, poise: s.poise, dot: s.dot });
       }
     }
   }
@@ -638,13 +722,13 @@ export class AdventureHost {
     const c = Math.cos(pitch);
     return { yaw, x: Math.sin(yaw) * c, y: -Math.sin(pitch), z: Math.cos(yaw) * c };
   }
-  fire(pl, f, turn, dmg, w) {
+  fire(pl, f, turn, dmg, w, o = {}) {
     const s = Math.sin(turn),
       c = Math.cos(turn),
       x = f.x * c + f.z * s,
       z = f.z * c - f.x * s;
-    const a = { x: pl.p[0] + x * 0.4, y: pl.p[1] + 1.5, z: pl.p[2] + z * 0.4 };
-    this.shoot(a, { x: a.x + x, y: a.y + f.y, z: a.z + z }, w.shot, { pl, dmg, push: w.push, range: w.range, kind: w.magic ? 'spark' : 'arrow', head: w.head, dot: w.dot });
+    const a = { x: pl.p[0] + x * 0.4, y: pl.p[1] + 1.5 - (o.low || 0), z: pl.p[2] + z * 0.4 };
+    this.shoot(a, { x: a.x + x, y: a.y + f.y, z: a.z + z }, o.fast || w.shot, { pl, dmg, push: w.push, range: w.range, kind: w.magic ? 'spark' : 'arrow', head: w.head, dot: w.dot, ...o });
   }
 
   onAttack(pl, msg) {
@@ -652,7 +736,7 @@ export class AdventureHost {
       a = pl.adv,
       f = this.aim(msg),
       st = heroStats(h);
-    if (!f || h.hp <= 0 || this.time - a.atkAt < st.every * 0.85) return;
+    if (!f || h.hp <= 0 || this.time - a.atkAt < st.every * 0.85 || a.storm > this.time) return;
     // Folge: zählt nur, solange man im Takt bleibt
     a.combo = this.time - a.atkAt < st.every * COMBO.window ? (a.combo % COMBO.n) + 1 : 1;
     a.atkAt = this.time;
@@ -678,7 +762,68 @@ export class AdventureHost {
         this.heal(p, heroStats(this.hero(p)).maxHp * sp.heal);
       }
     } else if (sp.shots) for (const t of sp.shots) this.fire(pl, f, t, sp.dmg, st.weapon);
-    else this.melee(pl, f.yaw, sp.range, sp.arc, sp.dmg, { push: sp.push, stun: sp.stun || 0 });
+    else this.melee(pl, f.yaw, sp.range, sp.arc, sp.dmg, { push: sp.push, stun: sp.stun || 0, poise: 2.5 });
+  }
+
+  /** Zweite Fähigkeit der Waffe (ab Level 3) */
+  onSkill(pl, msg) {
+    const h = this.hero(pl),
+      a = pl.adv,
+      f = this.aim(msg),
+      w = heroStats(h).weapon,
+      sk = w.skill;
+    if (!f || h.hp <= 0 || h.level < SKILL_LEVEL || this.time - a.skillAt < sk.cd * 0.95 || a.stamina < sk.cost - 3) return;
+    a.skillAt = this.time;
+    a.stamina = Math.max(0, a.stamina - sk.cost);
+    this.fx.push(['skill', pl.id, h.gear.weapon.w]);
+    // die Welle läuft flach über den Boden, egal wie steil man schaut
+    if (sk.wave) this.fire(pl, { yaw: f.yaw, x: Math.sin(f.yaw), y: 0, z: Math.cos(f.yaw) }, 0, sk.dmg, w, { kind: 'wave', range: sk.wave.range, wide: 1.3, tall: 1.2, low: 0.3, hits: new Set(), poise: 2.5, push: 4, fast: sk.wave.speed });
+    else if (sk.cry) {
+      a.cry = this.time + CRY.time;
+      for (const m of this.mobs.values()) {
+        if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) > sk.cry || Math.abs(m.y - pl.p[1]) > 5 || (m.crypt && a.crypt?.key !== m.crypt)) continue;
+        m.hate[pl.id] = Math.max(0, ...Object.values(m.hate)) * 1.4 + 1;
+        m.target = pl.id;
+        m.home = false;
+      }
+    } else if (sk.knives) for (let i = 0; i < sk.knives; i++) this.fire(pl, f, (i - (sk.knives - 1) / 2) * 0.13, sk.dmg, w, { kind: 'knife', range: 15, dot: { ...w.dot, chance: 1 }, poise: 1.2, fast: 26 });
+    else if (sk.hail) {
+      const s = this.spot(pl, f),
+        k = sk.hail;
+      this.fx.push(['area', r2(s.x), r2(s.y), r2(s.z), k.r, k.wait + k.n * k.every, 'hail']);
+      this.task(pl, k, () => this.blast(pl, s.x, s.y + 0.4, s.z, k.r, sk.dmg, { poise: 0.8 }, 'hail'));
+    } else if (sk.ball) this.fire(pl, f, 0, sk.dmg, w, { kind: 'ball', range: 32, boom: sk.ball.r, dot: { ...w.dot, chance: 1 }, poise: 3, fast: sk.ball.speed });
+  }
+
+  /** Meisterschlag: stark, lädt aber lange (ab Level 6) */
+  onUlt(pl, msg) {
+    const h = this.hero(pl),
+      a = pl.adv,
+      f = this.aim(msg),
+      w = heroStats(h).weapon,
+      u = w.ult;
+    if (!f || h.hp <= 0 || h.level < ULT_LEVEL || this.time - a.ultAt < u.cd * 0.97) return;
+    a.ultAt = this.time;
+    this.fx.push(['ult', pl.id, h.gear.weapon.w]);
+    if (u.storm) {
+      a.storm = this.time + u.storm.n * u.storm.every;
+      this.task(pl, u.storm, () => {
+        this.fx.push(['storm', pl.id]);
+        this.melee(pl, pl.yaw || 0, u.storm.range, Math.PI, u.storm.dmg, { push: 0.6 });
+      });
+    } else if (u.quake) this.melee(pl, f.yaw, u.quake.range, Math.PI, u.quake.dmg, { push: u.quake.push, stun: u.quake.stun, poise: 4 });
+    else if (u.dance) a.dance = this.time + DANCE.time;
+    else if (u.volley) this.task(pl, u.volley, () => {
+      // folgt dem Blick des Schützen
+      const g = this.aim({ yaw: pl.yaw ?? f.yaw, pitch: pl.pitch ?? msg.pitch }) || f;
+      for (const t of u.volley.turns) this.fire(pl, g, t, u.volley.dmg, w, { poise: 0.6 });
+    });
+    else {
+      const s = this.spot(pl, f),
+        k = u.meteor;
+      this.fx.push(['area', r2(s.x), r2(s.y), r2(s.z), k.r, k.wait, 'meteor']);
+      this.task(pl, k, () => this.blast(pl, s.x, s.y + 0.4, s.z, k.r, k.dmg, { push: 9, stun: 1.5, poise: 8, dot: { ...w.dot, chance: 1 } }, 'meteor'));
+    }
   }
 
   heal(pl, n) {
@@ -798,6 +943,12 @@ export class AdventureHost {
       case 'hSpecial':
         this.onSpecial(pl, msg);
         return true;
+      case 'hSkill':
+        this.onSkill(pl, msg);
+        return true;
+      case 'hUlt':
+        this.onUlt(pl, msg);
+        return true;
       case 'hDodge':
         this.onDodge(pl);
         return true;
@@ -854,6 +1005,7 @@ export class AdventureHost {
     this.towns.update(dt, players);
     for (const m of [...this.mobs.values()]) if (this.mobs.has(m.id)) this.think(m, dt, players);
     this.runZones(dt, players);
+    this.runTasks(dt);
     for (const pl of all)
       if (pl.adv.dirty) {
         pl.adv.dirty = false;
@@ -865,11 +1017,11 @@ export class AdventureHost {
     this.sendT = RATE;
     const party = all.map((p) => {
       const h = this.hero(p);
-      return [p.id, Math.ceil(h.hp), heroStats(h).maxHp, h.level, Math.round(p.adv.stamina), h.pet || 0, Object.keys(p.adv.dots).join(), p.adv.counter > this.time ? 1 : 0];
+      return [p.id, Math.ceil(h.hp), heroStats(h).maxHp, h.level, Math.round(p.adv.stamina), h.pet || 0, [...Object.keys(p.adv.dots), ...['cry', 'dance'].filter((k) => p.adv[k] > this.time)].join(), p.adv.counter > this.time ? 1 : 0];
     });
     for (const pl of all) {
       const l = [];
-      for (const m of this.mobs.values()) if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) < 80) l.push([m.id, m.k, m.l, m.e, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw), Math.ceil((m.hp / m.max) * 100), m.s]);
+      for (const m of this.mobs.values()) if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) < 80) l.push([m.id, m.k, m.l, m.e, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw), Math.ceil((m.hp / m.max) * 100), m.s, m.e ? (m.broken > this.time ? -1 : Math.ceil((m.poise / POISE.max[m.e]) * 100)) : 0]);
       this.host.net.sendTo(pl.id, { t: 'mobs', l, party, raid: this.towns.view(pl) }, true);
     }
     if (this.fx.length) this.host.net.broadcast({ t: 'advFx', l: this.fx.splice(0) }, { includeLocal: true });

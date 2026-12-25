@@ -33,7 +33,7 @@ export class TownUI {
         const done = questDone(q, h),
           m = goals.get(q.id),
           d = m && Math.round(Math.hypot(m.x - p.x, m.z - p.z));
-        return `<div class="aq ${done ? 'done' : ''}" style="--qc:${QUEST_COLOR[q.type]}"><b>${escapeHtml(questTitle(q))}</b><span>${done ? `Zurück zu ${escapeHtml(q.by)}` : q.need > 1 ? `${questHave(q, h)} / ${q.need}` : escapeHtml(q.place?.n || '')}${d !== undefined && d > 6 ? ` · ${fmt(d)} m` : ''}</span></div>`;
+        return `<div class="aq ${done ? 'done' : ''}" style="--qc:${QUEST_COLOR[q.type]}"><b>${escapeHtml(questTitle(q))}</b><span>${done ? `Zurück zu ${escapeHtml(q.by)}` : q.need > 1 ? `${questHave(q, h)} / ${q.need}` : escapeHtml(q.place?.n || '')}${d !== undefined && d > 6 ? ` · ${fmt(d)}\u00a0m` : ''}</span></div>`;
       })
       .join('')}`;
   }

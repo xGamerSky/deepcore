@@ -60,6 +60,8 @@ export const CONTROLS = [
 const ADV_CONTROLS = [
   ['Linksklick (halten)', 'Mit der Waffe angreifen, mit einem Werkzeug abbauen'],
   ['Rechtsklick', 'Besondere Fähigkeit der Waffe (kostet Ausdauer), sonst Block oder Fackel setzen'],
+  ['F', 'Zweite Fähigkeit der Waffe (ab Level 3)'],
+  ['R', 'Meisterschlag der Waffe, lädt etwa 45 Sekunden (ab Level 6)'],
   ['Q', 'Ausweichen in Laufrichtung: dabei trifft dich nichts'],
   ['C', 'Heiltrank trinken'],
   ['K', 'Held, Ausrüstung und Schmied'],

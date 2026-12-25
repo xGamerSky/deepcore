@@ -264,18 +264,23 @@ export class TownClient {
 
   // ------------------------------------------------------------------ Bodenwarnungen
 
-  warn(x, y, z, r, time) {
+  /** by: Monster, das angreift (taumelt es, verschwindet die Warnung); color: eigene Fähigkeiten in Blau oder Orange */
+  warn(x, y, z, r, time, by = 0, color = '#ff3a24') {
     const mk = (d, a, h) => {
       const m = MeshBuilder.CreateDisc('warn', { radius: d, tessellation: 40 }, this.g.scene);
       m.rotation.x = Math.PI / 2;
       m.position.set(x, y + h, z);
-      m.material = this.mat('#ff3a24', a, true);
+      m.material = this.mat(color, a, true);
       m.isPickable = false;
       return m;
     };
-    this.marksOn.push({ all: [mk(r, 0.28, 0.06), mk(r, 0.42, 0.08)], t: 0, time, grow: 1 });
+    this.marksOn.push({ all: [mk(r, 0.28, 0.06), mk(r, 0.42, 0.08)], t: 0, time, grow: 1, by });
   }
-  lane(x, y, z, yaw, len, r, time) {
+  /** Angriff abgebrochen */
+  unwarn(by) {
+    for (const m of this.marksOn) if (m.by === by) m.t = m.time;
+  }
+  lane(x, y, z, yaw, len, r, time, by = 0) {
     const mk = (a, h) => {
       const m = MeshBuilder.CreateGround('lane', { width: r * 1.7, height: len }, this.g.scene);
       m.position.set(x + (Math.sin(yaw) * len) / 2, y + h, z + (Math.cos(yaw) * len) / 2);
@@ -284,7 +289,7 @@ export class TownClient {
       m.isPickable = false;
       return m;
     };
-    this.marksOn.push({ all: [mk(0.28, 0.06)], t: 0, time: time + 0.7 });
+    this.marksOn.push({ all: [mk(0.28, 0.06)], t: 0, time: time + 0.7, by });
   }
 
   // ------------------------------------------------------------------ Bedienung
