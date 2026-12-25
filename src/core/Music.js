@@ -2,7 +2,9 @@
  * Spielmusik: "DEEPCORE – Original Soundtrack Collection" – 6 EPs × 6 Stücke (music/Tracks.js).
  *
  * Alles wird live erzeugt: music/Compose.js schreibt das Stück (immer gleich für denselben Titel),
- * music/Arrange.js verteilt es auf die Instrumente, music/Synth.js macht den Klang. Diese Klasse ist
+ * music/Arrange.js verteilt es auf die Instrumente, music/Synth.js macht den Klang. Durchkomponierte Stücke
+ * (music/Scores.js) spielen stattdessen eine fertige Tonliste mit Aufnahmen echter Instrumente; bei ihnen zählt
+ * `bar` Sekunden statt Takte. Diese Klasse ist
  * der Player: abspielen, anhalten, springen, nächstes/vorheriges Stück, Wiederholung und Zufall
  * (music/Playlist.js). Im Automatik-Betrieb richtet sich die EP nach dem Ort (Höhle, Tiefe, Basis,
  * Maschinenpark, Oberwelt, fremder Planet), mit einer Atempause zwischen zwei Stücken.
@@ -12,6 +14,9 @@ import { TRACKS, EPS } from './music/Tracks.js';
 import { compose, GENRE } from './music/Compose.js';
 import { setupMix, tick, finale } from './music/Arrange.js';
 import { Playlist } from './music/Playlist.js';
+import { scoreOf } from './music/Scores.js';
+import { loadSamples } from './music/Samples.js';
+import { setupStage, fire } from './music/Stage.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 /** Nachklang des Schlussakkords in Sekunden */
@@ -49,6 +54,7 @@ export class Music {
   get pos() {
     const p = this.plan;
     if (!p) return 0;
+    if (p.score) return Math.max(0, Math.min(p.seconds, this.playing && this.sound.ctx ? this.sound.ctx.currentTime - this.t0 : this.bar));
     const at = (this.bar * p.spb + this.st) * p.sd;
     const ahead = this.playing && this.sound.ctx ? this.nextT - this.sound.ctx.currentTime : 0;
     return Math.max(0, Math.min(p.seconds, at - ahead));
@@ -102,7 +108,7 @@ export class Music {
 
   resume() {
     this.paused = false;
-    if (this.playing) return;
+    if (this.playing || this.loading) return;
     if (this.plan && !this.ended) this._run(this.plan, this.bar, 0.3);
     else this.next();
   }
@@ -146,8 +152,8 @@ export class Music {
   seek(sec) {
     const p = this.plan;
     if (!p) return;
-    const bar = Math.max(0, Math.min(p.bars - 1, Math.round(sec / (p.spb * p.sd))));
-    if (this.paused) {
+    const bar = p.score ? Math.max(0, Math.min(p.seconds - 1, sec)) : Math.max(0, Math.min(p.bars - 1, Math.round(sec / (p.spb * p.sd))));
+    if (this.paused || this.loading) {
       this.bar = bar;
       this.st = 0;
       this.ended = false;
@@ -212,8 +218,33 @@ export class Music {
   _start(tr, fadeIn = 2.5) {
     if (!this.sound.ctx) return;
     this.list.played(tr);
-    this._run(this.plan?.tr === tr ? this.plan : compose(tr), 0, fadeIn);
+    const same = this.plan?.tr === tr;
+    const score = same ? null : scoreOf(tr.t);
+    this.loading = null;
+    if (score) this._load(tr, score, fadeIn);
+    else this._run(same ? this.plan : compose(tr), 0, fadeIn);
     this.onTrack?.(tr, EPS[tr.ep]);
+  }
+
+  /** Aufnahmen holen, dann spielen; ohne Aufnahmen läuft die erzeugte Fassung */
+  async _load(tr, score, fadeIn) {
+    this._halt(0.25);
+    const plan = { tr, score, seconds: score.seconds, bars: 0 };
+    this.plan = plan;
+    this.bar = 0;
+    this.ended = false;
+    const job = (this.loading = {});
+    let next = plan;
+    try {
+      plan.got = await loadSamples(score.events);
+    } catch (err) {
+      console.warn('Musik: Aufnahmen fehlen', err);
+      next = compose(tr);
+    }
+    if (this.loading !== job) return; // inzwischen wurde etwas anderes gewählt
+    this.loading = null;
+    this.plan = next;
+    if (!this.paused) this._run(next, next === plan ? this.bar : 0, fadeIn);
   }
 
   /** ab einem Takt spielen; jeder Start bekommt einen frischen Klangerzeuger, der alte klingt aus */
@@ -222,15 +253,16 @@ export class Music {
     if (!ctx) return;
     this._drop(0.25);
     this.plan = plan;
-    const s = (this.synth = new Synth(ctx, GENRE[plan.tr.ep], this.out ?? ctx.destination));
-    s.trim.gain.value = Math.pow(10, (plan.tr.trim || 0) / 20);
+    const s = (this.synth = new Synth(ctx, plan.score ? 'stage' : GENRE[plan.tr.ep], this.out ?? ctx.destination));
+    s.trim.gain.value = Math.pow(10, ((plan.score ? plan.score.trim : plan.tr.trim) || 0) / 20);
     if (!this.analyser || this.analyser.context !== ctx) {
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 2048;
       this.analyser.smoothingTimeConstant = 0.72;
     }
     s.bus.connect(this.analyser);
-    setupMix(s, plan);
+    if (plan.score) this.stage = setupStage(s, plan.got, plan.score.channels);
+    else setupMix(s, plan);
     this.bar = bar;
     this.st = 0;
     this.fresh = true;
@@ -238,6 +270,7 @@ export class Music {
     this.prev = null;
     this.playing = true;
     this.nextT = ctx.currentTime + 0.12;
+    if (plan.score) this._cue(bar);
     s.master.gain.setValueAtTime(0.0001, ctx.currentTime);
     s.master.gain.setTargetAtTime(this._level(), ctx.currentTime, Math.max(0.02, fadeIn / 3));
   }
@@ -250,14 +283,42 @@ export class Music {
     s.dispose(fade);
   }
 
+  /** Partitur ab sec Sekunden bereitlegen: was dort gerade liegt, setzt mitten im Ton ein */
+  _cue(sec) {
+    const E = this.plan.score.events;
+    this.t0 = this.nextT - sec;
+    this.k = E.findIndex((e) => e.t >= sec - 0.001);
+    if (this.k < 0) this.k = E.length;
+    for (let k = 0; k < this.k; k++) if (E[k].t + E[k].d > sec + 0.4) fire(this.stage, E[k], this.nextT, sec - E[k].t);
+  }
+
+  _schedulePart() {
+    const now = this.sound.ctx.currentTime;
+    const { events: E, seconds } = this.plan.score;
+    for (; this.k < E.length && this.t0 + E[this.k].t < now + 0.45; this.k++) {
+      const e = E[this.k],
+        late = now - (this.t0 + e.t);
+      // nach einem Ruckler: kurze Töne auslassen, lange mitten im Ton beginnen
+      if (late < 0.03) fire(this.stage, e, Math.max(now, this.t0 + e.t));
+      else if (e.d - late > 0.4) fire(this.stage, e, now + 0.02, late);
+    }
+    if (now < this.t0 + seconds) return;
+    this.playing = false;
+    this.ended = true;
+    this.bar = seconds;
+    this.rest = TAIL + (this.list.auto ? rnd(14, 32) : 0.6);
+  }
+
   /** anhalten, Position (Taktanfang) bleibt */
   _halt(fade) {
+    if (this.playing && this.plan?.score) this.bar = this.pos;
     this.playing = false;
     this.st = 0;
     this._drop(fade);
   }
 
   _schedule() {
+    if (this.plan.score) return this._schedulePart();
     const ctx = this.sound.ctx;
     const p = this.plan;
     // nach einem Ruckler (Tab im Hintergrund) nicht alles nachholen
@@ -321,7 +382,7 @@ export class Music {
     const ctx = this.sound.ctx;
     if (!ctx || ctx.state !== 'running') return;
     this.wantEps = Music.epsFor(info);
-    if (this.paused) return;
+    if (this.paused || this.loading) return;
     if (this.volume <= 0.001) {
       if (this.playing) this._halt(0.5);
       return;
@@ -352,6 +413,7 @@ export class Music {
   }
 
   dispose() {
+    this.loading = null;
     this.playing = false;
     this._drop(0.6);
     this.plan = null;

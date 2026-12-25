@@ -1,5 +1,5 @@
 /**
- * Klangerzeuger für die Spielmusik – alles per WebAudio synthetisiert, keine Audiodateien.
+ * Klangerzeuger für die Spielmusik – alles per WebAudio synthetisiert (Aufnahmen echter Instrumente: Samples.js).
  * Jedes Instrument hängt an einem "Kanal" (Lautstärke + Anteil Hall/Echo), damit die
  * Genres ihren eigenen Raumklang bekommen: trockene Maschinenhalle, weite Höhle, Konzertsaal …
  */
@@ -15,6 +15,7 @@ const ROOMS = {
   folk: [1.1, 0.8, 0.012, 0.75], // Wirtsstube
   synthwave: [2.4, 0.35, 0.03, 0.9], // Hallplatte
   elegy: [3.6, 0.72, 0.035, 0.95], // Tempelhalle
+  stage: [4.4, 0.7, 0.04, 0.8], // Kathedrale, für die durchkomponierten Stücke
 };
 
 /** je Tonausgabe: berechnete Räume und Rauschen – gelten für alle Stücke */

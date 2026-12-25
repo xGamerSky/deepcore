@@ -5,6 +5,9 @@ import { TRACKS, EPS, SCALES, trackSeconds } from '../src/core/music/Tracks.js';
 import { compose, RANGE, CYC, mod } from '../src/core/music/Compose.js';
 import { Playlist, playerSettings } from '../src/core/music/Playlist.js';
 import { Music } from '../src/core/Music.js';
+import { existsSync } from 'node:fs';
+import { SCORES, scoreOf } from '../src/core/music/Scores.js';
+import { FILES, pick } from '../src/core/music/Samples.js';
 
 const plans = TRACKS.map(compose);
 const line = (m, p = 'p2') => m[p].flat();
@@ -154,5 +157,42 @@ test('Japanische Stücke bleiben in ihrer Fünftonleiter', () => {
     const L = Object.values(p.mel).flatMap((m) => [...m.p1.flat(), ...m.p2.flat()]);
     const out = L.filter((n) => !p.tr.penta.includes(mod(n.i, 7))).length;
     assert.ok(out / L.length < 0.15, `${p.tr.t}: ${out}/${L.length}`);
+  }
+});
+
+test('Durchkomponierte Stücke: gültige Töne, passende Länge, immer gleich', () => {
+  for (const [title, write] of Object.entries(SCORES)) {
+    const tr = TRACKS.find((t) => t.t === title);
+    const sc = scoreOf(title);
+    assert.ok(Math.abs(tr.secs - sc.seconds) <= 1, `${title}: ${sc.seconds}`);
+    assert.deepEqual(write().events, sc.events, title);
+    let last = 0;
+    for (const e of sc.events) {
+      assert.ok(e.t >= last && e.d > 0 && e.v > 0 && e.v <= 1, `${title}: ${JSON.stringify(e)}`);
+      last = e.t;
+      if (typeof e.n === 'number') assert.ok(Number.isFinite(e.n) && e.n >= 0 && e.n < 110, `${title}: ${JSON.stringify(e)}`);
+      if (!FILES[e.i]) continue;
+      const p = pick(e.i, e.n, e.v);
+      assert.ok(p, `${title}: ${e.i} ${e.n}`);
+      // nicht weiter als eine große Terz von der Aufnahme weg, sonst klingt sie künstlich
+      if (!['timp', 'timpr'].includes(e.i)) assert.ok(p.rate > 0.78 && p.rate < 1.28, `${title}: ${e.i} ${e.n} → ${p.id} × ${p.rate.toFixed(2)}`);
+      assert.ok(existsSync(new URL(`../public/assets/music/${p.id}.m4a`, import.meta.url)), p.id);
+    }
+  }
+});
+
+test('Durchkomponierte Stücke entwickeln sich: Tempo, Besetzung und Lautstärke wechseln', () => {
+  for (const title of Object.keys(SCORES)) {
+    const { events, marks, seconds } = scoreOf(title);
+    assert.ok(marks.length >= 6, title);
+    const parts = marks.map((m, k) => {
+      const end = marks[k + 1]?.t ?? seconds;
+      const E = events.filter((e) => e.t >= m.t && e.t < end);
+      return { cast: [...new Set(E.map((e) => e.i))].sort().join(), force: E.reduce((a, e) => a + e.v * e.v * Math.min(e.d, 4), 0) / (end - m.t) };
+    });
+    assert.ok(new Set(parts.map((p) => p.cast)).size >= 5, `${title}: Besetzung`);
+    const F = parts.map((p) => p.force);
+    assert.ok(Math.max(...F) > 6 * Math.min(...F), `${title}: ${F.map((f) => f.toFixed(1))}`);
+    assert.ok(F.indexOf(Math.max(...F)) >= marks.length / 2, `${title}: Höhepunkt zu früh`);
   }
 });

@@ -11,6 +11,7 @@
  *        optional ":Stufe" (0 nur Fläche … 3 volle Besetzung)
  *  harm  Takte pro Akkord, prog Akkordstufen je Abschnitt (M = Dur, m = Moll, ^ = mit Septime)
  *  penta Stufen der Fünftonleiter, an die sich die Melodie hält (0 = Grundton)
+ *  secs  Länge der durchkomponierten Fassung in Scores.js; die übrigen Angaben gelten dann nur, wenn die Aufnahmen fehlen
  *  lead  Melodie-Instrument, lead2 Verdopplung auf dem Höhepunkt, feat Besonderheiten
  */
 
@@ -66,15 +67,15 @@ export const TRACKS = [
 
   // ------------------------------------------------ EP 06 – Fallen Blossoms (Japanese Elegy): sechs Arten von Trauer
   // Opfer und Abschied
-  { ep: 5, t: 'The Weight of Silence', key: 48, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 56, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5m', B: '6 3 4 1', C: '6 7 1 5M' }, lead: 'shaku', lead2: 'strings', feat: ['wind', 'bonsho', 'grand'] },
+  { ep: 5, t: 'The Weight of Silence', secs: 226, key: 48, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 56, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5m', B: '6 3 4 1', C: '6 7 1 5M' }, lead: 'shaku', lead2: 'strings', feat: ['wind', 'bonsho', 'grand'] },
   // unheimliche Einsamkeit
   { ep: 5, t: 'Strings of the Puppeteer', key: 56, mode: 'phrygian', penta: [0, 1, 3, 4, 5], bpm: 58, m: 6, harm: 2, form: 'I8 A16 B16 A16 C16 A8:1 O4', prog: { A: '1 2 1 4', B: '6 4 2 1', C: '4 2 6 1' }, lead: 'koto', lead2: 'glass', feat: ['puppet', 'whisper'] },
   // Trauer im Regen
-  { ep: 5, t: 'Rain on Empty Graves', key: 50, mode: 'harm', bpm: 60, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5', B: '4 1 6 5', C: '6 4 1 5' }, lead: 'piano', lead2: 'violin', feat: ['rain'] },
+  { ep: 5, t: 'Rain on Empty Graves', secs: 195, key: 50, mode: 'harm', bpm: 60, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5', B: '4 1 6 5', C: '6 4 1 5' }, lead: 'piano', lead2: 'violin', feat: ['rain'] },
   // Sehnsucht
   { ep: 5, t: 'Letters Never Sent', key: 52, mode: 'dorian', penta: [0, 2, 3, 4, 6], bpm: 66, m: 4, harm: 1, form: 'I4 A16 B8 A8 C8 A8:1 O4', prog: { A: '1 7 4 1', B: '3 7 4 5', C: '3 4 7 1' }, lead: 'erhu', lead2: 'flute', feat: ['tender'] },
   // Verzweiflung
-  { ep: 5, t: 'Last Stand at Dawn', key: 51, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 92, m: 4, harm: 1, form: 'I8 A16 B8:1 A16 C16 A8 O4', prog: { A: '1 6 7 1', B: '4 1 6 5m', C: '6 7 5M 1' }, lead: 'violin', lead2: 'shaku', feat: ['battle', 'grand'] },
+  { ep: 5, t: 'Last Stand at Dawn', secs: 185, key: 51, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 92, m: 4, harm: 1, form: 'I8 A16 B8:1 A16 C16 A8 O4', prog: { A: '1 6 7 1', B: '4 1 6 5m', C: '6 7 5M 1' }, lead: 'violin', lead2: 'shaku', feat: ['battle', 'grand'] },
   // Loslassen
   { ep: 5, t: 'When the Lanterns Fade', key: 52, mode: 'major', penta: [0, 1, 2, 4, 5], bpm: 44, m: 6, harm: 1, form: 'I4 A16:2 B8 A8:2 C8 A8:1 O4', prog: { A: '6 4 1 5', B: '4 5 3 6', C: '4 1 2 5' }, lead: 'choir', lead2: 'shaku', feat: ['furin', 'tender'] },
 ];
@@ -158,6 +159,7 @@ export function parseForm(form) {
 
 /** Länge eines Stücks in Sekunden */
 export function trackSeconds(tr) {
+  if (tr.secs) return tr.secs; // durchkomponiert (Scores.js)
   const bar = (60 / tr.bpm) * (tr.m === 6 ? 2 : 4);
   return parseForm(tr.form).reduce((a, x) => a + x.bars, 0) * bar;
 }
