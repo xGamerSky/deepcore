@@ -3,6 +3,9 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 **Neu in der nächsten Version**
 
 - **Orte auf Ignis (nur neue Welten):** Vulkantempel, verlassene Schmieden, zerbrochene Brücken über Lavaflüsse, Lager von Siedlern, Basaltsäulen und Dampfquellen. Tempel liegen meist mehr als 2 km auseinander
+- **Orte auf Glacius (nur neue Welten):** Stationen unter dem Eis, eingefrorene Schiffe, Forscherlager, Hütten von Eisfischern, Eisbögen, blaue Eishöhlen und Fahnenreihen, die euch zum nächsten größeren Ort führen
+- **Stationen einschalten:** Bringt Kohle oder Uranerz ins gemeinsame Lager und startet unten den Generator: Das Licht geht an, das Eis taut und die Schatzkammer öffnet sich
+- **Neue Bausteine:** Stahlwände, Containerwand, Leuchtblock, Bildschirm und Stoff könnt ihr dort abbauen und zu Hause verbauen
 - **Rauchsäulen:** Tempel erkennt ihr schon aus über 800 m Entfernung am Rauch, nachts glüht es dort
 - **Bewohner:** Siedler und alte Roboter tauschen Waren aus dem Lager gegen Seltenes und verraten den Weg zum nächsten Tempel
 - **Tempelschatz:** In der Haupttruhe liegen Erze aus mehreren Schichten und 5 Energiekerne

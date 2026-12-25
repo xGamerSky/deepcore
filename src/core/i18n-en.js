@@ -2139,6 +2139,26 @@ Zerbrochene Brücke|Broken bridge
 Lager eines Siedlers|Settler's camp
 Basaltsäulen|Basalt columns
 Dampfquelle|Steam vent
+Station unter dem Eis|Station under the ice
+Forscherlager|Research camp
+Eingefrorenes Schiff|Frozen ship
+Hütte des Eisfischers|Ice fisher's hut
+Eisbogen|Ice arch
+Blaue Eishöhle|Blue ice cave
+Fahnenreihe|Row of flags
+Tür zu, es zieht! Wir bohren hier nach altem Eis. Kaffee ist leider aus.|Close the door, there's a draught! We drill for ancient ice here. We're out of coffee, sadly.
+Pst, nicht so laut. Unter dem Eis sind heute richtig viele unterwegs.|Shh, not so loud. There are lots of them under the ice today.
+Verriegelt: Erst muss der Generator der Station laufen.|Locked: the station's generator has to run first.
+Der Generator läuft. Licht und Heizung sind an, die Schatzkammer ist offen.|The generator is running. Light and heating are on, the vault is open.
+Die Anlage ist eingefroren und ohne Strom. Mit Brennstoff aus dem gemeinsamen Lager springt sie wieder an: Das Eis taut, und das Tor zur Schatzkammer öffnet sich.|The facility is frozen and without power. Fuel from the shared storage starts it up again: the ice melts and the gate to the vault opens.
+Eine der beiden Sorten genügt. Der Generator läuft danach für immer.|Either of the two is enough. The generator then runs forever.
+Stahlwand|Steel wall
+Dunkle Stahlwand|Dark steel wall
+Containerwand|Container wall
+Leuchtblock|Light block
+Bildschirm|Screen
+Roter Stoff|Red cloth
+Weißer Stoff|White cloth
 Entdeckter Ort|Discovered place
 Ansprechen|Talk
 Hinweis|Hint
@@ -2450,7 +2470,9 @@ export const EN_PATTERNS = [
   [/^Noch (\d+)×$/, '$1× left'],
   [/^Dafür fehlt (.+) im gemeinsamen Lager\.$/, (k) => `Not enough ${t(k)} in the shared storage.`],
   [/^(.+) tauscht (\d+)× (.+) gegen (\d+)× (.+)\.$/, (p, n, a, m, b) => `${p} swaps ${n}× ${t(a)} for ${m}× ${t(b)}.`],
-  [/^(.+) hat den Tempelschatz gefunden!$/, '$1 has found the temple treasure!'],
+  [/^(.+) hat den großen Schatz gefunden: (.+)!$/, (p, n) => `${p} has found the great treasure: ${t(n)}!`],
+  [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km blinkt das rote Licht einer verlassenen Station\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, the red light of an abandoned station is blinking.`],
+  [/^(.+) hat die Station wieder eingeschaltet!$/, '$1 has switched the station back on!'],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

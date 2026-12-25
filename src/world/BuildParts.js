@@ -170,6 +170,16 @@ for (const [crop, c] of Object.entries(CROPS))
     PARTS.push([id++, `${crop}_${s}`, c.name, 'plant', 0.1, 1, 1, color, 'decor', { part: true, shape: 'plant', crop, stage: s, drop: s === STAGES - 1 ? crop : c.seed, tiles: tiles(s), boxes: boxes(s) }]);
   }
 
+// ------------------------------------------------------------------ Baustoffe der Orte auf den Planeten (seit 0.12)
+part('steel', 'Stahlwand', 'rock', 5, 2, 12, '#9aa3ab', { tiles: ['metal'] });
+part('steel_dark', 'Dunkle Stahlwand', 'rock', 5, 2, 12, '#4b4f57', { tiles: ['metal_dark'] });
+part('container', 'Containerwand', 'rock', 5, 2, 12, '#e0702a', { tiles: ['container_orange'] });
+part('lightbox', 'Leuchtblock', 'rock', 2, 1, 15, '#fff1c9', { tiles: [{ t: 'borax', c: '#fff6dc' }] });
+part('lightbox_off', 'Leuchtblock', 'rock', 2, 1, 15, '#59616a', { drop: 'lightbox', tiles: [{ t: 'borax', c: '#59616a' }] });
+part('screen', 'Bildschirm', 'rock', 2, 1, 15, '#2a8f9a', { tiles: ['screen'] });
+part('cloth_red', 'Roter Stoff', 'soil', 0.8, 1, 4, '#c0282d', { tiles: ['wool_red'] });
+part('cloth_white', 'Weißer Stoff', 'soil', 0.8, 1, 4, '#e9e4d8', { tiles: ['wool_white'] });
+
 /** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
 export const PART_PLACE = {
   sign: (d) => `sign_${d}`,

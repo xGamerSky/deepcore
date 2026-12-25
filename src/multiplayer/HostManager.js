@@ -43,6 +43,7 @@ import { ROD_RANGE, BITE_S, STAGES, GROW_DRY, GROW_WET, WATER_REACH, biteWait, r
 import { buildPlan } from './BuildPlans.js';
 import { WorldEvents } from './WorldEvents.js';
 import { onResident } from './Residents.js';
+import { onPower, lockedAt } from './SitePower.js';
 import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -670,6 +671,7 @@ export class HostManager {
           const id = w.getBlock(x, y, z);
           const bl = BLOCKS[id];
           if (!id || !bl.solid || bl.unbreakable || w.gen.hardnessAt(x, y, z, id) > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
+          if (bl.loot && lockedAt(this.state, this.cur, x, y, z)) continue;
           this.setBlock(x, y, z, 0);
           if (bl.loot) for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen, w.gen.sites?.hoardAt(x, y, z)))) items[k] = (items[k] || 0) + v;
           else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
@@ -1287,6 +1289,8 @@ export class HostManager {
           return this.onPing(pl, msg);
         case 'rights':
           return this.onRights(pl, msg);
+        case 'sitePower':
+          return onPower(this, pl, msg);
         case 'resident':
           return onResident(this, pl, msg);
         case 'trade':
@@ -1423,6 +1427,7 @@ export class HostManager {
     const rejected = (why) => this.reply(pl.id, { t: 'mineFail', x, y, z, why });
     if (!id || block.unbreakable) return rejected('');
     if (baseProtected(x, y, z)) return rejected(BASE_MSG);
+    if (block.loot && lockedAt(this.state, this.cur, x, y, z)) return rejected('Verriegelt: Erst muss der Generator der Station laufen.');
     const check = mineCheck(stats.tool, block, world.gen.hardnessAt(x, y, z, id));
     if (!check.ok) return rejected(check.why);
     const ex = pl.p[0],
@@ -1464,7 +1469,7 @@ export class HostManager {
       const can = !!bid && mineCheck(stats.tool, b, world.gen.hardnessAt(cx, cy, cz, bid)).ok;
       if (bid && SOLID[bid] && !b.unbreakable && !can) hard = bid;
       if (!can || !world.gen.inBounds(cx, cz) || baseProtected(cx, cy, cz)) continue;
-      if (this.isMachineCell(cx, cy, cz)) continue;
+      if (this.isMachineCell(cx, cy, cz) || (b.loot && lockedAt(this.state, this.cur, cx, cy, cz))) continue;
       const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
       this.setBlock(cx, cy, cz, 0);
       if (b.crop) {
@@ -1484,7 +1489,7 @@ export class HostManager {
         for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen, hoard))) items[k] = (items[k] || 0) + v;
         if (hoard) {
           cores += 5;
-          this.notice(`${pl.name} hat den Tempelschatz gefunden!`);
+          this.notice(`${pl.name} hat den großen Schatz gefunden: ${world.gen.sites.near('large', cx, cz).name}!`);
         } else if (Math.random() < 0.3) cores++;
       } else {
         const amount = b.type === 'loot' ? 1 : 1 + Math.floor(stats.yieldChance) + (Math.random() < stats.yieldChance % 1 ? 1 : 0);

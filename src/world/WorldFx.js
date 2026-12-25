@@ -129,6 +129,7 @@ export class WorldFx {
         // Lampen haben Vorrang vor Fackeln in ähnlicher Entfernung
         if (d < 60 * 60) cand.push({ x: m.x + 0.5, y, z: m.z + 0.5, d: d * 0.6, lava: false, lamp: range });
       }
+      for (const l of this.game.siteFx.lampsNear(pos)) cand.push(l);
       for (const l of this.game.chunks.lavaLightsNear(pos, 26)) cand.push(l);
       cand.sort((a, b) => a.d - b.d);
       this.active = cand.slice(0, LIGHTS);
@@ -144,7 +145,7 @@ export class WorldFx {
       l.position.set(c.x, c.y, c.z);
       const flick = 0.9 + Math.sin(this.t * (9 + i * 1.7)) * 0.06 + Math.sin(this.t * (23 + i * 3.1)) * 0.04;
       if (c.lamp) {
-        l.diffuse.set(1, 0.9, 0.72);
+        c.col ? l.diffuse.set(...c.col) : l.diffuse.set(1, 0.9, 0.72);
         l.range = c.lamp;
         l.intensity = c.lamp > 30 ? 1.7 : 1.25;
       } else if (c.lava) {

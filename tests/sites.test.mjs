@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { TerrainGenerator } from '../src/world/TerrainGenerator.js';
 import { BLOCKS, FLUID, SOLID, RESOURCES } from '../src/world/BlockRegistry.js';
 import { SIZES } from '../src/world/Sites.js';
-import { offersOf, onResident, residentState, PER_ROUND } from '../src/multiplayer/Residents.js';
+import { offersOf, onResident, residentState, residentKey, PER_ROUND } from '../src/multiplayer/Residents.js';
+import { onPower, lockedAt, STARTERS } from '../src/multiplayer/SitePower.js';
 
-const gens = ['99', 'abc'].map((seed) => new TerrainGenerator(seed, 'ignis', { gen: 8 }));
+const gens = ['ignis', 'glacius'].flatMap((planet) => ['99', 'abc'].map((seed) => new TerrainGenerator(seed, planet, { gen: 8 })));
 /** Blöcke der Umgebung eines Orts, Chunks werden nur einmal erzeugt */
 function reader(g) {
   const chunks = new Map();
@@ -56,7 +57,7 @@ test('Aus keinem Ort läuft Lava aus, und jeder größere hat eine Truhe', () =>
             if (BLOCKS[id].key === 'treasure') chests++;
             if (!FLUID[id]) continue;
             for (const [i, j, k] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]])
-              assert.ok(at(x + i, y + j, z + k) || (!j && FLUID[at(x + i, y - 1, z + k)]), `${s.name}: Lava läuft bei ${x - s.x},${y - s.y},${z - s.z} aus`);
+              assert.ok(at(x + i, y + j, z + k) || (!j && FLUID[at(x + i, y - 1, z + k)]), `${s.name}: ${BLOCKS[id].name} läuft bei ${x - s.x},${y - s.y},${z - s.z} aus`);
           }
       if (s.size !== 'small') assert.ok(chests > 0, `${s.name} ohne Truhe`);
       if (s.hoard) assert.equal(BLOCKS[at(s.hoard.x, s.hoard.y, s.hoard.z)].key, 'treasure');
@@ -65,11 +66,9 @@ test('Aus keinem Ort läuft Lava aus, und jeder größere hat eine Truhe', () =>
     }
 });
 
-test('Jede Haupttruhe eines Tempels ist zu Fuß erreichbar', () => {
-  for (const g of gens)
-    for (const s of oneEach(g).filter((q) => q.hoard)) {
-      const at = reader(g),
-        free = (x, y, z) => !SOLID[at(x, y, z)] && !FLUID[at(x, y, z)];
+/** Kommt man von außen zu Fuß bis kurz vor den Punkt? */
+function walkTo(g, s, at, goal) {
+      const free = (x, y, z) => !SOLID[at(x, y, z)] && !FLUID[at(x, y, z)];
       const R = s.r + 8,
         key = (x, y, z) => `${x},${y},${z}`,
         start = [];
@@ -79,7 +78,7 @@ test('Jede Haupttruhe eines Tempels ist zu Fuß erreichbar', () => {
       let ok = false;
       while (q.length && !ok) {
         const [x, y, z] = q.pop();
-        ok = Math.hypot(x - s.hoard.x, y - s.hoard.y, z - s.hoard.z) < 3.2;
+        ok = Math.hypot(x - goal.x, y - goal.y, z - goal.z) < 3.2;
         for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
           for (const j of [1, 0, -1, -2, -3]) {
             const [a, b, c] = [x + i, y + j, z + k];
@@ -90,15 +89,63 @@ test('Jede Haupttruhe eines Tempels ist zu Fuß erreichbar', () => {
             q.push([a, b, c]);
           }
       }
-      assert.ok(ok, `${s.name} bei ${s.x},${s.z}: Truhe nicht erreichbar`);
+  return ok;
+}
+
+test('Schaltpult, Lampen und Mastlicht sind bekannt, bevor die Station berechnet ist', () => {
+  const g = new TerrainGenerator('99', 'glacius', { gen: 8 }),
+    s = g.sites.around('large', 0, 0, 6000)[0].site;
+  assert.ok(s.plan && s.power && s.lamps.length > 10 && s.beacon);
+});
+
+test('Jede Haupttruhe ist zu Fuß erreichbar, in Stationen erst mit Strom', () => {
+  for (const g of gens)
+    for (const s of oneEach(g).filter((q) => q.hoard)) {
+      const raw = reader(g),
+        where = `${s.name} bei ${s.x},${s.z}`;
+      if (!s.power) {
+        assert.ok(walkTo(g, s, raw, s.hoard), `${where}: Truhe nicht erreichbar`);
+        continue;
+      }
+      assert.ok(walkTo(g, s, raw, s.power), `${where}: Schaltpult nicht erreichbar`);
+      assert.ok(!walkTo(g, s, raw, s.hoard), `${where}: Schatzkammer steht offen`);
+      const now = new Map();
+      const at = (x, y, z) => now.get(`${x},${y},${z}`) ?? raw(x, y, z);
+      const fails = [];
+      const h = {
+        cur: g.planet.key,
+        state: { world: { gen: g, getBlock: at }, meta: {}, economy: { storage: { [STARTERS[0].key]: STARTERS[0].n } } },
+        events: [],
+        fail: (id, text) => fails.push(text),
+        notice() {},
+        setBlock: (x, y, z, id) => now.set(`${x},${y},${z}`, id),
+      };
+      const locked = () => lockedAt(h.state, h.cur, s.hoard.x, s.hoard.y, s.hoard.z),
+        pl = { id: 'a', name: 'A', p: [s.power.x, s.power.y, s.power.z] };
+      assert.ok(locked(), `${where}: Truhe nicht verriegelt`);
+      onPower(h, pl, { x: s.x, z: s.z, i: 1 });
+      assert.ok(fails.length === 1 && locked(), 'ohne Brennstoff bleibt alles aus');
+      onPower(h, { ...pl, p: [s.x + 40, s.y, s.z] }, { x: s.x, z: s.z, i: 0 });
+      assert.ok(fails.length === 2 && locked(), 'aus der Ferne geht es nicht');
+      onPower(h, pl, { x: s.x, z: s.z, i: 0 });
+      onPower(h, pl, { x: s.x, z: s.z, i: 0 });
+      assert.deepEqual([h.events, h.state.economy.storage], [[['pw', residentKey(h.cur, s)]], {}]);
+      assert.ok(!locked() && now.size === s.power.on.length, `${where}: ${now.size} von ${s.power.on.length} Blöcken geschaltet`);
+      assert.ok(walkTo(g, s, at, s.hoard), `${where}: Truhe trotz Strom nicht erreichbar`);
     }
 });
 
 test('Tauschhandel: echte Waren, begrenzte Menge, neue Runde nach der Wartezeit', () => {
+  for (const g of gens) {
+    const l = g.sites.around('medium', 0, 0, 4000).map((q) => q.site).filter((s) => s.resident);
+    assert.ok(l.length > 10);
+    for (const s of l) {
+      assert.equal(offersOf(g.planet.key, s, 0).length, 3);
+      for (const o of offersOf(g.planet.key, s, 0)) assert.ok(RESOURCES[o.give] && (RESOURCES[o.get] || o.get === 'energyCores') && o.n >= 1 && o.m >= 1);
+    }
+  }
   const g = gens[0],
     homes = g.sites.around('medium', 0, 0, 4000).map((q) => q.site).filter((s) => s.resident);
-  assert.ok(homes.length > 10);
-  for (const s of homes) for (const o of offersOf('ignis', s, 0)) assert.ok(RESOURCES[o.give] && (RESOURCES[o.get] || o.get === 'energyCores') && o.n >= 1 && o.m >= 1);
   const site = homes[0],
     [o] = offersOf('ignis', site, 0),
     fails = [];

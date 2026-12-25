@@ -1,5 +1,5 @@
 /** Sammelt die Blöcke eines Ortes (Koordinaten relativ zur Mitte, y = 0 ist der Boden) und legt sie in Chunks. */
-import { BLOCK_BY_KEY, FLUID } from './BlockRegistry.js';
+import { BLOCKS, BLOCK_BY_KEY, FLUID, joinedId } from './BlockRegistry.js';
 import { hash3 } from './Noise.js';
 
 const CS = 16;
@@ -110,6 +110,9 @@ export class Builder {
   }
   done() {
     const s = this.site;
+    // Zäune schließen an ihre Nachbarn an
+    const here = { getBlock: (x, y, z) => this.get(x, y, z) || 0 };
+    for (const c of this.cells.values()) if (BLOCKS[c[3]]?.join === 'fence') c[3] = joinedId(here, c[0], c[1], c[2], c[3]);
     for (const [x, y, z, block, soft] of this.cells.values()) {
       const wx = s.x + x,
         wy = s.y + y,

@@ -11,6 +11,7 @@ import { openTrader } from '../ui/TraderUI.js';
 import { EventsFx } from '../world/EventsFx.js';
 import { SiteFx } from '../world/SiteFx.js';
 import { openResident } from '../ui/ResidentUI.js';
+import { openStation } from '../ui/StationUI.js';
 import { ReturnPortal } from '../world/ReturnPortal.js';
 import { buildRemap } from './KeyBindings.js';
 import { Color3 } from './babylon.js';
@@ -472,6 +473,8 @@ export class Game extends Emitter {
     if (shopman && shopman.planet === this.state.meta.planet && Math.hypot(shopman.x - p.x, shopman.z - p.z) < 3.5 && Math.abs(shopman.y - p.y) < 3) return { kind: 'trader', label: '<span class="key">E</span>Mit dem Händler handeln' };
     const host = this.siteFx.residentNear(p);
     if (host) return { kind: 'resident', site: host, label: '<span class="key">E</span>Ansprechen' };
+    const plant = this.siteFx.consoleNear(p);
+    if (plant) return { kind: 'station', site: plant, label: '<span class="key">E</span>Generator' };
     const pet = this.gear.taming.label();
     if (pet) return { kind: 'pet', label: pet };
     if (this.portal.near(p)) return { kind: 'portal', label: `<span class="key">E</span>${this.portal.label}` };
@@ -756,6 +759,7 @@ export class Game extends Emitter {
         else if (it.kind === 'portal') this.portal.enter();
         else if (it.kind === 'trader') openTrader(this);
         else if (it.kind === 'resident') openResident(this, it.site);
+        else if (it.kind === 'station') openStation(this, it.site);
         else if (it.kind === 'shop') openShop(this);
         else if (it.kind === 'sell') openSell(this);
         else if (it.kind === 'storage') openStorage(this);

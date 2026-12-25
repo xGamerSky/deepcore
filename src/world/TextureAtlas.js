@@ -239,6 +239,14 @@ export function blockIconUrl(key) {
     return isoBlockIcon(key, one(n + '_top'), one(n), one(n + '_side'));
   }
   if (b.pattern === 'belt') return isoBlockIcon(key, one('belt', BELT_TINT[b.drop]), one('belt_side', BELT_TINT[b.drop]));
+  const tile = b.tiles?.[0];
+  if (typeof tile === 'string') return isoBlockIcon(key, one(tile));
+  if (tile?.t) {
+    // helle Tönung abdunkeln, sonst schneidet die Zeichenfläche sie ab und der Farbton geht verloren
+    const rgb = hexToRgb(tile.c),
+      k = Math.min(1, NEUTRAL / Math.max(...rgb));
+    return isoBlockIcon(key, one(tile.t, '#' + rgb.map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('')));
+  }
   return isoBlockIcon(key, one(b.key === 'border' ? 'stonebrick' : b.key));
 }
 

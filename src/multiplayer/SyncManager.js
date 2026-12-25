@@ -310,6 +310,11 @@ export class SyncManager {
           (st.meta.residents ||= {})[e[1]] = e[2];
           g.ui.refresh();
           break;
+        case 'pw':
+          (st.meta.power ||= {})[e[1]] = true;
+          g.siteFx.onPower(e[1]);
+          g.ui.refresh();
+          break;
         case 'tr':
           st.meta.trader = e[1];
           g.ui.refresh();

@@ -8,6 +8,7 @@
 import { hash3 } from './Noise.js';
 import { Builder } from './SiteBuilder.js';
 import { IGNIS_SITES } from './SitesIgnis.js';
+import { GLACIUS_SITES } from './SitesGlacius.js';
 
 /** cell: Raster (Vielfaches von 16), edge: Abstand zum Zellenrand, base: Abstand zur Basis, chance je Zelle */
 export const SIZES = {
@@ -16,8 +17,8 @@ export const SIZES = {
   small: { cell: 208, edge: 34, base: 60, chance: 0.75, tries: 5 },
 };
 const ORDER = ['large', 'medium', 'small'];
-/** Planet -> Größe -> [{ kind, name, r, slope, build }] */
-const SITES = { ignis: IGNIS_SITES };
+/** Planet -> Größe -> [{ kind, name, r, slope, build, on: passende Biome, low: auf den tiefsten Punkt setzen, info: vorab bekannte Punkte }] */
+const SITES = { ignis: IGNIS_SITES, glacius: GLACIUS_SITES };
 const mod = (a, n) => ((a % n) + n) % n;
 
 export const hasSites = (planet) => !!SITES[planet];
@@ -66,11 +67,13 @@ export class Sites {
       const x = gx * S.cell + S.edge + Math.floor(r(10 + i * 2) * room),
         z = gz * S.cell + S.edge + Math.floor(r(11 + i * 2) * room);
       if (Math.min(x - g.minX, g.maxX - x, z - g.minZ, g.maxZ - z) < 80 || g.baseEdge(x, z) < S.base) continue;
+      if (def.on && !def.on(g.biomes.at(x, z))) continue;
       const spot = def.spot ? def.spot(g, x, z) : this.flat(x, z, def);
       if (!spot || this.taken(size, spot.x ?? x, spot.z ?? z, def.r)) continue;
       const b = new Builder({ kind: def.kind, name: def.name, size, r: def.r, clear: def.clear ?? def.r + 2, high: def.high ?? 12, resident: null, smoke: null, vent: null });
       b.at(spot.x ?? x, spot.top, spot.z ?? z);
       b.ground = (dx, dz) => g.surfaceTop(b.site.x + dx, b.site.z + dz) - b.site.y;
+      def.info?.(b, (n) => r(100 + n));
       if (def.smoke) b.site.smoke = b.world(...def.smoke);
       // Große Orte kosten Rechenzeit: Ihre Blöcke entstehen erst, wenn dort ein Chunk gebraucht wird
       b.site.plan = () => {
@@ -99,6 +102,7 @@ export class Sites {
       R = def.r;
     if (t0 < 0 || t0 > 34) return null;
     let sum = t0,
+      low = t0,
       n = 1;
     for (const k of [0.5, 1])
       for (let i = 0; i < 8; i++) {
@@ -107,9 +111,10 @@ export class Sites {
           t = g.surfaceTop(px, pz);
         if (Math.abs(t - t0) > def.slope || g.wetAt(px, pz) || g.pondDepth(px, pz)) return null;
         sum += t;
+        low = Math.min(low, t);
         n++;
       }
-    return { top: Math.round(sum / n) };
+    return { top: def.low ? low : Math.round(sum / n) };
   }
 
   /** Blöcke der Orte über das fertige Gelände eines Chunks legen */

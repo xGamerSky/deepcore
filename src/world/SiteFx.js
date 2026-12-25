@@ -5,6 +5,8 @@
 import { MeshBuilder, StandardMaterial, DynamicTexture, Color3, TransformNode, Mesh } from '../core/babylon.js';
 import { buildAvatar } from '../player/AvatarModel.js';
 import { hash3 } from './Noise.js';
+import { isPowered } from '../multiplayer/SitePower.js';
+import { residentKey } from '../multiplayer/Residents.js';
 
 const SEE = { large: 860, medium: 260, small: 150 };
 /** Rauch: Anzahl Wolken, Höhe, Größe unten/oben, Dichte, Farbe */
@@ -13,6 +15,8 @@ const SMOKE = {
   forge: { n: 8, h: 20, a: 0.9, b: 4.6, alpha: 0.42, col: [0.3, 0.28, 0.28], life: 8 },
   camp: { n: 6, h: 9, a: 0.4, b: 2, alpha: 0.4, col: [0.42, 0.4, 0.39], life: 5, glow: 3.5 },
 };
+SMOKE.lab = { ...SMOKE.camp };
+SMOKE.fisher = { n: 6, h: 10, a: 0.4, b: 2.4, alpha: 0.4, col: [0.62, 0.64, 0.67], life: 6 };
 const STEAM = { n: 14, h: 5, a: 0.7, b: 3, alpha: 0.4, col: [0.86, 0.88, 0.9], life: 4 };
 const ERUPT_EVERY = 38, // s
   ERUPT_FOR = 6;
@@ -21,6 +25,14 @@ const LOOKS = [
   { b: 1, sk: 3, h: 3, hc: 0, bd: 0, ey: 2, hg: 0, gc: 1, gl: 0, of: 2, c2: 1, bp: 1, pt: 0 },
   { b: 2, sk: 2, h: 2, hc: 3, bd: 2, ey: 0, hg: 3, gc: 2, gl: 0, of: 0, c2: 3, bp: 0, pt: 0 },
 ];
+/** Kleidung der Forscher und Fischer: dicke Jacke, Mütze, Rucksack */
+const PARKA = [
+  { b: 2, sk: 1, h: 1, hc: 2, bd: 2, ey: 1, hg: 2, gc: 1, gl: 1, of: 1, c2: 4, bp: 1, pt: 0 },
+  { b: 2, sk: 4, h: 2, hc: 0, bd: 0, ey: 0, hg: 2, gc: 5, gl: 2, of: 1, c2: 7, bp: 1, pt: 0 },
+  { b: 2, sk: 0, h: 3, hc: 5, bd: 0, ey: 2, hg: 2, gc: 3, gl: 1, of: 1, c2: 4, bp: 1, pt: 0 },
+];
+const PARKAS = ['#e0702a', '#c0282d', '#e2a52c'],
+  OILSKIN = ['#d9a520', '#3f6f8a', '#5f7a3a'];
 const COATS = ['#b5562e', '#3f7f78', '#7a5a9a', '#8a7a3a'];
 
 export class SiteFx {
@@ -232,9 +244,16 @@ export class SiteFx {
     };
   }
 
-  settler(r) {
+  researcher(r) {
+    return this.settler(r, PARKA, PARKAS);
+  }
+  fisher(r) {
+    return this.settler(r, PARKA, OILSKIN);
+  }
+
+  settler(r, looks = LOOKS, coats = COATS) {
     const n = Math.floor(hash3(r.x, 5, r.z, 77) * 1e6),
-      av = buildAvatar(this.game.scene, LOOKS[n % LOOKS.length], COATS[n % COATS.length], 'settler', { tool: false });
+      av = buildAvatar(this.game.scene, looks[n % looks.length], coats[(n >> 4) % coats.length], 'settler', { tool: false });
     av.root.position.set(r.x, r.y, r.z);
     av.root.rotation.y = r.yaw;
     return {
@@ -256,12 +275,13 @@ export class SiteFx {
       want = new Map();
     if (this.sites)
       for (const size of this.sites.sizes)
-        for (const { site } of this.sites.around(size, p.x, p.z, SEE[size])) if (site.smoke || site.vent || site.resident) want.set(`${site.kind}:${site.x},${site.z}`, site);
+        for (const { site } of this.sites.around(size, p.x, p.z, SEE[size])) if (site.smoke || site.vent || site.resident || site.beacon || site.lamps) want.set(`${site.kind}:${site.x},${site.z}`, site);
     for (const [k, o] of this.live)
       if (want.get(k) !== o.site) {
         o.smoke?.dispose();
         o.steam?.dispose();
         o.npc?.dispose();
+        o.beacon?.dispose();
         this.live.delete(k);
       }
     for (const [k, site] of want) {
@@ -287,6 +307,7 @@ export class SiteFx {
       const s = o.site,
         d = Math.hypot(s.x - p.x, s.z - p.z);
       if (o.smoke) this.drift(o.smoke, dt, d);
+      if (s.beacon) this.blink((o.beacon ||= this.light(s.beacon, s.size === 'large' ? 11 : 4)), s.power && this.powered(s), d);
       if (o.steam) {
         const now = (Date.now() / 1000 + o.phase) % ERUPT_EVERY,
           on = now < ERUPT_FOR,
@@ -313,6 +334,79 @@ export class SiteFx {
     }
   }
 
+  /** Läuft der Strom an diesem Ort? (Orte ohne Generator: immer) */
+  powered(site) {
+    return !site.power || isPowered(this.game.state.meta, this.game.state.meta.planet, site);
+  }
+
+  /** Lichtpunkt, der auch durch den Dunst zu sehen ist */
+  light(at, size) {
+    const m = new StandardMaterial('siteLight', this.game.scene),
+      p = MeshBuilder.CreatePlane('siteLight', { size }, this.game.scene);
+    m.diffuseTexture = this.glowTexture();
+    m.useAlphaFromDiffuseTexture = true;
+    m.disableLighting = true;
+    m.specularColor = Color3.Black();
+    m.disableDepthWrite = true;
+    m.alphaMode = 1; // additiv
+    p.material = m;
+    p.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    p.isPickable = false;
+    p.applyFog = false;
+    p.position.set(at.x, at.y, at.z);
+    return {
+      p,
+      m,
+      dispose() {
+        m.dispose();
+        p.dispose();
+      },
+    };
+  }
+
+  /** Mastlicht: rot blinkend; läuft der Generator einer Station, leuchtet es ruhig in Grün */
+  blink(l, green, dist) {
+    const beat = this.t % 2.4,
+      k = green ? 0.85 + Math.sin(this.t * 1.5) * 0.1 : Math.max(0, beat < 0.25 ? beat * 4 : 1 - (beat - 0.25) * 1.6);
+    green ? l.m.emissiveColor.set(0.3, 1, 0.55) : l.m.emissiveColor.set(1, 0.16, 0.1);
+    // in der Ferne größer zeichnen, damit der Punkt nicht verschwindet
+    l.p.scaling.setAll(1 + dist / 160);
+    l.p.visibility = k * Math.max(0, Math.min(1, (850 - dist) / 150));
+  }
+
+  /** Lampen der Orte für den Lichtpool (WorldFx) */
+  lampsNear(p) {
+    const out = [];
+    for (const { site } of this.live.values()) {
+      if (!site.lamps || !this.powered(site)) continue;
+      for (const l of site.lamps) {
+        const d = (l.x - p.x) ** 2 + (l.y - p.y) ** 2 + (l.z - p.z) ** 2;
+        if (d < 32 * 32) out.push({ x: l.x, y: l.y, z: l.z, d, lava: false, lamp: l.range || 15, col: l.col });
+      }
+    }
+    return out;
+  }
+
+  /** Eine Station wurde eingeschaltet */
+  onPower(key) {
+    const g = this.game,
+      planet = g.state.meta.planet;
+    for (const { site } of this.live.values()) {
+      if (!site.power || residentKey(planet, site) !== key) continue;
+      const d = Math.hypot(site.power.x - g.player.pos.x, site.power.z - g.player.pos.z);
+      if (d < 60) g.sound.playFx('explosion', 0.25 * (1 - d / 60));
+    }
+  }
+
+  /** Schaltpult einer Station direkt vor dem Spieler (für [E]) */
+  consoleNear(p) {
+    for (const { site } of this.live.values()) {
+      const c = site.power;
+      if (c && Math.hypot(c.x - p.x, c.z - p.z) < 3 && Math.abs(c.y - p.y) < 3) return site;
+    }
+    return null;
+  }
+
   /** Bewohner direkt vor dem Spieler (für [E]) */
   residentNear(p) {
     for (const { site } of this.live.values()) {
@@ -327,6 +421,7 @@ export class SiteFx {
       o.smoke?.dispose();
       o.steam?.dispose();
       o.npc?.dispose();
+      o.beacon?.dispose();
     }
     this.live.clear();
     this.puff?.dispose();

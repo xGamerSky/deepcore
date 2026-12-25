@@ -1,5 +1,5 @@
 /**
- * Bewohner abgelegener Orte: Siedler und alte Roboter tauschen Waren aus dem gemeinsamen Lager gegen Seltenes.
+ * Bewohner abgelegener Orte: Siedler, Forscher und alte Roboter tauschen Waren aus dem gemeinsamen Lager gegen Seltenes.
  * Was sie anbieten, folgt aus Ort und Runde; der Host merkt sich nur, wie oft getauscht wurde
  * (meta.residents: Ort -> { r: Runde, used: [n, n, n], t: Zeitpunkt der nächsten Lieferung }).
  */
@@ -14,13 +14,18 @@ const GOOD_DEAL = 1.3;
 const WANTS = {
   settler: ['wheat', 'carrot', 'pumpkin', 'carp', 'trout'],
   robot: ['copper_bar', 'iron_bar', 'silver_bar', 'tin_bar'],
+  researcher: ['circuit', 'pumpkin', 'copper_bar', 'wheat'],
+  fisher: ['carrot', 'wheat', 'planks', 'coal'],
 };
 const GIVES = {
   ignis: { settler: ['sulfur', 'ruby', 'cobalt'], robot: ['circuit', 'cobalt', 'energyCores'] },
+  glacius: { researcher: ['sapphire', 'lithium', 'energyCores'], fisher: ['icefish', 'frostcrystal', 'aquamarine'] },
 };
 const NAMES = {
   settler: ['Aldo', 'Mira', 'Brann', 'Tessa', 'Ivo', 'Runa', 'Kjell', 'Ylva'],
   robot: ['K-7', 'BR-12', 'Otto-3', 'M-04', 'Rost-9'],
+  researcher: ['Dr. Falk', 'Dr. Lind', 'Dr. Nyberg', 'Dr. Okoye', 'Dr. Haas', 'Dr. Sato'],
+  fisher: ['Piet', 'Solveig', 'Hauke', 'Inga', 'Tjark', 'Maren'],
 };
 const CORE_VALUE = 4000;
 const valueOf = (k) => (k === 'energyCores' ? CORE_VALUE : resourceValue(k));

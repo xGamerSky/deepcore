@@ -11,6 +11,14 @@ const DIRS = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten
 const HELLO = {
   settler: 'Besuch! Hier draußen kommt selten jemand vorbei. Setz dich ans Feuer.',
   robot: 'Einheit läuft. Letzter Auftrag: Schmiede bewachen. Besucher seit 214 Jahren: 1.',
+  researcher: 'Tür zu, es zieht! Wir bohren hier nach altem Eis. Kaffee ist leider aus.',
+  fisher: 'Pst, nicht so laut. Unter dem Eis sind heute richtig viele unterwegs.',
+};
+
+/** Woran man den großen Ort von Weitem erkennt */
+const SIGN = {
+  ignis: 'steigt Rauch über einem alten Tempel auf.',
+  glacius: 'blinkt das rote Licht einer verlassenen Station.',
 };
 
 /** Nächster großer Ort, den der Spieler noch nicht kennt */
@@ -40,7 +48,7 @@ export function openResident(game, site) {
       const wait = s.t ? Math.max(1, Math.ceil((s.t - Date.now()) / 60000)) : 0;
       const dir = big && DIRS[Math.round((((Math.atan2(big.site.x - site.x, -(big.site.z - site.z)) / (Math.PI * 2)) * 8 + 8) % 8)) % 8];
       const hint = big
-        ? `<div class="row"><div class="grow">Halte dich nach ${dir}: Nach etwa ${(big.d / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} km steigt Rauch über einem alten Tempel auf.</div><button data-act="mark">📍 Wegpunkt</button></div>`
+        ? `<div class="row"><div class="grow">Halte dich nach ${dir}: Nach etwa ${(big.d / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} km ${SIGN[planet]}</div><button data-act="mark">📍 Wegpunkt</button></div>`
         : '<div>Alle großen Orte in der Gegend kennst du schon.</div>';
       return `<p class="muted">${HELLO[site.resident.type]}</p>
         <div class="section-title">Hinweis</div>${hint}
