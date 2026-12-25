@@ -27,8 +27,13 @@ export const ENGINE_TOP = 4.2;
 export const CABIN_FLOOR = 12.6;
 export const ROCKET_TOP = 21;
 /** Innenraum: Abstand der acht Wände zur Mitte und Raumhöhe */
-export const CABIN_R = 2.25;
-export const CABIN_H = 2.9;
+export const CABIN_R = 3;
+export const CABIN_H = 3.3;
+/**
+ * Maßstab, in dem der Innenraum samt Crew und Kamera in der Rakete steht. Von innen ist davon nichts zu sehen (alles
+ * schrumpft gleich), die Kabine darf so geräumiger sein als die Hülle auf der 5×5-Rampe.
+ */
+export const CABIN_SCALE = 2.25 / CABIN_R;
 /** die Rakete auf dem Landeplatz sitzt etwas tiefer */
 export const rocketBase = (pad) => (pad === 'landing' ? -0.5 : 0);
 
@@ -36,7 +41,7 @@ export const rocketReady = (m) => (m?.stage || 0) >= ROCKET_STAGES.length;
 
 /** Winkel von Sitz i: jeder Sitz schaut nach außen durch ein Eckfenster */
 export const seatAngle = (i) => (i / SEATS) * Math.PI * 2 + Math.PI / 4;
-export const SEAT_R = 1.45;
+export const SEAT_R = 2.05;
 
 /**
  * Startzeit in der Uhr dieses Rechners. launchLocal gleicht eine abweichende Uhr des Hosts aus und gilt nur für den Start,

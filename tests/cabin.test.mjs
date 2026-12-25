@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cabinState } from '../src/machines/CabinState.js';
-import { ASCENT, SPACE_AT, FUEL_CAP, countdownLeft, rocketLift, planetsInView } from '../src/machines/Rocket.js';
+import { enterCabin, moveInCabin, sitDown, standUp, seatSpot } from '../src/machines/Cabin.js';
+import { ASCENT, SPACE_AT, FUEL_CAP, countdownLeft, rocketLift, planetsInView, CABIN_R, CABIN_H, CABIN_SCALE, SEATS } from '../src/machines/Rocket.js';
 
 const trip = { here: 'terra', dest: 'ignis', total: ASCENT, spaceAt: SPACE_AT };
 const at = (mode, t, fuel = FUEL_CAP) => cabinState(mode, t, { fuel }, trip);
@@ -51,4 +52,28 @@ test('Raketenflug: nie zwei Planeten zugleich zu sehen', () => {
     assert.ok(v.home <= last.home && v.dest >= last.dest, 'der eine schrumpft nur, der andere wächst nur');
     last = v;
   }
+});
+
+test('Kabine: geräumig, passt in die Hülle, und man kommt überall hin', () => {
+  // Ecken der achteckigen Kabine liegen innerhalb der Rampe (5×5), die Decke unter dem Kegel
+  assert.ok((CABIN_R / Math.cos(Math.PI / 8)) * CABIN_SCALE <= 2.5 && CABIN_H * CABIN_SCALE <= 2.9);
+  const walk = (c, yaw, s = 3) => {
+    for (let t = 0; t < s; t += 1 / 60) {
+      moveInCabin(c, { moveAxes: () => [0, 1], isDown: () => false }, yaw, 1 / 60);
+      for (let k = 0; k < 8; k++) assert.ok(c.x * Math.cos((k * Math.PI) / 4) + c.z * Math.sin((k * Math.PI) / 4) <= CABIN_R - 0.3, 'bleibt im Raum');
+      for (let i = 0; i < SEATS; i++) assert.ok(Math.hypot(c.x - seatSpot(i)[0], c.z - seatSpot(i)[1]) > 0.45, 'steht nicht im Sitz');
+    }
+    return c;
+  };
+  for (let i = 0; i < SEATS; i++) {
+    const c = walk(enterCabin(i), Math.PI); // von jedem Einstiegsplatz bis ans Pult
+    assert.ok(c.z < -1.9, `Platz ${i} erreicht das Pult: ${c.z}`);
+    walk(c, 0);
+    assert.ok(c.z > 2.4, `und zurück zur Luke: ${c.z}`);
+    sitDown(c, i);
+    standUp(c);
+    walk(c, 1.1 * i, 1);
+  }
+  // Mitte und beide Seitenfenster frei erreichbar
+  for (const yaw of [Math.PI / 2, -Math.PI / 2]) assert.ok(Math.abs(walk({ ...enterCabin(0), z: 0 }, yaw).x) > 2.4);
 });

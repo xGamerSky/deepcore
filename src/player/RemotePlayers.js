@@ -5,6 +5,7 @@
 import { MeshBuilder, StandardMaterial, Color3, TransformNode, DynamicTexture, Mesh } from '../core/babylon.js';
 import { buildAvatar, animateAvatar } from './AvatarModel.js';
 import { toolByCode } from '../progression/ToolRegistry.js';
+import { CABIN_SCALE } from '../machines/Rocket.js';
 
 class Avatar {
   constructor(scene, info) {
@@ -107,8 +108,9 @@ class Avatar {
       l.x += dx * k;
       l.y += (c[2] - l.y) * k;
       l.z += dz * k;
-      r.set(floor[0] + l.x, floor[1] + l.y, floor[2] + l.z);
+      r.set(floor[0] + l.x * CABIN_SCALE, floor[1] + l.y * CABIN_SCALE, floor[2] + l.z * CABIN_SCALE);
     } else this.local = null;
+    this.root.scaling.setAll(floor ? CABIN_SCALE : 1);
     if (!floor && (Math.abs(dx) > 8 || Math.abs(t.y - r.y) > 8 || Math.abs(dz) > 8)) r.set(t.x, t.y, t.z);
     else if (!floor) {
       r.x += dx * k;

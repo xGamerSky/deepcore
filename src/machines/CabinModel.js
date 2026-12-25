@@ -7,7 +7,7 @@
  * RocketFlight.light(), die Bildschirme zeigen den echten Flug.
  */
 import { Mesh, VertexData, Matrix, Quaternion, Vector3, ShaderMaterial, DynamicTexture, Texture, Effect, Color3, TransformNode } from '../core/babylon.js';
-import { CABIN_R, CABIN_H, SEATS, SEAT_R, seatAngle } from './Rocket.js';
+import { CABIN_R, CABIN_H, CABIN_SCALE, SEATS, SEAT_R, seatAngle } from './Rocket.js';
 import { LOCALE } from './CabinState.js';
 import { tr, language } from '../core/i18n.js';
 
@@ -15,7 +15,10 @@ import { tr, language } from '../core/i18n.js';
 const W = 2 * CABIN_R * Math.tan(Math.PI / 8);
 const R0 = CABIN_R / Math.cos(Math.PI / 8);
 /** Fensteröffnung: Unter- und Oberkante, halbe Breite */
-const WIN = [0.96, 2.2, W / 2 - 0.15];
+const WIN = [0.96, CABIN_H - 0.72, W / 2 - 0.16];
+/** Oberkante der Wand (Lichtfuge) und Halbmesser des Deckenrings */
+const TOP = CABIN_H - 0.57,
+  RING = 1.75;
 /** Was eine Fläche ist (steht im Alphakanal der Eckpunktfarbe): Glanz 0…0,99, darüber Leuchten und Bildschirme */
 const LIGHT = 1,
   ACCENT = 2,
@@ -24,12 +27,7 @@ const LIGHT = 1,
   LOCK = 5;
 
 /** Farben der Kabine */
-export const CABIN_LOOKS = {
-  a: { shell: '#dfe4e8', trim: '#39424b', dark: '#1d2328', pad: '#c8692e', seat: '#2b323a', metal: '#9aa5ae', floor: '#343c44', light: [1.0, 0.95, 0.86], accent: [0.2, 0.75, 1.0] },
-  b: { shell: '#3d4650', trim: '#20262c', dark: '#14181c', pad: '#1f8f86', seat: '#262d34', metal: '#7d8892', floor: '#23292f', light: [0.86, 0.95, 1.0], accent: [0.16, 0.95, 0.85] },
-  c: { shell: '#e6dccb', trim: '#5a4030', dark: '#2a211c', pad: '#8a4a2a', seat: '#6d3c24', metal: '#c08a55', floor: '#4a3527', light: [1.0, 0.88, 0.7], accent: [1.0, 0.66, 0.28] },
-};
-export const cabinLook = { key: 'a' };
+const LOOK = { shell: '#3d4650', trim: '#20262c', dark: '#14181c', pad: '#1f8f86', seat: '#262d34', metal: '#7d8892', floor: '#23292f', light: [0.86, 0.95, 1.0], accent: [0.16, 0.95, 0.85] };
 
 // ---------------------------------------------------------------------------
 // Modell
@@ -195,10 +193,10 @@ function buildModel(look) {
   // Boden und Decke
   B.cyl(R0 + 0.02, 0.06, C.floor, 0.85, B.at(0, -0.03, 0), { n: 32 });
   B.cyl(R0 + 0.02, 0.05, C.shell, 0.15, B.at(0, CABIN_H + 0.025, 0), { n: 32 });
-  B.ring(0.98, 0.022, C.metal, 0.7, B.at(0, 0.0, 0), { flat: 0.5 });
+  B.ring(1.28, 0.022, C.metal, 0.7, B.at(0, 0.0, 0), { flat: 0.5 });
   // Deckenring: Licht in einer dunklen Fassung, in der Mitte eine Dachluke mit Handrad
-  B.ring(1.3, 0.15, C.trim, 0.3, B.at(0, CABIN_H, 0), { flat: 0.45, k: 10 });
-  B.ring(1.3, 0.06, white, LIGHT, B.at(0, CABIN_H - 0.05, 0), { flat: 0.6 });
+  B.ring(RING, 0.15, C.trim, 0.3, B.at(0, CABIN_H, 0), { flat: 0.45, k: 10 });
+  B.ring(RING, 0.06, white, LIGHT, B.at(0, CABIN_H - 0.05, 0), { flat: 0.6 });
   B.cyl(0.62, 0.07, C.trim, 0.3, B.at(0, CABIN_H - 0.02, 0), { n: 32 });
   B.cyl(0.5, 0.06, C.shell, 0.3, B.at(0, CABIN_H - 0.05, 0), { n: 32 });
   B.ring(0.2, 0.018, C.metal, 0.8, B.at(0, CABIN_H - 0.14, 0), { n: 24 });
@@ -209,10 +207,10 @@ function buildModel(look) {
     const a = ((k + 0.5) / 8) * Math.PI * 2,
       ry = Math.atan2(-Math.cos(a), -Math.sin(a)),
       at = (r, y, rx = 0) => B.at(Math.cos(a) * r, y, Math.sin(a) * r, rx, ry, 0);
-    B.box(0.3, 2.34, 0.16, C.trim, 0.35, at(R0 - 0.03, 1.17), 0.045);
-    B.box(0.1, 1.2, 0.02, C.metal, 0.5, at(R0 - 0.115, 1.58), 0.008);
-    B.box(0.26, 0.86, 0.13, C.trim, 0.35, at(R0 - 0.21, 2.6, 0.5), 0.04);
-    B.box(0.2, 0.09, 0.85, C.trim, 0.3, at(R0 - 0.72, CABIN_H - 0.03), 0.03);
+    B.box(0.3, TOP + 0.01, 0.16, C.trim, 0.35, at(R0 - 0.03, TOP / 2), 0.045);
+    B.box(0.1, WIN[1] - 1, 0.02, C.metal, 0.5, at(R0 - 0.115, WIN[1] / 2 + 0.48), 0.008);
+    B.box(0.26, 0.86, 0.13, C.trim, 0.35, at(R0 - 0.21, CABIN_H - 0.3, 0.5), 0.04);
+    B.box(0.2, 0.09, R0 - 0.3 - RING, C.trim, 0.3, at((R0 - 0.3 + RING) / 2, CABIN_H - 0.03), 0.03);
   }
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2;
@@ -220,28 +218,28 @@ function buildModel(look) {
     B.stack = B.at(Math.cos(a) * CABIN_R, 0, Math.sin(a) * CABIN_R, 0, Math.atan2(-Math.cos(a), -Math.sin(a)), 0);
     const win = k !== 2 && k !== 6;
     // Decke zur Wand: schräge Blende, darunter die Lichtfuge
-    B.box(W, 0.6, 0.05, C.shell, 0.25, B.at(0, 2.62, 0.13, 0.42, 0, 0), 0.02);
-    B.box(W - 0.24, 0.028, 0.03, white, LIGHT, B.at(0, 2.33, 0.068), 0.006);
+    B.box(W, 0.6, 0.05, C.shell, 0.25, B.at(0, CABIN_H - 0.28, 0.13, 0.42, 0, 0), 0.02);
+    B.box(W - 0.24, 0.028, 0.03, white, LIGHT, B.at(0, TOP, 0.068), 0.006);
     // Sockel mit Leuchtleiste
     B.box(W, 0.13, 0.09, C.dark, 0.4, B.at(0, 0.065, 0), 0.015);
     B.box(W - 0.3, 0.016, 0.02, white, ACCENT, B.at(0, 0.148, 0.035), 0.004);
     if (win) {
       B.box(W, 0.8, 0.05, C.shell, 0.25, B.at(0, 0.53, -0.02), 0.01);
-      B.box(W, 0.17, 0.12, C.trim, 0.35, B.at(0, 2.27, 0), 0.03);
+      B.box(W, 0.17, 0.12, C.trim, 0.35, B.at(0, WIN[1] + 0.07, 0), 0.03);
       if (k % 2) {
         // vor dem Sitz: schräges Pult mit Anzeige
         B.box(1.16, 0.34, 0.16, C.trim, 0.35, B.at(0, 0.76, 0.06, -0.3, 0, 0), 0.035);
         B.box(1.0, 0.27, 0.02, C.dark, 0.9, B.at(0, 0.775, 0.142, -0.3, 0, 0), 0.008);
         B.screen(0.92, 0.23, VIEWS.seat, B.at(0, 0.7785, 0.1535, -0.3, 0, 0));
-        for (const x of [-0.42, 0.42]) B.box(0.3, 0.3, 0.05, C.trim, 0.3, B.at(x * 1.55, 0.42, 0.01), 0.02);
+        for (const x of [-0.42, 0.42]) B.box(0.3, 0.3, 0.05, C.trim, 0.3, B.at(x * 2.05, 0.42, 0.01), 0.02);
         B.box(0.6, 0.2, 0.03, C.dark, 0.5, B.at(0, 0.36, 0.012), 0.012);
         for (let i = 0; i < 4; i++) B.box(0.52, 0.014, 0.02, C.metal, 0.5, B.at(0, 0.3 + i * 0.04, 0.026), 0.004);
       } else {
         // Aussichtsfenster: Polster und Haltestange
-        for (const x of [-1, 0, 1]) B.box(0.5, 0.5, 0.07, C.shell, 0.1, B.at(x * 0.525, 0.52, 0.03), 0.032);
-        for (const x of [-0.262, 0.262]) B.box(0.014, 0.42, 0.02, C.pad, 0.3, B.at(x, 0.52, 0.03), 0.004);
-        B.cyl(0.021, 1.24, C.metal, 0.9, B.at(0, 1.06, 0.2, 0, 0, Math.PI / 2), { n: 12 });
-        for (const x of [-0.6, 0.6]) {
+        for (const x of [-1, 0, 1]) B.box(0.68, 0.5, 0.07, C.shell, 0.1, B.at(x * 0.71, 0.52, 0.03), 0.032);
+        for (const x of [-0.355, 0.355]) B.box(0.014, 0.42, 0.02, C.pad, 0.3, B.at(x, 0.52, 0.03), 0.004);
+        B.cyl(0.021, 1.8, C.metal, 0.9, B.at(0, 1.06, 0.2, 0, 0, Math.PI / 2), { n: 12 });
+        for (const x of [-0.86, 0.86]) {
           B.cyl(0.018, 0.14, C.metal, 0.9, B.at(x, 1.03, 0.13, 1.1, 0, 0), { n: 10 });
           B.cyl(0.028, 0.06, C.pad, 0.4, B.at(x * 0.55, 1.06, 0.2, 0, 0, Math.PI / 2), { n: 12 });
         }
@@ -249,9 +247,12 @@ function buildModel(look) {
       // Fensterbank
       B.box(W + 0.06, 0.07, 0.24, C.trim, 0.55, B.at(0, 0.945, 0.02), 0.028);
       B.box(W - 0.3, 0.012, 0.012, white, ACCENT, B.at(0, 0.925, 0.142), 0.003);
-    } else B.box(W, 2.32, 0.05, C.shell, 0.25, B.at(0, 1.16, -0.02), 0.01);
+    } else B.box(W, TOP, 0.05, C.shell, 0.25, B.at(0, TOP / 2, -0.02), 0.01);
     if (k === 2) hatch(B, C, white, red);
-    if (k === 6) console6(B, C, white);
+    if (k === 6) {
+      B.stack = Matrix.Scaling(1.15, 1.15, 1.15).multiply(B.stack);
+      console6(B, C, white);
+    }
   }
   B.stack = Matrix.Identity();
   for (let i = 0; i < SEATS; i++) seat(B, C, white, seatAngle(i));
@@ -276,15 +277,15 @@ function hatch(B, C, white, red) {
   for (const y of [0.5, 1.6]) for (const x of [-0.53, 0.53]) B.cyl(0.035, 0.2, C.metal, 0.8, B.at(x, y, 0.07), { n: 10 });
   // Zustand der Verriegelung: grün am Boden, rot im Flug
   B.box(0.5, 0.05, 0.03, white, LOCK, B.at(0, 2.18, 0.05), 0.01);
-  B.box(0.21, 0.32, 0.04, C.trim, 0.4, B.at(-0.79, 1.36, 0.02), 0.015);
-  B.screen(0.17, 0.115, VIEWS.door, B.at(-0.79, 1.42, 0.0415));
-  for (let i = 0; i < 3; i++) B.cyl(0.018, 0.02, i ? C.metal : C.pad, 0.6, B.at(-0.845 + i * 0.055, 1.27, 0.045, Math.PI / 2, 0, 0), { n: 10 });
+  B.box(0.21, 0.32, 0.04, C.trim, 0.4, B.at(-0.92, 1.36, 0.02), 0.015);
+  B.screen(0.17, 0.115, VIEWS.door, B.at(-0.92, 1.42, 0.0415));
+  for (let i = 0; i < 3; i++) B.cyl(0.018, 0.02, i ? C.metal : C.pad, 0.6, B.at(-0.975 + i * 0.055, 1.27, 0.045, Math.PI / 2, 0, 0), { n: 10 });
   // Feuerlöscher
-  B.cyl(0.055, 0.34, red, 0.7, B.at(0.79, 0.62, 0.08), { n: 14 });
-  B.cyl(0.055, 0.05, red, 0.7, B.at(0.79, 0.815, 0.08), { n: 14, rt: 0.02 });
-  B.cyl(0.018, 0.07, C.dark, 0.5, B.at(0.79, 0.86, 0.08), { n: 8 });
-  B.box(0.1, 0.02, 0.03, C.dark, 0.5, B.at(0.8, 0.9, 0.09), 0.006);
-  for (const y of [0.52, 0.72]) B.box(0.14, 0.025, 0.12, C.metal, 0.6, B.at(0.79, y, 0.07), 0.008);
+  B.cyl(0.055, 0.34, red, 0.7, B.at(0.92, 0.62, 0.08), { n: 14 });
+  B.cyl(0.055, 0.05, red, 0.7, B.at(0.92, 0.815, 0.08), { n: 14, rt: 0.02 });
+  B.cyl(0.018, 0.07, C.dark, 0.5, B.at(0.92, 0.86, 0.08), { n: 8 });
+  B.box(0.1, 0.02, 0.03, C.dark, 0.5, B.at(0.93, 0.9, 0.09), 0.006);
+  for (const y of [0.52, 0.72]) B.box(0.14, 0.025, 0.12, C.metal, 0.6, B.at(0.92, y, 0.07), 0.008);
 }
 
 /** Steuerpult: Pult mit Tastenfeld, großer Schirm mit zwei schrägen Seitenschirmen, Schalterleiste darüber */
@@ -386,13 +387,14 @@ uniform vec3 stripCol, accentCol, warnCol, lockCol, sunDir, sunCol, skyCol, lowC
 uniform float power, warn;
 uniform sampler2D screenTex;
 ${WINDOW}
-// Licht des Deckenrings (r 1,3, Höhe 2,85): nächster Punkt des Rings plus die übrige Rundung
+const float RING = ${RING.toFixed(3)}, TOPY = ${(CABIN_H - 0.05).toFixed(3)};
+// Licht des Deckenrings: nächster Punkt des Rings plus die übrige Rundung
 vec3 ringLight(vec3 p, vec3 n) {
-  vec2 q = p.xz / max(length(p.xz), 0.02) * 1.3;
-  vec3 l = vec3(q.x, 2.83, q.y) - p;
+  vec2 q = p.xz / max(length(p.xz), 0.02) * RING;
+  vec3 l = vec3(q.x, TOPY - 0.02, q.y) - p;
   float d2 = dot(l, l);
   float a = max(dot(n, l) / sqrt(d2) * 0.8 + 0.2, 0.0) / (0.75 + d2 * 0.5);
-  vec3 m = vec3(-q.x * 0.4, 2.83, -q.y * 0.4) - p;
+  vec3 m = vec3(-q.x * 0.4, TOPY - 0.02, -q.y * 0.4) - p;
   float e2 = dot(m, m);
   return stripCol * (a + max(dot(n, m) / sqrt(e2) * 0.75 + 0.25, 0.0) / (0.9 + e2 * 0.42));
 }
@@ -421,18 +423,18 @@ void main() {
   if (gloss > 0.8 && P.y < 0.02 && N.y > 0.5) {
     // Bodenplatten: Fugen im Achteck, griffige Noppen in der Mitte
     float r = length(P.xz), ang = atan(P.z, P.x) / 0.78539816;
-    float seam = min(abs(fract(ang) - 0.5) * r * 0.78, min(abs(r - 1.0) + step(r, 0.9) * 9.0, abs(r - 1.72)));
-    seam = max(seam, step(r, 1.0) * 9.0);
+    float seam = min(abs(fract(ang) - 0.5) * r * 0.78, min(abs(r - 1.3) + step(r, 1.2) * 9.0, abs(r - 2.25)));
+    seam = max(seam, step(r, 1.3) * 9.0);
     base *= 1.0 - 0.55 * smoothstep(0.012, 0.004, seam);
     vec2 g = fract(P.xz / 0.11) - 0.5;
-    float knob = smoothstep(0.3, 0.22, length(g)) * step(r, 0.92);
+    float knob = smoothstep(0.3, 0.22, length(g)) * step(r, 1.21);
     base *= 1.0 + 0.35 * knob;
-    gloss = mix(gloss, 0.45, step(r, 0.96));
+    gloss = mix(gloss, 0.45, step(r, 1.26));
   }
   // feines Korn im Blockraster des Spiels
   vec3 c = floor(P * 24.0 + 0.01 * N);
   base *= 0.975 + 0.05 * fract(sin(dot(c, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-  vec3 light = ringLight(P, N) * power * 1.1;
+  vec3 light = ringLight(P, N) * power * 1.35;
   light += skyCol * (0.42 + 0.2 * N.y) + lowCol * (0.5 - 0.5 * N.y) * 0.8;
   light += accentCol * (exp(-P.y * 5.0) * 0.22 * smoothstep(1.2, 0.0, wall) + 0.012);
   light += warnCol * warn * 0.16 * (0.6 + 0.4 * N.y);
@@ -445,8 +447,8 @@ void main() {
   float fres = 0.05 + 0.95 * pow(1.0 - max(dot(N, -V), 0.0), 5.0), blur = 1.02 - gloss;
   vec3 spec = vec3(0.0);
   if (R.y > 0.02) {
-    vec2 h = P.xz + R.xz * (2.85 - P.y) / R.y;
-    spec += stripCol * power * smoothstep(0.07 + blur * 0.55, 0.0, abs(length(h) - 1.3)) * (0.25 + gloss);
+    vec2 h = P.xz + R.xz * (TOPY - P.y) / R.y;
+    spec += stripCol * power * smoothstep(0.07 + blur * 0.55, 0.0, abs(length(h) - RING)) * (0.25 + gloss);
   }
   spec += (skyCol * 1.1 + sunCol * pow(max(dot(R, sunDir), 0.0), 60.0) * 2.0) * throughWindow(P, R, 0.01 + blur * 0.22);
   col += spec * (fres * gloss * 1.3 + 0.1 * gloss * gloss) * ao;
@@ -473,8 +475,8 @@ void main() {
   float fres = 0.03 + 0.5 * pow(1.0 - max(dot(N, -V), 0.0), 4.0);
   vec3 spec = vec3(0.0);
   if (R.y > 0.02) {
-    vec2 h = vL.xz + R.xz * (2.85 - vL.y) / R.y;
-    spec += stripCol * power * smoothstep(0.1, 0.0, abs(length(h) - 1.3)) * 0.9;
+    vec2 h = vL.xz + R.xz * (${(CABIN_H - 0.05).toFixed(3)} - vL.y) / R.y;
+    spec += stripCol * power * smoothstep(0.1, 0.0, abs(length(h) - ${RING.toFixed(3)})) * 0.9;
   }
   spec += vec3(0.05, 0.06, 0.07) * smoothstep(0.55, 0.0, abs(p.x * 0.8 + p.y - 0.1)) ;
   vec3 ring = frameCol * (stripCol * power * (0.4 + 0.5 * smoothstep(-0.3, 0.7, p.y)) + skyCol * 0.3);
@@ -642,8 +644,9 @@ export class CabinModel {
     S.rocketCabinFragmentShader = FS;
     S.rocketGlassFragmentShader = GLASS_FS;
     this.scene = scene;
-    this.look = CABIN_LOOKS[cabinLook.key];
+    this.look = LOOK;
     this.root = new TransformNode('cabin', scene);
+    this.root.scaling.setAll(CABIN_SCALE);
     this.screens = new DynamicTexture('cabinScreens', { width: SCREEN_W, height: SCREEN_H }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
     this.screens.anisotropicFilteringLevel = 8;
     this.body = buildModel(this.look).mesh('cabinBody', scene);
@@ -653,7 +656,7 @@ export class CabinModel {
     // Scheiben: von innen gesehen, uv = Meter ab der Fenstermitte
     const G = new Builder();
     const y0 = 0.9,
-      y1 = 2.26,
+      y1 = WIN[1] + 0.06,
       cy = (WIN[0] + WIN[1]) / 2;
     for (let k = 0; k < 8; k++) {
       if (k === 2 || k === 6) continue;

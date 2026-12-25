@@ -4,7 +4,7 @@
  * Die Entscheidungen (Start, Reise) trifft der Host (HostManager.onRocket).
  */
 import { MACHINES } from './MachineRegistry.js';
-import { CABIN_FLOOR, CABIN_R, SEATS, countdownLeft, ASCENT, SPACE_AT, rocketBase, rocketReady } from './Rocket.js';
+import { CABIN_FLOOR, CABIN_R, CABIN_SCALE, SEATS, countdownLeft, ASCENT, SPACE_AT, rocketBase, rocketReady } from './Rocket.js';
 import { enterCabin, moveInCabin, sitDown, standUp, seatSpot, seatYaw } from './Cabin.js';
 import { RocketFlight } from './RocketFlight.js';
 import { CabinModel } from './CabinModel.js';
@@ -165,7 +165,7 @@ export class RocketClient {
     // am Ende des Steigflugs ist die Rakete auf der Rampe schon weg: an der letzten Stelle bleiben
     const floor = (s.mode !== 'gone' && this.cabinFloor(s.id)) || this.floor || [d.x + 2.5, d.baseY + 1 + CABIN_FLOOR + rocketBase(MACHINES[d.type]?.pad), d.z + 2.5];
     this.floor = floor;
-    p.seatPos = [floor[0] + c.x, floor[1] + c.y, floor[2] + c.z];
+    p.seatPos = [floor[0] + c.x * CABIN_SCALE, floor[1] + c.y * CABIN_SCALE, floor[2] + c.z * CABIN_SCALE];
     p.seatVel = [c.vx, c.vy, c.vz];
     p.seatAir = c.y > 0;
     // Rütteln folgt dem Schub: Zündung, Wolken, Eintritt in die Lufthülle, Landung
@@ -173,14 +173,14 @@ export class RocketClient {
     this.shakeT += dt;
     const shake = this.flight.now.rumble * (c.sit >= 0 ? 0.6 : 1),
       wave = (a, b, i) => (Math.sin(this.shakeT * a + i) + Math.sin(this.shakeT * b + i * 2.3) * 0.7) * shake;
-    p.seatEye = [p.seatPos[0] + wave(61, 97, 0) * 0.006, p.seatPos[1] + (c.sit >= 0 ? EYE_SIT : EYE) + wave(73, 113, 1) * 0.009, p.seatPos[2] + wave(67, 89, 2) * 0.006];
+    p.seatEye = [p.seatPos[0] + wave(61, 97, 0) * 0.006, p.seatPos[1] + (c.sit >= 0 ? EYE_SIT : EYE) * CABIN_SCALE + wave(73, 113, 1) * 0.009, p.seatPos[2] + wave(67, 89, 2) * 0.006];
     const cam = p.camera;
     cam.position.set(...p.seatEye);
     // keine seitliche Neigung: die Kamera würde sie über die Bilder hinweg aufsummieren
     cam.rotation.set(p.pitch + wave(41, 57, 3) * 0.0016, p.yaw + wave(37, 53, 4) * 0.0012, 0);
     this.model?.root.position.set(...floor);
     // Flug durchs All (nur für die Crew)
-    const eye = [floor[0], floor[1] + EYE, floor[2]],
+    const eye = [floor[0], floor[1] + EYE * CABIN_SCALE, floor[2]],
       here = g.state.meta.planet || 'terra';
     if ((s.mode === 'up' || s.mode === 'gone') && t !== null) {
       s.dest ??= d.dest || this.dest || 'terra';

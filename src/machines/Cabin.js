@@ -4,18 +4,18 @@
  */
 import { CABIN_R, CABIN_H, SEATS, SEAT_R, seatAngle } from './Rocket.js';
 
-const SPEED = 3.4;
+const SPEED = 3.8;
 const JUMP = 5.2;
 const GRAVITY = 17;
 /** Kopfhöhe: höher als bis zur Decke geht kein Sprung */
 const MAX_Y = CABIN_H - 1.9;
 /** halbe Breite des Spielers plus Tiefe dessen, was an der Wand steht */
 const BODY = 0.3;
-const wallDepth = (k) => (k === 6 ? 0.58 : k === 2 ? 0.12 : 0.24);
+const wallDepth = (k) => (k === 6 ? 0.66 : k === 2 ? 0.12 : 0.24);
 const SEAT_BLOCK = 0.5;
 
 /** Plätze gleich hinter der Luke, je Crewmitglied einer */
-const ENTRY = [[0, 1.45], [-0.55, 1.1], [0.55, 1.1], [0, 0.5]];
+const ENTRY = [[0, 2.1], [-0.7, 1.7], [0.7, 1.7], [0, 0.9]];
 
 export const seatSpot = (i) => [Math.cos(seatAngle(i)) * SEAT_R, Math.sin(seatAngle(i)) * SEAT_R];
 /** Gierwinkel, der aus Sitz i durch dessen Fenster schaut */
