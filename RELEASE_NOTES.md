@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.12.0 – Orte auf den Planeten**
 
 - **Orte auf Ignis (nur neue Welten):** Vulkantempel, verlassene Schmieden, zerbrochene Brücken über Lavaflüsse, Lager von Siedlern, Basaltsäulen und Dampfquellen. Tempel liegen meist mehr als 2 km auseinander
 - **Orte auf Glacius (nur neue Welten):** Stationen unter dem Eis, eingefrorene Schiffe, Forscherlager, Hütten von Eisfischern, Eisbögen und blaue Eishöhlen
