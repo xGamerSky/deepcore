@@ -16,7 +16,9 @@ const EYE_SIT = 1.45;
 /** in dieser Richtung taucht der Zielplanet auf (Seitenfenster +x), für die ganze Crew gleich */
 const PLANET_YAW = Math.PI / 2;
 /** so lange wartet die Kabine auf die Antwort des Hosts (nach der Landung bzw. am Ende des Steigflugs) */
-const HOLD_LANDED = 4;
+const HOLD_LANDED = 25;
+/** gleich nach der Ankunft ist die Leitung oft noch mit dem Weltstand belegt: so oft fragt die Kabine nach dem Platz */
+const ASK_AGAIN = 2;
 const HOLD_GONE = 30;
 
 /** Platz in der Kabine über die Reise hinweg (auf dem neuen Planeten startet das Spiel neu) */
@@ -99,6 +101,10 @@ export class RocketClient {
     } else if (s.mode === 'down') {
       // Gelandet: an Bord bleiben, bis man selbst durch die Luke geht
       s.mode = 'landed';
+      s.ask = 0;
+    }
+    if (s.mode === 'landed' && (s.ask -= dt) <= 0) {
+      s.ask = ASK_AGAIN;
       g.net.sendToHost({ t: 'rseat', id: s.id, on: true });
     }
     s.hold += dt;

@@ -13,6 +13,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Echte Anzeigen an Bord:** Die Bildschirme zeigen Flugbahn, Höhe, Tempo, Schub, Tank und Ankunftszeit eures Flugs
 - **Neuer Raketenflug:** Rauch bei der Zündung, Wolken ziehen an den Fenstern vorbei, der Himmel wird schwarz und euer Planet fällt als Kugel zurück, bis er verschwindet. Erst dann taucht das Ziel auf, es ist also immer nur ein Planet zu sehen. Beim Eintritt in die Lufthülle glüht es vor den Scheiben, dazu dröhnt das Triebwerk
 - **Neue Planeten im All:** Terra mit Meeren, Kontinenten und Wolken, Ignis mit glühenden Lavaspalten, Glacius mit Eisrissen und Polarlicht, Nexaris mit Kristalladern und Ring. Alle haben Tag- und Nachtseite, dahinter leuchtet die Milchstraße
+- **Landung zu zweit:** Bei langsamer Verbindung konnten Mitspieler gleich nach der Landung aus der Kabine gesetzt werden. Sie bleiben jetzt sitzen, bis sie selbst aussteigen
 - **Begleiter in der Rakete:** Große Tiere standen in der Kabine im Weg. Sie warten jetzt unsichtbar und sind nach dem Aussteigen wieder da
 - **Mehr Leistung auf Hoch und Ultra:** Himmel, Wolken, Wasser und Leuchten brauchen deutlich weniger Grafikleistung
 
