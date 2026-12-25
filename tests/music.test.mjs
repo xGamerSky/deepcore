@@ -204,7 +204,7 @@ test('Durchkomponierte Stücke haben verschiedene Spannungsbögen', () => {
     const raw = Array.from({ length: N }, (_, k) => {
       const a = (k * seconds) / N,
         b = ((k + 1) * seconds) / N;
-      return Math.log(1 + events.filter((e) => e.i !== 'rain' && e.i !== 'air').reduce((x, e) => x + e.v * e.v * Math.max(0, Math.min(b, e.t + e.d) - Math.max(a, e.t)), 0));
+      return Math.log(1 + events.reduce((x, e) => x + e.v * e.v * Math.max(0, Math.min(b, e.t + e.d) - Math.max(a, e.t)), 0));
     });
     const c = raw.map((x, k) => (x + (raw[k - 1] ?? x) + (raw[k + 1] ?? x)) / 3);
     const mean = c.reduce((x, y) => x + y) / N;

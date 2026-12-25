@@ -1,6 +1,6 @@
 /**
  * Durchkomponierte Stücke: Jedes erzählt eine kleine Geschichte zu seinem Titel – und jedes hat eine eigene Form.
- *   The Weight of Silence  fällt: voll besetzt am Anfang, mit jeder Strophe verstummt jemand, die Pausen wachsen
+ *   The Weight of Silence  fällt: voll besetzt am Anfang, mit jeder Strophe verstummt jemand; das Ende ist leise, bleibt aber gut hörbar
  *   Rain on Empty Graves   bricht: gleichmäßiger Fluss, früher Einbruch ohne Vorwarnung, langes warmes Weitergehen
  *   Last Stand at Dawn     steht: sofort volle Kraft, harte Stufen, durchgehender Puls, Schluss auf dem lautesten Schlag
  * Neue Stücke bitte nicht wieder nach „leise – Steigerung – Höhepunkt – leise“ bauen (tests/music.test.mjs prüft das).
@@ -25,7 +25,7 @@ function weightOfSilence() {
   s.arp('pno', P, 38, '02345432', 0.5, [0.52, 0.44], { ring: 3 });
   s.arp('tranh', P, 50, '..3...2.', 0.5, [0.4, 0.34], { ring: 3 });
 
-  s.part('Stille', { bars: 1, bpm: 60, m: 3 });
+  s.part('Stille', { bars: 1, bpm: 60, m: 2 });
 
   // II – Die Geigen, die Flöte und der Chor sind fort. Eine Geige bleibt übrig und merkt es erst jetzt
   s.part('Einer weniger', { bars: 8, bpm: 61, rit: 1.3 });
@@ -35,57 +35,59 @@ function weightOfSilence() {
   s.pad('vla', P, 57, 3, [0.46, 0.34], { a: 0.5 }).bass('cb', P, 38, [0.5, 0.36]);
   s.arp('pno', P, 38, '0.2.3.4.', 0.5, [0.42, 0.34], { ring: 4 });
 
-  s.part('Stille', { bars: 1, bpm: 56, m: 5 });
+  s.part('Stille', { bars: 1, bpm: 56, m: 2 });
 
   // III – Cello und Klavier, zwei Alte, die sich an früher erinnern (F-Dur)
   s.part('Zu zweit', { bars: 8, bpm: 58, rit: 1.4 });
   P = s.prog('F.4 C/E.4 Dm.4 Bb.4 F/A.4 Gm.4 Bb.2 C.2 F.4');
-  s.mel('vc', 0, 'C4.1 F4.1 A4.2 G4.1.5 F4.0.5 E4.2 F4.1 E4.1 D4.2 D4.1 C4.1~ Bb3.2', [0.52, 0.62, 0.42]);
-  s.mel('vc', 16, 'A3.1 C4.1 F4.2 G4.1 F4.1 D4.2 D4.1 F4.1 E4.1 C4.1 F3.3.5 -.0.5', [0.5, 0.6, 0.3]);
+  s.mel('vc', 0, 'C4.1 F4.1 A4.2 G4.1.5 F4.0.5 E4.2 F4.1 E4.1 D4.2 D4.1 C4.1~ Bb3.2', [0.68, 0.78, 0.6]);
+  s.mel('vc', 16, 'A3.1 C4.1 F4.2 G4.1 F4.1 D4.2 D4.1 F4.1 E4.1 C4.1 F3.3.5 -.0.5', [0.66, 0.76, 0.52]);
   P.forEach(({ b, c }, k) => {
-    s.add('pno', b, close(c.bass, 41), 4, 0.36 - k * 0.012);
-    c.pcs.forEach((p, j) => s.add('pno', b + 1 + j * 0.02, close(p, 58), 3, 0.28 - k * 0.012));
+    s.add('pno', b, close(c.bass, 41), 4, 0.5 - k * 0.01);
+    c.pcs.forEach((p, j) => s.add('pno', b + 1 + j * 0.02, close(p, 58), 3, 0.4 - k * 0.01));
   });
 
-  s.part('Stille', { bars: 1, bpm: 52, m: 7 });
-  s.add('air', 1, 0, 14, 0.3);
+  s.part('Stille', { bars: 1, bpm: 56, m: 2 });
 
-  // IV – Flöte und eine Zither, die Antworten kommen immer später
-  s.part('Eine Saite', { bars: 8, bpm: 52, rit: 1.3 });
-  s.mel('rec', 0, 'A4.1.5 D5.0.5~ F5.2 E5.1 D5.3', [0.48, 0.56, 0.36]).mel('breath', 0, 'A4.1.5 D5.0.5~ F5.2 E5.1 D5.3', [0.45, 0.5, 0.3]);
-  s.add('tranh', 0, 50, 4, 0.42).add('tranh', 0.5, 57, 4, 0.32).add('tranh', 4, 46, 4, 0.4).add('tranh', 4.5, 53, 4, 0.3);
-  s.mel('rec', 10, 'G4.1 Bb4.1 D5.1.5 C5.0.5 A4.3', [0.44, 0.5, 0.3]).mel('breath', 10, 'G4.1 Bb4.1 D5.1.5 C5.0.5 A4.3', [0.42, 0.46, 0.3]);
-  s.add('tranh', 11, 43, 4, 0.36).add('tranh', 18, 45, 4, 0.34).add('tranh', 18.5, 52, 4, 0.24);
-  s.mel('rec', 21, 'A4.1.5 D5.0.5~ E5.2 D5.4', [0.42, 0.46, 0.2]).mel('breath', 21, 'A4.1.5 D5.0.5~ E5.2 D5.4', [0.42, 0.45, 0.25]);
-  s.add('tranh', 28, 50, 4, 0.28);
+  // IV – Flöte und Zither
+  s.part('Eine Saite', { bars: 8, bpm: 56, rit: 1.2 });
+  P = s.prog('Dm.4 Bb.4 Gm.4 A.4 Dm.4 Bb.4 Gm.2 A.2 Dm.4');
+  const F1 = 'A4.1.5 D5.0.5~ F5.2 E5.1 D5.3 G4.1 Bb4.1 D5.1.5 C5.0.5 C#5.1 A4.2.5 -.0.5';
+  const F2 = 'A4.1.5 D5.0.5~ F5.2 E5.1 D5.3 Bb4.1 D5.1 C#5.2 D5.3.5 -.0.5';
+  s.mel('rec', 0, F1, [0.66, 0.76, 0.6]);
+  s.mel('rec', 16, F2, [0.64, 0.72, 0.56]);
+  s.arp('tranh', P, 48, '0.2.3.4.', 0.5, [0.62, 0.54], { ring: 4 });
 
-  // V – Allein: nur noch Atem und Wind. Der letzte Satz bricht ab
-  s.part('Allein', { bars: 7, bpm: 46 });
-  s.add('air', 0, 0, 30, 0.34);
-  s.mel('rec', 4, 'A4.1.5 D5.0.5~ F5.3', [0.36, 0.42, 0.18]).mel('breath', 4, 'A4.1.5 D5.0.5~ F5.3', [0.42, 0.45, 0.25]);
-  s.mel('rec', 14, 'E5.1 D5.3', [0.3, 0.32, 0.12]).mel('breath', 14, 'E5.1 D5.3', [0.4, 0.4, 0.2]);
-  s.mel('rec', 22, 'A4.1.5 D5.0.6', [0.26, 0.28, 0.2]).mel('breath', 22, 'A4.1.5 D5.0.6', [0.4, 0.4, 0.3]);
+  // V – Allein: die Flöte über einem einzigen tiefen Ton. Leise, aber nah; der letzte Satz bleibt eine Frage
+  s.part('Allein', { bars: 7, bpm: 54, rit: 1.2 });
+  for (const [b, x] of [[1, 'A4.1.5 D5.0.5~ F5.4'], [8, 'E5.1 D5.4.5'], [15, 'G4.1 Bb4.1 A4.4'], [22, 'A4.1.5 D5.0.5~ E5.3.5']]) s.mel('rec', b, x, [0.58 - b * 0.004, 0.65 - b * 0.004, 0.48 - b * 0.003]);
+  s.mel('vc', 0, 'D3.8 Bb2.7 G2.6 A2.7', [0.46, 0.46, 0.38]);
   return s.done();
 }
 
 // ====================================================================== Rain on Empty Graves
-/** Das Klavier läuft wie Regen durch das ganze Stück. Mitten im Satz reißt der Schmerz auf, viel zu früh und ohne Vorwarnung. Der Rest ist der lange Weg nach Hause. */
+/** Das Klavier ist der Regen: gleichmäßig unten, darüber einzelne hohe Tropfen. Kein Rauschen, das klang wie eine Störung.
+ *  Mitten im Satz reißt der Schmerz auf, viel zu früh und ohne Vorwarnung. Der Rest ist der lange Weg nach Hause. */
 function rainOnEmptyGraves() {
   const s = new Score('Rain on Empty Graves');
   const DROPS = '024354';
   const M1 = 'F#5.2 D5.1 B4.3 D5.1 E5.1 F#5.1 E5.3 F#5.2 B5.1 A5.1 G5.2 E5.1 G5.1 F#5.1 C#5.3';
+  /** einzelne hohe Tropfen, unregelmäßig zwischen den Schlägen */
+  const drops = (from, to, v) => {
+    for (let b = from; b < to; b += 1.25 + Math.floor(s.R() * 5) * 0.5) s.add('pno', b, [78, 83, 85, 86, 90][Math.floor(s.R() * 5)], 3, v * (0.75 + s.R() * 0.4), { pan: s.R() * 1.6 - 0.8 });
+  };
   const pianoTop = { sw: null, leg: 1.2, ch: 'pnoL' };
 
   // I – Regen: nur das Fließen
   s.part('Regen', { bars: 8, bpm: 88, m: 3 });
-  s.add('rain', 0, 0, 218, 0.6);
+  drops(1.25, 23, 0.4);
   let P = s.prog('Bm.6 G.6 Bm.6 F#.6');
-  s.arp('pno', P, 47, DROPS, 0.5, [0.24, 0.34], { ring: 2 });
+  s.arp('pno', P, 47, DROPS, 0.5, [0.42, 0.46], { ring: 2 });
 
   // II – Am Grab: eine schlichte Melodie; ihr zweiter Satz wird nicht fertig
   s.part('Am Grab', { bars: 15, bpm: 92, m: 3 });
   P = s.prog('Bm.3 G.3 D.3 A.3 Bm.3 G.3 Em.3 F#.3 Bm.3 G.3 D.3 Em.3 Bm.3 G.3 Em.3');
-  s.arp('pno', P, 45, DROPS, 0.5, [0.32, 0.36], { ring: 2 });
+  s.arp('pno', P, 45, DROPS, 0.5, [0.4, 0.42], { ring: 2 });
   s.mel('pno', 0, M1, [0.48, 0.56, 0.44], pianoTop);
   s.mel('pno', 24, 'F#5.2 D5.1 B4.3 D5.1 F#5.1 A5.1 G5.2 E5.1 F#5.1 B5.2 D6.1 B5.2 G5.1 E5.1 -.1', [0.48, 0.54, 0.44], pianoTop);
   s.mel('vc', 24, 'B2.3 G3.3 F#3.3 E3.3 D3.3 G3.3 E3.2 -.1', [0.3, 0.36, 0.3]);
@@ -105,9 +107,10 @@ function rainOnEmptyGraves() {
   // IV – Nachhall: der Regen war nie weg. Das Klavier findet nur mit Lücken zurück
   s.part('Nachhall', { bars: 8, bpm: 84, from: 66, m: 3 });
   P = s.prog('Bm.6 Em.6 G.6 A.6');
-  s.arp('pno', P.slice(0, 2), 47, '0...3...4...', 0.5, [0.26, 0.24], { ring: 3 });
-  s.arp('pno', P.slice(2), 45, '024.54', 0.5, [0.24, 0.32], { ring: 2 });
-  s.mel('vc', 2, 'B2.6 -.1 E3.5 -.1 G3.4 A3.4', [0.32, 0.36, 0.36]);
+  s.arp('pno', P.slice(0, 2), 47, '0...3...4...', 0.5, [0.44, 0.42], { ring: 3 });
+  drops(0.75, 23, 0.36);
+  s.arp('pno', P.slice(2), 45, '024.54', 0.5, [0.4, 0.42], { ring: 2 });
+  s.mel('vc', 2, 'B2.6 -.1 E3.5 -.1 G3.4 A3.4', [0.52, 0.56, 0.54]);
 
   // V – Weitergehen: dieselbe Melodie in D-Dur, das Cello nimmt sie an die Hand. Bleibt auf einer Höhe, wird nur wärmer
   s.part('Weitergehen', { bars: 32, bpm: 90, m: 3, rit: 1.15, over: 3 });
@@ -172,9 +175,9 @@ function lastStandAtDawn() {
   s.part('Deckung', { bars: 8, bpm: 108 });
   P = s.prog('Cm.16 Ab.8 G.8');
   s.add('bd', 0, 'f', 2, 0.6);
-  s.hits('taiko', 0, 8, '5... ..3. 4... ....', [48], [0.42, 0.5]);
-  s.arp('spic', P, 38, '0...0.1.0...2.1.', 0.25, [0.26, 0.4]);
-  s.mel('tb', 8, 'G3.1.5 C4.2.5 Eb4.1.5 D4.2.5 -.4 C4.1.5 Ab3.2.5 B3.4 ', [0.4, 0.46, 0.4]);
+  s.hits('taiko', 0, 8, '5... ..3. 4... ....', [48], [0.62, 0.7]);
+  s.arp('spic', P, 38, '0...0.1.0...2.1.', 0.25, [0.42, 0.54]);
+  s.mel('tb', 8, 'G3.1.5 C4.2.5 Eb4.1.5 D4.2.5 -.4 C4.1.5 Ab3.2.5 B3.4', [0.58, 0.64, 0.58]);
   s.hits('sn', 24, 2, '1... 1.1. 1... 1.11', ['v31', 'v32'], [0.3, 0.4]);
 
   // III – Gegenschlag: der Chor ruft, Posaunen führen, andere Melodie
@@ -194,8 +197,8 @@ function lastStandAtDawn() {
   // IV – In der Kathedrale: Orgel allein, draußen schlägt es weiter
   s.part('In der Kathedrale', { bars: 8, bpm: 112 });
   P = s.prog('Ab.4 Eb/G.4 Fm.4 Cm.4 Db.4 Ab/C.4 G.8');
-  s.mel('org', 0, 'C5.2 Eb5.2 Bb4.3 Eb5.1 Ab4.2 C5.2 G4.4 F5.2 Db5.2 Eb5.2 C5.2 D5.4 B4.3 -.1', [0.6, 0.7, 0.62], { sw: null });
-  s.pad('org', P, 56, 3, [0.36, 0.42], { sw: null });
+  s.mel('org', 0, 'C5.2 Eb5.2 Bb4.3 Eb5.1 Ab4.2 C5.2 G4.4 F5.2 Db5.2 Eb5.2 C5.2 D5.4 B4.3 -.1', [0.88, 0.96, 0.9], { sw: null });
+  s.pad('org', P, 56, 3, [0.56, 0.62], { sw: null }).bass('ped', P, 36, [0.5, 0.56], { sw: null });
   s.hits('bd', 0, 8, '4... .... 3... ....', ['mf1', 'mp1'], [0.5, 0.6]);
   s.add('bell', 0, 60, 8, 0.4).add('bell', 16, 60, 8, 0.4);
 

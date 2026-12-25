@@ -1,14 +1,13 @@
 /**
  * Bühne für die durchkomponierten Stücke: Aufstellung der Instrumente im Raum und die Klänge, für die es keine
- * Aufnahme gibt (Chor, Atem der Flöte, verzerrte Gitarre, Regen, Wind, Tempelglocke).
+ * Aufnahme gibt (Chor, verzerrte Gitarre).
  */
 import { mtof } from './Synth.js';
 import { Sampler } from './Samples.js';
 
 /** Kanal → [Pegel, Hall, Platz im Stereobild, Zusätze] – hinten im Saal mehr Hall */
 const SEATS = {
-  rec: [1.4, 0.5, -0.08],
-  breath: [0.5, 0.5, -0.08],
+  rec: [2, 0.5, -0.08],
   solo: [2, 0.42, -0.15],
   fl: [1.0, 0.5, 0.1],
   top: [1.75, 0.5, -0.25],
@@ -36,10 +35,6 @@ const SEATS = {
   hh: [0.4, 0.12, 0.3],
   cym: [0.5, 0.4, -0.3],
   gong: [0.6, 0.45, 0.1],
-  bonsho: [0.9, 0.6, 0],
-  drone: [0.6, 0.2, 0],
-  air: [0.6, 0.3, 0],
-  rain: [0.8, 0.1, 0],
 };
 
 /** used: Kanäle, die im Stück vorkommen – jeder weitere kostet Rechenzeit */
@@ -63,23 +58,6 @@ function guitar(s, t, n, dur, v, mute) {
   s._noise(t, s._decay(p.gain, t, 0.25 * v, 0.02, 0.001), s._filter('bandpass', 2200, 0.9, p));
 }
 
-/** Atem über der Flöte: Rauschen auf der Tonhöhe, kräftiger beim Anblasen */
-function breath(s, t, n, dur, v) {
-  const g = s._gain(s.ch('breath').in);
-  const end = s._env(g.gain, t, dur, 0.05, 0.12 * v, 0.3, 0.5, 0.25);
-  s._noise(t, end, s._filter('bandpass', mtof(n) * 2, 2.2, g));
-  s._noise(t, end, s._filter('bandpass', mtof(n) * 4.1, 1.4, s._gain(g, 0.35)));
-}
-
-/** Regen: gleichmäßiges Rauschen, darüber einzelne Tropfen */
-function rain(s, t, dur, v) {
-  const c = s.ch('rain').in;
-  const g = s._gain(c);
-  const end = s._env(g.gain, t, dur, 4, 0.045 * v, 6);
-  s._noise(t, end, s._filter('highpass', 1400, 0.3, s._filter('lowpass', 7500, 0.3, g)));
-  s._noise(t, end, s._filter('bandpass', 420, 0.5, s._gain(g, 0.5)));
-}
-
 /** einen Ton der Partitur auf die Bühne bringen */
 export function fire(sampler, e, t, skip = 0) {
   const s = sampler.s,
@@ -90,18 +68,8 @@ export function fire(sampler, e, t, skip = 0) {
       const pk = Math.max(...(o.sw ?? [1]));
       return s.choir('choir', t, [n], d, 0.085 * v * Math.min(1, pk), o.vowel ?? (v > 0.6 ? 'a' : v > 0.34 ? 'o' : 'u'), { a: Math.min(o.a ?? 0.8, d * 0.6), r: o.r ?? 1.3 });
     }
-    case 'breath':
-      return breath(s, t, n, d, v);
     case 'gtr':
       return guitar(s, t, n, d, v, o.mute);
-    case 'rain':
-      return rain(s, t, d, v);
-    case 'air':
-      return s.air('air', t, d, 0.05 * v, true);
-    case 'drone':
-      return s.drone('drone', t, n, d, 0.09 * v, 280);
-    case 'bonsho':
-      return s.bonsho('bonsho', t, n, 0.2 * v);
     case 'taiko':
       return s.taiko('taiko', t, 0.42 * v);
     default:

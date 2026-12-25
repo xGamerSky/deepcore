@@ -67,7 +67,7 @@ export const TRACKS = [
 
   // ------------------------------------------------ EP 06 – Fallen Blossoms (Japanese Elegy): sechs Arten von Trauer
   // Opfer und Abschied
-  { ep: 5, t: 'The Weight of Silence', secs: 187, key: 48, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 56, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5m', B: '6 3 4 1', C: '6 7 1 5M' }, lead: 'shaku', lead2: 'strings', feat: ['wind', 'bonsho', 'grand'] },
+  { ep: 5, t: 'The Weight of Silence', secs: 169, key: 48, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 56, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 A8:1 O4', prog: { A: '1 6 4 5m', B: '6 3 4 1', C: '6 7 1 5M' }, lead: 'shaku', lead2: 'strings', feat: ['wind', 'bonsho', 'grand'] },
   // unheimliche Einsamkeit
   { ep: 5, t: 'Strings of the Puppeteer', key: 56, mode: 'phrygian', penta: [0, 1, 3, 4, 5], bpm: 58, m: 6, harm: 2, form: 'I8 A16 B16 A16 C16 A8:1 O4', prog: { A: '1 2 1 4', B: '6 4 2 1', C: '4 2 6 1' }, lead: 'koto', lead2: 'glass', feat: ['puppet', 'whisper'] },
   // Trauer im Regen
