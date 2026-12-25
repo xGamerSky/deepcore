@@ -316,7 +316,9 @@ function console6(B, C, white) {
 
 /** Sitz am Winkel a, blickt nach außen: Schale, Polster, Kopfstütze, Gurte und Armlehnen */
 function seat(B, C, white, a) {
-  B.stack = B.at(Math.cos(a) * SEAT_R, 0, Math.sin(a) * SEAT_R, 0, Math.atan2(Math.cos(a), Math.sin(a)), 0);
+  // etwas zur Mitte versetzt: so sitzt man vorn auf dem Polster, und der Rucksack hat vor der Lehne Platz
+  const r = SEAT_R - 0.15;
+  B.stack = B.at(Math.cos(a) * r, 0, Math.sin(a) * r, 0, Math.atan2(Math.cos(a), Math.sin(a)), 0);
   B.cyl(0.2, 0.05, C.trim, 0.4, B.at(0, 0.025, -0.02), { n: 24, rt: 0.17 });
   B.cyl(0.06, 0.34, C.metal, 0.8, B.at(0, 0.2, -0.02), { n: 16 });
   B.box(0.54, 0.09, 0.5, C.trim, 0.4, B.at(0, 0.36, 0.0), 0.035);

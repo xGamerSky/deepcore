@@ -585,7 +585,8 @@ export class Game extends Emitter {
     this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day, this.playerState.lavaproof);
     const sm = this.sceneManager;
     this.chunks.setWaterEnv(sm, sm.camera.position, [sm.sky, sm.sunMesh, sm.moonMesh, sm.stars, ...(this.env?.cloudTiles || [])]);
-    this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid, this.chunks);
+    // im All ist die Welt ausgeblendet: ihre Schattenkarte bleibt, wie sie ist
+    this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid && !this.rocket.flight.active, this.chunks);
     this.snapshots.update(dt);
     this.hud.update(dt);
     this.miniPlayer.update(dt);

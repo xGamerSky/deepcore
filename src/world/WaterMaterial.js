@@ -401,6 +401,8 @@ export class WaterReflection {
       this.hold--;
       wet = this.water.length > 0;
     }
+    // Flug durchs All (RocketFlight): die Welt samt Wasser ist ausgeblendet
+    if (!((this.scene.activeCamera?.layerMask ?? 1) & 1)) wet = false;
     this.setActive(wet);
     if (!wet) return;
     const L = this.list;

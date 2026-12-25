@@ -189,8 +189,6 @@ export class RocketFlight {
     if (this.active === on) return;
     this.active = on;
     this.show(on);
-    // die ausgeblendete Welt braucht keinen Schattenwurf: spart im All über die Hälfte der Zeichenzeit
-    this.game.scene.shadowsEnabled = !on;
     const cam = this.game.scene?.activeCamera;
     if (cam) cam.layerMask = on ? SPACE_LAYER : NORMAL_LAYER;
   }
