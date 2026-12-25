@@ -253,6 +253,43 @@ export class Sound {
     this.windGain.gain.setTargetAtTime(Math.max(0, level) * (muffled ? 0.06 : 0.14) * this.volume, t, 1.2);
   }
 
+  /** Raketentriebwerk in der Kabine: tiefes Dröhnen (level 0..1), beim Eintritt in die Lufthülle dazu Fauchen (hiss 0..1) */
+  setRocket(level, hiss = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    if (!this.rocketGain) {
+      if (level <= 0.01) return;
+      const len = ctx.sampleRate * 4;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let b = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b = 0.985 * b + w * 0.1;
+        d[i] = b * 1.5 + w * 0.12;
+      }
+      // Anfang und Ende überblenden, damit die Schleife nicht knackt
+      const fade = ctx.sampleRate >> 2;
+      for (let i = 0; i < fade; i++) d[len - fade + i] = d[len - fade + i] * (1 - i / fade) + d[i] * (i / fade);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.loopStart = 0.25;
+      this.rocketFilter = ctx.createBiquadFilter();
+      this.rocketFilter.type = 'lowpass';
+      this.rocketFilter.frequency.value = 120;
+      this.rocketGain = ctx.createGain();
+      this.rocketGain.gain.value = 0;
+      src.connect(this.rocketFilter);
+      this.rocketFilter.connect(this.rocketGain);
+      this.rocketGain.connect(ctx.destination);
+      src.start();
+    }
+    const t = ctx.currentTime;
+    this.rocketFilter.frequency.setTargetAtTime(90 + level * 170 + hiss * 900, t, 0.4);
+    this.rocketGain.gain.setTargetAtTime(Math.max(0, level) * 0.42 * this.volume, t, 0.35);
+  }
+
   /** echo 0..1 (Hall in Höhlen), rumble 0..1 (Grollen in großer Tiefe) */
   setAmbience(echo, rumble) {
     if (!this.ctx || !this.echoWet) return;

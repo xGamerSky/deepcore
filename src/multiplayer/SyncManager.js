@@ -239,6 +239,7 @@ export class SyncManager {
           const m = g.state.machines.get(msg.id);
           if (m) {
             m.launchLocal = msg.k === 'rlaunch' ? Date.now() + (msg.at - msg.now) : 0;
+            m.launchFor = msg.at || 0;
             if (msg.k === 'rlaunch') m.launchAt = msg.at;
             else m.launchAt = 0;
           }

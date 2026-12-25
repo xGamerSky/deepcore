@@ -14,6 +14,7 @@ export { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js';
 export { Effect } from '@babylonjs/core/Materials/effect.js';
 export { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 export { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';
+export { ProceduralTexture } from '@babylonjs/core/Materials/Textures/Procedurals/proceduralTexture.js';
 export { ToHalfFloat } from '@babylonjs/core/Misc/halfFloat.js';
 export { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture.js';
 export { MirrorTexture } from '@babylonjs/core/Materials/Textures/mirrorTexture.js';

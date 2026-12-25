@@ -7,6 +7,8 @@ import { MACHINES } from './MachineRegistry.js';
 import { CABIN_FLOOR, CABIN_R, SEATS, countdownLeft, ASCENT, SPACE_AT, rocketBase, rocketReady } from './Rocket.js';
 import { enterCabin, moveInCabin, sitDown, standUp, seatSpot, seatYaw } from './Cabin.js';
 import { RocketFlight } from './RocketFlight.js';
+import { CabinModel } from './CabinModel.js';
+import { cabinState } from './CabinState.js';
 import { openMachine } from '../ui/MachineUI.js';
 
 const EYE = 1.62;
@@ -26,6 +28,8 @@ export class RocketClient {
     this.el = null;
     this.lastBeep = null;
     this.flight = new RocketFlight(game);
+    this.model = null; // Innenraum (erst beim ersten Einsteigen gebaut)
+    this.shakeT = 0;
     /** an Bord: { id, view, data, mode, t, hold }; mode: up (Rampe/Start), gone (Flug vorbei, Reise läuft), down (Landung), landed */
     this.seat = null;
     this.cab = null; // Platz in der Kabine, siehe Cabin.js
@@ -57,8 +61,12 @@ export class RocketClient {
     else if (this.seat) this.wait(dt);
     if (this.seat) {
       moveInCabin(this.cab, input, p.yaw, dt);
-      this.place();
-    } else this.clearPads();
+      this.place(dt);
+      this.drawCabin(dt);
+    } else {
+      this.clearPads();
+      this.warmUp(dt);
+    }
     g.mining?.vm?.setEnabled(!p.seatPos);
     this.overlay(m);
   }
@@ -147,7 +155,7 @@ export class RocketClient {
   }
 
   /** Spieler und Kamera an die aktuelle Höhe der Rakete setzen (nach dem Bewegen der Maschinen erneut aufgerufen) */
-  place() {
+  place(dt = 0) {
     const s = this.seat,
       c = this.cab;
     if (!s) return;
@@ -160,24 +168,56 @@ export class RocketClient {
     p.seatPos = [floor[0] + c.x, floor[1] + c.y, floor[2] + c.z];
     p.seatVel = [c.vx, c.vy, c.vz];
     p.seatAir = c.y > 0;
-    // leichtes Rütteln kurz vor und nach dem Abheben und bei der Landung
-    const t = s.mode === 'down' ? s.view?.landing?.t ?? 9 : s.t;
-    const shake = t !== null && ((s.mode === 'up' && t > -2.5 && t < SPACE_AT) || (s.mode === 'down' && t > 1.2 && t < 5)) ? 0.03 : 0;
-    const jit = () => (Math.random() - 0.5) * shake;
-    p.seatEye = [p.seatPos[0] + jit(), p.seatPos[1] + (c.sit >= 0 ? EYE_SIT : EYE) + jit(), p.seatPos[2] + jit()];
+    // Rütteln folgt dem Schub: Zündung, Wolken, Eintritt in die Lufthülle, Landung
+    const t = this.flightTime();
+    this.shakeT += dt;
+    const shake = this.flight.now.rumble * (c.sit >= 0 ? 0.6 : 1),
+      wave = (a, b, i) => (Math.sin(this.shakeT * a + i) + Math.sin(this.shakeT * b + i * 2.3) * 0.7) * shake;
+    p.seatEye = [p.seatPos[0] + wave(61, 97, 0) * 0.006, p.seatPos[1] + (c.sit >= 0 ? EYE_SIT : EYE) + wave(73, 113, 1) * 0.009, p.seatPos[2] + wave(67, 89, 2) * 0.006];
     const cam = p.camera;
     cam.position.set(...p.seatEye);
-    cam.rotation.set(p.pitch, p.yaw, 0);
+    // keine seitliche Neigung: die Kamera würde sie über die Bilder hinweg aufsummieren
+    cam.rotation.set(p.pitch + wave(41, 57, 3) * 0.0016, p.yaw + wave(37, 53, 4) * 0.0012, 0);
+    this.model?.root.position.set(...floor);
     // Flug durchs All (nur für die Crew)
     const eye = [floor[0], floor[1] + EYE, floor[2]],
       here = g.state.meta.planet || 'terra';
-    if ((s.mode === 'up' || s.mode === 'gone') && t > 0) {
+    if ((s.mode === 'up' || s.mode === 'gone') && t !== null) {
       s.dest ??= d.dest || this.dest || 'terra';
       this.dest = s.dest;
       if (t > ASCENT - 2) carry = { cab: { ...c }, yaw: p.yaw, pitch: p.pitch, at: Date.now() };
-      this.flight.update('up', t, { from: here, to: s.dest, total: ASCENT, spaceAt: SPACE_AT, look: PLANET_YAW, eye });
-    } else if (s.mode === 'down') this.flight.update('down', t, { from: null, to: here, look: PLANET_YAW, eye });
+      this.flight.update('up', t, dt, { from: here, to: s.dest, total: ASCENT, spaceAt: SPACE_AT, look: PLANET_YAW, eye });
+    } else if (s.mode === 'down') this.flight.update('down', t, dt, { from: null, to: here, look: PLANET_YAW, eye });
     else this.flight.stop();
+  }
+
+  /** Sekunden seit dem Abheben (negativ im Countdown) bzw. seit Beginn der Landung, null am Boden */
+  flightTime() {
+    const s = this.seat;
+    return s.mode === 'down' ? s.view?.landing?.t ?? null : s.mode === 'landed' ? null : s.t;
+  }
+
+  /** In der Nähe einer startklaren Rakete den Innenraum schon bauen, damit er beim Einsteigen sofort da ist */
+  warmUp(dt) {
+    if (this.model || (this.warmT = (this.warmT || 0) - dt) > 0) return;
+    this.warmT = 1;
+    const p = this.game.player.pos;
+    for (const m of this.game.state.machines.values()) {
+      if (MACHINES[m.type]?.kind !== 'rocket' || !rocketReady(m) || Math.hypot(m.x + 2.5 - p.x, m.z + 2.5 - p.z) > 25) continue;
+      this.model = new CabinModel(this.game.scene);
+      return this.model.warmUp();
+    }
+  }
+
+  /** Innenraum: Licht von draußen, Lampen, Anzeigen und das Dröhnen des Triebwerks */
+  drawCabin(dt) {
+    const g = this.game,
+      s = this.seat;
+    if (!s || !this.floor) return;
+    this.model ??= new CabinModel(g.scene);
+    this.model.setEnabled(true);
+    this.model.update(dt, this.flight.light(), cabinState(s.mode, this.flightTime(), s.data, { here: g.state.meta.planet || 'terra', dest: s.dest || s.data.dest, total: ASCENT, spaceAt: SPACE_AT }));
+    g.sound?.setRocket?.(this.flight.now.rumble, this.flight.now.fire);
   }
 
   /** Kann man in die Rakete auf dieser Rampe gerade einsteigen? */
@@ -251,6 +291,8 @@ export class RocketClient {
     p.seatPos = null;
     p.seatEye = null;
     this.flight.stop();
+    this.model?.setEnabled(false);
+    this.game.sound?.setRocket?.(0, 0);
   }
 
   /** große Countdown-Zahl in der Bildmitte (für alle in der Nähe, nicht nur die Crew) */
@@ -285,6 +327,8 @@ export class RocketClient {
   dispose() {
     this.leave();
     this.flight.dispose();
+    this.model?.dispose();
+    this.model = null;
     this.el?.remove();
     this.el = null;
   }

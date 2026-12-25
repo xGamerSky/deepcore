@@ -1059,10 +1059,10 @@ export class Animals {
     if (!this.world) return;
     const g = this.game;
     const owners = [];
-    if (g.player?.pos) owners.push(['me', g.player.pos, petKind(g.profile?.look), g.player.yaw || 0]);
-    for (const [id, av] of g.remotePlayers?.avatars || []) if (av.root) owners.push([id, av.root.position, petKind(av.look), av.target?.yaw || 0]);
+    if (g.player?.pos) owners.push(['me', g.player.pos, petKind(g.profile?.look), g.player.yaw || 0, !!g.rocket?.seat]);
+    for (const [id, av] of g.remotePlayers?.avatars || []) if (av.root) owners.push([id, av.root.position, petKind(av.look), av.target?.yaw || 0, !!av.target?.cabin]);
     const seen = new Set();
-    for (const [id, p, kind, yaw] of owners) {
+    for (const [id, p, kind, yaw, aboard] of owners) {
       if (!kind || !SPECIES[kind]) continue;
       seen.add(id);
       let pet = this.pets.get(id);
@@ -1140,7 +1140,8 @@ export class Animals {
         this.ground.settle(a, pet.slim === false ? bodySize(sp) : size, dt, f !== undefined && f < p.y - 5 ? p.y : -Infinity);
       }
       // nie im Spieler stehen: ist wirklich kein Platz, bleibt er so lange unsichtbar
-      a.view.hide = pet.lost || owners.some(([, q]) => Math.hypot(q.x - a.x, q.z - a.z) < PET_HIDE && Math.abs(q.y - a.y) < 1.8);
+      // in der Rakete ist kein Platz für ihn: nach der Landung ist er wieder da
+      a.view.hide = pet.lost || aboard || owners.some(([, q]) => Math.hypot(q.x - a.x, q.z - a.z) < PET_HIDE && Math.abs(q.y - a.y) < 1.8);
       this.animate(a, sp, dt, moving);
     }
     for (const [id, pet] of this.pets)

@@ -38,9 +38,12 @@ export const rocketReady = (m) => (m?.stage || 0) >= ROCKET_STAGES.length;
 export const seatAngle = (i) => (i / SEATS) * Math.PI * 2 + Math.PI / 4;
 export const SEAT_R = 1.45;
 
+/**
+ * Startzeit in der Uhr dieses Rechners. launchLocal gleicht eine abweichende Uhr des Hosts aus und gilt nur für den Start,
+ * zu dem es gehört (launchFor) – ein alter Wert aus dem Spielstand würde die Rakete Milliarden Meter hoch setzen.
+ */
+const launchTime = (m) => (m?.launchAt ? (m.launchFor === m.launchAt && m.launchLocal) || m.launchAt : 0);
 /** Höhe der Rakete über der Rampe während des Starts (m), aus der Startzeit */
-/** Startzeit in der Uhr dieses Rechners (launchLocal gleicht eine abweichende Uhr des Hosts aus) */
-const launchTime = (m) => (m?.launchAt ? m.launchLocal || m.launchAt : 0);
 export function rocketLift(m, now = Date.now()) {
   if (!launchTime(m)) return 0;
   const t = (now - launchTime(m)) / 1000;

@@ -1794,6 +1794,22 @@ Landeplatz öffnen|Open landing pad
 [E] Einsteigen · [Shift+E] Details|[E] Board · [Shift+E] Details
 Hinsetzen|Sit down
 Autopilot fliegt|Autopilot is flying
+Gelandet|Landed
+Landeanflug|Final approach
+Eintritt in die Atmosphäre|Atmospheric entry
+Reiseflug|Cruising
+Aufstieg|Ascent
+Countdown läuft|Countdown running
+Bereit zum Start|Ready for launch
+Treibstoff fehlt|Fuel required
+Start in|Launch in
+Tempo|Speed
+Ankunft|Arrival
+Schub|Thrust
+Eintritt|Entry
+Luke|Hatch
+verriegelt|locked
+offen|open
 Luke während des Flugs verriegelt|Hatch locked during flight
 Steuerpult: Ziel, Tank und Start|Control console: destination, tank and launch
 Die Rakete ist schon gestartet.|The rocket has already launched.

@@ -13,7 +13,7 @@
 import { MeshBuilder, TransformNode, StandardMaterial, Color3, Vector4 } from '../core/babylon.js';
 import { repeatTexture } from '../world/TextureAtlas.js';
 import { MACHINES } from './MachineRegistry.js';
-import { rocketLift, countdownLeft, seatAngle, SEATS, SEAT_R, CABIN_FLOOR, CABIN_R, CABIN_H, ENGINE_TOP, ROCKET_TOP } from './Rocket.js';
+import { rocketLift, countdownLeft, CABIN_FLOOR, CABIN_H, ENGINE_TOP, ROCKET_TOP } from './Rocket.js';
 import { batCap } from './Power.js';
 import { batteryCap } from './MachineRegistry.js';
 import { windFactor } from '../world/WeatherState.js';
@@ -872,13 +872,6 @@ export class MasonView extends View {
 // ---------------------------------------------------------------------------
 // Raumfahrt (Entwurf C: weiß-graue Platten, dunkelgraue Teile, blau leuchtende Streifen)
 // ---------------------------------------------------------------------------
-/** Kabinenglas: kaum getönt, von beiden Seiten sichtbar */
-function cabinGlass(scene) {
-  const m = flatMat(scene, 'cabinGlass', '#9fe3ff');
-  m.alpha = 0.08;
-  m.backFaceCulling = false;
-  return m;
-}
 /** Gierwinkel, mit dem die Vorderseite (z) einer Platte am Winkel a nach außen zeigt */
 const faceOut = (a) => Math.atan2(Math.cos(a), Math.sin(a));
 
@@ -938,87 +931,11 @@ function buildRocket(v, parent) {
   v.box('hatch', 1.1, 2.1, 0.1, M.steel, 0, F + 1.1, 2.42, C);
   v.box('hatchGlow', 1.2, 0.07, 0.12, M.cyan, 0, F + 2.2, 2.42, C);
   v.box('hatchGrip', 0.3, 0.07, 0.08, M.anth, 0.3, F + 1.1, 2.5, C);
-  parts.inside = buildCabin(v, C);
   return parts;
 }
 
 /** Wand k der achteckigen Kabine (Winkel k·45°): 2 = Luke (+z), 6 = Steuerpult (−z), sonst Fenster */
 const cabinWindow = (k) => k !== 2 && k !== 6;
-
-/** Innenraum der Kabine: nur für die eigene Crew sichtbar (auch im Weltall, Ebene SPACE_LAYER) */
-function buildCabin(v, parent) {
-  const M = v.M,
-    sc = v.scene,
-    F = CABIN_FLOOR;
-  const I = v.node('cabin', 0, 0, 0, parent);
-  const wall = plateMat(sc, '#cfd7de');
-  const glass = cabinGlass(sc);
-  v.cyl('floor', R0, 0.08, M.dark, 0, F - 0.04, 0, I, { tess: 16 });
-  v.cyl('floorMat', 0.95, 0.02, M.steel, 0, F + 0.005, 0, I, { tess: 16 });
-  v.torus('floorRing', 0.98, 0.025, M.cyan, 0, F + 0.005, 0, I);
-  v.cyl('ceiling', R0, 0.08, flatMat(sc, 'cabCeil', '#7f8b96', { emissive: 0.6 }), 0, F + CABIN_H + 0.04, 0, I, { tess: 16 });
-  for (let k = 0; k < 4; k++) v.box('ceilBeam', 2 * R0 - 0.2, 0.06, 0.1, M.anth, 0, F + CABIN_H - 0.02, 0, I).rotation.y = (k * Math.PI) / 4 + Math.PI / 8;
-  v.torus('ceilLight', 1.0, 0.05, M.cyan, 0, F + CABIN_H - 0.03, 0, I);
-  v.cyl('ceilLamp', 0.4, 0.05, glowMat(sc, '#eaf7ff'), 0, F + CABIN_H - 0.02, 0, I, { tess: 16 });
-  const W = 2 * CABIN_R * Math.tan(Math.PI / 8) + 0.03;
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2,
-      c = Math.cos(a),
-      s = Math.sin(a),
-      ry = faceOut(a);
-    // Teil an der Wand: Maße, Höhe über dem Boden, Abstand zur Mitte, seitlicher Versatz
-    const at = (name, w, h, d, mat, y, r = CABIN_R, side = 0) => {
-      const b = v.box(name, w, h, d, mat, c * r + s * side, F + y, s * r - c * side, I);
-      b.rotation.y = ry;
-      return b;
-    };
-    if (cabinWindow(k)) {
-      at('wallLow', W, 0.9, 0.06, wall, 0.45);
-      at('wallHigh', W, 0.7, 0.06, wall, 2.55);
-      for (const o of [-1, 1]) at('wallPost', 0.16, 1.3, 0.1, M.anth, 1.55, CABIN_R - 0.01, o * (W / 2 - 0.06));
-      at('winGlass', W - 0.2, 1.3, 0.02, glass, 1.55, CABIN_R + 0.02);
-      at('winRim', W, 0.05, 0.1, M.cyan, 2.2, CABIN_R - 0.02);
-      at('winSill', W - 0.1, 0.07, 0.24, M.anth, 0.92, CABIN_R - 0.12);
-      // Eckfenster: Anzeigen vor dem Sitz; Seitenfenster: Haltestange zum Hinausschauen
-      if (k % 2) at('dashScreen', 0.9, 0.34, 0.05, panelMat(sc), 0.68, CABIN_R - 0.16).rotation.x = -0.25;
-      else at('rail', 1.2, 0.06, 0.06, M.cyan, 1.05, CABIN_R - 0.26);
-    } else {
-      at('wall', W, CABIN_H, 0.06, wall, CABIN_H / 2);
-      for (const o of [-1, 1]) at('wallStrip', 0.06, CABIN_H - 0.3, 0.09, M.cyan, CABIN_H / 2, CABIN_R - 0.02, o * (W / 2 - 0.1));
-    }
-  }
-  // Luke (+z)
-  const z = CABIN_R - 0.05;
-  v.box('doorFrame', 1.2, 2.25, 0.08, M.anth, 0, F + 1.12, z, I);
-  v.box('door', 1.0, 2.1, 0.1, M.steel, 0, F + 1.07, z - 0.02, I);
-  v.box('doorBand', 1.0, 0.1, 0.12, hazardMat(sc), 0, F + 0.7, z - 0.02, I);
-  v.box('doorGrip', 0.34, 0.08, 0.1, M.cyan, 0.26, F + 1.15, z - 0.1, I);
-  v.box('doorSign', 0.7, 0.1, 0.04, M.cyan, 0, F + 2.4, z, I);
-  // Steuerpult (−z) mit Bildschirmwand
-  v.box('desk', 1.6, 0.85, 0.5, M.anth, 0, F + 0.43, -CABIN_R + 0.32, I);
-  v.box('deskEdge', 1.62, 0.05, 0.52, M.cyan, 0, F + 0.87, -CABIN_R + 0.32, I);
-  v.box('deskTop', 1.45, 0.04, 0.42, panelMat(sc), 0, F + 0.93, -CABIN_R + 0.36, I).rotation.x = -0.18;
-  v.box('screenFrame', 1.45, 0.85, 0.08, M.anth, 0, F + 1.75, -CABIN_R + 0.08, I);
-  v.box('screen', 1.3, 0.7, 0.06, panelMat(sc), 0, F + 1.75, -CABIN_R + 0.12, I);
-  // vier Sitze vor den Eckfenstern, Lehne zur Mitte
-  for (let i = 0; i < SEATS; i++) {
-    const a = seatAngle(i),
-      c = Math.cos(a),
-      s = Math.sin(a);
-    for (const [name, w, h, d, mat, r, y] of [
-      ['seatLeg', 0.16, 0.4, 0.16, M.dark, SEAT_R, 0.2],
-      ['seat', 0.56, 0.12, 0.52, M.anth, SEAT_R, 0.44],
-      ['seatBack', 0.56, 0.75, 0.1, M.anth, SEAT_R - 0.27, 0.85],
-      ['seatTrim', 0.58, 0.05, 0.12, M.cyan, SEAT_R - 0.27, 1.23],
-    ])
-      v.box(name, w, h, d, mat, c * r, F + y, s * r, I).rotation.y = faceOut(a);
-  }
-  for (const m of I.getChildMeshes()) m.layerMask = 0xffffffff;
-  I.setEnabled(false);
-  return I;
-}
-/** Radius von Boden und Decke der Kabine: bis in die Ecken des Achtecks */
-const R0 = CABIN_R / Math.cos(Math.PI / 8);
 
 /** fester Teil der Rakete je Bauetappe (Spieler stoßen an); solidGrew: wer jetzt darin steht, wird danebengestellt */
 function rocketSolid(v, stage, pad) {
@@ -1027,11 +944,10 @@ function rocketSolid(v, stage, pad) {
   v.solid.y1 = y1;
 }
 
-/** Innensicht für die eigene Crew an/aus: Kabine zeigen, Außenfenster ausblenden */
+/** Innensicht für die eigene Crew an/aus: Außenfenster ausblenden (den Innenraum zeigt RocketClient, CabinModel.js) */
 function setCabinView(v, on) {
   if (v._inside === on) return;
   v._inside = on;
-  v.parts.inside.setEnabled(on);
   for (const m of v.parts.outside) m.setEnabled(!on);
 }
 

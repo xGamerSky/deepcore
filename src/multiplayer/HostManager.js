@@ -132,6 +132,8 @@ export class HostManager {
     for (const m of this.state.machines.values())
       if (MACHINES[m.type]?.kind === 'rocket') {
         m.launchAt = 0;
+        delete m.launchLocal;
+        delete m.launchFor;
         m.seats = [];
       }
   }

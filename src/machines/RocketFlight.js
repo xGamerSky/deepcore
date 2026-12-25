@@ -1,270 +1,352 @@
 /**
- * Flug im Weltall, wie ihn die Crew durch die Kabinenfenster sieht (nur auf dem eigenen Rechner).
+ * Flug mit der Rakete, wie ihn die Crew durch die Kabinenfenster erlebt (nur auf dem eigenen Rechner).
  *
- * Während des Flugs rendert die Kamera nur die Ebene SPACE_LAYER: Sternenhimmel, der kleiner werdende
- * Heimatplanet unten, vorbeiziehende Sterne, die Sonne und der näherkommende Zielplanet. Die Kabine selbst
- * liegt auf allen Ebenen und bleibt sichtbar. Ein heller Schleier deckt die Übergänge (Wolkendecke) ab.
+ * Zündung → Steigflug durch die Wolkendecke → der Himmel wird schwarz, der Heimatplanet krümmt sich und fällt zurück →
+ * Reiseflug → Zielplanet → Eintritt in die Lufthülle → Landung. Im All rendert die Kamera nur die Ebene SPACE_LAYER;
+ * die Kabine und die Hülle aus Wolken, Rauch und Glut vor den Fenstern liegen auf allen Ebenen. Umgeschaltet wird,
+ * während die Wolken alles verdecken.
+ *
+ * light() liefert dazu das Licht, das von draußen in die Kabine fällt (CabinModel.js).
  */
-import { MeshBuilder, StandardMaterial, Color3, DynamicTexture, Mesh, TransformNode, Vector3 } from '../core/babylon.js';
+import { MeshBuilder, ShaderMaterial, Effect, Mesh, VertexData, TransformNode, Vector3, Color3 } from '../core/babylon.js';
 import { planetByKey } from '../progression/PlanetManager.js';
+import { Planet, SpaceSky, planetLook } from '../world/Planets.js';
+import { noiseTexture } from '../world/NoiseTexture.js';
 
 export const SPACE_LAYER = 0x10000000;
 const NORMAL_LAYER = 0x0fffffff;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const smooth = (a, b, v) => {
+  const k = clamp01((v - a) / (b - a));
+  return k * k * (3 - 2 * k);
+};
+/** Sonne im All: seitlich hinter dem Zielplaneten vorbei, ihr Licht fällt schräg durch die Fenster */
+const SPACE_SUN = new Vector3(-0.42, 0.42, -0.8).normalize();
+/** so lange dauert der Eintritt in die Lufthülle bei der Landung (danach Landeanflug in der Welt) */
+const ENTRY = 1.4;
+const HOME_R = 380;
+/** so gedreht liegen mittlere Breiten unter der Rakete, nicht der Pol */
+const TILT = 1.2;
 
-/** Zufallszahlen mit festem Startwert (gleicher Himmel bei jedem Flug) */
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
+const SHELL_VS = `
+precision highp float;
+attribute vec3 position;
+uniform mat4 world;
+uniform mat4 viewProjection;
+varying vec3 vL;
+void main() { vL = position; gl_Position = viewProjection * world * vec4(position, 1.0); }`;
 
-function unlitMat(scene, name, hex) {
-  const m = new StandardMaterial(name, scene);
-  m.disableLighting = true;
-  m.diffuseColor = Color3.Black();
-  m.specularColor = Color3.Black();
-  if (hex) m.emissiveColor = Color3.FromHexString(hex);
-  m.fogEnabled = false;
+// Hülle vor den Fenstern: vorbeiziehende Wolken, Rauch beim Zünden, Glut beim Eintritt
+const SHELL_FS = `
+precision highp float;
+varying vec3 vL;
+uniform sampler2D noiseTex;
+uniform vec3 lit, shade, flame;
+uniform float cloud, smoke, fire, run, burn;
+void main() {
+  vec3 d = normalize(vL);
+  float a = atan(d.z, d.x) / 6.2831853, h = vL.y / 3.1;
+  // ganze Zahlen vor a: das Muster schließt sich hinten ohne Naht
+  float n1 = texture2DLodEXT(noiseTex, vec2(a * 2.0, h * 0.2 + run * 0.16), 0.0).r;
+  float n2 = texture2DLodEXT(noiseTex, vec2(a * 5.0 + 0.3, h * 0.34 + run * 0.31), 1.0).g;
+  float n = n1 * 0.62 + n2 * 0.38;
+  float thick = max(cloud, 0.0);
+  float al = smoothstep(1.02 - thick * 1.15, 1.32 - thick * 1.15, n + 0.28) * smoothstep(0.0, 0.05, thick);
+  vec3 col = mix(shade, lit, smoothstep(0.3, 0.66, n2 * 0.6 + n1 * 0.4 + h * 0.12));
+  // Rauch steigt von unten auf, unten vom Triebwerk angestrahlt
+  float up = smoothstep(0.75, -0.9, h - (n - 0.48) * 1.6 - smoke * 1.1 + 0.55);
+  float s = up * smoke * 0.85;
+  vec3 fog = mix(shade, lit, 0.35 + 0.8 * (n2 - 0.3)) * 0.72 + flame * smoothstep(0.2, -1.0, h) * (0.45 + 0.7 * n2);
+  col = mix(col, fog, s * (1.0 - al));
+  al = max(al, s);
+  // Glut: gestreckte Schlieren, die nach oben wegziehen
+  float f1 = texture2DLodEXT(noiseTex, vec2(a * 6.0, h * 0.045 - burn * 0.5), 0.0).r;
+  float f2 = texture2DLodEXT(noiseTex, vec2(a * 17.0, h * 0.09 - burn * 1.1), 0.0).g;
+  float f = clamp((f1 * 0.6 + f2 * 0.4 - 0.62 + fire * 0.42) * 2.6, 0.0, 1.0) * fire;
+  f = max(f, fire * smoothstep(0.5, -1.0, h) * 0.75);
+  vec3 hot = mix(vec3(0.85, 0.1, 0.02), vec3(1.0, 0.5, 0.12), smoothstep(0.1, 0.6, f)) ;
+  hot = mix(hot, vec3(1.15, 0.92, 0.62), smoothstep(0.55, 1.0, f));
+  gl_FragColor = vec4(min(col, vec3(0.93)) * al * (1.0 - f * 0.7) + hot * f * 0.95, max(al, f * 0.72));
+}`;
+
+const STREAK_VS = `
+precision highp float;
+attribute vec3 position;
+attribute vec2 uv;
+uniform mat4 world;
+uniform mat4 viewProjection;
+uniform float run, stretch;
+varying vec2 vUV;
+varying float vFar;
+void main() {
+  // Schlieren laufen in einer Säule von 120 m im Kreis
+  float y = mod(position.y - run, 120.0) - 60.0;
+  vec4 c = world * vec4(position.x, y, position.z, 1.0);
+  vec3 side = normalize(vec3(c.z, 0.0, -c.x));
+  float dist = length(c.xyz);
+  c.xyz += side * uv.x * (0.012 + dist * 0.0011) + vec3(0.0, uv.y * stretch, 0.0);
+  vUV = uv;
+  vFar = smoothstep(62.0, 25.0, abs(y)) * smoothstep(4.0, 9.0, dist);
+  gl_Position = viewProjection * c;
+}`;
+const STREAK_FS = `
+precision highp float;
+varying vec2 vUV;
+varying float vFar;
+uniform float power;
+void main() {
+  float g = exp(-vUV.x * vUV.x * 5.0) * pow(1.0 - abs(vUV.y), 1.5) * vFar * power;
+  gl_FragColor = vec4(vec3(0.72, 0.86, 1.0) * g, 0.0);
+}`;
+
+function streakMesh(scene, n = 170) {
+  let s = 11;
+  const R = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  const positions = [],
+    uvs = [],
+    indices = [];
+  for (let i = 0; i < n; i++) {
+    const a = R() * Math.PI * 2,
+      r = 7 + R() ** 0.7 * 55,
+      y = R() * 120;
+    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      positions.push(Math.cos(a) * r, y, Math.sin(a) * r);
+      uvs.push(u, v);
+    }
+    const o = i * 4;
+    indices.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+  const vd = new VertexData();
+  Object.assign(vd, { positions, uvs, indices });
+  const m = new Mesh('spaceStreaks', scene);
+  vd.applyToMesh(m);
   return m;
-}
-
-/** Sternenhimmel mit Nebelschleiern */
-function starTexture(scene) {
-  const W = 2048,
-    H = 1024;
-  const t = new DynamicTexture('spaceStars', { width: W, height: H }, scene, true);
-  const c = t.getContext();
-  const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#03050d');
-  g.addColorStop(0.5, '#070d1f');
-  g.addColorStop(1, '#03050d');
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
-  const R = rng(7);
-  for (const [hue, n] of [['rgba(120,90,255,', 7], ['rgba(40,160,255,', 6], ['rgba(255,90,170,', 3]])
-    for (let i = 0; i < n; i++) {
-      const x = R() * W,
-        y = H * (0.25 + R() * 0.5),
-        r = 120 + R() * 260;
-      const ng = c.createRadialGradient(x, y, 0, x, y, r);
-      ng.addColorStop(0, hue + '0.16)');
-      ng.addColorStop(1, hue + '0)');
-      c.fillStyle = ng;
-      c.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-  for (let i = 0; i < 2600; i++) {
-    const x = R() * W,
-      y = R() * H,
-      b = R();
-    const s = b > 0.985 ? 3 : b > 0.9 ? 2 : 1;
-    const tint = R();
-    c.fillStyle = tint < 0.15 ? '#ffd9a8' : tint < 0.3 ? '#a8d8ff' : '#ffffff';
-    c.globalAlpha = 0.35 + b * 0.65;
-    c.fillRect(x, y, s, s);
-  }
-  c.globalAlpha = 1;
-  t.update();
-  return t;
-}
-
-/** Planetenoberfläche: Grundfarbe mit Flecken, Wolkenbändern und etwas Glanz */
-function planetTexture(scene, key) {
-  const p = planetByKey(key);
-  const W = 512,
-    H = 256;
-  const t = new DynamicTexture('planet_' + key, { width: W, height: H }, scene, true);
-  const c = t.getContext();
-  const base = Color3.FromHexString(p.color || '#5fa84a');
-  const col = (k, a = 1) => `rgba(${(base.r * 255 * k) | 0},${(base.g * 255 * k) | 0},${(base.b * 255 * k) | 0},${a})`;
-  c.fillStyle = col(0.75);
-  c.fillRect(0, 0, W, H);
-  const R = rng(key.length * 31 + 3);
-  for (let i = 0; i < 140; i++) {
-    const x = R() * W,
-      y = R() * H,
-      r = 8 + R() * 40;
-    c.fillStyle = col(0.45 + R() * 0.8, 0.5);
-    c.beginPath();
-    c.ellipse(x, y, r * 1.6, r, 0, 0, Math.PI * 2);
-    c.fill();
-  }
-  if (key === 'terra') {
-    // Ozeane
-    for (let i = 0; i < 18; i++) {
-      c.fillStyle = 'rgba(40,110,190,0.85)';
-      c.beginPath();
-      c.ellipse(R() * W, R() * H, 30 + R() * 60, 18 + R() * 30, 0, 0, Math.PI * 2);
-      c.fill();
-    }
-  }
-  c.fillStyle = 'rgba(255,255,255,0.35)';
-  for (let i = 0; i < 40; i++) c.fillRect(R() * W, R() * H, 30 + R() * 90, 3 + R() * 5);
-  t.update();
-  return t;
 }
 
 export class RocketFlight {
   constructor(game) {
     this.game = game;
     this.root = null;
-    this.veil = null;
     this.active = false;
     this.planets = {};
+    this.run = 0;
+    this.burn = 0;
+    this.warp = 0;
+    /** Stärke von Wolken, Rauch und Glut vor den Fenstern, Resthimmel (air) und Dröhnen (rumble) im aktuellen Bild */
+    this.now = { cloud: 0, smoke: 0, fire: 0, air: 0, rumble: 0, space: false };
   }
 
   build() {
     const scene = this.game.scene;
+    const S = Effect.ShadersStore;
+    S.rocketShellVertexShader = SHELL_VS;
+    S.rocketShellFragmentShader = SHELL_FS;
+    S.spaceStreakVertexShader = STREAK_VS;
+    S.spaceStreakFragmentShader = STREAK_FS;
     this.root = new TransformNode('spaceRoot', scene);
-    const sky = MeshBuilder.CreateSphere('spaceSky', { diameter: 1400, segments: 20, sideOrientation: Mesh.BACKSIDE }, scene);
-    const sm = unlitMat(scene, 'spaceSkyMat');
-    sm.emissiveTexture = starTexture(scene);
-    sm.backFaceCulling = false;
-    sky.material = sm;
-    sky.parent = this.root;
-    this.sun = MeshBuilder.CreateSphere('spaceSun', { diameter: 46, segments: 12 }, scene);
-    this.sun.material = unlitMat(scene, 'spaceSunMat', '#fff1c2');
-    this.sun.parent = this.root;
-    this.sun.position.set(380, 220, -420);
-    const halo = MeshBuilder.CreateSphere('spaceSunHalo', { diameter: 90, segments: 12 }, scene);
-    halo.material = unlitMat(scene, 'spaceHaloMat', '#ffb85a');
-    halo.material.alpha = 0.18;
-    halo.parent = this.sun;
-    // vorbeiziehende Sterne (Lichtstreifen)
-    const sm2 = unlitMat(scene, 'spaceStreakMat', '#cfeaff');
-    const base = MeshBuilder.CreateBox('spaceStreak', { width: 0.05, height: 1, depth: 0.05 }, scene);
-    base.material = sm2;
-    base.parent = this.root;
-    const R = rng(11);
-    this.streaks = [base];
-    for (let i = 1; i < 140; i++) {
-      const s = base.createInstance('spaceStreak' + i);
-      s.parent = this.root;
-      this.streaks.push(s);
-    }
-    for (const s of this.streaks) {
-      const a = R() * Math.PI * 2,
-        r = 4.5 + R() * 45;
-      s.position.set(Math.cos(a) * r, -60 + R() * 120, Math.sin(a) * r);
-    }
-    for (const m of this.root.getChildMeshes(false)) {
-      m.layerMask = SPACE_LAYER;
-      m.isPickable = false;
-    }
-    this.root.setEnabled(false);
-  }
-
-  /** Planet (mit Atmosphärenschimmer) für einen Planetenschlüssel, einmal gebaut */
-  planet(key) {
-    if (this.planets[key]) return this.planets[key];
-    const scene = this.game.scene;
-    const p = MeshBuilder.CreateSphere('spacePlanet_' + key, { diameter: 2, segments: 32 }, scene);
-    const m = unlitMat(scene, 'spacePlanetMat_' + key);
-    m.emissiveTexture = planetTexture(scene, key);
-    p.material = m;
-    const atm = MeshBuilder.CreateSphere('spaceAtm_' + key, { diameter: 2.08, segments: 24 }, scene);
-    const sky = planetByKey(key).sky || [1, 1, 1];
-    atm.material = unlitMat(scene, 'spaceAtmMat_' + key);
-    atm.material.emissiveColor = new Color3(0.45 * sky[0], 0.7 * sky[1], 1.0 * sky[2]);
-    atm.material.alpha = 0.22;
-    atm.parent = p;
-    p.parent = this.root;
-    for (const x of [p, atm]) {
-      x.layerMask = SPACE_LAYER;
+    this.sky = new SpaceSky(scene, this.root, SPACE_LAYER);
+    this.streaks = streakMesh(scene);
+    const sm = (this.streaks.material = new ShaderMaterial('spaceStreakMat', scene, 'spaceStreak', { attributes: ['position', 'uv'], uniforms: ['world', 'viewProjection', 'run', 'stretch', 'power'], needAlphaBlending: true }));
+    this.streaks.layerMask = SPACE_LAYER;
+    // Zylinder um die Kabine, vor dem Rumpf und hinter dem Fensterglas
+    this.shell = MeshBuilder.CreateCylinder('rocketShell', { diameter: 6.2, height: 7.4, tessellation: 48, sideOrientation: Mesh.BACKSIDE }, scene);
+    const m = (this.shell.material = new ShaderMaterial('rocketShellMat', scene, 'rocketShell', { attributes: ['position'], uniforms: ['world', 'viewProjection', 'lit', 'shade', 'flame', 'cloud', 'smoke', 'fire', 'run', 'burn'], samplers: ['noiseTex'], needAlphaBlending: true }));
+    m.setTexture('noiseTex', noiseTexture(scene));
+    m.setVector3('flame', new Vector3(0.25, 0.5, 0.78));
+    this.shell.layerMask = 0xffffffff;
+    this.shell.alphaIndex = 1e6; // über Regen, Wolken und Lufthülle
+    this.streaks.alphaIndex = 3;
+    for (const x of [this.streaks, this.shell]) {
+      x.parent = this.root;
       x.isPickable = false;
+      x.alwaysSelectAsActiveMesh = true;
+      x.material.fogEnabled = false;
+      x.material.alphaMode = 7; // vormultiplizierte Deckkraft
     }
-    p.setEnabled(false);
-    return (this.planets[key] = p);
+    sm.backFaceCulling = false;
+    this.shell.setEnabled(false);
+    this.show(false);
   }
 
-  /** heller Schleier über dem ganzen Bild (Wolkendecke, Übergänge) */
-  setVeil(a) {
-    if (!this.veil) {
-      this.veil = document.createElement('div');
-      this.veil.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:29;background:radial-gradient(circle at 50% 45%,#ffffff 0%,#d8f1ff 55%,#9fd4f5 100%);opacity:0';
-      document.body.appendChild(this.veil);
-    }
-    this.veil.style.opacity = a.toFixed(3);
+  show(space) {
+    this.sky.mesh.setEnabled(space);
+    this.streaks.setEnabled(space);
+    if (!space) for (const p of Object.values(this.planets)) p.setEnabled(false);
+  }
+
+  planet(key) {
+    return (this.planets[key] ??= new Planet(this.game.scene, key, this.root, SPACE_LAYER));
+  }
+
+  /** schon im Countdown aufbauen: Texturen backen und Shader übersetzen, damit der Flug nicht ruckelt */
+  prepare(...keys) {
+    if (!this.root) this.build();
+    for (const k of keys) if (k) this.planet(k);
   }
 
   /** Weltall ein/aus: die Kamera sieht dann nur noch Weltall und Kabine */
   setSpace(on) {
-    if (on && !this.root) this.build();
     if (this.active === on) return;
     this.active = on;
-    this.root?.setEnabled(on);
+    this.show(on);
+    // die ausgeblendete Welt braucht keinen Schattenwurf: spart im All über die Hälfte der Zeichenzeit
+    this.game.scene.shadowsEnabled = !on;
     const cam = this.game.scene?.activeCamera;
     if (cam) cam.layerMask = on ? SPACE_LAYER : NORMAL_LAYER;
-    if (!on) for (const p of Object.values(this.planets)) p.setEnabled(false);
   }
 
   /**
-   * Ein Bild des Flugs. mode 'up': t = Sekunden seit dem Abheben (from → to), dauert bis total.
+   * Ein Bild des Flugs. mode 'up': t = Sekunden seit dem Abheben (negativ im Countdown, from → to), dauert bis total.
    * mode 'down': t = Sekunden seit Beginn der Landung auf 'to'. look: Richtung des Zielplaneten (Gierwinkel), eye: Mitte der Kabine.
+   * dt = 0: nur neu ausrichten (zweiter Aufruf im selben Bild).
    */
-  update(mode, t, { from, to, total, spaceAt, look, eye }) {
-    let veil = 0,
-      space = false;
+  update(mode, t, dt, { from, to, total, spaceAt, look, eye }) {
+    this.prepare(mode === 'up' ? from : null, to);
+    const cam = this.game.player.camera.position;
+    const n = this.now;
+    this.lastMode = mode;
+    this.lastTo = to;
     if (mode === 'up') {
-      veil = clamp01((t - (spaceAt - 1.6)) / 1.4) * (1 - clamp01((t - spaceAt) / 1.2));
-      if (t >= spaceAt) space = true;
-      veil = Math.max(veil, clamp01((t - (total - 0.9)) / 0.8));
+      n.space = t >= spaceAt;
+      n.cloud = smooth(spaceAt - 2.1, spaceAt - 0.35, t) * (1 - smooth(spaceAt + 0.15, spaceAt + 1.7, t)) + smooth(total - 1.1, total - 0.25, t);
+      n.smoke = smooth(-2.6, -0.4, t) * (1 - smooth(1.0, 2.6, t));
+      n.fire = smooth(total - 3.2, total - 1.2, t) * (1 - 0.55 * smooth(total - 0.9, total, t));
+      n.air = 1 - smooth(spaceAt + 0.2, spaceAt + 3, t);
+      n.rumble = Math.max(smooth(-3, 0.4, t) * (1 - 0.8 * smooth(spaceAt, spaceAt + 2.5, t)), n.fire * 0.9);
     } else {
-      space = t < 1.4;
-      veil = t < 1.4 ? Math.max(clamp01(1 - t / 0.6), clamp01((t - 0.9) / 0.5)) : clamp01(1 - (t - 1.4) / 0.9);
+      n.space = t < ENTRY;
+      n.cloud = smooth(ENTRY - 0.75, ENTRY - 0.1, t) * (1 - smooth(ENTRY + 0.2, ENTRY + 1.5, t)) + (1 - smooth(0.1, 0.55, t));
+      n.fire = 0.85 * (1 - smooth(ENTRY - 0.3, ENTRY + 0.7, t));
+      n.smoke = 0.8 * smooth(3.1, 4, t) * (1 - smooth(4.2, 5, t)); // bis zum Aufsetzen verzogen
+      n.air = 1;
+      n.rumble = t < 5 ? 0.75 : 0.75 * (1 - smooth(5, 5.6, t));
     }
-    this.setVeil(veil);
-    this.setSpace(space);
-    if (!space) return;
+    n.cloud = clamp01(n.cloud);
+    this.setSpace(n.space);
     this.root.position.set(eye[0], eye[1], eye[2]);
-    const fx = Math.sin(look),
-      fz = Math.cos(look);
-    // Sterne ziehen vorbei: beim Abflug nach unten, bei der Landung nach oben
-    const k = mode === 'up' ? t - spaceAt : 1.4 - t;
-    const speed = (mode === 'up' ? 1 : -1) * (45 + 30 * Math.max(0, k));
-    const dt = Math.min(0.05, this.game.engine.getDeltaTime() / 1000);
-    for (const s of this.streaks) {
-      s.position.y -= speed * dt;
-      if (s.position.y < -60) s.position.y += 120;
-      if (s.position.y > 60) s.position.y -= 120;
-      s.scaling.y = 1 + Math.abs(speed) * 0.05;
-    }
+    this.drawShell(dt, mode, t, n);
+    if (!n.space) return;
+    for (const k in this.planets) if (k !== from && k !== to) this.planets[k].setEnabled(false);
+    const L = this.dayLight(),
+      tint = planetByKey(mode === 'up' ? from : to).sky || [1, 1, 1];
+    // aus der Nacht steigt man ins Sonnenlicht
+    const bright = mode === 'up' ? L + (1 - L) * smooth(spaceAt + 0.5, spaceAt + 3, t) : 0.6 + 0.4 * L;
+    const col = (r, g, b) => new Vector3(r * tint[0], g * tint[1], b * tint[2]).scaleInPlace(0.08 + 0.92 * bright);
+    this.sky.draw(SPACE_SUN, n.air, col(0.62, 0.78, 0.92), col(0.1, 0.24, 0.52));
+    // Schlieren: im Reiseflug schnell und lang, sonst kaum zu sehen
+    const cruise = mode === 'up' ? smooth(spaceAt + 1.6, spaceAt + 4, t) * (1 - smooth(total - 4.6, total - 2.6, t)) : 0;
+    this.warp = (this.warp + dt * (12 + 150 * cruise)) % 120;
+    const m = this.streaks.material;
+    m.setFloat('run', this.warp);
+    m.setFloat('stretch', 0.15 + 5.5 * cruise * cruise);
+    m.setFloat('power', 0.12 + 0.6 * cruise);
     if (mode === 'up') {
-      // Heimatplanet unten wird kleiner, der Zielplanet vor dem Seitenfenster wächst
+      const k = t - spaceAt;
+      // Heimatplanet: erst nur ein gewölbter Horizont; die Rakete neigt sich, und er fällt als Kugel schräg hinter ihr zurück
+      const alt = 4 + 3 * k * k + 6.2 * k * k * k,
+        far = Math.min(HOME_R + alt, 1e5),
+        scale = Math.min(1, 600 / far), // innerhalb der Sichtweite bleiben
+        down = -Math.PI / 2 + 1.31 * smooth(0.6, 4.4, k),
+        side = look + 0.62;
       const home = this.planet(from);
-      home.setEnabled(true);
-      home.scaling.setAll(380);
-      home.position.set(0, -420 - 40 * (t - spaceAt), 0);
-      home.rotation.y = t * 0.02;
+      home.draw(dt, eye, cam, SPACE_SUN, [Math.sin(side) * Math.cos(down) * far * scale, Math.sin(down) * far * scale, Math.cos(side) * Math.cos(down) * far * scale], HOME_R * scale, 1 - smooth(20, 200, alt), TILT);
+      // Zielplanet: taucht oben auf, schwenkt vor das Seitenfenster und wächst
       const dest = this.planet(to);
-      const q = clamp01((t - spaceAt - 2.5) / Math.max(1, total - spaceAt - 3.2));
-      dest.setEnabled(q > 0);
-      const d = 640 - 390 * q,
-        r = 25 + 175 * q * q;
-      dest.scaling.setAll(r);
-      dest.position.set(fx * d, 40 - 30 * q, fz * d);
-      dest.rotation.y = -t * 0.03;
+      const q = clamp01((k - 1.6) / (total - spaceAt - 1.6)),
+        e = q * q * (3 - 2 * q);
+      const el = 0.42 - 0.44 * e,
+        size = 0.05 + 0.42 * e ** 1.6 + 0.5 * smooth(0.72, 1, q) ** 1.5; // Sinus des halben Sehwinkels
+      const d = 520;
+      if (q > 0 && to !== from) dest.draw(dt, eye, cam, SPACE_SUN, [Math.sin(look) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(look) * Math.cos(el) * d], d * Math.min(0.94, size), smooth(0.7, 1, q) * 0.6);
+      else if (to !== from) dest.setEnabled(false);
     } else {
-      // kurz vor dem Eintritt: der Zielplanet füllt die untere Hälfte des Blicks
-      const dest = this.planet(to);
-      dest.setEnabled(true);
-      dest.scaling.setAll(380);
-      dest.position.set(0, -395 + 25 * t, 0);
-      if (this.planets[from] && from !== to) this.planets[from].setEnabled(false);
+      // Eintritt: der Zielplanet füllt den Blick nach unten
+      const alt = 26 - 15 * t;
+      this.planet(to).draw(dt, eye, cam, SPACE_SUN, [0, -(HOME_R + alt), 0], HOME_R, 1, TILT);
     }
   }
 
+  /** Helligkeit des Tages dort, wo die Rakete steht (0 = Nacht) */
+  dayLight() {
+    return clamp01(((this.game.sceneManager?.hemi.intensity ?? 0.75) - 0.24) / 0.45);
+  }
+
+  drawShell(dt, mode, t, n) {
+    const on = n.cloud > 0.002 || n.smoke > 0.002 || n.fire > 0.002;
+    this.shell.setEnabled(on);
+    if (!on) return;
+    // Wolken ziehen beim Steigen nach unten, beim Landen nach oben weg; Rauch quillt langsam auf
+    const speed = mode === 'up' ? (t < 0 ? -0.5 : Math.min(7, 0.6 + t * 1.3)) : -Math.max(0.6, 5 - t);
+    this.run = (this.run + dt * speed) % 100;
+    this.burn = (this.burn + dt * 3.2) % 100;
+    const L = mode === 'up' && t > 10 ? 0.9 : this.dayLight(),
+      tint = planetByKey(this.game.state.meta.planet || 'terra').sky || [1, 1, 1];
+    const far = mode === 'up' && t > 10 ? planetLook(this.lastTo).air : null;
+    const col = (r, g, b) => (far ? new Vector3(r * (0.7 + 0.3 * far[0]), g * (0.7 + 0.3 * far[1]), b * (0.7 + 0.3 * far[2])) : new Vector3(r * tint[0], g * tint[1], b * tint[2])).scaleInPlace(0.07 + 0.93 * L);
+    const m = this.shell.material;
+    m.setVector3('lit', col(0.93, 0.95, 0.97));
+    m.setVector3('shade', col(0.56, 0.65, 0.76));
+    for (const k of ['cloud', 'smoke', 'fire']) m.setFloat(k, n[k]);
+    m.setFloat('run', this.run);
+    m.setFloat('burn', this.burn);
+  }
+
+  /** Licht von draußen für die Kabine: Richtung und Farbe der Sonne, Himmelslicht, Schein von unten */
+  light() {
+    const sm = this.game.sceneManager,
+      n = this.now;
+    const flying = this.root && this.lastMode;
+    const L = this.dayLight();
+    let dir = sm.sunDirV || SPACE_SUN,
+      sun = sm.sun.diffuse.scale(sm.sun.intensity * 1.35),
+      sky = Color3.Lerp(new Color3(0.05, 0.07, 0.13), new Color3(0.62, 0.72, 0.82), L),
+      low = Color3.Lerp(new Color3(0.02, 0.03, 0.04), new Color3(0.22, 0.22, 0.17), L);
+    // fremde Himmel färben das Licht mit
+    if (sm.planetTint && !n.space) {
+      sky = Color3.Lerp(sky, sky.multiply(sm.planetTint), 0.6);
+      low = low.multiply(sm.planetTint);
+    }
+    if (flying) {
+      if (n.space) {
+        dir = SPACE_SUN;
+        const k = 1 - n.air * 0.75;
+        sun = new Color3(1.35 * k, 1.3 * k, 1.2 * k);
+        sky = new Color3(0.07, 0.1, 0.18).scale(1 - n.air).add(new Color3(0.4, 0.52, 0.66).scale(n.air));
+        const a = planetLook(this.lastTo).air;
+        low = new Color3(a[0], a[1], a[2]).scale(0.16);
+      }
+      const c = n.cloud;
+      sun = sun.scale(1 - c);
+      sky = Color3.Lerp(sky, new Color3(0.72, 0.78, 0.84).scale(n.space ? 0.9 : 0.1 + 0.9 * L), c);
+      if (n.fire > 0) {
+        const f = n.fire * (0.82 + 0.18 * Math.sin(this.burn * 21) * Math.sin(this.burn * 13.7));
+        sky = Color3.Lerp(sky, new Color3(1.05, 0.42, 0.13), f * 0.8);
+        low = Color3.Lerp(low, new Color3(1.1, 0.36, 0.08), f * 0.9);
+      }
+      if (n.smoke > 0) low = low.add(new Color3(0.2, 0.45, 0.8).scale(n.smoke * (0.75 + 0.25 * Math.sin(performance.now() * 0.05))));
+    }
+    return { dir, sun, sky, low };
+  }
+
   stop() {
-    this.setVeil(0);
+    this.lastMode = null;
+    Object.assign(this.now, { cloud: 0, smoke: 0, fire: 0, air: 0, rumble: 0, space: false });
+    if (!this.root) return;
+    this.shell.setEnabled(false);
     this.setSpace(false);
   }
 
   dispose() {
     this.stop();
-    this.veil?.remove();
-    this.veil = null;
-    this.root?.dispose(false, true);
-    for (const p of Object.values(this.planets)) p.dispose(false, true);
+    if (!this.root) return;
+    for (const p of Object.values(this.planets)) p.dispose();
     this.planets = {};
+    this.sky.dispose();
+    for (const x of [this.streaks, this.shell]) {
+      x.material.dispose();
+      x.dispose();
+    }
+    this.root.dispose();
     this.root = null;
   }
 }
