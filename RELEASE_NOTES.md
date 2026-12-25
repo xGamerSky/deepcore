@@ -7,7 +7,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Versunkener Tempel:** Eine leuchtende Säule ragt aus dem See. Taucht zum Gang am Fuß der Pyramide und im Becken wieder hinauf, dann steht ihr in einer trockenen Kammer mit dem Schatz
 - **Neue Bewohner:** Müller, Angler und Händler tauschen Waren mit euch
 - **Wegweiser:** Die Schilder zeigen Richtung und Entfernung zu den nächsten Orten
-- **Drei Stücke der EP „Fallen Blossoms“ neu komponiert:** The Weight of Silence, Rain on Empty Graves und Last Stand at Dawn erzählen jetzt je eine Geschichte mit Stille, Tempowechseln und großen Höhepunkten – gespielt mit Aufnahmen echter Instrumente wie Kirchenorgel, Klavier, Geigen, Celli und Pauken
+- **Drei Stücke der EP „Fallen Blossoms“ neu komponiert:** The Weight of Silence, Rain on Empty Graves und Last Stand at Dawn erzählen jetzt je eine eigene Geschichte: eins verstummt Stück für Stück, eins bricht plötzlich auf, eins kämpft vom ersten bis zum letzten Schlag – gespielt mit Aufnahmen echter Instrumente wie Kirchenorgel, Klavier, Geigen, Celli und Pauken
 - **Neue Bausteine:** Laterne, Putz, Heuballen, Gleise und Lore könnt ihr dort abbauen und zu Hause verbauen
 
 **Neu in 0.12.0 – Orte auf den Planeten**

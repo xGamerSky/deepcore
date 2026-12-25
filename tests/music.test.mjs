@@ -193,6 +193,29 @@ test('Durchkomponierte Stücke entwickeln sich: Tempo, Besetzung und Lautstärke
     assert.ok(new Set(parts.map((p) => p.cast)).size >= 5, `${title}: Besetzung`);
     const F = parts.map((p) => p.force);
     assert.ok(Math.max(...F) > 6 * Math.min(...F), `${title}: ${F.map((f) => f.toFixed(1))}`);
-    assert.ok(F.indexOf(Math.max(...F)) >= marks.length / 2, `${title}: Höhepunkt zu früh`);
   }
+});
+
+test('Durchkomponierte Stücke haben verschiedene Spannungsbögen', () => {
+  const N = 16;
+  const curves = Object.keys(SCORES).map((title) => {
+    const { events, seconds } = scoreOf(title);
+    // Klangmasse in 16 gleich langen Abschnitten, geglättet
+    const raw = Array.from({ length: N }, (_, k) => {
+      const a = (k * seconds) / N,
+        b = ((k + 1) * seconds) / N;
+      return Math.log(1 + events.filter((e) => e.i !== 'rain' && e.i !== 'air').reduce((x, e) => x + e.v * e.v * Math.max(0, Math.min(b, e.t + e.d) - Math.max(a, e.t)), 0));
+    });
+    const c = raw.map((x, k) => (x + (raw[k - 1] ?? x) + (raw[k + 1] ?? x)) / 3);
+    const mean = c.reduce((x, y) => x + y) / N;
+    const z = c.map((x) => x - mean);
+    const len = Math.hypot(...z);
+    return { title, z: z.map((x) => x / len) };
+  });
+  curves.forEach((a, i) =>
+    curves.slice(i + 1).forEach((b) => {
+      const same = a.z.reduce((x, y, k) => x + y * b.z[k], 0);
+      assert.ok(same < 0.5, `${a.title} / ${b.title}: Verlauf zu ähnlich (${same.toFixed(2)})`);
+    }),
+  );
 });
