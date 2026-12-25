@@ -65,7 +65,9 @@ export class Score {
     const loose = o.tight ? 0.002 : 0.012;
     const t = Math.max(0, this.time(b) + (this.R() - 0.35) * loose + (o.late ?? 0));
     const note = typeof n === 'number' ? n + this.key : /^[A-G][#b]?-?\d$/.test(n) ? midi(n) + this.key : n;
-    const { tight, late, ch, ...rest } = o;
+    const { ch, ...rest } = o;
+    delete rest.tight;
+    delete rest.late;
     if (rest.from != null) rest.from += this.key;
     this.ev.push({ t, i, ch: ch ?? i, n: note, d: this.time(b + len) - this.time(b), v: Math.max(0.05, Math.min(1, v * (0.96 + this.R() * 0.08))), o: rest });
     return this;
