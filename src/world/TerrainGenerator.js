@@ -137,7 +137,7 @@ export class TerrainGenerator {
     /** gen 7: verlassene Minen, Kristallhöhlen, Ruinen */
     this.places = this.genVersion >= 7 ? new Places(this) : null;
     /** gen 8: Bauwerke und Spuren an der Oberfläche */
-    this.sites = this.genVersion >= 8 && hasSites(planet.key) ? new Sites(this) : null;
+    this.sites = hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
   }
 
   /** Liegt (x,z) im alten Grundstück einer Welt von vor 0.6? Dort bleibt das alte Gelände. */

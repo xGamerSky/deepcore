@@ -14,11 +14,15 @@ const HELLO = {
   robot: 'Einheit läuft. Letzter Auftrag: Schmiede bewachen. Besucher seit 214 Jahren: 1.',
   researcher: 'Tür zu, es zieht! Wir bohren hier nach altem Eis. Kaffee ist leider aus.',
   xeno: 'Du leuchtest ja gar nicht! Bist du krank? Setz dich an den Kristall, der wärmt.',
+  miller: 'Riechst du das? Frisch gemahlen! Bei gutem Wind läuft sie die ganze Nacht.',
+  angler: 'Das Schiff? Lag schon hier, als mein Großvater geangelt hat. Setz dich, sie beißen heute.',
+  merchant: 'Was die Leute damals alles liegen gelassen haben! Schau dich um, alles echte Fundstücke.',
   fisher: 'Pst, nicht so laut. Unter dem Eis sind heute richtig viele unterwegs.',
 };
 
 /** Woran man den großen Ort von Weitem erkennt */
 const SIGN = {
+  terra: (s) => (s.kind === 'castle' ? 'stehen die Türme einer alten Burg.' : 'ragt eine Säule mitten aus einem See.'),
   ignis: 'steigt Rauch über einem alten Tempel auf.',
   glacius: 'blinkt das rote Licht einer verlassenen Station.',
   nexaris: 'ragt eine Lichtsäule in den Himmel.',
@@ -64,7 +68,7 @@ export function openResident(game, site) {
       };
       const wait = s.t ? Math.max(1, Math.ceil((s.t - Date.now()) / 60000)) : 0;
       const hint = big
-        ? `<div class="row"><div class="grow">Halte dich nach ${dirTo(big, site)}: Nach etwa ${kmTo(big)} km ${SIGN[planet]}</div><button data-act="mark">📍 Wegpunkt</button></div>`
+        ? `<div class="row"><div class="grow">Halte dich nach ${dirTo(big, site)}: Nach etwa ${kmTo(big)} km ${typeof SIGN[planet] === 'function' ? SIGN[planet](big.site) : SIGN[planet]}</div><button data-act="mark">📍 Wegpunkt</button></div>`
         : '<div>Alle großen Orte in der Gegend kennst du schon.</div>';
       return `<p class="muted">${HELLO[site.resident.type]}</p>
         <div class="section-title">Hinweis</div>${hint}

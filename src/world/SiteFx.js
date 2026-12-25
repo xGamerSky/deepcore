@@ -7,6 +7,7 @@ import { buildAvatar } from '../player/AvatarModel.js';
 import { hash3 } from './Noise.js';
 import { isPowered, BRIDGE_REACH } from '../multiplayer/SitePower.js';
 import { lookAround } from '../ui/ResidentUI.js';
+import { tr } from '../core/i18n.js';
 import { residentKey } from '../multiplayer/Residents.js';
 
 const SEE = { large: 860, medium: 260, small: 150 };
@@ -17,6 +18,7 @@ const SMOKE = {
   camp: { n: 6, h: 9, a: 0.4, b: 2, alpha: 0.4, col: [0.42, 0.4, 0.39], life: 5, glow: 3.5 },
 };
 SMOKE.lab = { ...SMOKE.camp };
+SMOKE.campfire = SMOKE.wreck = { ...SMOKE.camp };
 SMOKE.fisher = { n: 6, h: 10, a: 0.4, b: 2.4, alpha: 0.4, col: [0.62, 0.64, 0.67], life: 6 };
 const STEAM = { n: 14, h: 5, a: 0.7, b: 3, alpha: 0.4, col: [0.86, 0.88, 0.9], life: 4 };
 const ERUPT_EVERY = 38, // s
@@ -34,6 +36,13 @@ const PARKA = [
 ];
 const PARKAS = ['#e0702a', '#c0282d', '#e2a52c'],
   OILSKIN = ['#d9a520', '#3f6f8a', '#5f7a3a'];
+const VILLAGE = [
+    { b: 0, sk: 1, h: 2, hc: 2, bd: 2, ey: 1, hg: 3, gc: 2, gl: 0, of: 0, c2: 2, bp: 0, pt: 0 },
+    { b: 1, sk: 2, h: 3, hc: 1, bd: 0, ey: 2, hg: 3, gc: 1, gl: 0, of: 0, c2: 1, bp: 0, pt: 0 },
+    { b: 0, sk: 3, h: 1, hc: 4, bd: 1, ey: 0, hg: 0, gc: 3, gl: 0, of: 1, c2: 3, bp: 1, pt: 0 },
+  ],
+  LINEN = ['#e8dfc8', '#c9b48a', '#a8b7c4'],
+  VELVET = ['#7a2f4a', '#2f5a4a', '#4a3a7a'];
 const COATS = ['#b5562e', '#3f7f78', '#7a5a9a', '#8a7a3a'];
 
 export class SiteFx {
@@ -245,6 +254,15 @@ export class SiteFx {
     };
   }
 
+  miller(r) {
+    return this.settler(r, VILLAGE, LINEN);
+  }
+  angler(r) {
+    return this.settler(r, VILLAGE, OILSKIN);
+  }
+  merchant(r) {
+    return this.settler(r, VILLAGE, VELVET);
+  }
   researcher(r) {
     return this.settler(r, PARKA, PARKAS);
   }
@@ -346,14 +364,14 @@ export class SiteFx {
       want = new Map();
     if (this.sites)
       for (const size of this.sites.sizes)
-        for (const { site } of this.sites.around(size, p.x, p.z, SEE[size])) if (site.smoke || site.vent || site.resident || site.beacon || site.lamps || site.bounce) want.set(`${site.kind}:${site.x},${site.z}`, site);
+        for (const { site } of this.sites.around(size, p.x, p.z, SEE[size])) if (site.smoke || site.vent || site.resident || site.beacon || site.lamps || site.bounce || site.blades || site.post) want.set(`${site.kind}:${site.x},${site.z}`, site);
     for (const [k, o] of this.live)
       if (want.get(k) !== o.site) {
         o.smoke?.dispose();
         o.steam?.dispose();
         o.npc?.dispose();
         o.beacon?.dispose();
-        for (const x of o.extra || []) x.dispose();
+        for (const x of [...(o.extra || []), ...(o.halos || [])]) x.dispose();
         this.live.delete(k);
       }
     for (const [k, site] of want) {
@@ -383,6 +401,9 @@ export class SiteFx {
       if (s.beacon) this.blink((o.beacon ||= this.light(s.beacon, s.size === 'large' ? 11 : 4)), s.power && this.powered(s), d);
       if (s.lifts) this.shine(o, d);
       if (s.song) this.sing(o, d);
+      if (s.halos) this.glimmer(o, d);
+      if (s.blades) this.turn(o, d);
+      if (s.post) this.arrows(o, d);
       if (o.steam) {
         const now = (Date.now() / 1000 + o.phase) % ERUPT_EVERY,
           on = now < ERUPT_FOR,
@@ -453,7 +474,7 @@ export class SiteFx {
   lampsNear(p) {
     const out = [];
     for (const { site } of this.live.values()) {
-      if (!site.lamps || (!site.song && !this.powered(site))) continue;
+      if (!site.lamps || (site.power && !site.power.lever && !site.song && !this.powered(site))) continue;
       for (const l of site.lamps) {
         const d = (l.x - p.x) ** 2 + (l.y - p.y) ** 2 + (l.z - p.z) ** 2;
         if (d < 32 * 32) out.push({ x: l.x, y: l.y, z: l.z, d, lava: false, lamp: l.range || 15, col: l.col });
@@ -553,20 +574,124 @@ export class SiteFx {
       edge = Math.max(0, Math.min(1, (850 - dist) / 150)),
       wide = 1 + dist / 220;
     for (const r of o.extra) {
-      if (!r.c) continue;
       r.c.scaling.set(wide, 1, wide);
       r.c.visibility = r.a * (this.beam ? 0.35 : 1) * (0.5 + 0.35 * (1 - day)) * (0.92 + Math.sin(this.t * 2.1) * 0.08) * edge;
     }
-    // nachts glimmen die Kristalle der Inseln
+    const l = o.site.lifts[0];
+    if (dist < 60 && Math.random() < 0.25) g.effects.burst(l.x + (Math.random() - 0.5) * 2.4, l.y + Math.random() * (l.top - l.y), l.z + (Math.random() - 0.5) * 2.4, '#b8fff6', 1, 0.5);
+  }
+
+  /** Lichter, die nachts glimmen (Kristallspitzen, Leuchtstein des versunkenen Tempels) */
+  glimmer(o, dist) {
+    const day = this.game.day?.light ?? 1,
+      edge = Math.max(0, Math.min(1, (850 - dist) / 150));
     o.halos ||= o.site.halos.map((q) => {
       const h = this.light(q, q.size);
       h.m.emissiveColor.set(...q.col);
-      o.extra.push({ dispose: h.dispose });
       return h;
     });
     for (const [i, h] of o.halos.entries()) h.p.visibility = Math.max(0, 0.8 - day) * (0.85 + Math.sin(this.t * 0.9 + i * 2) * 0.15) * edge;
-    const l = o.site.lifts[0];
-    if (dist < 60 && Math.random() < 0.25) g.effects.burst(l.x + (Math.random() - 0.5) * 2.4, l.y + Math.random() * (l.top - l.y), l.z + (Math.random() - 0.5) * 2.4, '#b8fff6', 1, 0.5);
+  }
+
+  // ------------------------------------------------------------------ Terra
+
+  /** Windmühlenflügel: vier Arme mit Gitter und Segeltuch, drehen sich im Wind */
+  turn(o, dist) {
+    const g = this.game,
+      { blades: q } = o.site;
+    if (!o.extra) {
+      const root = new TransformNode('mill', g.scene);
+      root.position.set(q.x, q.y, q.z);
+      const box = (parent, w, h, d, x, y, z, key, hex) => {
+        const b = MeshBuilder.CreateBox('millPart', { width: w, height: h, depth: d }, g.scene);
+        b.position.set(x, y, z);
+        b.material = this.mat(key, hex);
+        b.parent = parent;
+        b.isPickable = false;
+        return b;
+      };
+      box(root, 0.7, 0.7, 1.4, 0, 0, 0.3, 'millHub', '#4a3222');
+      for (let i = 0; i < 4; i++) {
+        const arm = new TransformNode('millArm', g.scene);
+        arm.parent = root;
+        arm.rotation.z = (i * Math.PI) / 2;
+        box(arm, 0.24, q.r, 0.2, 0, q.r / 2, -0.3, 'millBeam', '#5d4029');
+        box(arm, 0.1, q.r - 2, 0.1, 1.5, q.r / 2 + 0.9, -0.3, 'millBeam', '#5d4029');
+        for (let k = 0; k <= 5; k++) box(arm, 1.6, 0.09, 0.1, 0.75, 1.9 + (k * (q.r - 2)) / 5, -0.3, 'millBeam', '#5d4029');
+        box(arm, 1.34, q.r - 2.3, 0.04, 0.8, q.r / 2 + 0.9, -0.24, 'millCloth', '#efe6d2');
+      }
+      o.root = root;
+      o.angle = hash3(o.site.x, 1, o.site.z, 3) * 6;
+      o.extra = [{ dispose: () => root.dispose() }];
+    }
+    o.root.setEnabled(dist < 240);
+    o.angle += (g.engine.getDeltaTime() / 1000) * (0.35 + Math.min(1, (g.weather?.wind ?? 3) / 14) * 0.9);
+    o.root.rotation.z = -o.angle;
+  }
+
+  /** Wegweiser: Pfeile mit Name und Entfernung zum nächsten mittleren und großen Ort */
+  arrows(o, dist) {
+    if (!o.extra) {
+      if (dist > 70) return;
+      const s = o.site,
+        q = s.post;
+      const goals = ['large', 'medium'].map((size) => this.sites.around(size, s.x, s.z, size === 'large' ? 6500 : 2500)[0]).filter(Boolean);
+      o.extra = goals.map(({ site: t, d }, i) => {
+        const root = new TransformNode('arrow', this.game.scene),
+          text = `${tr(t.name)}  ${d >= 1000 ? (d / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' km' : Math.round(d / 10) * 10 + ' m'}`,
+          drop = [];
+        root.position.set(q.x, q.y + 0.55 - i * 0.62, q.z);
+        root.rotation.y = Math.atan2(-(t.z - s.z), t.x - s.x);
+        for (const back of [false, true]) {
+          const tex = new DynamicTexture('arrow', { width: 512, height: 112 }, this.game.scene, true),
+            c = tex.getContext(),
+            m = new StandardMaterial('arrow', this.game.scene),
+            p = MeshBuilder.CreatePlane('arrow', { width: 2.4, height: 0.525 }, this.game.scene);
+          c.clearRect(0, 0, 512, 112);
+          c.save();
+          if (back) {
+            c.translate(512, 0);
+            c.scale(-1, 1);
+          }
+          c.beginPath();
+          for (const [x, y] of [[6, 10], [440, 10], [506, 56], [440, 102], [6, 102], [30, 56]]) c.lineTo(x, y);
+          c.closePath();
+          c.fillStyle = '#a5743f';
+          c.fill();
+          c.lineWidth = 7;
+          c.strokeStyle = '#5a3a1e';
+          c.stroke();
+          c.restore();
+          c.fillStyle = '#2b190b';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          let size = 40;
+          do c.font = `bold ${size}px sans-serif`;
+          while (c.measureText(text).width > 385 && (size -= 2) > 16);
+          c.fillText(text, back ? 266 : 246, 58);
+          tex.hasAlpha = true;
+          tex.update();
+          m.diffuseTexture = tex;
+          m.specularColor = Color3.Black();
+          m.emissiveColor = new Color3(0.12, 0.1, 0.08);
+          m.useAlphaFromDiffuseTexture = true;
+          p.material = m;
+          p.parent = root;
+          p.isPickable = false;
+          p.position.set(0.75, 0, back ? 0.19 : -0.19);
+          if (back) p.rotation.y = Math.PI;
+          drop.push(tex, m);
+        }
+        return {
+          root,
+          dispose() {
+            for (const x of drop) x.dispose();
+            root.dispose();
+          },
+        };
+      });
+    }
+    for (const x of o.extra) x.root.setEnabled(dist < 80);
   }
 
   /** Ein Kristall wurde angeschlagen (n) oder der Altar spielt die Melodie vor (-1) */
@@ -611,6 +736,7 @@ export class SiteFx {
     const g = this.game,
       by = (q, r) => q && Math.hypot(q.x - p.x, q.z - p.z) < r && Math.abs(q.y - p.y) < 3;
     for (const { site: s } of this.live.values()) {
+      if (s.power?.lever && by(s.power, 2.8) && !this.powered(s)) return { kind: 'site', label: '<span class="key">E</span>Alten Hebel umlegen', act: () => g.net.sendToHost({ t: 'sitePower', x: s.x, z: s.z }) };
       if (by(s.scope, 2.8)) return { kind: 'site', label: '<span class="key">E</span>Durchs Fernrohr schauen', act: () => lookAround(g, s) };
       if (!s.song) continue;
       const strike = (n) => () => g.net.sendToHost({ t: 'siteSong', x: s.x, z: s.z, n });
@@ -637,7 +763,7 @@ export class SiteFx {
   /** Schaltpult einer Station direkt vor dem Spieler (für [E]) */
   consoleNear(p) {
     for (const { site } of this.live.values()) {
-      const c = !site.song && site.power;
+      const c = !site.song && !site.power?.lever && site.power;
       if (c && Math.hypot(c.x - p.x, c.z - p.z) < 3 && Math.abs(c.y - p.y) < 3) return site;
     }
     return null;
@@ -658,7 +784,7 @@ export class SiteFx {
       o.steam?.dispose();
       o.npc?.dispose();
       o.beacon?.dispose();
-      for (const x of o.extra || []) x.dispose();
+      for (const x of [...(o.extra || []), ...(o.halos || [])]) x.dispose();
     }
     this.live.clear();
     this.rayTex?.dispose();

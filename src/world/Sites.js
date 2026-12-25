@@ -1,5 +1,5 @@
 /**
- * Bauwerke und Spuren an der Oberfläche (seit 0.12, nur neue Welten ab meta.gen 8), aus dem Seed.
+ * Bauwerke und Spuren an der Oberfläche (seit 0.12, nur neue Welten ab meta.gen 8, Terra ab 9), aus dem Seed.
  *
  * Drei Größen mit je einem eigenen Raster: klein (~200 m), mittel (~800 m), groß (~3 km). Jeder Ort bleibt mit
  * Abstand zum Rand in seiner Zelle – so stehen große Orte immer weit auseinander –, und Nachbarzellen
@@ -10,6 +10,7 @@ import { Builder } from './SiteBuilder.js';
 import { IGNIS_SITES } from './SitesIgnis.js';
 import { GLACIUS_SITES } from './SitesGlacius.js';
 import { NEXARIS_SITES } from './SitesNexaris.js';
+import { TERRA_SITES } from './SitesTerra.js';
 
 /** cell: Raster (Vielfaches von 16), edge: Abstand zum Zellenrand, base: Abstand zur Basis, chance je Zelle */
 export const SIZES = {
@@ -19,10 +20,11 @@ export const SIZES = {
 };
 const ORDER = ['large', 'medium', 'small'];
 /** Planet -> Größe -> [{ kind, name, r, slope, build, on: passende Biome, low: auf den tiefsten Punkt setzen, info: vorab bekannte Punkte }] */
-const SITES = { ignis: IGNIS_SITES, glacius: GLACIUS_SITES, nexaris: NEXARIS_SITES };
+const SITES = { ignis: IGNIS_SITES, glacius: GLACIUS_SITES, nexaris: NEXARIS_SITES, terra: TERRA_SITES };
 const mod = (a, n) => ((a % n) + n) % n;
 
-export const hasSites = (planet) => !!SITES[planet];
+/** Terra bekam seine Orte eine Version später als die anderen Planeten */
+export const hasSites = (planet, gen) => gen >= (SITES[planet]?.since ?? (SITES[planet] ? 8 : 1e9));
 
 export class Sites {
   constructor(gen) {

@@ -185,6 +185,14 @@ for (const [key, name, c] of [['teal', 'Türkiser Kristall', '#8cfff2'], ['pink'
 for (const [key, name, c, t] of [['cap_pink', 'Rosa Pilzhut', '#ff8ac0', 'snow'], ['cap_teal', 'Türkiser Pilzhut', '#62f0d8', 'snow'], ['cap_spot', 'Heller Pilzhut', '#fff4dc', 'snow'], ['stem', 'Pilzstiel', '#fff0dc', 'limestone']])
   part(key, name, 'soil', 0.8, 1, 4, c, { tiles: [{ t, c }] });
 PARTS.push([id++, 'lightbridge', 'Lichtbrücke', 'rock', 0.6, 1, 1, '#7ff3ee', null, { see: 'glass_cyan', drop: 'none' }]);
+part('lantern', 'Alte Laterne', 'rock', 0.8, 1, 10, '#ffc45a', { shape: 'furniture', tiles: ['lamp', 'metal_dark'], boxes: [[0.27, 0, 0.27, 0.73, 0.7, 0.73], [0.22, 0.7, 0.22, 0.78, 0.78, 0.78, 1], [0.45, 0.78, 0.45, 0.55, 1, 0.55, 1]] });
+part('plaster', 'Heller Putz', 'rock', 1.5, 1, 4, '#ece4d2', { tiles: [{ t: 'limestone', c: '#fffaf0' }] });
+part('hay', 'Strohballen', 'soil', 0.8, 1, 5, '#d9b04a', { tiles: [['hay_top', 'hay_side', 'hay_top']] });
+part('rail_z', 'Alte Schiene', 'rock', 0.8, 1, 6, '#8a8f98', { shape: 'furniture', tiles: ['metal', 'planks_dark'], boxes: [[0.2, 0.06, 0, 0.29, 0.14, 1], [0.71, 0.06, 0, 0.8, 0.14, 1], [0.08, 0, 0.1, 0.92, 0.06, 0.28, 1], [0.08, 0, 0.6, 0.92, 0.06, 0.78, 1]] });
+part('cart', 'Alte Lore', 'rock', 1.5, 1, 20, '#5b616a', {
+  shape: 'furniture', tiles: ['metal_dark', 'coal'],
+  boxes: [[0.08, 0.2, 0.02, 0.92, 0.3, 0.98], [0.04, 0.3, 0, 0.14, 0.86, 1], [0.86, 0.3, 0, 0.96, 0.86, 1], [0.14, 0.3, 0, 0.86, 0.86, 0.1], [0.14, 0.3, 0.9, 0.86, 0.86, 1], [0.14, 0.3, 0.1, 0.86, 0.74, 0.9, 1], [0.16, 0, 0.12, 0.26, 0.22, 0.34], [0.74, 0, 0.12, 0.84, 0.22, 0.34], [0.16, 0, 0.66, 0.26, 0.22, 0.88], [0.74, 0, 0.66, 0.84, 0.22, 0.88]],
+});
 
 /** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
 export const PART_PLACE = {

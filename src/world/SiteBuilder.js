@@ -14,6 +14,12 @@ const idOf = (k) => {
   return id;
 };
 
+/** Oberster Block der Umgebung (Gras des Bioms, Sand, Schnee …) */
+export const turf = (g, x, z) => {
+  const k = BLOCKS[g.blockAt(x, g.surfaceTop(x, z), z)]?.key || '';
+  return /^(grass|sand$|snow$|scree$)/.test(k) ? k : 'grass';
+};
+
 export class Site {
   constructor(p) {
     Object.assign(this, p);

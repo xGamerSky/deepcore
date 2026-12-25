@@ -1,7 +1,7 @@
 /**
  * Orte, an denen sich etwas schalten lässt (meta.power: Ort -> true):
  * Stationen auf Glacius brauchen einmalig Brennstoff aus dem gemeinsamen Lager, Steinkreise auf Nexaris die richtige
- * Melodie, und zwischen den Inseln der Kristallstadt entstehen Lichtbrücken vor den Füßen der Spieler.
+ * Melodie, Burgen auf Terra den Hebel im Turm, und zwischen den Inseln der Kristallstadt entstehen Lichtbrücken vor den Füßen der Spieler.
  */
 import { BLOCK_BY_KEY, resourceName } from '../world/BlockRegistry.js';
 import { residentKey } from './Residents.js';
@@ -18,7 +18,7 @@ export function lockedAt(state, planet, x, y, z) {
   const big = sites.hoardAt(x, y, z),
     site = sites.near(big ? 'large' : 'medium', x, z);
   if (!site || isPowered(state.meta, planet, site)) return '';
-  if (big) return site.power ? 'Verriegelt: Erst muss der Generator der Station laufen.' : '';
+  if (big) return !site.power ? '' : site.power.lever ? 'Verriegelt: Erst muss der Hebel oben im Turm umgelegt werden.' : 'Verriegelt: Erst muss der Generator der Station laufen.';
   if (Math.abs(x - site.x) > site.r || Math.abs(z - site.z) > site.r) return '';
   const c = site.ready().power?.chest;
   return c && c.x === x && c.y === y && c.z === z ? 'Verriegelt: Erst muss die Melodie des Steinkreises erklingen.' : '';
@@ -40,6 +40,10 @@ export function onPower(h, pl, msg) {
     p = site?.ready().power;
   if (!p || Math.hypot(pl.p[0] - p.x, pl.p[1] - p.y, pl.p[2] - p.z) > 7) return h.fail(pl.id, 'Geh näher heran.');
   if (isPowered(st.meta, h.cur, site)) return;
+  if (p.lever) {
+    switchOn(h, site);
+    return h.notice(`${pl.name} hat den alten Hebel umgelegt: Tief unter der Burg öffnet sich ein Tor!`);
+  }
   const f = STARTERS[msg.i | 0];
   if (!f) return;
   if ((eco.storage[f.key] || 0) < f.n) return h.fail(pl.id, `Dafür fehlt ${resourceName(f.key)} im gemeinsamen Lager.`);

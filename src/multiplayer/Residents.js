@@ -18,9 +18,13 @@ const WANTS = {
   robot: ['copper_bar', 'iron_bar', 'silver_bar', 'tin_bar'],
   researcher: ['circuit', 'pumpkin', 'copper_bar', 'wheat'],
   fisher: ['carrot', 'wheat', 'planks', 'coal'],
+  miller: ['wheat', 'carrot', 'pumpkin', 'planks'],
+  angler: ['carrot', 'planks', 'coal', 'wheat'],
+  merchant: ['coal', 'copper', 'tin', 'quartz'],
   xeno: ['iron_bar', 'pumpkin', 'planks', 'gold_bar', 'circuit'],
 };
 const GIVES = {
+  terra: { miller: ['gold', 'quartz', 'silver'], angler: ['tropicalfish', 'amber', 'duck'], merchant: ['circuit', 'platinum', 'titanium'] },
   ignis: { settler: ['sulfur', 'ruby', 'cobalt'], robot: ['circuit', 'cobalt', 'energyCores'] },
   glacius: { researcher: ['sapphire', 'lithium', 'energyCores'], fisher: ['icefish', 'frostcrystal', 'aquamarine'] },
   nexaris: { xeno: ['nexium', 'resocrystal', 'energyCores'] },
@@ -30,6 +34,9 @@ const NAMES = {
   robot: ['K-7', 'BR-12', 'Otto-3', 'M-04', 'Rost-9'],
   researcher: ['Dr. Falk', 'Dr. Lind', 'Dr. Nyberg', 'Dr. Okoye', 'Dr. Haas', 'Dr. Sato'],
   xeno: ['Oruu', 'Quiri', 'Vexa', 'Lumo', 'Ishka', 'Zeli', 'Nuuma'],
+  miller: ['Müller Anton', 'Müllerin Greta', 'Müller Jost', 'Müllerin Alma'],
+  angler: ['Fiete', 'Nele', 'Ole', 'Wiebke', 'Knut'],
+  merchant: ['Balthasar', 'Rosalie', 'Emil', 'Zora', 'Silvan'],
   fisher: ['Piet', 'Solveig', 'Hauke', 'Inga', 'Tjark', 'Maren'],
 };
 const CORE_VALUE = 4000;

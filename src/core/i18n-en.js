@@ -2181,6 +2181,24 @@ Türkiser Pilzhut|Teal mushroom cap
 Heller Pilzhut|Pale mushroom cap
 Pilzstiel|Mushroom stem
 Lichtbrücke|Light bridge
+Burgruine|Castle ruins
+Versunkener Tempel|Sunken temple
+Alte Windmühle|Old windmill
+Schiffswrack|Shipwreck
+Alter Mineneingang|Old mine entrance
+Brunnen|Well
+Verlassenes Lagerfeuer|Abandoned campfire
+Wegweiser|Signpost
+Alten Hebel umlegen|Pull the old lever
+Verriegelt: Erst muss der Hebel oben im Turm umgelegt werden.|Locked: the lever at the top of the tower has to be pulled first.
+Riechst du das? Frisch gemahlen! Bei gutem Wind läuft sie die ganze Nacht.|Smell that? Freshly ground! With a good wind she runs all night.
+Das Schiff? Lag schon hier, als mein Großvater geangelt hat. Setz dich, sie beißen heute.|The ship? It was already here when my grandfather fished. Sit down, they're biting today.
+Was die Leute damals alles liegen gelassen haben! Schau dich um, alles echte Fundstücke.|The things people left behind back then! Have a look, all genuine finds.
+Alte Laterne|Old lantern
+Heller Putz|Pale plaster
+Strohballen|Hay bale
+Alte Schiene|Old rail
+Alte Lore|Old mine cart
 Entdeckter Ort|Discovered place
 Ansprechen|Talk
 Hinweis|Hint
@@ -2494,6 +2512,9 @@ export const EN_PATTERNS = [
   [/^(.+) tauscht (\d+)× (.+) gegen (\d+)× (.+)\.$/, (p, n, a, m, b) => `${p} swaps ${n}× ${t(a)} for ${m}× ${t(b)}.`],
   [/^(.+) hat den großen Schatz gefunden: (.+)!$/, (p, n) => `${p} has found the great treasure: ${t(n)}!`],
   [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km blinkt das rote Licht einer verlassenen Station\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, the red light of an abandoned station is blinking.`],
+  [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km stehen die Türme einer alten Burg\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km you'll find the towers of an old castle.`],
+  [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km ragt eine Säule mitten aus einem See\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, a column rises from the middle of a lake.`],
+  [/^(.+) hat den alten Hebel umgelegt: Tief unter der Burg öffnet sich ein Tor!$/, '$1 pulled the old lever: a gate opens deep below the castle!'],
   [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km ragt eine Lichtsäule in den Himmel\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, a pillar of light rises into the sky.`],
   [/^Durchs Fernrohr entdeckt: (.+), etwa ([\d,.]+) km im (\S+)\. Wegpunkt gesetzt\.$/, (p, n, d) => `Spotted through the telescope: ${t(p)}, about ${n.replace(',', '.')} km to the ${t(d)}. Waypoint set.`],
   [/^(.+) hat die Melodie nachgespielt: Der Steinkreis öffnet sich!$/, '$1 played the melody: the stone circle opens!'],

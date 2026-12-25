@@ -1,5 +1,14 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Orte auf Terra (nur neue Welten):** Burgruinen, versunkene Tempel, Windmühlen, Schiffswracks am Strand, alte Mineneingänge, Brunnen, verlassene Lagerfeuer und Wegweiser
+- **Burgruine:** Steigt auf den letzten heilen Turm und legt den alten Hebel um – dann öffnet sich tief im Kerker das Tor zur Schatzkammer
+- **Versunkener Tempel:** Eine leuchtende Säule ragt aus dem See. Taucht zum Gang am Fuß der Pyramide und im Becken wieder hinauf, dann steht ihr in einer trockenen Kammer mit dem Schatz
+- **Neue Bewohner:** Müller, Angler und Händler tauschen Waren mit euch
+- **Wegweiser:** Die Schilder zeigen Richtung und Entfernung zu den nächsten Orten
+- **Neue Bausteine:** Laterne, Putz, Heuballen, Gleise und Lore könnt ihr dort abbauen und zu Hause verbauen
+
 **Neu in 0.12.0 – Orte auf den Planeten**
 
 - **Orte auf Ignis (nur neue Welten):** Vulkantempel, verlassene Schmieden, zerbrochene Brücken über Lavaflüsse, Lager von Siedlern, Basaltsäulen und Dampfquellen. Tempel liegen meist mehr als 2 km auseinander
