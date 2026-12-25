@@ -99,9 +99,13 @@ export const toolHardness = (tool) => (tool.key === COATED_TOOL ? Math.max(tool.
  * Kann dieses Werkzeug den Block abbauen? tier = Härte an seinem Ort (gen.hardnessAt)
  * @returns {{ok:boolean, factor:number, why?:string}}
  */
+/** Abenteuermodus: keine Bohrer, die Werkzeuge wachsen mit dem Helden */
+export const heroTools = { on: false };
+
 export function mineCheck(tool, block, tier = block?.tier) {
   if (!block || block.unbreakable) return { ok: false, factor: 0, why: block ? `${block.name} ist unzerstörbar.` : '' };
   if (!tool) return { ok: false, factor: 0, why: 'Kein Werkzeug ausgewählt.' };
+  if (heroTools.on && tier > tool.hardness && tool.kind === 'pickaxe') return { ok: false, factor: 0, why: `${block.name} ist zu hart – mit deinem Level werden auch deine Werkzeuge besser.` };
   const digsClay = tool.kind === 'shovel' && block.type === 'soil' && tier <= tool.hardness;
   if (!digsClay && (tool.kind === 'shovel' || tool.kind === 'axe' || tool.kind === 'hand') && tier > 1) {
     const need = weakestToolFor(block, tier);

@@ -56,6 +56,16 @@ export const CONTROLS = [
   ['F1', 'Diese Hilfe'],
 ];
 
+/** Zusätzliche Tasten im Abenteuermodus; die der Maschinen entfallen dort */
+const ADV_CONTROLS = [
+  ['Linksklick (halten)', 'Mit der Waffe angreifen, mit einem Werkzeug abbauen'],
+  ['Rechtsklick', 'Besondere Fähigkeit der Waffe (kostet Ausdauer), sonst Block oder Fackel setzen'],
+  ['Q', 'Ausweichen in Laufrichtung: dabei trifft dich nichts'],
+  ['C', 'Heiltrank trinken'],
+  ['K', 'Held, Ausrüstung und Schmied'],
+];
+const NOT_IN_ADV = ['E', 'J', 'N', 'B', 'X', 'C', 'V', 'F', 'G', 'R', 'Linksklick (halten)', 'Rechtsklick', 'Tab / I'];
+
 export function controlsHtml(game = null) {
   // Eigene Tastenbelegung in der Übersicht anzeigen (Standard-Beschriftung -> neue Taste)
   const custom = game?.profile?.settings?.keys || {};
@@ -64,7 +74,8 @@ export function controlsHtml(game = null) {
   const relabel = (x) => x.split(' ').map((t) => swap[t] || t).join(' ');
   const keys = (k, own = relabel) => k.split(/ (·|\/) /).filter((x) => x !== '·' && x !== '/').map((x) => `<span class="key">${own(x)}</span>`).join('');
   const grid = (list, own) => `<div class="kbd-grid">${list.map(([k, d]) => `<div class="kk">${keys(k, own)}</div><div>${d}</div>`).join('')}</div>`;
-  return `${grid(CONTROLS)}<div class="section-title" style="margin-top:18px">Controller</div>${grid(PAD_CONTROLS, (x) => x)}`;
+  const list = game?.adventure ? [...CONTROLS.slice(0, 4), ...ADV_CONTROLS, ...CONTROLS.slice(4).filter(([k]) => !NOT_IN_ADV.includes(k)), ['Tab / I', 'Inventar']] : CONTROLS;
+  return `${grid(list)}<div class="section-title" style="margin-top:18px">Controller</div>${grid(PAD_CONTROLS, (x) => x)}`;
 }
 
 const PAUSE_TABS = [
@@ -227,7 +238,7 @@ export function openPauseMenu(game, tab = 'game') {
     navFooter: () => `<button class="danger block" data-act="exit">${net.isHost ? '⏻ Sitzung beenden' : '⏻ Welt verlassen'}</button>`,
     live: true,
     tab,
-    tabs: PAUSE_TABS.map((t) => (t.key === 'settings' ? { ...t, open: () => showSettings(game) } : t)),
+    tabs: PAUSE_TABS.filter((t) => !game.adventure || !['ach', 'path', 'team', 'planets'].includes(t.key)).map((t) => (t.key === 'settings' ? { ...t, open: () => showSettings(game) } : t)),
     render: (t) => {
       const meta = game.state.meta;
       const snap = game.snapshots.status;
@@ -248,10 +259,10 @@ export function openPauseMenu(game, tab = 'game') {
             <div class="save-state">${snap.lastSavedAt ? `<span class="good">● gespeichert</span><br><span class="muted">${fmtAgo(snap.lastSavedAt)}</span>` : '<span class="warn">● noch nicht gespeichert</span>'}</div>
           </div>
           <div class="tiles">
-            ${tile('Credits', `${fmt(eco.credits)} ¢`, 'gemeinsame Kasse', 'gold')}
+            ${game.adventure ? tile('Level', fmt(game.adventure.hero.level), `${fmt(game.adventure.hero.gold)} Gold`, 'gold') : tile('Credits', `${fmt(eco.credits)} ¢`, 'gemeinsame Kasse', 'gold')}
             ${tile('Tiefe', `${game.player.depth} m`, `tiefster Punkt ${fmt(ps.stats.deepest)} m`)}
             ${tile('Abgebaut', fmt(ps.stats.blocksMined), 'Blöcke')}
-            ${tile('Erfolge', `${done}/${total}`, `Spielzeit ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min`)}
+            ${tile(game.adventure ? 'Besiegt' : 'Erfolge', game.adventure ? fmt(game.adventure.hero.kills) : `${done}/${total}`, `Spielzeit ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min`)}
           </div>
           <div class="menu-actions">
             <button class="primary big" data-act="resume"><i>▶</i>Weiterspielen</button>

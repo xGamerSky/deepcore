@@ -5,6 +5,8 @@
  * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
+import { AdventureClient } from '../adventure/AdventureClient.js';
+import { isAdventure } from '../adventure/Rules.js';
 import { AutoScale } from './AutoScale.js';
 import { Pings } from '../ui/Pings.js';
 import { openTrader } from '../ui/TraderUI.js';
@@ -189,6 +191,7 @@ export class Game extends Emitter {
     this.fish = new Fish(this);
     this.weather = new Weather(this);
     this.weather.density = (QUALITY[this.profile.settings.quality] || QUALITY.high).precip;
+    this.adventure = isAdventure(state) ? new AdventureClient(this) : null;
     this.heat = 0;
     this.fluidSoundT = 0;
     this.fluidOverlay = document.getElementById('fluid-overlay');
@@ -526,6 +529,7 @@ export class Game extends Emitter {
       this.ui.toast('Tipp: Festgesteckt? [H] bringt dich zum Startpunkt. Leitern & Enterhaken gibt es im Shop.', 'info', 8000);
     }
     if (locked) this.build.update(dt, this.input);
+    this.adventure?.update(dt, this.input, free);
     this.interaction = locked ? this.computeInteraction() : null;
 
     // Rückkehr zur Basis
@@ -601,7 +605,7 @@ export class Game extends Emitter {
     this.snapshots.update(dt);
     this.hud.update(dt);
     this.miniPlayer.update(dt);
-    this.tutorial.update(dt);
+    if (!this.adventure) this.tutorial.update(dt);
     this.playerState.stats.playTimeS += dt;
 
     this.refreshT -= dt;
@@ -746,6 +750,18 @@ export class Game extends Emitter {
     }
     // in der Raketenkabine: nicht graben, bauen oder zurückkehren
     if (this.rocket.seat && ['KeyR', 'KeyG', 'KeyB', 'KeyF', 'KeyX', 'KeyH', 'KeyC'].includes(code)) return;
+    if (this.adventure?.dead) {
+      if (code === 'KeyE' || code === 'Space') this.adventure.respawn();
+      else if (code === 'Escape') openPauseMenu(this);
+      return;
+    }
+    if (this.adventure) {
+      if (code === 'KeyK') return this.adventure.ui.open();
+      if (code === 'KeyQ') return this.adventure.dodge();
+      if (code === 'KeyC') return this.adventure.potion();
+      // Maschinen, Aufträge und Rohrpost gibt es in diesem Modus nicht
+      if (['KeyB', 'KeyN', 'KeyJ', 'KeyV', 'KeyX'].includes(code)) return;
+    }
     switch (code) {
       case 'KeyE': {
         const it = this.interaction;
@@ -1171,6 +1187,7 @@ export class Game extends Emitter {
     this.machines.dispose();
     this.drops.dispose();
     this.falling.dispose();
+    this.adventure?.dispose();
     this.gear.dispose();
     this.pings.dispose();
     this.eventsFx.dispose();

@@ -132,7 +132,8 @@ export class MiningSystem {
       return m;
     };
     const held = item && (item.startsWith('bucket') ? 'bucket' + (item.split(':')[1] ? '_' + item.split(':')[1] : '') : item);
-    if (!item && hasPainted(tool.art || tool.key)) {
+    if (item?.startsWith('weapon')) this.weaponModel(item.slice(7), add);
+    else if (!item && hasPainted(tool.art || tool.key)) {
       this.paintedTool(tool.art || tool.key, tool, add);
     } else if (HELD_ITEMS[held] && hasPainted(held)) {
       this.paintedItem(held, add);
@@ -301,6 +302,33 @@ export class MiningSystem {
     m.rotation.set(tilt, -0.35, 0);
   }
 
+  /** Waffe des Abenteuermodus; das Schwingen übernimmt AdventureClient.moveHand */
+  weaponModel(art, add) {
+    const name = 'w_' + art,
+      kind = art.split('_')[1];
+    if (!hasPainted(name)) return; // Bild lädt noch, danach wird neu gebaut
+    const height = { sword: 0.66, heavy: 0.74, dagger: 0.46, bow: 0.72, staff: 0.86 }[kind] || 0.6;
+    // ab Selten leuchten die kräftigen Farben
+    const glow = 'nu'.includes(art[0]) ? null : (r, g, b, sat, hi) => sat > 0.5 && hi > 170;
+    const m = paintedMesh(this.game.scene, name, { height, thick: kind === 'heavy' ? 0.03 : 0.018, round: kind === 'staff' || kind === 'bow' ? 6 : 10, glow });
+    const holder = add(new TransformNode('vmWeapon', this.game.scene));
+    m.parent = holder;
+    m.isPickable = false;
+    m.renderingGroupId = 1;
+    this.vmParts.push(m);
+    if (glow) this.vmGlowTex.push(m.material);
+    if (kind === 'bow') {
+      m.position.y = -height / 2;
+      holder.position.set(-0.06, 0.1, 0.06);
+      holder.rotation.set(0.1, 0.55, -0.18);
+    } else {
+      m.position.y = kind === 'staff' ? -0.34 : -0.1;
+      m.rotation.y = -0.35;
+      holder.position.set(0.05, -0.04, 0);
+      holder.rotation.set(0.62, -0.15, 0.3);
+    }
+  }
+
   /** Gemaltes Werkzeug (PaintedTools.js) in die Hand legen */
   paintedTool(name, tool, add) {
     const scene = this.game.scene;
@@ -355,7 +383,7 @@ export class MiningSystem {
     const g = this.game;
     const ps = g.playerState;
     const stats = playerStats(ps);
-    this.updateViewModelTool(stats.tool, ps.activeItem === 'bucket' ? 'bucket:' + (ps.bucket || '') : ps.activeItem === 'block' ? 'block:' + (ps.placeBlock || '') : ps.activeItem);
+    this.updateViewModelTool(stats.tool, ps.activeItem === 'bucket' ? 'bucket:' + (ps.bucket || '') : ps.activeItem === 'block' ? 'block:' + (ps.placeBlock || '') : ps.activeItem === 'weapon' ? 'weapon:' + (ps.weapon?.art || '') : ps.activeItem);
 
     const eye = g.player.eye;
     const f = g.player.forward;

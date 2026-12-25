@@ -19,6 +19,7 @@ import { MainMenu } from './ui/MainMenu.js';
 import { SaveManager } from './save/SaveManager.js';
 import { WorldState } from './world/WorldState.js';
 import { createPlayerState } from './player/PlayerState.js';
+import { isAdventure } from './adventure/Rules.js';
 import { MultiplayerManager } from './multiplayer/MultiplayerManager.js';
 import { PROTOCOL_VERSION } from './multiplayer/Protocol.js';
 import { escapeHtml } from './core/util.js';
@@ -69,8 +70,8 @@ class App {
     this.menu.show();
   }
 
-  async createWorld({ name, seed }) {
-    const state = WorldState.create({ name, seed, hostName: this.profile.name });
+  async createWorld({ name, seed, mode = null }) {
+    const state = WorldState.create({ name, seed, mode, hostName: this.profile.name });
     await this.saveManager.saveWorld(state.serialize());
     await this.hostWorld(state.meta.worldId);
   }
@@ -99,7 +100,7 @@ class App {
       }
       if (data.meta.format > GameConfig.saveFormat) throw new Error('Dieser Spielstand stammt aus einer neueren Spielversion.');
       const state = new WorldState(data);
-      playerState = playerState || createPlayerState(worldId, this.profile);
+      playerState = playerState || createPlayerState(worldId, this.profile, isAdventure(state));
       const net = new MultiplayerManager();
       net.startHost();
       await this.loadImages();
@@ -198,7 +199,7 @@ class App {
       offDisc();
       offProgress();
       const state = new WorldState(msg.world);
-      const playerState = localPlayer || createPlayerState(state.meta.worldId, this.profile);
+      const playerState = localPlayer || createPlayerState(state.meta.worldId, this.profile, isAdventure(state));
       await this.loadImages();
       this.menu.hide();
       this.game = new Game(this);

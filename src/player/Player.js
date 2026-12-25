@@ -245,6 +245,12 @@ export class Player {
     const accel = this.inFluid ? 6 : this.onGround ? 14 : 4;
     this.vel.x += (wx - this.vel.x) * Math.min(1, accel * dt);
     this.vel.z += (wz - this.vel.z) * Math.min(1, accel * dt);
+    // Ausweichen und Sprungangriff (Abenteuermodus): kurzer Schub { x, z, t }
+    if (this.dash) {
+      this.vel.x = this.dash.x;
+      this.vel.z = this.dash.z;
+      if ((this.dash.t -= dt) <= 0) this.dash = null;
+    }
 
     // Sprung-Eingabe puffern (ein kurzer Tipp auf die Leertaste geht so nie verloren)
     if (input.wasPressed?.('Space')) this.jumpBuffer = 0.15;

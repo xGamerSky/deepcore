@@ -2251,6 +2251,269 @@ Wassergekühlt|Water-cooled
 Geschafft!|Done!
 +40 % Fördermenge|+40 % flow rate
 +50 % Fassungsvermögen|+50 % capacity
+Abenteuer: Held & Ausrüstung|Adventure: hero & gear
+Abenteuer: Ausweichen|Adventure: dodge
+Abbaufläche umschalten · Abenteuer: Heiltrank|Toggle mining area · Adventure: healing potion
+Bergbau|Mining
+Graben, Maschinen, Rakete|Digging, machines, rocket
+Abenteuer|Adventure
+Monster, Level, Ausrüstung|Monsters, levels, gear
+⚔️ Abenteuer|⚔️ Adventure
+Held|Hero
+Held & Ausrüstung|Hero & gear
+Schmied|Blacksmith
+Waffe|Weapon
+Helm|Helmet
+Rüstung|Armour
+Handschuhe|Gloves
+Hose|Trousers
+Stiefel|Boots
+Amulett|Amulet
+Ungewöhnlich|Uncommon
+Selten|Rare
+Episch|Epic
+Legendär|Legendary
+Mystisch|Mythic
+Einzigartig|Unique
+Göttlich|Divine
+Wächter|Guardian
+Vollstrecker|Executioner
+Schatten|Shadow
+Schwert|Sword
+Schwere Klinge|Heavy blade
+Dolch|Dagger
+Bogen|Bow
+Zauberstab|Staff
+Wirbel|Whirl
+Erdstoß|Earthshock
+Schattensprung|Shadow leap
+Dreifachschuss|Triple shot
+Lichtwelle|Wave of light
+Trifft alle Gegner rundum|Hits all enemies around you
+Schleudert Gegner im Umkreis weg und betäubt sie|Hurls nearby enemies away and stuns them
+Sprung nach vorn, der alles auf dem Weg trifft|Leap forward that hits everything in its path
+Drei Pfeile auf einmal|Three arrows at once
+Heilt dich und Mitspieler in der Nähe|Heals you and nearby teammates
+: Trifft alle Gegner rundum|: Hits all enemies around you
+: Schleudert Gegner im Umkreis weg und betäubt sie|: Hurls nearby enemies away and stuns them
+: Sprung nach vorn, der alles auf dem Weg trifft|: Leap forward that hits everything in its path
+: Drei Pfeile auf einmal|: Three arrows at once
+: Heilt dich und Mitspieler in der Nähe|: Heals you and nearby teammates
+Schaden|Damage
+Leben|Health
+Kritisch|Critical
+Ausweichen|Dodge
+Erholung|Recovery
+Besiegte Gegner|Enemies defeated
+Besiegt|Defeated
+Heiltrank|Healing potion
+Stahl|Steel
+Höchstes Level|Highest level
+Level aufgestiegen|Level up
+Mehr Leben, mehr Schaden|More health, more damage
+Gefallen durch:|Slain by:
+Deine Ausrüstung behältst du.|You keep your gear.
+Klicke, um am Startpunkt aufzustehen|Click to rise at the starting point
+Tasche|Bag
+Was soll es werden?|What shall it be?
+Waffenart|Type of weapon
+Seltenheit|Rarity
+Anlegen|Equip
+Zerlegen|Dismantle
+✓ angelegt|✓ equipped
+▲ besser|▲ better
+Herstellen|Craft
+Vorrat:|Stock:
+Schwächeres verkaufen|Sell weaker items
+wirkt ab 4 Teilen|works from 4 pieces
+Klicke auf ein Stück für Einzelheiten. Ein Doppelklick legt es an.|Click an item for details. A double click equips it.
+Eisen bekommst du aus jedem zerlegten Stück, Stahl ab Episch und Titan ab Mystisch. Auch Erze, die du abbaust, geben Material. Göttliches gibt es nur hier.|Every dismantled item gives iron, epic and better also steel, mythic and better also titanium. Ores you mine give material too. Divine gear is only made here.
+Material für den Schmied|Material for the blacksmith
+Ausgewichen|Dodged
+Zu wenig Ausdauer|Not enough stamina
+Keine Heiltränke|No healing potions
+Du bist gesund|You are healthy
+⛏ Deine Werkzeuge sind besser geworden.|⛏ Your tools have improved.
+Rückkehr abgebrochen – du wurdest getroffen.|Return cancelled – you were hit.
+Deine Tasche ist voll.|Your bag is full.
+Dafür fehlt dir Material.|You lack the material for that.
+Dafür fehlt dir Gold.|You lack the gold for that.
+Mehr Heiltränke kannst du nicht tragen.|You cannot carry more healing potions.
+Mit der Waffe angreifen, mit einem Werkzeug abbauen|Attack with the weapon, mine with a tool
+Besondere Fähigkeit der Waffe (kostet Ausdauer), sonst Block oder Fackel setzen|Special ability of the weapon (costs stamina), otherwise place a block or torch
+Ausweichen in Laufrichtung: dabei trifft dich nichts|Dodge in your walking direction: nothing can hit you
+Heiltrank trinken|Drink a healing potion
+Held, Ausrüstung und Schmied|Hero, gear and blacksmith
+Schleim|Slime
+Riesenschleim|Giant slime
+Goblin-Krieger|Goblin warrior
+Goblin-Häuptling|Goblin chieftain
+Tollwütiger Wolf|Rabid wolf
+Fluchwolf|Cursed wolf
+Goblin-Bogenschütze|Goblin archer
+Goblin-Meisterschütze|Goblin marksman
+Höhlenspinne|Cave spider
+Spinnenkönigin|Spider queen
+Goblin-Schamane|Goblin shaman
+Goblin-Oberschamane|Goblin high shaman
+Nebelphantom|Mist phantom
+Ruheloses Phantom|Restless phantom
+Waldtroll|Forest troll
+Trollkönig|Troll king
+Ork-Krieger|Orc warrior
+Ork-Kriegsfürst|Orc warlord
+Steingolem|Stone golem
+Runengolem|Rune golem
+Rostiges Schwert|Rusty sword
+Einfaches Schwert|Simple sword
+Scharfes Schwert|Sharp sword
+Spitze Klinge|Pointed blade
+Magieklinge|Magic blade
+Runenschwert|Rune sword
+Elfenklinge|Elven blade
+Sturmklinge|Storm blade
+Drachentöter|Dragon slayer
+Seelensäger|Soul saw
+Legendäre Klinge|Legendary blade
+Sonnenklinge|Sun blade
+Flammschwert|Flame sword
+Götterschwert|Sword of the gods
+Klinge des Blutmondes|Blade of the blood moon
+Göttliche Klinge|Divine blade
+Holzkeule|Wooden club
+Sturmbeil|Storm axe
+Runenspalter|Rune cleaver
+Chaosklinge|Chaos blade
+Flammenspalter|Flame cleaver
+Weltenzerstörer|World destroyer
+Zerstörer der Schöpfung|Destroyer of creation
+Göttlicher Richter|Divine judge
+Messer|Knife
+Jagdmesser|Hunting knife
+Mondsichel|Crescent moon
+Schattenklinge|Shadow blade
+Glutdorn|Ember thorn
+Klinge des Untergangs|Blade of doom
+Dorn der Apokalypse|Thorn of the apocalypse
+Göttlicher Dorn|Divine thorn
+Kurzbogen|Short bow
+Langbogen|Long bow
+Jagdbogen|Hunting bow
+Elfenbogen|Elven bow
+Runenbogen|Rune bow
+Drachenbogen|Dragon bow
+Sonnenbogen|Sun bow
+Bogen der Unendlichkeit|Bow of infinity
+Bogen des Blutmondes|Bow of the blood moon
+Göttlicher Bogen|Divine bow
+Holzstab|Wooden staff
+Wanderstab|Walking staff
+Smaragdstab|Emerald staff
+Runenstab|Rune staff
+Kristallstab|Crystal staff
+Seelenstab|Soul staff
+Flammenstab|Flame staff
+Stab der Ewigkeit|Staff of eternity
+Stab der Apokalypse|Staff of the apocalypse
+Göttlicher Stab|Divine staff
+Lederhelm|Leather helmet
+Eisenhelm|Iron helmet
+Kettenkopfschutz|Chain coif
+Stahlhelm|Steel helmet
+Runenhelm|Rune helmet
+Schuppenkopf|Scale helmet
+Drachenhelm|Dragon helmet
+Schattenmaske|Shadow mask
+Legendärer Helm|Legendary helmet
+Götterhelm|Helmet of the gods
+Ewiger Helm|Eternal helmet
+Helm des Weltenendes|Helmet of world's end
+Helm des Blutmondes|Helmet of the blood moon
+Krone der Apokalypse|Crown of the apocalypse
+Göttlicher Helm|Divine helmet
+Leinenhemd|Linen shirt
+Lederrüstung|Leather armour
+Verstärkte Lederrüstung|Reinforced leather armour
+Kettenhemd|Chain mail
+Schuppenpanzer|Scale armour
+Plattenpanzer|Plate armour
+Kampfrüstung|Battle armour
+Drachenschuppen|Dragon scales
+Legendärer Harnisch|Legendary cuirass
+Himmelspanzer|Sky armour
+Götterpanzer|Armour of the gods
+Ewiger Harnisch|Eternal cuirass
+Rüstung des Blutpakts|Armour of the blood pact
+Harnisch des roten Mondes|Cuirass of the red moon
+Göttlicher Harnisch|Divine cuirass
+Lederhandschuhe|Leather gloves
+Webhandschuhe|Woven gloves
+Kettenfäustlinge|Chain mittens
+Kampfhandschuhe|Battle gloves
+Spitzhandschuhe|Spiked gloves
+Runenhandschuhe|Rune gloves
+Feuerhandschuhe|Fire gloves
+Schattengriff|Shadow grip
+Götterhandschuhe|Gloves of the gods
+Legendäre Fäuste|Legendary fists
+Ewige Fäuste|Eternal fists
+Klauen des Blutmondes|Claws of the blood moon
+Göttliche Fäuste|Divine fists
+Leinenhose|Linen trousers
+Lederhose|Leather trousers
+Kettenbeinschutz|Chain leggings
+Schuppenhose|Scale trousers
+Plattenbeinharnisch|Plate leggings
+Runenhose|Rune trousers
+Drachenbeinschutz|Dragon leggings
+Schattenhose|Shadow trousers
+Legendäre Beinschienen|Legendary greaves
+Himmelshose|Sky trousers
+Götterbeinschienen|Greaves of the gods
+Beinschienen des Blutmondes|Greaves of the blood moon
+Göttliche Beinschienen|Divine greaves
+Lederstiefel|Leather boots
+Reisestiefel|Travel boots
+Windstiefel|Wind boots
+Leichte Stiefel|Light boots
+Sturmstiefel|Storm boots
+Runenstiefel|Rune boots
+Geisterstiefel|Ghost boots
+Schattenstiefel|Shadow boots
+Götterstiefel|Boots of the gods
+Legendäre Stiefel|Legendary boots
+Ewige Stiefel|Eternal boots
+Stiefel des roten Todes|Boots of the red death
+Göttliche Stiefel|Divine boots
+Holzamulett|Wooden amulet
+Steinamulett|Stone amulet
+Glücksamulett|Lucky amulet
+Silberamulett|Silver amulet
+Amulett der Weisen|Amulet of the wise
+Mondamulett|Moon amulet
+Drachenamulett|Dragon amulet
+Schicksalsamulett|Amulet of fate
+Legendäres Amulett|Legendary amulet
+Himmelsauge|Eye of the sky
+Götteramulett|Amulet of the gods
+Ewiges Amulett|Eternal amulet
+Amulett des roten Chaos|Amulet of red chaos
+Göttliches Amulett|Divine amulet
+Eisenring|Iron ring
+Kupferring|Copper ring
+Silberring|Silver ring
+Bronzering|Bronze ring
+Saphirring|Sapphire ring
+Smaragdring|Emerald ring
+Rubinring|Ruby ring
+Diamantring|Diamond ring
+Legendärer Ring|Legendary ring
+Götterring|Ring of the gods
+Ewiger Ring|Eternal ring
+Ring der Unendlichkeit|Ring of infinity
+Ring des Blutmondes|Ring of the blood moon
+Siegel der Apokalypse|Seal of the apocalypse
+Göttlicher Ring|Divine ring
 `;
 
 export const EN = {};
@@ -2519,6 +2782,31 @@ export const EN_PATTERNS = [
   [/^Durchs Fernrohr entdeckt: (.+), etwa ([\d,.]+) km im (\S+)\. Wegpunkt gesetzt\.$/, (p, n, d) => `Spotted through the telescope: ${t(p)}, about ${n.replace(',', '.')} km to the ${t(d)}. Waypoint set.`],
   [/^(.+) hat die Melodie nachgespielt: Der Steinkreis öffnet sich!$/, '$1 played the melody: the stone circle opens!'],
   [/^(.+) hat die Station wieder eingeschaltet!$/, '$1 has switched the station back on!'],
+  // Abenteuermodus
+  [/^(.+) · (.+) · Level (\d+)$/, (x, a, b, l) => `${t(a)} · ${t(b)} · Level ${l}`],
+  [/^(\S+) · Level (\d+)( · )?$/, (x, a, l, e) => `${t(a)} · Level ${l}${e || ''}`],
+  [/^(.+) · Schaden ([\d.–]+)$/, (x, a, d) => `${t(a)} · Damage ${d}`],
+  [/^Set: (.+)$/, (x, a) => `Set: ${t(a)}`],
+  [/^Level (\d+)$/, 'Level $1'],
+  [/^([\d.]+) \/ ([\d.]+) EP$/, '$1 / $2 XP'],
+  [/^\+([\d.]+) EP$/, '+$1 XP'],
+  [/^([\d.]+) Gold$/, '$1 gold'],
+  [/^· ([\d,.]+) Schläge\/s$/, '· $1 hits/s'],
+  [/^−(\d+) % Schaden$/, '−$1 % damage'],
+  [/^Ab Level (\d+)$/, 'From level $1'],
+  [/^Dafür brauchst du Level (\d+)\.$/, 'You need level $1 for that.'],
+  [/^Schwächeres zerlegen \((\d+)\)$/, 'Dismantle weaker items ($1)'],
+  [/^(\d+) · Heiltrank kaufen$/, '$1 · Buy healing potion'],
+  [/^Tasche voll – verkauft für ([\d.]+) Gold$/, 'Bag full – sold for $1 gold'],
+  [/^Verloren: ([\d.]+) Gold$/, 'Lost: $1 gold'],
+  [/^\+([\d,]+) % Schaden und Leben$/, '+$1 % damage and health'],
+  [/^((?:\+?[\d,]+ % (?:Leben|Schaden|kritisch|Ausweichen)(?: · )?)+)( ab 4 Teilen)?$/, (x, a, b) => a.replace(/Leben/g, 'health').replace(/Schaden/g, 'damage').replace(/kritisch/g, 'critical').replace(/Ausweichen/g, 'dodge') + (b ? ' from 4 pieces' : '')],
+  [/^🔨 Hergestellt: (.+)$/, (x, a) => `🔨 Crafted: ${t(a)}`],
+  [/^(\d+) (?:Stück|Stücke) verwertet: (.+)$/, (x, n, a) => `${n} ${n === '1' ? 'item' : 'items'} recycled: ${a.replace(/Eisen/, 'iron').replace(/Stahl/, 'steel').replace(/Titan/, 'titanium').replace(/Gold/, 'gold')}`],
+  [/^⭐ (.+) erreicht Level (\d+)!$/, '⭐ $1 reaches level $2!'],
+  [/^💀 (.+) wurde besiegt\.$/, '💀 $1 was defeated.'],
+  [/^(.+) ist zu hart – mit deinem Level werden auch deine Werkzeuge besser\.$/, (x, a) => `${t(a)} is too hard – your tools improve with your level.`],
+  [/^(\D+) · (\d+)$/, (x, a, l) => `${t(a)} · ${l}`],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

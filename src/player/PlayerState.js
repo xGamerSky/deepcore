@@ -5,7 +5,8 @@
 import { playerStats } from '../progression/UpgradeManager.js';
 import { cargoCount, isGearItem } from '../resources/Economy.js';
 
-export function createPlayerState(worldId, profile) {
+/** adventure: Abenteuermodus – Waffe, einfache Werkzeuge und Fackeln gehören von Anfang an dazu */
+export function createPlayerState(worldId, profile, adventure = false) {
   return {
     key: `${worldId}:${profile.profileId}`,
     worldId,
@@ -13,7 +14,7 @@ export function createPlayerState(worldId, profile) {
     name: profile.name,
     inventory: {},
     /** Ausbaustufe je Werkzeugart (0 = nicht vorhanden) */
-    tools: { shovel: 1, pickaxe: 0, power: 0 },
+    tools: adventure ? { shovel: 1, pickaxe: 1, axe: 1, power: 0 } : { shovel: 1, pickaxe: 0, power: 0 },
     activeTool: 'shovel',
     /** Gegenstand in der Hand statt Werkzeug: null | 'ladder' | 'hook' */
     activeItem: null,
@@ -23,6 +24,15 @@ export function createPlayerState(worldId, profile) {
     position: null,
     stats: { blocksMined: 0, earned: 0, deepest: 0, playTimeS: 0 },
     savedAt: 0,
+    ...(adventure
+      ? {
+          inventory: { torch: 12 },
+          gear: { compass: 1 },
+          hotbar: ['item:weapon', 'tool:pickaxe', 'tool:axe', 'tool:shovel', 'item:torch', null, null, null, null].map((s) => (s ? { t: s.split(':')[0], k: s.split(':')[1] } : null)),
+          hotSel: 0,
+          hotSeen: { 'item:weapon': 1, 'tool:pickaxe': 1, 'tool:axe': 1, 'tool:shovel': 1, 'item:torch': 1 },
+        }
+      : {}),
   };
 }
 

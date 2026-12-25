@@ -1,0 +1,292 @@
+/**
+ * Regeln des Abenteuermodus: Level, Ausrüstung, Waffen, Schmied, Monster. Reine Rechnung ohne Bild und Netz –
+ * Host (AdventureHost.js), Anzeige (AdventureUI.js) und Tests benutzen dieselben Werte.
+ *
+ * Ausrüstung, Seltenheiten, Set-Boni, Heldenwerte je Level und Schmied stammen aus „Autobattle“ (eigenes Spiel des
+ * Autors): dieselben Faktoren und Namen. Eigene Werte hier: Erfahrungskurve, Monster und die Waffenarten.
+ *
+ * Es gibt keine Klassen: Jeder kann alles tragen, die Waffe in der Hand bestimmt Angriff und Fähigkeit.
+ */
+
+export const isAdventure = (state) => state?.meta?.mode === 'adventure';
+
+export const MAX_LEVEL = 60;
+
+/** Seltenheiten. mult: Faktor auf alle Werte, w: Gewicht beim Würfeln (Göttlich gibt es nur beim Schmied) */
+export const RARITIES = [
+  { q: 'n', name: 'Normal', mult: 1, w: 50, color: '#c8c8c8' },
+  { q: 'u', name: 'Ungewöhnlich', mult: 1.4, w: 28, color: '#4fdc4a' },
+  { q: 'r', name: 'Selten', mult: 1.9, w: 14, color: '#4aa0ff' },
+  { q: 'e', name: 'Episch', mult: 2.6, w: 4, color: '#b768f5' },
+  { q: 'l', name: 'Legendär', mult: 3.5, w: 1.5, color: '#ff9130' },
+  { q: 'k', name: 'Mystisch', mult: 5, w: 0.3, color: '#ff4a4a' },
+  { q: 'm', name: 'Einzigartig', mult: 8, w: 0.05, color: '#f0d820' },
+  { q: 'g', name: 'Göttlich', mult: 10.5, w: 0, color: '#ff7ad0' },
+];
+/** ab dieser Seltenheit gehört ein Stück zu einem Set und braucht der Schmied Stahl */
+export const EPIC = 3;
+const MYTHIC = 5;
+export const DIVINE = 7;
+
+/** Ausrüstungsplätze mit Werten je Level: d Schaden, h Leben, k kritische Treffer (%), a Rüstung */
+export const SLOTS = {
+  weapon: { name: 'Waffe', d: 0.7, h: 0, k: 0.15, a: 0 },
+  helmet: { name: 'Helm', d: 0, h: 2.5, k: 0, a: 1.4 },
+  chest: { name: 'Rüstung', d: 0, h: 5, k: 0, a: 1.8 },
+  gloves: { name: 'Handschuhe', d: 0.3, h: 0, k: 0.15, a: 0.5 },
+  legs: { name: 'Hose', d: 0, h: 3, k: 0, a: 1 },
+  boots: { name: 'Stiefel', d: 0, h: 1.5, k: 0.05, a: 0.6 },
+  amulet: { name: 'Amulett', d: 0.4, h: 1, k: 0.2, a: 0 },
+  ring: { name: 'Ring', d: 0.5, h: 0.5, k: 0.1, a: 0 },
+};
+export const SLOT_KEYS = Object.keys(SLOTS);
+
+/** Sets: ab 4 Teilen wirkt der Bonus, bis 7 Teile wächst er. armorCap/critCap: Grenzen in Prozent */
+export const SETS = {
+  w: { name: 'Wächter', color: '#5fb85f', base: { hp: 25 }, per: { hp: 5 }, armorCap: 50, critCap: 25 },
+  v: { name: 'Vollstrecker', color: '#e05a5a', base: { dmg: 10, crit: 2, hp: 2 }, per: { dmg: 5, crit: 1, hp: 1 }, armorCap: 25, critCap: 60 },
+  s: { name: 'Schatten', color: '#6a9be0', base: { dodge: 10, hp: 0 }, per: { dodge: 5, hp: 1 }, armorCap: 35, critCap: 40 },
+};
+const NO_SET = { armorCap: 15, critCap: 50 };
+const SET_MIN = 4,
+  SET_MAX = 7;
+/** Göttlich-Set: zählt alle göttlichen Teile und wirkt zusätzlich */
+const DIVINE_SET = { base: 25, per: 3.75, max: 8 };
+
+/**
+ * Waffen. dmg: Schaden je Schlag (Faktor), every: Abstand der Schläge (s), range: Reichweite (m),
+ * arc: halber Trefferwinkel (Bogenmaß), shot: Fernkampf mit Geschossgeschwindigkeit (m/s), set: Set ab Episch
+ * special: Rechtsklick, cost: Ausdauer, cd: Abklingzeit (s)
+ */
+export const WEAPONS = {
+  sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 3.3, arc: 0.75, push: 3, special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 4, arc: Math.PI, push: 5 } },
+  heavy: { name: 'Schwere Klinge', set: 'v', dmg: 2.2, every: 0.95, range: 3.6, arc: 0.6, push: 7, special: { name: 'Erdstoß', desc: 'Schleudert Gegner im Umkreis weg und betäubt sie', cost: 45, cd: 7, dmg: 2.6, range: 5.5, arc: Math.PI, push: 9, stun: 1.8 } },
+  dagger: { name: 'Dolch', set: 's', dmg: 0.62, every: 0.27, range: 2.7, arc: 0.6, push: 1, special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 } },
+  bow: { name: 'Bogen', set: 's', dmg: 1.2, every: 0.7, range: 45, shot: 34, push: 2, special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 4, dmg: 1.1, shots: [-0.12, 0, 0.12] } },
+  staff: { name: 'Zauberstab', set: 'w', dmg: 0.95, every: 0.6, range: 32, shot: 22, magic: true, push: 1, special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 10, heal: 0.35, range: 9 } },
+};
+export const WEAPON_KEYS = Object.keys(WEAPONS);
+
+/** Namen je Seltenheit (n u r e l k m g) */
+const NAMES = {
+  sword: [['Rostiges Schwert', 'Einfaches Schwert'], ['Scharfes Schwert', 'Spitze Klinge'], ['Magieklinge', 'Runenschwert', 'Elfenklinge', 'Sturmklinge'], ['Drachentöter', 'Seelensäger'], ['Legendäre Klinge', 'Sonnenklinge', 'Flammschwert'], ['Götterschwert'], ['Klinge des Blutmondes'], ['Göttliche Klinge']],
+  heavy: [['Holzkeule'], ['Sturmbeil'], ['Runenspalter'], ['Chaosklinge'], ['Flammenspalter'], ['Weltenzerstörer'], ['Zerstörer der Schöpfung'], ['Göttlicher Richter']],
+  dagger: [['Messer'], ['Jagdmesser'], ['Mondsichel'], ['Schattenklinge'], ['Glutdorn'], ['Klinge des Untergangs'], ['Dorn der Apokalypse'], ['Göttlicher Dorn']],
+  bow: [['Kurzbogen', 'Langbogen'], ['Jagdbogen'], ['Elfenbogen', 'Runenbogen'], ['Drachenbogen'], ['Sonnenbogen'], ['Bogen der Unendlichkeit'], ['Bogen des Blutmondes'], ['Göttlicher Bogen']],
+  staff: [['Holzstab', 'Wanderstab'], ['Smaragdstab'], ['Runenstab', 'Kristallstab'], ['Seelenstab'], ['Flammenstab'], ['Stab der Ewigkeit'], ['Stab der Apokalypse'], ['Göttlicher Stab']],
+  helmet: [['Lederhelm', 'Eisenhelm'], ['Kettenkopfschutz', 'Stahlhelm'], ['Runenhelm', 'Schuppenkopf'], ['Drachenhelm', 'Schattenmaske'], ['Legendärer Helm', 'Götterhelm'], ['Ewiger Helm', 'Helm des Weltenendes'], ['Helm des Blutmondes', 'Krone der Apokalypse'], ['Göttlicher Helm']],
+  chest: [['Leinenhemd', 'Lederrüstung'], ['Verstärkte Lederrüstung', 'Kettenhemd'], ['Schuppenpanzer', 'Plattenpanzer'], ['Kampfrüstung', 'Drachenschuppen'], ['Legendärer Harnisch', 'Himmelspanzer'], ['Götterpanzer', 'Ewiger Harnisch'], ['Rüstung des Blutpakts', 'Harnisch des roten Mondes'], ['Göttlicher Harnisch']],
+  gloves: [['Lederhandschuhe', 'Webhandschuhe'], ['Kettenfäustlinge', 'Kampfhandschuhe'], ['Spitzhandschuhe', 'Runenhandschuhe'], ['Feuerhandschuhe', 'Schattengriff'], ['Götterhandschuhe', 'Legendäre Fäuste'], ['Ewige Fäuste'], ['Klauen des Blutmondes'], ['Göttliche Fäuste']],
+  legs: [['Leinenhose', 'Lederhose'], ['Kettenbeinschutz', 'Schuppenhose'], ['Plattenbeinharnisch', 'Runenhose'], ['Drachenbeinschutz', 'Schattenhose'], ['Legendäre Beinschienen', 'Himmelshose'], ['Götterbeinschienen'], ['Beinschienen des Blutmondes'], ['Göttliche Beinschienen']],
+  boots: [['Lederstiefel', 'Reisestiefel'], ['Windstiefel', 'Leichte Stiefel'], ['Sturmstiefel', 'Runenstiefel'], ['Geisterstiefel', 'Schattenstiefel'], ['Götterstiefel', 'Legendäre Stiefel'], ['Ewige Stiefel'], ['Stiefel des roten Todes'], ['Göttliche Stiefel']],
+  amulet: [['Holzamulett', 'Steinamulett'], ['Glücksamulett', 'Silberamulett'], ['Amulett der Weisen', 'Mondamulett'], ['Drachenamulett', 'Schicksalsamulett'], ['Legendäres Amulett', 'Himmelsauge'], ['Götteramulett', 'Ewiges Amulett'], ['Amulett des roten Chaos'], ['Göttliches Amulett']],
+  ring: [['Eisenring', 'Kupferring'], ['Silberring', 'Bronzering'], ['Saphirring', 'Smaragdring'], ['Rubinring', 'Diamantring'], ['Legendärer Ring', 'Götterring'], ['Ewiger Ring', 'Ring der Unendlichkeit'], ['Ring des Blutmondes', 'Siegel der Apokalypse'], ['Göttlicher Ring']],
+};
+export const itemName = (it) => {
+  const list = NAMES[it.s === 'weapon' ? it.w : it.s][it.r];
+  return list[it.n % list.length];
+};
+/** Name der Bilddatei (public/assets/adventure/items bzw. hand) */
+export const itemArt = (it) => (it.s === 'weapon' ? `${RARITIES[it.r].q}_${it.w}` : `${RARITIES[it.r].q}${it.c && it.c !== 'w' ? it.c : ''}_${it.s}`);
+
+/** Seltenheit würfeln; luck > 1 macht seltene Stücke häufiger */
+export function rollRarity(rnd, luck = 1) {
+  const w = RARITIES.map((r, i) => r.w * Math.pow(luck, i));
+  let x = rnd() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < w.length; i++) if ((x -= w[i]) < 0) return i;
+  return 0;
+}
+
+let itemSeq = 0;
+const SET_KEYS = Object.keys(SETS);
+/** Ausrüstungsstück erzeugen. Werte = Platz × Level × Seltenheit */
+export function makeItem(rnd, level, { slot = null, weapon = null, rarity = null, set = null, luck = 1 } = {}) {
+  const s = slot || (rnd() < 0.26 ? 'weapon' : SLOT_KEYS[1 + Math.floor(rnd() * (SLOT_KEYS.length - 1))]),
+    def = SLOTS[s],
+    r = rarity ?? rollRarity(rnd, luck),
+    l = Math.max(1, Math.min(MAX_LEVEL, Math.round(level))),
+    k = l * RARITIES[r].mult;
+  const it = { id: `i${Date.now().toString(36)}${(itemSeq++).toString(36)}${Math.floor(rnd() * 1296).toString(36)}`, s, l, r, n: Math.floor(rnd() * 12) };
+  if (s === 'weapon') {
+    it.w = weapon || WEAPON_KEYS[Math.floor(rnd() * WEAPON_KEYS.length)];
+    // Spanne: Die Waffe streut um diesen Anteil ihres Schadens nach oben und unten
+    it.sp = Math.round(rnd() * 60) / 100;
+  }
+  if (r >= EPIC) it.c = s === 'weapon' ? WEAPONS[it.w].set : set || SET_KEYS[Math.floor(rnd() * 3)];
+  if (def.d) it.d = Math.max(1, Math.round(def.d * k));
+  if (def.h) it.h = Math.max(1, Math.round(def.h * k));
+  if (def.k) it.k = Math.round(def.k * k * 10) / 10;
+  if (def.a) it.a = Math.max(1, Math.round(def.a * k));
+  return it;
+}
+
+/** grober Wert eines Stücks zum Vergleichen (Waffen verschiedener Art sind gleich stark) */
+export const itemPower = (it) => (it ? Math.round((it.d || 0) * 10 + (it.h || 0) * 1 + (it.a || 0) * 2.5 + (it.k || 0) * 4) : 0);
+export const itemGold = (it) => Math.max(1, Math.round(it.l * RARITIES[it.r].mult * 1.5));
+
+// ------------------------------------------------------------------ Schmied
+
+export const MATS = { e: { name: 'Eisen', color: '#b9c0c8' }, s: { name: 'Stahl', color: '#7fb2e8' }, t: { name: 'Titan', color: '#ff7ad0' } };
+/** Zerlegen: Ausbeute aus Level × Seltenheit */
+export function dismantle(it) {
+  const k = it.l * RARITIES[it.r].mult;
+  return { e: Math.max(1, Math.round(k * 0.4)), s: it.r >= EPIC ? Math.round(k * 0.12) : 0, t: it.r >= MYTHIC ? Math.max(1, Math.round(it.l * 0.04)) : 0 };
+}
+/** Herstellen: bis Selten aus Eisen, ab Episch aus Stahl, Göttlich zusätzlich aus Titan */
+export function craftCost(level, r) {
+  const k = level * RARITIES[r].mult;
+  return { e: r < EPIC ? Math.max(1, Math.round(k * 0.8)) : 0, s: r >= EPIC ? Math.max(1, Math.round(k * 0.5)) : 0, t: r === DIVINE ? Math.max(1, Math.round(k * 0.02)) : 0 };
+}
+/** Natürliche Erze geben beim Abbauen sofort Schmiedematerial */
+const ORE_MATS = { coal: { e: 1 }, copper: { e: 1 }, tin: { e: 1 }, iron: { e: 3 }, silver: { s: 1 }, gold: { s: 1 }, platinum: { s: 2 }, titanium: { t: 1 } };
+/** @returns {{e:number,s:number,t:number}|null} Material aus einer Ladung abgebauter Rohstoffe */
+export function oreMats(items) {
+  const out = { e: 0, s: 0, t: 0 };
+  for (const [k, n] of Object.entries(items)) for (const [m, per] of Object.entries(ORE_MATS[k] || {})) out[m] += per * n;
+  return out.e + out.s + out.t ? out : null;
+}
+export const canPay = (mat, cost) => Object.keys(MATS).every((k) => (mat[k] || 0) >= cost[k]);
+
+// ------------------------------------------------------------------ Held
+
+/** Ausbaustufe von Spitzhacke, Axt und Schaufel: wächst mit dem Helden (Level 5, 10 und 15) */
+export const toolLevel = (level) => Math.min(4, 1 + Math.floor(level / 5));
+/** bis zu dieser Härte kommt die beste Spitzhacke; Bohrer gibt es im Abenteuermodus nicht */
+export const MAX_HARDNESS = 5;
+
+export const BAG_SIZE = 40;
+export const MAX_POTIONS = 20;
+export const POTION = { heal: 0.45, cd: 8 };
+export const potionPrice = (level) => 10 + level * 4;
+
+/** Erfahrung bis zum nächsten Level: anfangs rund 6 Siege, auf Level 50 rund 35 */
+const xpOf = (level) => 4 + level * 4.5;
+export const xpFor = (level) => Math.round(xpOf(level) * (5 + level * 0.6));
+
+/** Neuer Held: rostiges Schwert, Leinenhemd, drei Heiltränke */
+export function newHero() {
+  const mid = () => 0;
+  return {
+    level: 1,
+    xp: 0,
+    gold: 0,
+    hp: 105,
+    potions: 3,
+    mat: { e: 0, s: 0, t: 0 },
+    gear: { weapon: makeItem(mid, 1, { slot: 'weapon', weapon: 'sword', rarity: 0 }), chest: makeItem(mid, 1, { slot: 'chest', rarity: 0 }) },
+    bag: [],
+    kills: 0,
+    deaths: 0,
+  };
+}
+
+/** Gespeicherten Helden prüfen (alte oder beschädigte Stände) */
+export function loadHero(h) {
+  if (!h || typeof h !== 'object') return newHero();
+  const n = (v, lo, hi, def) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def);
+  const good = (it) => it && Object.hasOwn(SLOTS, it.s) && RARITIES[it.r] && typeof it.id === 'string' && Number.isInteger(it.n) && it.l >= 1 && it.l <= MAX_LEVEL && (it.s !== 'weapon' || Object.hasOwn(WEAPONS, it.w)) && (!it.c || Object.hasOwn(SETS, it.c)) && ['d', 'h', 'k', 'a', 'sp'].every((k) => it[k] === undefined || Number.isFinite(it[k]));
+  const gear = {};
+  for (const s of SLOT_KEYS) if (good(h.gear?.[s]) && h.gear[s].s === s) gear[s] = h.gear[s];
+  if (!gear.weapon) gear.weapon = newHero().gear.weapon;
+  const mat = Object.fromEntries(Object.keys(MATS).map((k) => [k, Math.floor(n(h.mat?.[k], 0, 1e9, 0))]));
+  return { level: Math.floor(n(h.level, 1, MAX_LEVEL, 1)), xp: n(h.xp, 0, 1e9, 0), gold: Math.floor(n(h.gold, 0, 1e12, 0)), hp: n(h.hp, 0, 1e6, 100), potions: Math.floor(n(h.potions, 0, MAX_POTIONS, 0)), mat, gear, bag: (Array.isArray(h.bag) ? h.bag : []).filter(good).slice(0, BAG_SIZE), kills: n(h.kills, 0, 1e9, 0), deaths: n(h.deaths, 0, 1e9, 0) };
+}
+
+/** Getragene Teile je Set und wirkende Boni: { count: {w,v,s,g}, active: 'w'|…|null, hp, dmg, crit, dodge } (Prozent) */
+export function setBonus(gear) {
+  const count = { w: 0, v: 0, s: 0, g: 0 };
+  for (const it of Object.values(gear)) {
+    if (!it || it.r < EPIC) continue;
+    if (it.c) count[it.c]++;
+    if (it.r === DIVINE) count.g++;
+  }
+  const out = { count, active: null, hp: 0, dmg: 0, crit: 0, dodge: 0 };
+  const best = SET_KEYS.reduce((a, b) => (count[b] > count[a] ? b : a));
+  if (count[best] >= SET_MIN) {
+    out.active = best;
+    const more = Math.min(count[best], SET_MAX) - SET_MIN;
+    for (const [k, v] of Object.entries(SETS[best].base)) out[k] = v + (SETS[best].per[k] || 0) * more;
+  }
+  if (count.g >= SET_MIN) {
+    out.divine = DIVINE_SET.base + DIVINE_SET.per * (Math.min(count.g, DIVINE_SET.max) - SET_MIN);
+  }
+  return out;
+}
+
+/** Werte eines Helden aus Level und Ausrüstung */
+export function heroStats(h) {
+  const l = h.level - 1,
+    sum = { d: 0, h: 0, k: 0, a: 0 };
+  for (const it of Object.values(h.gear)) if (it) for (const k of Object.keys(sum)) sum[k] += it[k] || 0;
+  const set = setBonus(h.gear),
+    cap = SETS[set.active] || NO_SET,
+    weapon = WEAPONS[h.gear.weapon?.w] || WEAPONS.sword,
+    more = (1 + set.dmg / 100) * (1 + (set.divine || 0) / 100),
+    spread = Math.round((h.gear.weapon?.d || 0) * (h.gear.weapon?.sp || 0));
+  const lo = (3 + l * 2 + sum.d - spread) * more,
+    hi = (5 + l * 3 + sum.d + spread) * more;
+  return {
+    maxHp: Math.round((100 + l * 22 + sum.h) * (1 + set.hp / 100) * (1 + (set.divine || 0) / 100)),
+    armor: sum.a,
+    /** Schaden vor dem Waffenfaktor */
+    min: Math.max(1, Math.round(lo)),
+    max: Math.max(1, Math.round(hi)),
+    crit: Math.min(cap.critCap, 5 + sum.k + set.crit),
+    /** Schadensminderung in Prozent gegen einen Gegner gleichen Levels */
+    soak: Math.min(cap.armorCap, (sum.a / (sum.a + h.level * 15)) * 100),
+    armorCap: cap.armorCap,
+    dodge: set.dodge,
+    every: weapon.every,
+    regen: 1 + h.level * 0.25,
+    set,
+    weapon,
+  };
+}
+/** Anteil des Schadens, der durch die Rüstung kommt; gegen höhere Gegner schützt sie weniger */
+export const soak = (st, level) => 1 - Math.min(st.armorCap, (st.armor / (st.armor + level * 15)) * 100) / 100;
+
+// ------------------------------------------------------------------ Monster
+
+/**
+ * Monster. hp/dmg: Faktoren auf die Werte ihres Levels, r/h: Körper (m), speed: m/s, reach: Angriffsweite,
+ * wind: Ausholen (s) – so lange sieht man den Angriff kommen –, every: Pause danach, shot: Fernkampf, night: nur nachts,
+ * pack: tritt in Gruppen auf, lead: Name und Bild des Anführers, pic: Bild, w: Häufigkeit
+ */
+export const MOBS = {
+  slime: { name: 'Schleim', pic: 'schleim', lead: ['Riesenschleim', 'schleim'], hp: 0.8, dmg: 0.75, r: 0.45, h: 0.8, speed: 2.4, reach: 1.7, wind: 0.55, every: 1.3, see: 11, hop: true, pack: 2, from: 1, w: 5 },
+  goblin: { name: 'Goblin-Krieger', pic: 'goblin_krieger', lead: ['Goblin-Häuptling', 'goblin_haeuptling'], hp: 1, dmg: 1, r: 0.35, h: 1.35, speed: 3.9, reach: 2, wind: 0.5, every: 1.2, see: 16, pack: 2, from: 1, w: 5 },
+  wolf: { name: 'Tollwütiger Wolf', pic: 'tollwuetiger_wolf', lead: ['Fluchwolf', 'fluchwolf'], hp: 0.85, dmg: 0.95, r: 0.5, h: 0.95, speed: 5.2, reach: 1.9, wind: 0.4, every: 1.1, see: 19, pack: 2, from: 2, w: 3.5 },
+  archer: { name: 'Goblin-Bogenschütze', pic: 'goblin_bogenschuetze', lead: ['Goblin-Meisterschütze', 'goblin_bogenschuetze'], hp: 0.7, dmg: 0.85, r: 0.35, h: 1.35, speed: 3.4, reach: 20, wind: 0.8, every: 1.9, see: 22, shot: 19, from: 2, w: 2.5 },
+  spider: { name: 'Höhlenspinne', pic: 'kanalspinne', lead: ['Spinnenkönigin', 'kanalspinne'], hp: 0.75, dmg: 0.9, r: 0.6, h: 0.8, speed: 4.9, reach: 1.9, wind: 0.35, every: 1, see: 15, deep: 5, from: 3, w: 2.5 },
+  shaman: { name: 'Goblin-Schamane', pic: 'goblin_schamane', lead: ['Goblin-Oberschamane', 'goblin_schamane'], hp: 0.75, dmg: 1.15, r: 0.35, h: 1.4, speed: 3.2, reach: 17, wind: 0.9, every: 2.3, see: 20, shot: 13, magic: true, from: 4, w: 2 },
+  phantom: { name: 'Nebelphantom', pic: 'nebelphantom', lead: ['Ruheloses Phantom', 'nebelphantom'], hp: 0.65, dmg: 1.1, r: 0.4, h: 1.7, speed: 4.2, reach: 14, wind: 0.7, every: 1.9, see: 22, shot: 16, magic: true, float: true, from: 2, night: true, w: 4 },
+  troll: { name: 'Waldtroll', pic: 'waldtroll', lead: ['Trollkönig', 'trollkoenig'], hp: 2.8, dmg: 1.9, r: 0.75, h: 2.6, speed: 3.1, reach: 3.1, wind: 0.95, every: 1.9, see: 18, big: true, from: 5, w: 1.3 },
+  orc: { name: 'Ork-Krieger', pic: 'ork_krieger', lead: ['Ork-Kriegsfürst', 'ork_kriegsfuerst'], hp: 1.5, dmg: 1.35, r: 0.5, h: 1.95, speed: 3.8, reach: 2.4, wind: 0.6, every: 1.4, see: 18, pack: 1, from: 8, w: 4 },
+  golem: { name: 'Steingolem', pic: 'steingolem', lead: ['Runengolem', 'runengolem'], hp: 3.6, dmg: 2.1, r: 0.85, h: 2.5, speed: 2.3, reach: 3, wind: 1.1, every: 2.2, see: 13, big: true, deep: 4, from: 10, w: 1.3 },
+};
+/** Anführer: größer, zäher, bessere Beute */
+export const ELITE = { hp: 3.2, dmg: 1.45, size: 1.35, xp: 5, chance: 0.07 };
+export const mobName = (kind, elite) => (elite ? MOBS[kind].lead[0] : MOBS[kind].name);
+export const mobPic = (kind, elite) => (elite ? MOBS[kind].lead[1] : MOBS[kind].pic);
+
+/** Leben und Schaden wachsen etwas schneller als das Level, weil auch die Ausrüstung besser wird */
+export const mobHp = (kind, level, elite) => Math.round((10 + 14 * Math.pow(level, 1.12)) * MOBS[kind].hp * (elite ? ELITE.hp : 1));
+export const mobDmg = (kind, level, elite) => (5 + 4.6 * Math.pow(level, 1.07)) * MOBS[kind].dmg * (elite ? ELITE.dmg : 1);
+/** Erfahrung für einen Sieg; viel schwächere Monster lohnen sich kaum noch */
+export const mobXp = (kind, level, elite, heroLevel) => {
+  const diff = level - heroLevel;
+  const k = diff >= 0 ? Math.min(1.5, 1 + diff * 0.1) : Math.max(0.05, 1 + diff * 0.16);
+  return Math.max(1, Math.round(xpOf(level) * (0.6 + MOBS[kind].hp * 0.4) * (elite ? ELITE.xp : 1) * k));
+};
+/** Beute höchstens zwei Level über dem Helden, damit er sie bald tragen kann */
+export const lootLevel = (mobLevel, heroLevel) => Math.max(1, Math.min(mobLevel, heroLevel + 2));
+
+/** Je weiter vom Startpunkt weg und je tiefer, desto höher das Level; die ersten 70 m oben sind friedlich */
+export const SAFE_R = 70;
+export const zoneLevel = (dist, depth = 0) => Math.max(1, Math.min(MAX_LEVEL, 1 + Math.floor(Math.max(0, dist - SAFE_R) / 110 + Math.max(0, depth - 10) / 40)));
+
+/** Ausweichen: so lange ist man unverwundbar (s), Ausdauer */
+export const DODGE = { cost: 28, safe: 0.42, cd: 0.6 };
+export const STAMINA = { max: 100, regen: 22 };
+/** Anteil des Goldes, das man bei einer Niederlage verliert */
+export const DEATH_TAX = 0.1;

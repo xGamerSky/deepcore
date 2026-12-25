@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Neuer Spielmodus Abenteuer:** Wählt beim Erstellen einer Welt „Abenteuer“ statt „Bergbau“. Ohne Maschinen und Rakete, dafür mit Monstern, Leveln und Ausrüstung, allein oder zusammen
+- **Zehn Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Spinnen, Trolle, Orks, Golems und mehr. Je weiter weg vom Startpunkt und je tiefer, desto stärker – nachts kommen Phantome dazu
+- **Held mit Level bis 60:** Leben, Ausdauer, Ausweichen und Heiltränke. Wer besiegt wird, verliert nur etwas Gold
+- **Ausrüstung in acht Seltenheiten:** Fünf Waffenarten mit eigener Fähigkeit, sieben Rüstungs- und Schmuckteile und drei Sets
+- **Schmied:** Zerlegt alte Stücke und stellt aus Eisen, Stahl und Titan neue her. Abgebaute Erze geben ebenfalls Material
+
 **Neu in 0.12.1 – Orte auf Terra und neue Musik**
 
 - **Orte auf Terra (nur neue Welten):** Burgruinen, versunkene Tempel, Windmühlen, Schiffswracks am Strand, alte Mineneingänge, Brunnen, verlassene Lagerfeuer und Wegweiser

@@ -11,6 +11,8 @@ export const foodInBag = (ps) => FOODS.find((k) => ps.inventory?.[k] > 0) || nul
 export const placeableKeys = (ps) => Object.keys(ps.inventory || {}).filter((k) => ps.inventory[k] > 0 && isPlaceable(k));
 
 export const HOT_ITEMS = [
+  // Abenteuermodus: die angelegte Waffe (ps.weapon setzt AdventureClient.js, wird nicht gespeichert)
+  { key: 'weapon', slot: 1, name: 'Waffe', icon: 'weapon', url: (ps) => ps.weapon?.url || '', title: (ps) => ps.weapon?.name || 'Waffe', has: (ps) => !!ps.weapon, info: (ps) => ps.weapon?.info || '' },
   { key: 'ladder', slot: 4, name: 'Leiter', icon: 'ladder', has: (ps) => ps.inventory.ladder > 0, info: (ps) => `${ps.inventory.ladder || 0}`, count: true },
   { key: 'hook', slot: 5, name: 'Enterhaken', icon: 'hook', has: (ps) => !!ps.gear?.hook, info: () => '[F] · 24 m' },
   { key: 'torch', slot: 6, name: 'Fackel', icon: 'torch', has: (ps) => ps.inventory.torch > 0, info: (ps) => `${ps.inventory.torch || 0}`, count: true },

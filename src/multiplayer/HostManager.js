@@ -6,6 +6,8 @@
  * Reichweite, Werkzeug, Kosten usw., wendet das Ergebnis an und verteilt die
  * Änderungen als kompakte, nummerierte Event-Pakete (rev).
  */
+import { AdventureHost } from '../adventure/AdventureHost.js';
+import { isAdventure } from '../adventure/Rules.js';
 import { PLANET_BY_KEY, planetByKey, travelBlocker } from '../progression/PlanetManager.js';
 import { WP_COLORS } from '../ui/MapUI.js';
 import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
@@ -86,6 +88,8 @@ export class HostManager {
     /** Planet, dessen Daten gerade in this.state und den Laufzeitfeldern stehen */
     this.cur = this.home;
     this.worldEvents = new WorldEvents(this);
+    /** Abenteuermodus: Helden, Monster und Kampf */
+    this.adventure = isAdventure(this.state) ? new AdventureHost(this) : null;
     /** Laufzeitdaten der übrigen geladenen Planeten: key -> { …PLANET_RUNTIME } */
     this.pctx = {};
     /** Ereignisse für alle Planeten (Wirtschaft, Statistik …) */
@@ -1094,11 +1098,12 @@ export class HostManager {
     const prevTime = Number.isFinite(meta.dayTime) ? meta.dayTime : DAY_START;
     meta.dayTime = (prevTime + dt) % DAY_LEN;
     if (meta.dayTime < prevTime) meta.day = (meta.day || 0) + 1;
-    this.ensureContracts();
+    if (!this.adventure) this.ensureContracts();
     // Planet des Hosts, dann die Planeten, auf denen gerade Mitspieler sind
     this.updatePlanet(dt, active);
     for (const key of this.otherPlanets()) this.withPlanet(key, () => this.updatePlanet(dt, active));
-    this.worldEvents.tickTrader(dt);
+    if (this.adventure) this.adventure.update(dt);
+    else this.worldEvents.tickTrader(dt);
     this.flush();
     // Spielerpositionen verteilen (jeder sieht nur die Spieler auf seinem Planeten)
     this.posTimer -= dt;
@@ -1150,7 +1155,7 @@ export class HostManager {
     this.fluids.update(dt);
     this.growSaplings(dt);
     this.updateFishing(dt);
-    this.worldEvents.update(dt);
+    if (!this.adventure) this.worldEvents.update(dt);
     this.updateRocket();
     // Dynamit
     for (let i = this.blasts.length - 1; i >= 0; i--) {
@@ -1208,6 +1213,7 @@ export class HostManager {
         if (msg.t === 'mine') return this.reply(id, { t: 'mineFail', x: msg.x, y: msg.y, z: msg.z, why: quiet ? '' : why });
         return quiet ? undefined : this.fail(id, why);
       }
+      if (this.adventure?.handle(pl, msg)) return;
       switch (msg.t) {
         case 'pos':
           // aktiv = bewegt sich, sieht sich um oder baut ab
@@ -1509,6 +1515,7 @@ export class HostManager {
     }
     delete items.none; // Laub ergibt nichts
     if (!n) return rejected('');
+    this.adventure?.onMined(pl, items);
     // Aufnahme-Filter des Spielers: ausgeschlossene Rohstoffe werden nicht aufgenommen (und bleiben nicht liegen)
     for (const k of Object.keys(items)) if (!pickupAllowed(pl.loadout.skip, k)) delete items[k];
     addItems(items, back);

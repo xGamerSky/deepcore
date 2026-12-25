@@ -211,8 +211,9 @@ export class AchievementTracker {
 
   unlock(id) {
     const a = ACH_BY_ID[id];
-    if (!a || this.ps.achievements[id]) return;
     const g = this.game;
+    // Errungenschaften bringen Credits für den Bergbau – im Abenteuermodus gibt es sie nicht
+    if (!a || this.ps.achievements[id] || g.adventure) return;
     this.ps.achievements[id] = Date.now();
     g.ui.toast(`${a.icon} Errungenschaft: ${a.name}${a.reward ? ` (+${a.reward} ¢)` : ''}`, 'achievement', 5000);
     g.sound.play('fanfare');

@@ -225,6 +225,18 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
   - Animiertes Wasser und animierte Lava.
 - **Sounds:** Jeder Block hat einen eigenen, synthetisierten Abbau-Sound (Knirschen, Rieseln, Steinklacken, Metallklingen, Kristallglocken, Geigerzähler …) – kurz bei jedem Schlag, voll beim Zerbrechen. Dazu Schritte und Landungen passend zum Untergrund (Gras, Sand, Schnee, Sumpf, Holzboden, Gestein).
 
+### Abenteuermodus
+
+Beim Erstellen einer Welt gibt es zwei Modi: **Bergbau** (alles oben Beschriebene) und **Abenteuer**. Im Abenteuer gibt es keine Maschinen, keinen Shop und keine Rakete:
+
+- **Kampf:** Linksklick greift an, Rechtsklick löst die Fähigkeit der Waffe aus, Q weicht aus (dabei unverwundbar), C trinkt einen Heiltrank. Monster holen sichtbar aus, wer zur Seite geht, wird verfehlt.
+- **Monster:** Zehn Arten mit Anführern. Das Level steigt mit der Entfernung vom Startpunkt und mit der Tiefe; die ersten 70 m sind friedlich.
+- **Held (K):** Level bis 60, acht Ausrüstungsplätze, acht Seltenheiten, drei Sets. Schaufel, Spitzhacke und Axt werden mit Level 5, 10 und 15 besser.
+- **Schmied:** Stücke zerlegen und aus Eisen, Stahl und Titan neue herstellen. Natürliche Erze geben beim Abbauen Material.
+- **Niederlage:** kostet 10 % des Goldes, Ausrüstung und Level bleiben.
+
+Alle Werte und Formeln stehen in `src/adventure/Rules.js`. Der Host berechnet Monster, Treffer und Beute.
+
 ### Geologie von Terra (konfigurierbar in `src/world/BlockRegistry.js`)
 
 | Tiefe | Schicht | Rohstoffe | Härte |
@@ -313,6 +325,7 @@ src/
   resources/          Economy (Preise, Kosten, Bezahlen)
   machines/           MachineRegistry, Machine (3D-Ansicht), MachineManager, ProductionManager (zeitbasierte Simulation),
                       BuildSystem (Bau-Modus), Placement (gemeinsame Regeln für Host & Client)
+  adventure/          Abenteuermodus: Rules (Werte), AdventureHost (Monster, Kampf, Beute), AdventureClient, AdventureUI, MobView, MonsterModels
   multiplayer/        MultiplayerManager (Fassade/Loopback), SignalingClient, PeerManager (WebRTC + Relay + Fragmentierung),
                       HostManager (autoritativ), SyncManager, SnapshotManager, WorldVersionManager, Protocol
   progression/        ToolRegistry, UpgradeManager, PlanetManager, Achievements (Erfolge & Aufträge)

@@ -54,6 +54,7 @@ export class SaveManager {
           credits: w.economy?.credits || 0,
           machines: (w.machines || []).length,
           deepest: w.stats?.deepest || 0,
+          heroLevel: Math.max(1, ...Object.values(w.heroes || {}).map((h) => h?.level || 1)),
           recovery: rec && rec.world.meta.rev > w.meta.rev ? { rev: rec.world.meta.rev, at: rec.at } : null,
         };
       })

@@ -21,6 +21,7 @@ export function hotSlotVisual(ps, e) {
   }
   if (e.t === 'item') {
     const it = ITEM[e.k];
+    if (it.url) return { name: it.title(ps), icon: it.url(ps) };
     const ik = itemIconKey(it, ps);
     return { name: it.name, icon: itemIcon(ik) || blockIconUrl(ik) };
   }
@@ -35,7 +36,7 @@ export function hotSlotLabel(ps, e, stats) {
   if (e.t === 'tool') return `<b>${escapeHtml(name)}</b> <span class="muted">· Kraft ${fmtDec(stats.power)}${stats.maxArea ? ` · ${stats.area ? `${stats.area * 2 + 1}×${stats.area * 2 + 1}` : '1 Block'}` : ''}</span>`;
   if (e.t === 'item') {
     const it = ITEM[e.k];
-    return `<b>${escapeHtml(it.name)}</b> <span class="muted">· ${escapeHtml(it.info(ps))}${it.count ? ' Stück' : ''}</span>`;
+    return `<b>${escapeHtml(it.title ? it.title(ps) : it.name)}</b> <span class="muted">· ${escapeHtml(it.info(ps))}${it.count ? ' Stück' : ''}</span>`;
   }
   return `<b>${escapeHtml(name)}</b> <span class="muted">· ${fmt(ps.inventory[e.k] || 0)} Stück · Rechtsklick setzt</span>`;
 }

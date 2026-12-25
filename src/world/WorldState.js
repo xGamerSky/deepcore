@@ -14,7 +14,7 @@
 import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { World } from './World.js';
-import { loadBase } from './BaseZone.js';
+import { loadBase, STATION_KEYS } from './BaseZone.js';
 
 /** Diese Teile des Spielstands hat jeder Planet für sich (lebende Objekte) */
 const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'tame', 'world', 'base'];
@@ -51,6 +51,8 @@ export class WorldState {
     this.team = data.team || {};
     /** Gespeicherte Grundstücke der Planeten, auf denen ihr gerade NICHT seid: { key: {machines, terrain, …} } */
     this.planetData = data.planetData || {};
+    /** Abenteuermodus: Helden je Spielerprofil (siehe adventure/Rules.js) */
+    this.heroes = data.heroes || {};
     /**
      * Nur beim Host: weitere gerade geladene Planeten (dort sind Mitspieler, während der Host woanders ist).
      * key -> { …LIVE_FIELDS, weather }
@@ -146,8 +148,10 @@ export class WorldState {
     this.meta.weather = o.weather;
   }
 
-  static create({ name, seed, hostName }) {
+  /** mode 'adventure': Abenteuermodus – ohne Shop, Verkauf und Lager, dafür mit Helden und Monstern */
+  static create({ name, seed, hostName, mode = null }) {
     const now = Date.now();
+    const adventure = mode === 'adventure';
     return new WorldState({
       meta: {
         format: GameConfig.saveFormat,
@@ -166,7 +170,9 @@ export class WorldState {
         snapshotId: '',
         savedAt: now,
         lastHost: hostName || '',
+        ...(adventure ? { mode } : {}),
       },
+      ...(adventure ? { base: { ...Object.fromEntries(STATION_KEYS.map((k) => [k, null])), gate: false } } : {}),
       economy: {
         credits: GameConfig.start.credits,
         storage: {},
@@ -189,6 +195,7 @@ export class WorldState {
       planets: JSON.parse(JSON.stringify(this.planets)),
       stats: { ...this.stats },
       team: JSON.parse(JSON.stringify(this.team || {})),
+      ...(this.meta.mode === 'adventure' ? { heroes: JSON.parse(JSON.stringify(this.heroes)) } : {}),
       ...serializeFields(this),
       planetData,
     };

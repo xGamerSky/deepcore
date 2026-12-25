@@ -1,3 +1,4 @@
+import { isAdventure } from '../adventure/Rules.js';
 /**
  * Kurzes Einsteiger-Tutorial: wenige Schritte, die sich selbst abhaken, sobald der Spieler
  * das Gezeigte tut. Läuft nur für neue Spieler (Profil-Einstellung tutorial !== 'done')
@@ -55,7 +56,7 @@ export class Tutorial {
     const s = game.profile.settings;
     const ps = game.playerState;
     // Nur für Einsteiger: Profil hat es noch nie beendet und der Spieler hat kaum gegraben
-    this.active = s.tutorial !== 'done' && s.tutorial !== 'off' && (s.tutorial === 'restart' || (ps.stats.blocksMined || 0) < 30);
+    this.active = !isAdventure(game.state) && s.tutorial !== 'done' && s.tutorial !== 'off' && (s.tutorial === 'restart' || (ps.stats.blocksMined || 0) < 30);
     this.reset();
     this.render();
   }

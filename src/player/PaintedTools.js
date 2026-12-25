@@ -28,18 +28,28 @@ export function loadPaintedTools() {
     img.src = `${import.meta.env.BASE_URL}assets/textures/tools.webp`;
   }));
 }
-export const hasPainted = (name) => !!SHEET.icons[name];
+const extra = new Map(); // einzelne Bilder (Waffen des Abenteuermodus): Name → Leinwand
+export const hasPainted = (name) => !!SHEET.icons[name] || extra.has(name);
+/** Einzelnes Bild als Gegenstand für die Hand laden (Griff unten, Kopf oben) */
+export async function registerPainted(name, url) {
+  if (extra.has(name)) return;
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  extra.set(name, img);
+}
 
 const shapes = new Map();
 /** Pixel, Abstand zum Umriss und Leuchtmaske eines Motivs */
 function shapeOf(name) {
   const hit = shapes.get(name);
   if (hit) return hit;
-  const [sx, sy] = SHEET.icons[name];
+  const own = extra.get(name),
+    [sx, sy] = own ? [0, 0] : SHEET.icons[name];
   const c = document.createElement('canvas');
   c.width = c.height = PX;
   const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(image, sx, sy, PX, PX, 0, 0, PX, PX);
+  x.drawImage(own || image, sx, sy, PX, PX, 0, 0, PX, PX);
   const im = x.getImageData(0, 0, PX, PX),
     d = im.data,
     W = PX + 1;

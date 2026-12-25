@@ -108,16 +108,17 @@ export class HUD {
     const ps = g.playerState;
     const stats = playerStats(ps);
 
-    // Oben links: Credits & Vermögen
+    // Oben links: Credits & Vermögen (Abenteuermodus: Held)
+    const adv = g.adventure;
     this.set(
       'hud-tl',
-      `<div class="label">Credits (gemeinsam)</div>
+      adv ? adv.ui.cardHtml() : `<div class="label">Credits (gemeinsam)</div>
        <div class="big credits">${fmt(eco.credits)} ¢</div>
        <div class="muted" style="font-size:12.5px;margin-top:4px">Vermögen ${fmt(netWorth(eco))} ¢ · ✦ ${eco.energyCores || 0} Energiekerne</div>`,
     );
 
     // Darunter: aktueller Auftrag (Early-Game-Leitfaden)
-    this.set('hud-quest', this.questHtml());
+    if (!adv) this.set('hud-quest', this.questHtml());
 
     // Oben rechts: Tiefe & Schicht
     const depth = g.player.depth;
@@ -150,7 +151,7 @@ export class HUD {
       `<div class="row"><div class="label grow">Rucksack</div><div class="${full ? 'bad' : ''}">${inv.count} / ${inv.capacity}</div></div>
        <div class="bar ${full ? 'full' : ''}" style="margin-top:6px"><div style="width:${Math.min(100, (inv.count / inv.capacity) * 100)}%"></div></div>
        <div class="items">${rows || (inv.count ? '<span class="muted">alles in der Schnellleiste</span><span></span>' : '<span class="muted">leer – fang an zu graben!</span><span></span>')}</div>
-       ${entries.length ? `<div class="muted" style="font-size:12px;margin-top:6px">Wert: ${fmt(itemsValue(tradeable(inv.items)))} ¢${entries.length > 7 ? ` · +${entries.length - 7} weitere` : ''}</div>` : ''}`,
+       ${entries.length && !adv ? `<div class="muted" style="font-size:12px;margin-top:6px">Wert: ${fmt(itemsValue(tradeable(inv.items)))} ¢${entries.length > 7 ? ` · +${entries.length - 7} weitere` : ''}</div>` : ''}`,
     );
 
     // Unten Mitte: Hotbar (Minecraft-Stil: Symbole, Name des aktiven Slots darüber)
@@ -175,10 +176,10 @@ export class HUD {
     else netLine = `Verbunden mit Host${net.connectionMode === 'relay' ? ' <span class="warn">(Relay)</span>' : ''}`;
     this.set(
       'hud-br',
-      `<div class="label">Maschinen & Energie</div>
+      `${adv ? '<div>' : `<div class="label">Maschinen & Energie</div>
        <div>${mc.total ? `${mc.active || 0} aktiv${mc.blocked ? ` · <span class="warn">${mc.blocked} blockiert</span>` : ''}${mc.done ? ` · ${mc.done} fertig` : ''}` : '<span class="muted">keine Maschinen</span>'}</div>
        <div style="font-size:12px">${gridLine(gridSummary(g.state.machines))}</div>
-       <div style="margin-top:8px;font-size:12.5px">${saveLine}</div>
+       <div style="margin-top:8px;font-size:12.5px">`}${saveLine}</div>
        <div style="margin-top:8px;font-size:12.5px">${netLine}</div>
        <div style="font-size:12.5px">${players.map((p) => `<span style="color:${p.color}">●</span> ${escapeHtml(p.name)}${p.id === net.localId ? ' (du)' : ''}`).join('<br>')}</div>`,
     );
@@ -204,7 +205,7 @@ export class HUD {
       return `<div class="slot ${act ? 'active' : ''} ${have ? '' : 'gone'}" title="${escapeHtml(vis.name)}"><span class="n">${i + 1}</span><img src="${vis.icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`;
     });
     if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(build.typeName())} (Mausrad wechselt)</span>`;
-    slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits ? `<span class="c">${kits}</span>` : ''}</div>`);
+    if (!g.adventure) slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits ? `<span class="c">${kits}</span>` : ''}</div>`);
     return `<div class="hb-label">${label}</div><div class="hb-row"><div class="hb-slots">${slots.join('')}</div>${this.areaHtml(stats)}</div>`;
   }
 

@@ -21,7 +21,7 @@ export const ACTIONS = [
   { id: 'build', label: 'Bau-Modus', def: 'KeyB' },
   { id: 'remove', label: 'Maschine abbauen / Basis versetzen', def: 'KeyX' },
   { id: 'home', label: 'Zum Startpunkt', def: 'KeyH' },
-  { id: 'area', label: 'Abbaufläche umschalten', def: 'KeyC' },
+  { id: 'area', label: 'Abbaufläche umschalten · Abenteuer: Heiltrank', def: 'KeyC' },
   { id: 'hook', label: 'Enterhaken', def: 'KeyF' },
   { id: 'dynamite', label: 'Dynamit werfen', def: 'KeyG' },
   { id: 'scan', label: 'Erzscanner', def: 'KeyR' },
@@ -29,6 +29,8 @@ export const ACTIONS = [
   { id: 'pet', label: 'Tier: Platz / Mitkommen', def: 'KeyP' },
   { id: 'pneumatic', label: 'Rohrpost', def: 'KeyV' },
   { id: 'chat', label: 'Chat', def: 'Enter' },
+  { id: 'hero', label: 'Abenteuer: Held & Ausrüstung', def: 'KeyK' },
+  { id: 'dodge', label: 'Abenteuer: Ausweichen', def: 'KeyQ' },
 ];
 export const ACTION_BY_ID = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
 

@@ -29,6 +29,7 @@ export class SyncManager {
 
   handle(msg) {
     const g = this.game;
+    if (g.adventure?.handle(msg)) return;
     switch (msg.t) {
       case 'ev':
         if (!this.net.isHost) this.applyEvents(msg);

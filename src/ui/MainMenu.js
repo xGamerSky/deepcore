@@ -87,6 +87,10 @@ export class MainMenu {
           <section class="menu-card accent">
             <div class="card-head"><h2>Neue Welt</h2></div>
             <div class="stack">
+              <div class="mode-pick" id="modePick">
+                <button data-act="mode" data-arg="" class="on"><i>⛏</i><b>Bergbau</b><span>Graben, Maschinen, Rakete</span></button>
+                <button data-act="mode" data-arg="adventure"><i>⚔️</i><b>Abenteuer</b><span>Monster, Level, Ausrüstung</span></button>
+              </div>
               <div class="field"><label>Name</label><input id="newName" maxlength="40" placeholder="Terra-Abbau ${worlds.length + 1}"/></div>
               <div class="field"><label>Seed <span class="muted">– bestimmt Höhlen, Biome & Erzadern</span></label>
                 <div class="row"><input id="newSeed" class="grow mono" maxlength="30" placeholder="zufällig"/><button class="small ghost" data-act="dice" title="Zufälliger Seed">🎲</button></div></div>
@@ -131,6 +135,7 @@ export class MainMenu {
       e.target.value = '';
     });
 
+    let mode = '';
     const actions = {
       character: () =>
         openCharacterEditor({
@@ -150,7 +155,12 @@ export class MainMenu {
         setLanguage(k);
         this.render();
       },
-      create: () => app.createWorld({ name: $('newName').value.trim() || $('newName').placeholder, seed: $('newSeed').value.trim() }),
+      create: () => app.createWorld({ name: $('newName').value.trim() || $('newName').placeholder, seed: $('newSeed').value.trim(), mode: mode || null }),
+      mode: (k) => {
+        mode = k;
+        for (const b of $('modePick').children) b.classList.toggle('on', b.dataset.arg === k);
+        $('newName').placeholder = `${k ? 'Abenteuer' : 'Terra-Abbau'} ${worlds.length + 1}`;
+      },
       join: () => {
         const code = $('joinCode').value.trim().toUpperCase();
         if (!/^[A-Z0-9]{6}$/.test(code)) return app.ui.toast('Bitte einen 6-stelligen Einladungscode eingeben.', 'warn');
@@ -207,9 +217,9 @@ export class MainMenu {
       <div class="grow">
         <h3>${escapeHtml(w.name)}</h3>
         <div class="chips">
-          <span class="chip gold">${fmt(w.credits)} ¢</span>
+          ${w.mode === 'adventure' ? `<span class="chip adv">⚔️ Abenteuer</span><span class="chip gold">Level ${w.heroLevel}</span>` : `<span class="chip gold">${fmt(w.credits)} ¢</span>`}
           <span class="chip">⬇ ${fmt(d)} m</span>
-          <span class="chip">⚙ ${w.machines} Maschinen</span>
+          ${w.mode === 'adventure' ? '' : `<span class="chip">⚙ ${w.machines} Maschinen</span>`}
         </div>
         <div class="meta">gespeichert ${fmtAgo(w.savedAt)} · zuletzt gehostet von ${escapeHtml(w.lastHost || '–')} · rev ${w.rev}</div>
         ${w.recovery ? `<div class="meta warn">⚠ Wiederherstellungspunkt mit neuerem Stand (rev ${w.recovery.rev}, ${fmtAgo(w.recovery.at)}) – evtl. nach Absturz. <button class="small" data-act="recover" data-arg="${w.worldId}">Wiederherstellen</button></div>` : ''}
