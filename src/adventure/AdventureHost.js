@@ -9,7 +9,7 @@ import { SOLID, SOFT, FLUID, BLOCKS } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo } from '../core/DayCycle.js';
 import {
-  MOBS, MONSTERS, ELITE, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
+  MOBS, MONSTERS, ELITE, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, RESCUE, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
   newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, mobBody, bodyOf, toBody, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
 } from './Rules.js';
 import { TownHost } from './TownHost.js';
@@ -60,7 +60,7 @@ export class AdventureHost {
     const H = this.state.heroes;
     const h = (H[pl.profileId] ||= newHero());
     if (!pl.adv) {
-      pl.adv = { stamina: STAMINA.max, hitAt: -99, atkAt: -99, specAt: -99, safeTo: 3, dodgeAt: -99, potionAt: -99, dead: h.hp <= 0, combo: 0, counter: -99, dots: {}, skillAt: -99, ultAt: -99, cry: -99, dance: -99, storm: -99, town: null, crypt: null };
+      pl.adv = { stamina: STAMINA.max, hitAt: -99, atkAt: -99, specAt: -99, safeTo: 3, downTo: -99, rescue: null, dodgeAt: -99, potionAt: -99, dead: h.hp <= 0, combo: 0, counter: -99, dots: {}, skillAt: -99, ultAt: -99, cry: -99, dance: -99, storm: -99, town: null, crypt: null };
       pl.adv.safeTo = this.time + 3;
     }
     return h;
@@ -117,12 +117,14 @@ export class AdventureHost {
     if (h.hp <= 0) {
       a.dots = {};
       Object.assign(a, { cry: -99, dance: -99, storm: -99 });
-      const lost = Math.floor(h.gold * DEATH_TAX);
-      h.gold -= lost;
       h.deaths++;
       a.dead = true;
-      this.say(pl, { t: 'heroDown', by: from.name || '', lost });
-      this.host.notice(`💀 ${pl.name} wurde besiegt.`, pl.id);
+      a.rescue = null;
+      // Mitspieler auf den Beinen? Dann bleibt Zeit, sich aufhelfen zu lassen. Das Gold kostet erst das Aufstehen in der Siedlung
+      const mates = this.alive().some((p) => p !== pl && Math.hypot(p.p[0] - pl.p[0], p.p[2] - pl.p[2]) < 120);
+      a.downTo = mates ? this.time + RESCUE.time : -99;
+      this.say(pl, { t: 'heroDown', by: from.name || '', lost: Math.floor(h.gold * DEATH_TAX), help: mates ? RESCUE.time : 0 });
+      this.host.notice(mates ? `💀 ${pl.name} liegt am Boden. Hilf schnell auf!` : `💀 ${pl.name} wurde besiegt.`, pl.id);
       for (const m of this.mobs.values()) if (m.target === pl.id) m.target = null;
     }
     this.send(pl);
@@ -1135,12 +1137,49 @@ export class AdventureHost {
   onRespawn(pl) {
     const h = this.hero(pl);
     if (h.hp > 0) return;
+    h.gold -= Math.floor(h.gold * DEATH_TAX);
     h.hp = Math.round(heroStats(h).maxHp * 0.6);
     pl.adv.dead = false;
+    pl.adv.downTo = -99;
     pl.adv.safeTo = this.time + 4;
     const to = h.home || this.state.base.home;
     this.say(pl, { t: 'heroUp', at: [to.x, to.y, to.z, to.yaw] });
     pl.p = [to.x, to.y, to.z];
+    this.send(pl);
+  }
+
+  /** Einem Mitspieler am Boden aufhelfen: dauert kurz, jeder Treffer und Weggehen brechen es ab */
+  onRescue(pl, msg) {
+    const o = this.host.players.get(msg.id);
+    if (!o || o === pl || !o.adv || this.hero(pl).hp <= 0 || this.hero(o).hp > 0 || this.time > o.adv.downTo || o.adv.rescue || this.apart(pl, o)) return;
+    o.adv.rescue = { by: pl.id, t: RESCUE.wait, hit: pl.adv.hitAt };
+    // wer gerade aufgerichtet wird, dem läuft die Zeit nicht davon
+    o.adv.downTo = Math.max(o.adv.downTo, this.time + RESCUE.wait + 0.5);
+    this.fx.push(['rescue', o.id, pl.id, RESCUE.wait]);
+  }
+  apart(a, b) {
+    return Math.hypot(a.p[0] - b.p[0], a.p[2] - b.p[2]) > RESCUE.range + 0.6 || Math.abs(a.p[1] - b.p[1]) > 3;
+  }
+  runRescue(pl, dt) {
+    const a = pl.adv,
+      r = a.rescue;
+    if (!r) return;
+    const by = this.host.players.get(r.by),
+      h = this.hero(pl);
+    if (h.hp > 0) return void (a.rescue = null);
+    if (!by?.adv || this.hero(by).hp <= 0 || by.adv.hitAt !== r.hit || this.apart(by, pl)) {
+      a.rescue = null;
+      this.fx.push(['rescue', pl.id, r.by, 0]);
+      return;
+    }
+    if ((r.t -= dt) > 0) return;
+    a.rescue = null;
+    a.dead = false;
+    a.downTo = -99;
+    a.safeTo = this.time + 3;
+    h.hp = Math.round(heroStats(h).maxHp * RESCUE.hp);
+    this.say(pl, { t: 'heroUp', by: by.name });
+    this.host.notice(`🤝 ${by.name} hat ${pl.name} aufgeholfen.`);
     this.send(pl);
   }
 
@@ -1180,6 +1219,9 @@ export class AdventureHost {
       case 'hRespawn':
         this.onRespawn(pl);
         return true;
+      case 'hRescue':
+        this.onRescue(pl, msg);
+        return true;
     }
     return this.towns.handle(pl, msg);
   }
@@ -1208,6 +1250,7 @@ export class AdventureHost {
         for (const p of all) this.send(p);
         this.towns.sync();
       }
+    for (const pl of all) this.runRescue(pl, dt);
     this.tickDots(dt, all);
     const players = this.alive();
     this.spawnT -= dt;
@@ -1230,7 +1273,7 @@ export class AdventureHost {
     this.sendT = RATE;
     const party = all.map((p) => {
       const h = this.hero(p);
-      return [p.id, Math.ceil(h.hp), heroStats(h).maxHp, h.level, Math.round(p.adv.stamina), h.pet || 0, [...Object.keys(p.adv.dots), ...['cry', 'dance'].filter((k) => p.adv[k] > this.time)].join(), p.adv.counter > this.time ? 1 : 0];
+      return [p.id, Math.ceil(h.hp), heroStats(h).maxHp, h.level, Math.round(p.adv.stamina), h.pet || 0, [...Object.keys(p.adv.dots), ...['cry', 'dance'].filter((k) => p.adv[k] > this.time)].join(), p.adv.counter > this.time ? 1 : 0, h.hp > 0 ? 0 : Math.max(0, Math.ceil(p.adv.downTo - this.time)) || 0];
     });
     for (const pl of all) {
       const l = [];

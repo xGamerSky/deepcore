@@ -12,6 +12,18 @@ Späherin|Scout
 Bauer|Farmer
 Jäger|Hunter
 Tierhüterin|Animal Keeper
+Kutscher|Coachman
+Steig ein! Wo du schon warst, dorthin finden meine Pferde allein.|Hop in! My horses find their own way to anywhere you've already been.
+Mitten im Kampf fährt niemand los.|Nobody sets off in the middle of a fight.
+Du kennst noch keine andere Siedlung. Folge den Wegen: Wo du einmal warst, dorthin fährt ab dann die Kutsche.|You don't know any other settlement yet. Follow the roads: once you've been somewhere, the coach will take you there.
+Fahren|Ride
+Unterwegs nach|On the way to
+Angekommen|Arrived
+Wieder auf den Beinen|Back on your feet
+Aufhelfen abgebrochen|Rescue interrupted
+Dir wird aufgeholfen|You are being helped up
+Mitspieler können dir jetzt aufhelfen|Teammates can help you up now
+Klicke, um dort wieder aufzustehen:|Click to get back up there:
 Hauptmann|Captain
 Wache|Guard
 Bewohner|Villager
@@ -3004,7 +3016,7 @@ export const EN_PATTERNS = [
   [/^(\S+) · Level (\d+)( · )?$/, (a, l, e) => `${t(a)} · Level ${l}${e || ''}`],
   [/^(.+) · (.+) · Schaden ([\d.–]+)$/, (a, b, d) => `${t(a)} · ${t(b)} · Damage ${d}`],
   [/^(.+) · Schaden ([\d.–]+)$/, (a, d) => `${t(a)} · Damage ${d}`],
-  [/^(\S+) · (Schmied|Händler|Dorfälteste|Späherin|Bauer|Jäger|Tierhüterin|Hauptmann|Dorfbewohner)$/, (a, b) => `${t(a)} · ${t(b)}`],
+  [/^(\S+) · (Schmied|Händler|Dorfälteste|Späherin|Bauer|Jäger|Tierhüterin|Hauptmann|Kutscher|Dorfbewohner)$/, (a, b) => `${t(a)} · ${t(b)}`],
   [/^((?:\+[\d.,]+ (?:% )?(?:Schaden|Leben|Rüstung|kritisch)(?: · )?)+)$/, (a) => a.replace(/Leben/g, 'health').replace(/Schaden/g, 'damage').replace(/Rüstung/g, 'armour').replace(/kritisch/g, 'critical').replace(/(\d),(\d)/g, '$1.$2')],
   [/^Set: (.+)$/, (a) => `Set: ${t(a)}`],
   [/^Level (\d+)$/, 'Level $1'],
@@ -3066,6 +3078,14 @@ export const EN_PATTERNS = [
   [/^Ritterburg (\S+)$/, "Knights' Castle $1"],
   [/^Königsburg (\S+)$/, 'Royal Castle $1'],
   [/^(\D+) · ([\d.]+ m)$/, (a, m) => `${t(a)} · ${m}`],
+  [/^(.+) wird angegriffen\. Dorthin fährt gerade niemand\.$/, (a) => `${a} is under attack. Nobody is going there right now.`],
+  [/^(.+) aufhelfen$/, (a) => `Help ${a} up`],
+  [/^(.+) aufhelfen … bleib in der Nähe$/, (a) => `Helping ${a} up … stay close`],
+  [/^(.+) hat dir aufgeholfen$/, (a) => `${a} helped you up`],
+  [/^🤝 (.+) hat (.+) aufgeholfen\.$/, (a, b) => `🤝 ${a} helped ${b} up.`],
+  [/^💀 (.+) liegt am Boden\. Hilf schnell auf!$/, (a) => `💀 ${a} is down. Help them up quickly!`],
+  [/^Am Boden · (\d+) s$/, (n) => `Down · ${n} s`],
+  [/^In der Siedlung aufstehen kostet ([\d.]+) Gold$/, (n) => `Getting up in the settlement costs ${n} gold`],
   [/^\+(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter)$/, (n, a) => `+${n} ${t(a)}`],
   [/^(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter)$/, (n, a) => `${n} ${t(a)}`],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“

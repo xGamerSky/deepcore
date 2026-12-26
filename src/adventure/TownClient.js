@@ -9,8 +9,9 @@ import { BLOCKS } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { escapeHtml } from '../core/util.js';
 import { FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, npcInfo, npcKey, npcMark, questDone, QUEST_COLOR } from './Quests.js';
-import { itemName } from './Rules.js';
+import { itemName, RESCUE } from './Rules.js';
 import { TownUI } from './TownUI.js';
+import { Coach } from './Coach.js';
 
 const SEE = 52, // so weit sieht man Bewohner (m)
   FIGURES = 16, // höchstens so viele gleichzeitig
@@ -27,6 +28,7 @@ const LOOKS = {
   hunter: [{ b: 0, sk: 3, h: 2, hc: 2, bd: 3, hg: 4, of: 1, c2: 2, bp: 1 }, ['#4f5f33']],
   keeper: [{ b: 1, sk: 1, h: 3, hc: 3, hg: 4, of: 0, c2: 3 }, ['#d88a5a']],
   captain: [{ b: 2, sk: 1, h: 1, hc: 6, bd: 1, hg: 1, gc: 0, of: 1, c2: 4 }, ['#a82a2a']],
+  coachman: [{ b: 0, sk: 2, h: 2, hc: 6, bd: 2, hg: 3, gc: 1, of: 1, c2: 0 }, ['#2f3f5a', '#4a3626']],
   guard: [{ b: 0, sk: 2, h: 1, hc: 1, hg: 1, gc: 7, of: 1, c2: 4 }, ['#8a2f2f']],
   folk: [{ b: 0, sk: 1, h: 2, hc: 2, hg: 4, of: 0, c2: 2 }, ['#8aa0b8', '#b8925a', '#9a6a7a', '#6a8a6a']],
 };
@@ -41,6 +43,7 @@ export class TownClient {
     this.finds = new Map(); // "gx,gz" -> { f, mesh }
     this.gone = new Map(); // abgeerntet: "gx,gz" -> wieder da ab
     this.marksOn = []; // Bodenwarnungen
+    this.coaches = new Map(); // Siedlung -> Gespann
     this.raid = null;
     this.t = 0;
     this.time = 0;
@@ -132,6 +135,33 @@ export class TownClient {
     o.av.dispose();
     o.tag.remove();
     this.people.delete(k);
+  }
+
+  /** Gespanne der Kutscher in Sichtweite; durch sie läuft man nicht hindurch */
+  moveCoaches(scan) {
+    const pl = this.g.player,
+      p = pl.pos;
+    if (scan) {
+      const want = new Map();
+      for (const size of this.sites.sizes) if (size !== 'small') for (const { site } of this.sites.around(size, p.x, p.z, 200)) if (site.safe && site.ready().coach && Math.hypot(site.coach.x - p.x, site.coach.z - p.z) < 90) want.set(site.key, site.coach);
+      for (const [k, o] of this.coaches)
+        if (!want.has(k)) {
+          o.dispose();
+          this.coaches.delete(k);
+        }
+      for (const [k, at] of want) if (!this.coaches.has(k)) this.coaches.set(k, new Coach(this.g.scene, at, this.painted()));
+    }
+    for (const o of this.coaches.values()) {
+      o.update(this.time);
+      const n = !pl.seatPos && o.push(p.x, p.y, p.z);
+      if (!n) continue;
+      if (!pl.collides(n[0], p.y, p.z)) p.x = n[0];
+      if (!pl.collides(p.x, p.y, n[1])) p.z = n[1];
+    }
+  }
+  /** Material für Netze mit Eckfarben */
+  painted() {
+    return (this.mats.forage ||= Object.assign(new StandardMaterial('forage', this.g.scene), { specularColor: Color3.Black() }));
   }
 
   movePeople(dt, at) {
@@ -231,7 +261,7 @@ export class TownClient {
       }
     }
     const m = Mesh.MergeMeshes(l, true, true);
-    m.material = this.mats.forage ||= Object.assign(new StandardMaterial('forage', this.g.scene), { specularColor: Color3.Black() });
+    m.material = this.painted();
     m.isPickable = false;
     m.setEnabled(false);
     return (this.shapes[k] = m);
@@ -329,6 +359,14 @@ export class TownClient {
 
   /** Bewohner, Fundstelle oder Truhe vor dem Spieler (für [E]); was im Fadenkreuz liegt, geht vor */
   interaction(p) {
+    // ein Mitspieler am Boden geht vor allem anderen
+    for (const a of this.g.remotePlayers.avatars.values()) {
+      const s = this.c.party.get(a.id),
+        r = a.root.position;
+      if (s?.hp > 0 || !s?.down || Math.hypot(r.x - p.x, r.z - p.z) > RESCUE.range || Math.abs(r.y - p.y) > 2.5) continue;
+      if (this.helping > this.time) return { kind: 'info', label: `${escapeHtml(a.name)} aufhelfen … bleib in der Nähe` };
+      return { kind: 'site', label: `<span class="key">E</span>${escapeHtml(a.name)} aufhelfen`, act: () => this.g.net.sendToHost({ t: 'hRescue', id: a.id }) };
+    }
     const view = this.inView(p);
     if (view?.near) return this.pickLabel(view.name, view.msg);
     let best = null,
@@ -421,6 +459,9 @@ export class TownClient {
         }
         return true;
       }
+      case 'travel':
+        this.ui.ride(msg);
+        return true;
       case 'bought':
         g.ui.toast(`Gekauft: ${itemName(msg.item)}`, 'good');
         this.c.sfx('coin');
@@ -445,6 +486,16 @@ export class TownClient {
     const g = this.g;
     if (e[0] === 'warn') this.warn(...e.slice(1));
     else if (e[0] === 'lane') this.lane(...e.slice(1));
+    else if (e[0] === 'rescue') {
+      const [, id, by, wait] = e,
+        s = this.c.spotOf(id);
+      if (by === g.net.localId) {
+        this.helping = wait ? this.time + wait : 0;
+        if (!wait) this.c.ui.float('Aufhelfen abgebrochen', 'warn');
+      }
+      if (wait && s) this.warn(s.x, s.y, s.z, 1.3, wait, 0, '#7ee08a');
+      if (wait && id === g.net.localId) this.c.ui.float('Dir wird aufgeholfen', 'heal');
+    }
     else if (e[0] === 'boom') {
       const [, x, y, z, r] = e;
       for (let i = 0; i < 16; i++) {
@@ -474,9 +525,11 @@ export class TownClient {
     if ((this.t -= dt) <= 0) {
       this.t = 0.12;
       this.scan();
+      this.moveCoaches(true);
       if ((this.slow = (this.slow || 0) + 1) % 5 === 0) this.findAround();
       this.ui.hud();
     }
+    this.moveCoaches(false);
     this.movePeople(dt, at);
     this.marksOn = this.marksOn.filter((m) => {
       m.t += dt;
@@ -491,6 +544,8 @@ export class TownClient {
 
   dispose() {
     for (const [k, o] of [...this.people]) this.drop(k, o);
+    for (const o of this.coaches.values()) o.dispose();
+    document.getElementById('adv-ride')?.remove();
     for (const o of this.finds.values()) o.mesh?.dispose();
     for (const m of this.marksOn) for (const x of m.all) x.dispose();
     for (const m of Object.values(this.shapes)) m.dispose();
@@ -498,4 +553,4 @@ export class TownClient {
   }
 }
 /** wichtige Bewohner zuerst zeigen, wenn viele da sind */
-const ROLE_FIRST = { smith: 14, merchant: 14, elder: 14, farmer: 12, hunter: 12, scout: 12, keeper: 12, captain: 12 };
+const ROLE_FIRST = { coachman: 13, smith: 14, merchant: 14, elder: 14, farmer: 12, hunter: 12, scout: 12, keeper: 12, captain: 12 };

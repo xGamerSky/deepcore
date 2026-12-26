@@ -7,6 +7,11 @@ const { abs, max, min, hypot, floor, PI } = Math;
 /** Bewohner eintragen: role bestimmt Gespräch und Aussehen (siehe Townsfolk.js und Quests.js) */
 const person = (b, role, at, extra) => (b.site.npcs ||= []).push({ role, ...at, ...extra });
 const here = (b, x, z, yaw, y = 1) => ({ ...b.world(x + 0.5, y, z + 0.5), yaw });
+/** Kutsche mit Kutscher; (x, z): Mitte des Gespanns, es steht längs der x-Achse und schaut nach +x. Kommt immer zuletzt, sonst verschieben sich die Bewohner */
+const coach = (b, x, z) => {
+  b.site.coach = { ...b.world(x + 0.5, 1, z + 0.5), yaw: PI / 2 };
+  person(b, 'coachman', here(b, x - 4, z + 1, PI));
+};
 /** Spaziergänger: geht zwischen zwei Punkten hin und her */
 const stroll = (b, x0, z0, x1, z1) => person(b, 'folk', here(b, x0, z0, 0), { to: b.world(x1 + 0.5, 1, z1 + 0.5) });
 
@@ -50,6 +55,7 @@ export function village(b, r, g) {
   stroll(b, -20, 0, -6, 1);
   stroll(b, 1, -30, 0, -9);
   stroll(b, 7, 3, 22, 0);
+  coach(b, 7, -32);
   b.site.home = here(b, 0, -5, PI);
 }
 
@@ -84,6 +90,7 @@ export function suburb(b, r, g) {
   for (const x of [-4, 4]) person(b, 'guard', here(b, x, -R + 5, PI));
   stroll(b, -30, -5, -10, -3);
   stroll(b, 12, 4, 30, 4);
+  coach(b, 12, -40);
   b.site.home = here(b, 0, -6, PI);
 }
 
@@ -327,5 +334,7 @@ export function castle(b, r, g, stage) {
     stroll(b, -58, 35, -58, -30);
     stroll(b, -40, 56, 40, 56);
   }
+  // vor dem Tor, neben der Straße
+  coach(b, 13, -W - 5);
   b.site.home = here(b, 0, -W + 12, 0);
 }

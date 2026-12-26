@@ -43,6 +43,7 @@ export const ROLES = {
   hunter: { title: 'Jäger', icon: '🏹', names: ['Arvid', 'Falk', 'Jorin'], quest: 'kill', talk: ['Sie kommen jede Nacht näher. Dünne ihre Reihen aus.'] },
   keeper: { title: 'Tierhüterin', icon: '🐾', names: ['Mira', 'Fenja'], quest: 'pet', talk: ['Tiere spüren, wem sie vertrauen können. Zeig ihnen, dass du dazugehörst.'] },
   captain: { title: 'Hauptmann', icon: '🛡️', names: ['Roderich', 'Gerwin'], quest: 'raid', talk: ['Diese Mauern halten nur, wenn jemand auf ihnen steht.'] },
+  coachman: { title: 'Kutscher', icon: '🐴', names: ['Tammo', 'Bertram', 'Ludger'], talk: ['Steig ein! Wo du schon warst, dorthin finden meine Pferde allein.'] },
   guard: { title: 'Wache', icon: '🛡️', names: ['Wache'], talk: ['Halte die Augen offen.'] },
   folk: { title: 'Dorfbewohner', icon: '👤', names: ['Bewohner'], talk: ['Schönen Tag!'] },
 };

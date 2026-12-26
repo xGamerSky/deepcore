@@ -148,6 +148,10 @@ class Avatar {
     const hit = this.hitT ? -Math.sin(this.hitT * Math.PI) * 1.5 : 0,
       rest = this.worn && this.dig <= 0 ? -0.3 : -0.6;
     animateAvatar(this.av, this.walk, sw, rest + hit + (this.mining ? Math.sin(this.swing) * 0.7 : 0) + t.pitch * 0.5, t.pitch * 0.8);
+    // besiegt: liegt auf dem Rücken, bis jemand aufhilft
+    this.lie = (this.lie || 0) + ((this.down ? 1 : 0) - (this.lie || 0)) * Math.min(1, dt * 7);
+    this.av.root.rotation.x = -this.lie * 1.5;
+    this.av.root.position.y = this.lie * 0.22;
     if (floor && c[4]) this.av.legL.rotation.x = this.av.legR.rotation.x = -1.5; // sitzt
   }
 

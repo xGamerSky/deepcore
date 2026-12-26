@@ -4,7 +4,7 @@
  */
 import { BLOCKS } from '../world/BlockRegistry.js';
 import {
-  MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
+  COACH_CALM, farePrice, MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
 } from './Rules.js';
 import {
   FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
@@ -52,6 +52,10 @@ export class TownHost {
     a.at = s.key;
     const h = this.a.hero(pl),
       at = s.ready().home;
+    if (!h.seen.includes(s.key)) {
+      h.seen.push(s.key);
+      this.a.send(pl);
+    }
     if (this.taken(s)) return;
     const was = h.home;
     if (was && Math.hypot(was.x - at.x, was.z - at.z) < 1) return;
@@ -220,6 +224,29 @@ export class TownHost {
     h.food[msg.k] -= n;
     h.gold += gold;
     this.a.say(pl, { t: 'scrapped', n, gold });
+    this.a.send(pl);
+  }
+
+  // ------------------------------------------------------------------ Kutsche
+
+  /** Fahrt zu einer schon besuchten Siedlung */
+  onTravel(pl, msg) {
+    const h = this.a.hero(pl),
+      f = this.npc(pl, msg.npc, 'coachman');
+    if (!f || !h.seen.includes(msg.to) || msg.to === f.site.key) return;
+    const [x, z] = msg.to.split(',').map(Number),
+      to = this.sites.town(x, z);
+    if (to?.key !== msg.to) return;
+    if (this.raids.has(f.site.key) || this.a.time - pl.adv.hitAt < COACH_CALM) return this.host.fail(pl.id, 'Mitten im Kampf fährt niemand los.');
+    if (this.raids.has(to.key)) return this.host.fail(pl.id, `${to.name} wird angegriffen. Dorthin fährt gerade niemand.`);
+    const cost = farePrice(Math.hypot(to.x - f.site.x, to.z - f.site.z), h.level);
+    if (h.gold < cost) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
+    h.gold -= cost;
+    const c = to.ready().npcs.find((n) => n.role === 'coachman');
+    // Ausstieg neben dem Kutscher auf der Straße, Blick in den Ort
+    pl.p = [c.x - 2, c.y, c.z];
+    pl.adv.safeTo = this.a.time + 8;
+    this.a.say(pl, { t: 'travel', from: f.site.name, n: to.name, at: [...pl.p, 0] });
     this.a.send(pl);
   }
 
@@ -573,7 +600,7 @@ export class TownHost {
   }
 
   handle(pl, msg) {
-    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest'].includes(msg.t);
+    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue'].includes(msg.t);
     switch (msg.t) {
       case 'hQuest':
         this.onQuest(pl, msg);
@@ -592,6 +619,9 @@ export class TownHost {
         return true;
       case 'hChest':
         this.onChest(pl);
+        return true;
+      case 'hTravel':
+        this.onTravel(pl, msg);
         return true;
     }
     return false;

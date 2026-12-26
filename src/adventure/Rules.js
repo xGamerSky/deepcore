@@ -214,6 +214,8 @@ export function newHero() {
     shop: null,
     /** zuletzt besuchte Siedlung: Dort steht man wieder auf, dorthin führt die Rückkehr */
     home: null,
+    /** besuchte Siedlungen („x,z“): Dorthin fährt die Kutsche */
+    seen: [],
   };
 }
 
@@ -243,6 +245,7 @@ export function loadHero(h) {
     pets, pet: pets.includes(h.pet) ? h.pet : null, pick: int(h.pick, 4),
     shop: typeof h.shop?.key === 'string' && Array.isArray(h.shop.sold) ? { key: h.shop.key, sold: h.shop.sold.filter(Number.isInteger) } : null,
     home: Number.isFinite(h.home?.x + h.home?.y + h.home?.z + h.home?.yaw) ? { x: h.home.x, y: h.home.y, z: h.home.z, yaw: h.home.yaw, n: String(h.home.n || '') } : null,
+    seen: (Array.isArray(h.seen) ? h.seen : []).filter((k) => typeof k === 'string' && /^-?\d{1,6},-?\d{1,6}$/.test(k)).slice(0, 400),
   };
 }
 
@@ -446,3 +449,9 @@ export const BUFFS = { cry: { name: 'Kriegsschrei', icon: '🛡️', color: '#ff
 export const DRY_MAX = (level) => (level < 4 ? 4 : 9);
 /** Anteil des Goldes, das man bei einer Niederlage verliert */
 export const DEATH_TAX = 0.1;
+/** Aufhelfen: so lange liegt man am Boden, wenn Mitspieler da sind; wait: Dauer des Aufhelfens (s), range (m), hp: Anteil danach */
+export const RESCUE = { time: 20, wait: 2.5, range: 3.2, hp: 0.4 };
+/** Fahrt mit der Kutsche: Gold nach Strecke und Level */
+export const farePrice = (dist, level) => Math.round(6 + (dist / 100) * (1 + level * 0.15));
+/** So lange nach dem letzten Treffer fährt kein Kutscher los (s) */
+export const COACH_CALM = 6;

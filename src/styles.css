@@ -3496,6 +3496,9 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .ac-mat { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13px; margin-right: 6px; }
 .ac-mat i { width: 11px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .ac-mate { margin-top: 8px; font-size: 13px; }
+.ac-mate.down small { color: #ff8a7a; font-weight: 800; }
+#adv-help { color: #7ee08a; font-weight: 700; }
+#adv-help b { display: inline-block; min-width: 1.4em; font-size: 26px; font-variant-numeric: tabular-nums; }
 .ac-bar { height: 6px; margin-top: 3px; border-radius: 4px; background: rgba(0, 0, 0, 0.5); overflow: hidden; }
 .ac-bar i { display: block; height: 100%; background: #e0423c; }
 
@@ -3682,3 +3685,29 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .pet.on { border-color: var(--accent); }
 .pet.off { opacity: 0.55; }
 .srow button.primary .credits, .hd-act button.primary .credits { color: inherit; }
+
+/* Fahrt mit der Kutsche: Landschaft zieht vorbei, bis das Ziel geladen ist */
+#adv-ride { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: linear-gradient(180deg, #16223c 0%, #34466a 45%, #b0705a 78%, #e6a566 100%); animation: ride-in 0.45s ease-out; }
+#adv-ride.out { opacity: 0; transition: opacity 0.55s; }
+@keyframes ride-in { from { opacity: 0; } }
+#adv-ride .moon { position: absolute; right: 18%; top: 14%; width: 84px; height: 84px; border-radius: 50%; background: #f4ecd8; box-shadow: 0 0 60px 18px rgba(244, 236, 216, 0.35); }
+#adv-ride .rl { position: absolute; left: 0; bottom: 0; display: flex; width: 300vw; animation: ride-go 12s linear infinite; }
+#adv-ride .rl svg { flex: none; width: 150vw; height: 100%; }
+#adv-ride .far { height: 52vh; fill: #3a4668; opacity: 0.75; animation-duration: 40s; }
+#adv-ride .mid { height: 38vh; fill: #1f2a40; animation-duration: 15s; }
+#adv-ride .near { height: 24vh; fill: #0b1018; animation-duration: 4.5s; }
+@keyframes ride-go { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+#adv-ride .cart { position: absolute; left: 50%; bottom: calc(24vh * 0.12); width: min(560px, 62vw); transform: translateX(-50%); fill: #0b1018; stroke: none; animation: ride-bob 0.38s ease-in-out infinite alternate; }
+#adv-ride .cart .win { fill: #ffd27a; }
+#adv-ride .cart circle, #adv-ride .cart .rw path { stroke: #0b1018; }
+#adv-ride .rw { animation: ride-turn 0.7s linear infinite; }
+#adv-ride .rg { transform-box: fill-box; transform-origin: 50% 0; animation: ride-trot 0.38s ease-in-out infinite alternate; }
+#adv-ride .rg.o, #adv-ride .rg.b { animation-direction: alternate-reverse; }
+#adv-ride .rg.b.o { animation-direction: alternate; }
+@keyframes ride-bob { from { margin-bottom: 0; } to { margin-bottom: 4px; } }
+@keyframes ride-turn { to { transform: rotate(360deg); } }
+@keyframes ride-trot { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+#adv-ride .rt { position: absolute; left: 0; right: 0; top: 24vh; text-align: center; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6); }
+#adv-ride .rt small { display: block; font-size: 17px; opacity: 0.85; }
+#adv-ride .rt b { font-size: 50px; }
+.coach .sgrid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }

@@ -1,7 +1,7 @@
 /** Fenster und Anzeigen für Siedlungen: Gespräche, Aufträge, Händler, Schmied, Begleiter, Überfall und Belohnungen. */
 import { escapeHtml, fmt } from '../core/util.js';
 import { FORAGE, FORAGE_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, QUEST_COLOR, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
-import { RARITIES, SLOTS, BAG_SIZE, MAX_POTIONS, EPIC, itemName, itemGold, itemPower, dismantle, potionPrice } from './Rules.js';
+import { RARITIES, SLOTS, BAG_SIZE, MAX_POTIONS, EPIC, farePrice, itemName, itemGold, itemPower, dismantle, potionPrice } from './Rules.js';
 import { itemUrl } from './AdventureUI.js';
 
 export class TownUI {
@@ -70,6 +70,7 @@ export class TownUI {
     if (this.w.raid?.k === o.site.key && this.w.raid.st === 'lost') return this.g.ui.toast('Die Burg ist besetzt. Vertreibt zuerst die Angreifer.', 'warn');
     if (npc.role === 'merchant') return this.shop(o);
     if (npc.role === 'smith') return this.smith(o);
+    if (npc.role === 'coachman') return this.coach(o);
     if (!npc.quest) return this.g.ui.toast(`${npc.name}: „${npc.talk}“`, 'info', 4000);
     this.g.ui.openPanel({
       key: 'town',
@@ -185,6 +186,79 @@ export class TownUI {
     const bag = [...h.bag].sort((a, b) => a.r - b.r || itemPower(a) - itemPower(b));
     if (!bag.length && !food.length) return '<p class="muted" style="padding:18px">Deine Tasche ist leer.</p>';
     return `${weak.length ? `<div class="hd-act"><button class="primary" data-act="sellAll">Schwächeres verkaufen (${weak.length}) <span class="credits">🪙 ${fmt(weak.reduce((s, it) => s + itemGold(it), 0))}</span></button></div>` : ''}<div class="sgrid">${food.join('')}${bag.map((it) => this.itemRow(it, `<button data-act="sell" data-arg="${escapeHtml(it.id)}"><span class="credits">🪙 ${fmt(itemGold(it))}</span></button>`)).join('')}</div>`;
+  }
+
+  // ------------------------------------------------------------------ Kutsche
+
+  coach(o) {
+    this.g.ui.openPanel({
+      key: 'town',
+      cls: 'hero coach',
+      icon: '<span>🐴</span>',
+      title: () => `${o.npc.name} · ${o.npc.title}`,
+      render: () => this.coachHtml(o),
+      footer: () => `<div class="hero-foot"><span class="credits">🪙 ${fmt(this.c.hero.gold)}</span></div>`,
+      actions: { ride: (to) => this.send({ t: 'hTravel', npc: o.key, to }) },
+    });
+  }
+  coachHtml(o) {
+    const h = this.c.hero,
+      say = `<p class="say">„${escapeHtml(o.npc.talk)}“</p>`,
+      list = h.seen
+        .filter((k) => k !== o.site.key)
+        .map((k) => {
+          const [x, z] = k.split(',').map(Number),
+            s = this.w.sites.town(x, z);
+          return s?.key === k && { s, d: Math.hypot(s.x - o.site.x, s.z - o.site.z) };
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.d - b.d);
+    if (!list.length) return `${say}<p class="muted" style="padding:10px 0">Du kennst noch keine andere Siedlung. Folge den Wegen: Wo du einmal warst, dorthin fährt ab dann die Kutsche.</p>`;
+    return `${say}<div class="sgrid">${list
+      .map(({ s, d }) => {
+        const p = farePrice(d, h.level),
+          R = this.w.sites.regions.at(s.x, s.z);
+        return `<div class="srow"><em class="big">${s.stage ? '🏰' : s.kind === 'suburb' ? '🏘️' : '🛖'}</em><div class="grow"><b>${escapeHtml(s.name)}</b><small>${escapeHtml(R.name)} · Level ${R.lo}–${R.hi}</small><small>${fmt(Math.round(d / 10) * 10)} m</small></div><button class="primary" data-act="ride" data-arg="${s.key}" ${h.gold < p ? 'disabled' : ''}><span class="credits">🪙 ${fmt(p)}</span> Fahren</button></div>`;
+      })
+      .join('')}</div>`;
+  }
+  /** Fahrt: Landschaft zieht vorbei, bis das Gelände am Ziel steht */
+  ride(msg) {
+    this.g.ui.closePanel();
+    document.getElementById('adv-ride')?.remove();
+    const el = document.createElement('div'),
+      hill = (seed, h, n) => {
+        // nahtlos wiederholbar: Anfang und Ende gleich hoch
+        let d = `M0 200`;
+        for (let i = 0; i <= n; i++) d += ` L${((i / n) * 1200).toFixed(0)} ${(200 - h * (0.55 + 0.45 * Math.sin(((i % n) / n) * Math.PI * 2 * 3 + seed) * Math.cos(((i % n) / n) * Math.PI * 2 * 2 + seed * 2))).toFixed(0)}`;
+        return `<path d="${d} L1200 200 Z"/>`;
+      },
+      tree = (x, s) => `<path d="M${x} 200 v-${16 * s} h-${14 * s} l${16 * s} -${44 * s} l${16 * s} ${44 * s} h-${14 * s} v${16 * s} z"/>`,
+      strip = (c, body) => `<div class="rl ${c}"><svg viewBox="0 0 1200 200" preserveAspectRatio="none">${body}</svg><svg viewBox="0 0 1200 200" preserveAspectRatio="none">${body}</svg></div>`,
+      wheel = (x, r) => `<g transform="translate(${x} ${118 - r})"><g class="rw"><circle r="${r}" fill="none" stroke-width="4"/><path d="M-${r} 0H${r}M0-${r}V${r}M-${r * 0.7}-${r * 0.7}L${r * 0.7} ${r * 0.7}M${r * 0.7}-${r * 0.7}L-${r * 0.7} ${r * 0.7}" stroke-width="2"/></g></g>`,
+      horse = (x, k) => `<g transform="translate(${x} 0)"><path d="M0 72 q4 -12 16 -11 h28 q8 0 12 -8 l9 -18 q3 -5 8 -3 l3 -6 3 8 11 11 q3 5 -3 7 l-11 0 -7 16 q-1 14 -9 17 h-42 q-14 2 -18 -13z"/><path d="M1 66 q-10 4 -9 24" fill="none" stroke="#0b1018" stroke-width="5"/><g class="rg ${k}"><path d="M10 80 l-5 20 4 18 h5 l-3 -18 7 -19z"/><path d="M52 80 l8 18 -2 20 h5 l3 -21 -6 -18z"/></g><g class="rg ${k} o"><path d="M14 80 l5 20 -4 18 h5 l5 -19 -3 -19z"/><path d="M46 80 l-6 19 5 19 h5 l-3 -19 6 -18z"/></g></g>`;
+    el.id = 'adv-ride';
+    el.innerHTML = `<div class="moon"></div>${strip('far', hill(1, 150, 60))}${strip('mid', hill(4, 105, 48) + [90, 240, 330, 520, 700, 760, 930, 1090].map((x, i) => tree(x, 1 + (i % 3) * 0.3)).join(''))}${strip('near', '<path d="M0 176H1200V200H0Z"/>' + [60, 410, 830].map((x) => `<path d="M${x} 176 v-40 h5 v40z M${x - 6} 136 h17 v-14 h-17z"/>`).join(''))}
+      <svg class="cart" viewBox="0 0 330 122"><path d="M20 40 q0 -10 10 -10 h78 q10 0 10 10 v42 q0 9 -10 9 h-78 q-10 0 -10 -9z M14 25 h110 v8 h-110z M36 8 h30 v17 h-30z M72 13 h28 v12 h-28z M118 66 h26 v7 h-26z M124 40 q6 -8 13 0 v26 h-13z"/><rect x="32" y="41" width="28" height="20" rx="3" class="win"/><rect x="77" y="41" width="28" height="20" rx="3" class="win"/><path d="M100 94 H196" stroke="#0b1018" stroke-width="4"/><path d="M136 58 Q180 50 226 66" fill="none" stroke="#0b1018" stroke-width="1.6"/>${wheel(42, 22)}${wheel(112, 17)}${horse(178, 'a')}${horse(214, 'b')}</svg>
+      <div class="rt"><small>Unterwegs nach</small><b>${escapeHtml(msg.n)}</b></div>`;
+    document.body.append(el);
+    this.c.sfx('ride');
+    const g = this.g,
+      t0 = performance.now(),
+      go = () => {
+        if (!el.isConnected) return;
+        const [x, y, z, yaw] = msg.at;
+        // Boden am Ziel muss stehen, sonst fiele man hindurch
+        g.player.setPosition({ x, y: y + 0.05, z, yaw, pitch: 0 });
+        const t = performance.now() - t0,
+          there = g.state.world.hasChunkAt(Math.floor(x), Math.floor(y) - 1, Math.floor(z));
+        if (t < 3300 || (!there && t < 12000)) return setTimeout(go, 60);
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 600);
+        this.c.ui.banner(msg.n, 'Angekommen', '');
+      };
+    // erst wenn das Bild zugezogen ist
+    setTimeout(go, 450);
   }
 
   // ------------------------------------------------------------------ Schmied

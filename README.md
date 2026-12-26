@@ -231,6 +231,8 @@ Beim Erstellen einer Welt gibt es zwei Modi: **Bergbau** (alles oben Beschrieben
 
 - **Start im Dorf:** Jede Welt beginnt in einem Dorf mit Schmied, Händler, Bauer, Jäger und Dorfältester. Weiter draußen liegen weitere Dörfer, ländliche Vorstädte und Burgen in drei Stufen (Wehrburg, Ritterburg, Königsburg – je weiter weg, desto größer). Siedlungen sind sicher und vor Abbau geschützt, die zuletzt besuchte ist euer Zuhause (Rückkehr mit H, Aufstehen nach einer Niederlage).
 - **Wege:** Steinstraßen mit Laternen verbinden Vorstädte und Burgen, von jedem Dorf führt ein Feldweg zur nächsten Stadt oder mündet vorher in eine Steinstraße (`src/adventure/world/Roads.js`). Feldwege sind aus Erde, in Wüste, Savanne, Mittelmeer, Tropen, Ödland und an der Palmenküste aus Sand. Über Wasser und Schluchten führen Brücken. Die Karte zeigt alle Wege.
+- **Kutsche:** In jeder Siedlung wartet ein Kutscher. Er fährt euch gegen Gold (nach Strecke und Level) in jede Siedlung, die ihr schon besucht habt, aber nicht mitten im Kampf und nicht in eine Burg, die gerade angegriffen wird.
+- **Aufhelfen:** Geht ein Mitspieler zu Boden, habt ihr 20 Sekunden, um ihm mit E aufzuhelfen (2,5 Sekunden in der Nähe bleiben, ein Treffer bricht ab). Er steht mit 40 % Leben wieder auf und verliert kein Gold.
 - **Aufträge:** Bewohner mit einem ! haben Arbeit. Gelb: Früchte, Beeren, Pilze und Kräuter sammeln (ansehen zeigt den Namen, E hebt auf, auch die Fliegenpilze im Wald) oder einfache Monster besiegen. Rot: Dungeons. Orange: eine Burg verteidigen. Höchstens fünf gleichzeitig, Ziele stehen im Kompass und auf der Karte.
 - **Dungeons:** Sechs Arten mit eigenen Monstern. Man findet sie auch ohne Auftrag. Am Ende wartet ein Endgegner mit angekündigten Angriffen (rote Flächen am Boden). Seine Truhe gibt jedem Beteiligten Rüstung auf dem eigenen Level und Material für den Schmied. Nach 15 Minuten füllt sich ein Dungeon wieder.
 - **Überfälle:** Ab Level 8 greifen Monster in Wellen die Burg an, in der ihr euch aufhaltet, oder der Hauptmann schlägt Alarm. Fällt das Banner, ist die Burg besetzt, bis ihr alle Angreifer vertrieben habt.
@@ -242,7 +244,7 @@ Beim Erstellen einer Welt gibt es zwei Modi: **Bergbau** (alles oben Beschrieben
 - **Held:** Level bis 60, acht Ausrüstungsplätze, acht Seltenheiten, drei Sets. Schaufel, Spitzhacke und Axt werden mit Level 5, 10 und 15 besser.
 - **Händler und Schmied:** Der Händler verkauft Heiltränke und Rüstung auf eurem Level und kauft Beute und Gesammeltes. Der Schmied zerlegt Stücke und stellt aus Eisen, Stahl und Titan neue her. Je größer die Siedlung, desto Selteneres gibt es. Natürliche Erze geben beim Abbauen Material.
 - **Begleiter:** Zu Beginn keiner. Ab Level 8 verdient ihr euch bei Tierhüterinnen Hund, Katze, Fuchs und Pinguin, jeder mit einem kleinen Bonus.
-- **Niederlage:** kostet 10 % des Goldes, Ausrüstung und Level bleiben.
+- **Niederlage:** Aufstehen in der letzten Siedlung kostet 10 % des Goldes, Ausrüstung und Level bleiben.
 
 Alle Werte und Formeln stehen in `src/adventure/Rules.js`. Der Host berechnet Monster, Treffer und Beute.
 

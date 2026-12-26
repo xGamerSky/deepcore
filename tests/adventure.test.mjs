@@ -149,12 +149,13 @@ test('Ausweichen schützt, sonst trifft das Monster; Niederlage kostet nur Gold'
   const gear = JSON.stringify(h.gear);
   s.adv.hurt(s.pl, 1e6, 1, { x: at.x, z: at.z, name: 'Test' });
   assert.equal(h.hp, 0);
-  assert.equal(h.gold, 90);
+  assert.equal(h.gold, 100, 'das Gold kostet erst das Aufstehen');
   assert.equal(JSON.stringify(h.gear), gear);
   s.adv.handle(s.pl, { t: 'hPotion' });
   assert.equal(h.hp, 0, 'besiegt hilft kein Trank');
   s.adv.handle(s.pl, { t: 'hRespawn' });
   assert.ok(h.hp > 0);
+  assert.equal(h.gold, 90);
 });
 
 test('Ein Monster läuft zum Spieler und greift an, bleibt aber hinter einer Mauer', () => {

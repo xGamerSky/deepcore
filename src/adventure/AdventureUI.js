@@ -203,7 +203,7 @@ export class AdventureUI {
       .filter((p) => p.id !== this.g.net.localId && this.c.party.has(p.id))
       .map((p) => {
         const s = this.c.party.get(p.id);
-        return `<div class="ac-mate"><span style="color:${escapeHtml(p.color)}">●</span> ${escapeHtml(p.name)} <small>Level ${s.level}</small><div class="ac-bar"><i style="width:${pct((s.hp / s.max) * 100)}%"></i></div></div>`;
+        return `<div class="ac-mate ${s.hp > 0 ? '' : 'down'}"><span style="color:${escapeHtml(p.color)}">●</span> ${escapeHtml(p.name)} <small>${s.hp > 0 ? `Level ${s.level}` : s.down ? `Am Boden · ${s.down} s` : 'Besiegt'}</small><div class="ac-bar"><i style="width:${pct((s.hp / s.max) * 100)}%"></i></div></div>`;
       })
       .join('');
   }
@@ -293,10 +293,18 @@ export class AdventureUI {
     this._lv = setTimeout(() => this.nextBig(), this.hurry ? 1700 : e[1]);
   }
 
+  /** Sekunden, in denen einem noch aufgeholfen werden kann */
+  downTime(s) {
+    const el = document.getElementById('adv-help');
+    if (!el || this.help === s) return;
+    this.help = s;
+    el.innerHTML = s ? `<b>${s}</b> Mitspieler können dir jetzt aufhelfen` : '';
+  }
   showDeath({ by, lost }) {
+    this.help = null;
     const el = document.getElementById('adv-dead');
     el.classList.remove('hidden');
-    el.innerHTML = `<div><h1>Besiegt</h1>${by ? `<p>Gefallen durch: <b>${escapeHtml(by)}</b></p>` : ''}${lost ? `<p>Verloren: ${fmt(lost)} Gold</p>` : ''}<p class="muted">Deine Ausrüstung behältst du.</p><p class="go">Klicke, um wieder aufzustehen: ${escapeHtml(this.c.hero.home?.n || 'Startdorf')}</p></div>`;
+    el.innerHTML = `<div><h1>Besiegt</h1>${by ? `<p>Gefallen durch: <b>${escapeHtml(by)}</b></p>` : ''}<p id="adv-help"></p>${lost ? `<p>In der Siedlung aufstehen kostet ${fmt(lost)} Gold</p>` : ''}<p class="muted">Deine Ausrüstung behältst du.</p><p class="go">Klicke, um dort wieder aufzustehen: ${escapeHtml(this.c.hero.home?.n || 'Startdorf')}</p></div>`;
   }
   hideDeath() {
     document.getElementById('adv-dead').classList.add('hidden');

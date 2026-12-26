@@ -126,7 +126,10 @@ export class AdventureClient {
         g.input.enabled = true;
         this.ui.hideDeath();
         if (msg.at) g.player.setPosition({ x: msg.at[0], y: msg.at[1], z: msg.at[2], yaw: msg.at[3], pitch: 0 });
-        else g.goHome();
+        else if (msg.by) {
+          this.ui.banner('Wieder auf den Beinen', `${msg.by} hat dir aufgeholfen`, 'good');
+          this.sfx('magic');
+        } else g.goHome();
         return true;
     }
     return this.town.handle(msg);
@@ -147,7 +150,9 @@ export class AdventureClient {
         if (v.dead) this.gone.push(v);
         else v.dispose();
       }
-    this.party = new Map(msg.party.map((p) => [p[0], { hp: p[1], max: p[2], level: p[3], stamina: p[4], pet: p[5] || null, dots: p[6] ? p[6].split(',') : [], counter: !!p[7] }]));
+    this.ui.downTime(msg.party.find((p) => p[0] === this.g.net.localId)?.[8] || 0);
+    this.party = new Map(msg.party.map((p) => [p[0], { hp: p[1], max: p[2], level: p[3], stamina: p[4], pet: p[5] || null, dots: p[6] ? p[6].split(',') : [], counter: !!p[7], down: p[8] || 0 }]));
+    for (const a of this.g.remotePlayers.avatars.values()) a.down = this.party.get(a.id)?.hp <= 0;
     const me = this.party.get(this.g.net.localId);
     if (me) {
       if (!this.g.net.isHost) this.hero.hp = me.hp;
@@ -926,6 +931,10 @@ export class AdventureClient {
     } else if (kind === 'horn') for (let i = 0; i < 2; i++) {
       s._tone(t + i * 0.55, 0.6, 'sawtooth', 147, 147, v * 0.12);
       s._tone(t + i * 0.55, 0.7, 'triangle', 220, 220, v * 0.2);
+    } else if (kind === 'ride') {
+      // Hufschlag im Trab und ein wenig Räderrollen
+      for (let i = 0; i < 17; i++) s._noise(t + 0.35 + i * 0.19 + (i & 1) * 0.03, 0.06, 'bandpass', i & 1 ? 900 : 700, 400, v * 0.55 * Math.min(1, (17 - i) / 5), 3);
+      s._noise(t + 0.3, 3.4, 'lowpass', 210, 150, v * 0.35, 1.2);
     } else if (kind === 'coin') {
       s._tone(t, 0.09, 'sine', 1180, 1180, v * 0.12);
       s._tone(t + 0.07, 0.18, 'sine', 1560, 1560, v * 0.12);
