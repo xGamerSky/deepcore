@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.13.0 – Abenteuermodus**
 
 - **Neuer Spielmodus Abenteuer:** Wählt beim Erstellen einer Welt „Abenteuer“ statt „Bergbau“. Ohne Maschinen und Rakete, dafür mit Monstern, Leveln und Ausrüstung, allein oder zusammen
 - **Dörfer, Vorstädte und Burgen:** Ihr startet in einem Dorf mit Schmied, Händler und Bewohnern. Draußen warten ländliche Vorstädte und Burgen in drei Größen, bis hin zur riesigen Königsburg
