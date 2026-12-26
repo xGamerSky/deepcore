@@ -617,7 +617,7 @@ export class Game extends Emitter {
     this.snapshots.update(dt);
     this.hud.update(dt);
     this.miniPlayer.update(dt);
-    if (!this.adventure) this.tutorial.update(dt);
+    this.tutorial.update(dt);
     this.playerState.stats.playTimeS += dt;
 
     this.refreshT -= dt;
@@ -1177,6 +1177,7 @@ export class Game extends Emitter {
       planet: this.state.meta.planet || 'terra',
       machines,
       nearHome: !!h && cover < 6 && Math.hypot(h.x - p.x, h.z - p.z) < 45,
+      adv: this.adventure?.place ?? null,
     };
     return this._musicInfo;
   }

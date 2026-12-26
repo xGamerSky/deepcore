@@ -122,6 +122,33 @@ Dein Zuhause|Your home
 Hier stehst du nach einer Niederlage wieder auf|This is where you get back up after a defeat
 Dungeon bezwungen|Dungeon conquered
 Truhe des Endgegners|Boss chest
+Willkommen, Held!|Welcome, hero!
+In der Siedlung bist du sicher. Schau dich mit der|You are safe in the settlement. Look around with the
+Der erste Auftrag|Your first quest
+Wer ein|Whoever has a
+über dem Kopf trägt, braucht Hilfe. Geh hin, drück|above their head needs help. Walk up, press
+und nimm den Auftrag an.|and accept the quest.
+Deine Ausrüstung|Your equipment
+öffnet dein Heldenfenster. Was du findest oder kaufst, ziehst du dort auf deine Figur.|opens your hero window. Drag whatever you find or buy onto your character there.
+Kämpfen|Fighting
+Draußen vor der Siedlung warten Monster. Die|Monsters are waiting outside the settlement. The
+linke Maustaste|left mouse button
+greift an, die|attacks, the
+rechte|right one
+ist dein Spezialangriff.|is your special attack.
+Rote Flächen am Boden kündigen schwere Treffer an. Mit|Red areas on the ground announce heavy hits. With
+springst du zur Seite.|you leap aside.
+Gesund bleiben|Staying healthy
+trinkt einen Heiltrank. Früchte, Pilze und Fleisch hebst du mit|drinks a healing potion. Pick up fruit, mushrooms and meat with
+auf und kochst sie am Lagerfeuer.|and cook them at a campfire.
+Dein Abenteuer beginnt|Your adventure begins
+Ein|A
+im Kompass führt zurück zu deinem Lohn.|on the compass leads back to your reward.
+zeigt die Karte,|shows the map,
+alle Tasten.|all keys.
+Kurze Einführung: Aufträge, Ausrüstung, Kampf.|Short intro: quests, equipment, combat.
+Laternen, Landstraßen und verschlossene Tore. Flöte, Horn und Trommeln ziehen mit euch durch das Abenteuer.|Lanterns, country roads and sealed gates. Flute, horn and drums travel with you through the adventure.
+Abenteuer: Siedlungen, Wege, Dungeons, Endgegner|Adventure: settlements, roads, dungeons, bosses
 Fremder|Stranger
 Bekannter|Acquaintance
 Ehrenbürger|Honorary citizen

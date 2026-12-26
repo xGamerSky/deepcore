@@ -699,6 +699,19 @@ export class AdventureClient {
     this.ui.update(dt);
   }
 
+  /** Ort für die Musik: boss (Endgegner wach, Überfall), dungeon, town oder wild */
+  get place() {
+    const p = this.g.player.pos,
+      raid = this.town.raid;
+    let boss = raid?.st === 'fight';
+    if (!boss && !this.dead) for (const m of this.mobs.values()) if (m.e === 2 && !m.dead && (m.hp < 100 || (m.s !== 'idle' && m.s !== 'walk')) && Math.hypot(m.x - p.x, m.z - p.z) < 32 && Math.abs(m.y - p.y) < 14) boss = true;
+    // kurze Pausen im Kampf ändern nichts
+    if (boss) this.bossAt = this.time;
+    if (boss || this.time - (this.bossAt ?? -99) < 4) return 'boss';
+    const S = this.town.sites;
+    return S.dungeonAt(p.x, p.y, p.z) ? 'dungeon' : S.town(p.x, p.z) ? 'town' : 'wild';
+  }
+
   /** Neue Region betreten: Name und Level der Gegner einmal groß zeigen */
   lookForRegion(dt) {
     const p = this.g.player.pos,

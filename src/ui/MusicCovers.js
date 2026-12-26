@@ -59,6 +59,13 @@ const ART = [
   <path d="M300 40L252 62 214 66 176 92 136 98 104 122 100 118 132 90 172 82 206 56 250 50 300 22Z" fill="#241a24"/><path d="M214 66L196 104 172 122 170 118 190 98 204 62ZM252 60L240 96 222 112 220 108 234 90 244 56Z" fill="#241a24"/>
   <g fill="#f2a3b5"><circle cx="104" cy="118" r="11"/><circle cx="122" cy="104" r="9"/><circle cx="146" cy="92" r="12"/><circle cx="172" cy="118" r="11"/><circle cx="190" cy="92" r="10"/><circle cx="208" cy="62" r="13"/><circle cx="222" cy="108" r="11"/><circle cx="240" cy="78" r="12"/><circle cx="262" cy="50" r="13"/><circle cx="286" cy="38" r="12"/></g>
   <g fill="#ffd0d8"><circle cx="101" cy="115" r="5"/><circle cx="143" cy="88" r="6"/><circle cx="169" cy="115" r="5"/><circle cx="205" cy="58" r="6"/><circle cx="219" cy="105" r="5"/><circle cx="237" cy="74" r="6"/><circle cx="259" cy="46" r="6"/></g>${petals([[84, 158, 1, 30], [126, 178, 0.8, 110], [58, 206, 1, 70], [152, 214, 0.9, 20], [196, 186, 0.8, 140], [104, 244, 1, 50], [36, 150, 0.7, 160], [228, 230, 0.9, 80], [170, 262, 1.1, 10], [250, 164, 0.7, 40]], '#f7b6c4')}`,
+  // Hearth & Hollow: Laterne am Weg, dahinter die Burg im Abendrot
+  `<defs>${grad('b', [[0, '#2a2350'], [0.5, '#a24a4c'], [0.78, '#f2a65a']])}<radialGradient id="g"><stop offset="0" stop-color="#ffd98a" stop-opacity=".85"/><stop offset=".35" stop-color="#ffb347" stop-opacity=".35"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><rect width="300" height="300" fill="url(#b)"/>${dots([[28, 30, 2], [86, 22, 3, 0.8], [146, 40, 2], [208, 20, 2, 0.8], [262, 48, 3, 0.7], [60, 66, 2, 0.6]], '#ffe9c9')}
+  <circle cx="196" cy="176" r="30" fill="#ffe2a8"/><path d="M0 214L44 176 92 202 138 168 188 206 246 172 300 204V300H0Z" fill="#6b3b58"/>
+  <path d="M160 206V150H168V142H176V150H184V142H192V150H200V120H208V112H216V120H224V112H232V120H240V150H248V142H256V150H264V206Z" fill="#3a2548"/><path d="M200 112L220 84 240 112ZM219 84V66H221V84Z" fill="#53305c"/><path d="M221 66H236L230 71 236 76H221Z" fill="#2fdccf"/><path d="M206 206V186a10 10 0 0 1 20 0V206ZM172 164H178V176H172ZM248 164H254V176H248ZM214 130H226V144H214Z" fill="#ffc56b"/>
+  <path d="M0 236L70 212 150 226 230 208 300 226V300H0Z" fill="#2f3f34"/><path d="M212 212H222C214 226 170 234 182 250 192 264 176 284 168 300H92C112 276 158 262 150 246 144 230 200 226 212 212Z" fill="#c79a63"/><path d="M0 266L60 252 104 268 92 300H0ZM300 250L236 260 196 300H300Z" fill="#22302a"/>
+  <circle cx="74" cy="150" r="78" fill="url(#g)"/><path d="M68 118H80V292H68ZM40 118H80V128H40Z" fill="#4a3018"/><path d="M50 128H54V138H50Z" fill="#20242b"/><path d="M38 138H66L70 148H34Z" fill="#2a3038"/><path d="M37 148H67V182H37Z" fill="#ffd98a"/><path d="M44 154H60V176H44Z" fill="#fff6d6"/><path d="M35 182H69V190H35ZM35 148H39V182H35ZM65 148H69V182H65ZM51 148H53V182H51Z" fill="#2a3038"/>
+  <g fill="#1a2620"><path d="M262 292L276 226 290 292ZM240 296L250 250 260 296Z"/></g>${dots([[104, 128, 3, 0.8], [96, 190, 3, 0.6], [18, 110, 3, 0.6], [118, 170, 2, 0.8], [22, 206, 3, 0.7]], '#ffd98a')}`,
 ];
 
 const uri = (body) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">${body}</svg>`)}`;
@@ -75,4 +82,5 @@ export const EP_TEXT = [
   'Geschichten am Feuer. Laute, Fiedel und Flöte erzählen vom Leben an der Grenze und vom Heimkommen.',
   'Signale aus der Zukunft. Neonlicht, Bohrkerne und ferne Planeten jenseits aller bekannten Karten.',
   'Sechs Arten von Abschied. Bambusflöte, Koto und Kniegeige erzählen von Opfer, Einsamkeit, Trauer, Sehnsucht, Verzweiflung und Loslassen.',
+  'Laternen, Landstraßen und verschlossene Tore. Flöte, Horn und Trommeln ziehen mit euch durch das Abenteuer.',
 ];

@@ -1920,6 +1920,8 @@ div.islot.empty {
 }
 /* Meldungen stehen unter dem Tutorial-Kästchen, statt es zu verdecken */
 body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
+body:has(#tutorial:not(.hidden)) .adv-top { top: 190px; }
+body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 @media (max-width: 800px) {
   .inv-layout {
     grid-template-columns: 1fr;

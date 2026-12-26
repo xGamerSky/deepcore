@@ -7,6 +7,7 @@
  * Gespielt mit Aufnahmen echter Instrumente (Samples.js) und einigen erzeugten Klängen (Stage.js).
  */
 import { Score, close } from './Score.js';
+import { ADVENTURE_SCORES } from './ScoresAdventure.js';
 
 // ====================================================================== The Weight of Silence
 /** Am Anfang singen alle. Dann geht einer nach dem anderen, und das Schweigen dazwischen wiegt jedes Mal schwerer. Kein Ausbruch, nur Verlust. */
@@ -242,7 +243,7 @@ function lastStandAtDawn() {
   return s.done();
 }
 
-export const SCORES = { 'The Weight of Silence': weightOfSilence, 'Rain on Empty Graves': rainOnEmptyGraves, 'Last Stand at Dawn': lastStandAtDawn };
+export const SCORES = { 'The Weight of Silence': weightOfSilence, 'Rain on Empty Graves': rainOnEmptyGraves, 'Last Stand at Dawn': lastStandAtDawn, ...ADVENTURE_SCORES };
 
 /** Ausgleich in dB (gemessen), damit alle Stücke der Sammlung ähnlich laut wirken */
 const TRIM = { 'Last Stand at Dawn': -1.5 };

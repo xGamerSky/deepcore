@@ -1,8 +1,10 @@
 import { isAdventure } from '../adventure/Rules.js';
+import { keyFor, keyLabel } from '../core/KeyBindings.js';
 /**
  * Kurzes Einsteiger-Tutorial: wenige Schritte, die sich selbst abhaken, sobald der Spieler
  * das Gezeigte tut. Läuft nur für neue Spieler (Profil-Einstellung tutorial !== 'done')
- * und lässt sich in den Einstellungen ausschalten oder neu starten.
+ * und lässt sich in den Einstellungen ausschalten oder neu starten. Der Abenteuermodus hat eigene Schritte
+ * und merkt sie sich getrennt (tutorialAdv).
  */
 const STEPS = [
   {
@@ -49,31 +51,83 @@ const STEPS = [
   },
 ];
 
+/** Abenteuermodus; Tasten stehen als {Aktion} im Text und zeigen die eigene Belegung */
+export const ADV_STEPS = [
+  {
+    id: 'look',
+    title: 'Willkommen, Held!',
+    text: 'In der Siedlung bist du sicher. Schau dich mit der <b>Maus</b> um und lauf mit {forward}{left}{back}{right}.',
+    done: (t) => t.moved > 8,
+  },
+  {
+    id: 'talk',
+    title: 'Der erste Auftrag',
+    text: 'Wer ein <b>!</b> über dem Kopf trägt, braucht Hilfe. Geh hin, drück {interact} und nimm den Auftrag an.',
+    done: (t, g) => g.adventure.hero.quests.length > 0 || g.adventure.hero.done > t.start.done,
+  },
+  {
+    id: 'gear',
+    title: 'Deine Ausrüstung',
+    text: '{hero} öffnet dein Heldenfenster. Was du findest oder kaufst, ziehst du dort auf deine Figur.',
+    done: (t) => t.seen.hero || t.stepTime > 25,
+  },
+  {
+    id: 'fight',
+    title: 'Kämpfen',
+    text: 'Draußen vor der Siedlung warten Monster. Die <b>linke Maustaste</b> greift an, die <b>rechte</b> ist dein Spezialangriff.',
+    done: (t, g) => g.adventure.hero.kills > t.start.kills + 1,
+  },
+  {
+    id: 'dodge',
+    title: 'Ausweichen',
+    text: 'Rote Flächen am Boden kündigen schwere Treffer an. Mit {dodge} springst du zur Seite.',
+    done: (t, g) => t.stepTime > 25 || g.adventure.time - g.adventure.dodgeAt < 1,
+  },
+  {
+    id: 'heal',
+    title: 'Gesund bleiben',
+    text: '{area} trinkt einen Heiltrank. Früchte, Pilze und Fleisch hebst du mit {interact} auf und kochst sie am Lagerfeuer.',
+    done: (t) => t.stepTime > 16,
+  },
+  {
+    id: 'end',
+    title: 'Dein Abenteuer beginnt',
+    text: 'Ein <b>?</b> im Kompass führt zurück zu deinem Lohn. {map} zeigt die Karte, <span class="key">F1</span> alle Tasten.',
+    done: (t) => t.stepTime > 14,
+  },
+];
+
 export class Tutorial {
   constructor(game) {
     this.game = game;
     this.el = document.getElementById('tutorial');
     const s = game.profile.settings;
     const ps = game.playerState;
-    // Nur für Einsteiger: Profil hat es noch nie beendet und der Spieler hat kaum gegraben
-    this.active = !isAdventure(game.state) && s.tutorial !== 'done' && s.tutorial !== 'off' && (s.tutorial === 'restart' || (ps.stats.blocksMined || 0) < 30);
+    this.adv = isAdventure(game.state);
+    this.steps = this.adv ? ADV_STEPS : STEPS;
+    this.key = this.adv ? 'tutorialAdv' : 'tutorial';
+    // Nur für Einsteiger: Profil hat es noch nie beendet und der Spieler hat kaum gegraben oder noch keinen Auftrag erledigt
+    const mode = s[this.key],
+      hero = game.adventure?.hero;
+    this.active = mode !== 'done' && mode !== 'off' && (mode === 'restart' || (this.adv ? !!hero && !hero.done && hero.level < 3 : (ps.stats.blocksMined || 0) < 30));
     this.reset();
     this.render();
   }
 
   reset() {
-    const ps = this.game.playerState;
+    const ps = this.game.playerState,
+      h = this.game.adventure?.hero;
     this.step = 0;
     this.stepTime = 0;
     this.moved = 0;
     this.seen = {};
     this.last = null;
-    this.start = { jumps: ps.stats.jumps || 0, blocks: ps.stats.blocksMined || 0, earned: ps.stats.earned || 0 };
+    this.start = { jumps: ps.stats.jumps || 0, blocks: ps.stats.blocksMined || 0, earned: ps.stats.earned || 0, kills: h?.kills || 0, done: h?.done || 0 };
     this.t = 0;
   }
 
   restart() {
-    this.game.updateSettings({ tutorial: 'restart' });
+    this.game.updateSettings({ [this.key]: 'restart' });
     this.active = true;
     this.reset();
     this.render();
@@ -81,7 +135,7 @@ export class Tutorial {
 
   disable() {
     this.active = false;
-    this.game.updateSettings({ tutorial: 'off' });
+    this.game.updateSettings({ [this.key]: 'off' });
     this.render();
   }
 
@@ -98,14 +152,14 @@ export class Tutorial {
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.25;
-    const st = STEPS[this.step];
+    const st = this.steps[this.step];
     if (st && st.done(this, g)) {
       this.step++;
       this.stepTime = 0;
       g.sound.play('ui', 0.5);
-      if (this.step >= STEPS.length) {
+      if (this.step >= this.steps.length) {
         this.active = false;
-        g.updateSettings({ tutorial: 'done' });
+        g.updateSettings({ [this.key]: 'done' });
       }
       this.render();
     }
@@ -113,12 +167,12 @@ export class Tutorial {
 
   render() {
     if (!this.el) return;
-    const st = this.active ? STEPS[this.step] : null;
+    const st = this.active ? this.steps[this.step] : null;
     this.el.classList.toggle('hidden', !st);
     if (!st) return;
-    this.el.innerHTML = `<div class="tut-head"><span class="tut-step">Tutorial ${this.step + 1}/${STEPS.length}</span><b>${st.title}</b></div>
-      <div class="tut-text">${st.text}</div>
-      <div class="tut-dots">${STEPS.map((_, i) => `<i class="${i < this.step ? 'done' : i === this.step ? 'cur' : ''}"></i>`).join('')}</div>`;
+    this.el.innerHTML = `<div class="tut-head"><span class="tut-step">Tutorial ${this.step + 1}/${this.steps.length}</span><b>${st.title}</b></div>
+      <div class="tut-text">${st.text.replace(/\{(\w+)\}/g, (_, id) => `<span class="key">${keyLabel(keyFor(this.game.profile.settings.keys, id))}</span>`)}</div>
+      <div class="tut-dots">${this.steps.map((_, i) => `<i class="${i < this.step ? 'done' : i === this.step ? 'cur' : ''}"></i>`).join('')}</div>`;
   }
 
   dispose() {

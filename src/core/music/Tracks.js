@@ -1,6 +1,6 @@
 /**
  * DEEPCORE – Original Soundtrack Collection (nach dem Soundtrack-Plan):
- * 6 EPs × 6 eigenständige Stücke, je etwa 2:30–4:00 Minuten.
+ * 6 EPs × 6 eigenständige Stücke, je etwa 2:30–4:00 Minuten, dazu eine EP mit 4 Stücken für den Abenteuermodus.
  *
  * Jedes Stück hat eigene Tonart, Tonleiter, Tempo, Akkordfolgen, Form und Hauptinstrument.
  * Die Melodien werden beim Start aus dem Titel abgeleitet (immer gleich für denselben Titel).
@@ -12,6 +12,7 @@
  *  harm  Takte pro Akkord, prog Akkordstufen je Abschnitt (M = Dur, m = Moll, ^ = mit Septime)
  *  penta Stufen der Fünftonleiter, an die sich die Melodie hält (0 = Grundton)
  *  secs  Länge der durchkomponierten Fassung in Scores.js; die übrigen Angaben gelten dann nur, wenn die Aufnahmen fehlen
+ *  at    Ort im Abenteuermodus, für den das Stück geschrieben ist (town, wild, dungeon, boss)
  *  lead  Melodie-Instrument, lead2 Verdopplung auf dem Höhepunkt, feat Besonderheiten
  */
 
@@ -22,6 +23,7 @@ export const EPS = [
   { key: 'folk', name: 'Tales of the Frontier', genre: 'Medieval Folk', use: 'Basis, Händler, friedliche Momente' },
   { key: 'synthwave', name: 'Deepcore Protocol', genre: 'Sci-Fi Synthwave', use: 'große Tiefen, Hightech, fremde Planeten' },
   { key: 'elegy', name: 'Fallen Blossoms', genre: 'Japanese Elegy', use: 'Nacht, Regen, stille Wildnis' },
+  { key: 'adventure', name: 'Hearth & Hollow', genre: 'Fantasy Adventure', use: 'Abenteuer: Siedlungen, Wege, Dungeons, Endgegner' },
 ];
 
 export const TRACKS = [
@@ -78,6 +80,12 @@ export const TRACKS = [
   { ep: 5, t: 'Last Stand at Dawn', secs: 127, key: 51, mode: 'minor', penta: [0, 1, 2, 4, 5], bpm: 92, m: 4, harm: 1, form: 'I8 A16 B8:1 A16 C16 A8 O4', prog: { A: '1 6 7 1', B: '4 1 6 5m', C: '6 7 5M 1' }, lead: 'violin', lead2: 'shaku', feat: ['battle', 'grand'] },
   // Loslassen
   { ep: 5, t: 'When the Lanterns Fade', key: 52, mode: 'major', penta: [0, 1, 2, 4, 5], bpm: 44, m: 6, harm: 1, form: 'I4 A16:2 B8 A8:2 C8 A8:1 O4', prog: { A: '6 4 1 5', B: '4 5 3 6', C: '4 1 2 5' }, lead: 'choir', lead2: 'shaku', feat: ['furin', 'tender'] },
+
+  // ------------------------------------------------ EP 07 – Hearth & Hollow (Fantasy Adventure): alle durchkomponiert (ScoresAdventure.js)
+  { ep: 6, t: 'Lanterns of the Old Village', at: 'town', secs: 144, key: 55, mode: 'major', bpm: 104, m: 6, harm: 1, form: 'I4 A16 B16 A16 C16 A16 O4', prog: { A: '1 4 1 5', B: '6 2 5 1', C: '4 1 2 5' }, lead: 'flute', lead2: 'fiddle', feat: ['jig'] },
+  { ep: 6, t: 'Where the Road Goes', at: 'wild', secs: 141, key: 50, mode: 'mixo', bpm: 100, m: 4, harm: 1, form: 'I4 A16 B16 A16 C16 O4', prog: { A: '1 6 7 1', B: '6 4 5 1', C: '4 1 7 1' }, lead: 'whistle', lead2: 'fiddle', feat: ['cello'] },
+  { ep: 6, t: 'Below the Sealed Gate', at: 'dungeon', secs: 130, key: 48, mode: 'phrygian', bpm: 60, m: 4, harm: 1, form: 'I4 A8 B8 A8 C8 O4', prog: { A: '1 2 6 1', B: '4 2 6 1', C: '6 2 7 1' }, lead: 'flute', lead2: 'fiddle', feat: ['cello'] },
+  { ep: 6, t: 'Crown of Embers', at: 'boss', secs: 119, key: 55, mode: 'minor', bpm: 138, m: 4, harm: 1, form: 'I4 A16 B16 A16 C16 O4', prog: { A: '1 7 3 6', B: '4 3 4 5', C: '6 1 4 5' }, lead: 'fiddle', lead2: 'whistle', feat: ['tamb'] },
 ];
 
 /**
@@ -126,6 +134,11 @@ const CAST = [
   ['warm', 'koto', 'strings', -1.3, 1],
   ['organ', 'shamisen', 'strings', -2.1, 1.5],
   ['strings', 'koto', 'glass', 0.5, -7],
+
+  ['none', 'dulcimer', 'cello', 2.1, 1.1],
+  ['none', 'lute', 'whistle', 6.0, 3.0],
+  ['none', 'lute', 'cello', 2.0, 2.0],
+  ['none', 'dulcimer', 'fiddle', 4.3, 1.0],
 ];
 TRACKS.forEach((t, i) => {
   [t.pad, t.comp, t.cnt, t.trim, t.leadDb] = CAST[i];

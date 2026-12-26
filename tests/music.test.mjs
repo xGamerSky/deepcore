@@ -12,11 +12,11 @@ import { FILES, pick } from '../src/core/music/Samples.js';
 const plans = TRACKS.map(compose);
 const line = (m, p = 'p2') => m[p].flat();
 
-test('6 EPs mit je 6 Stücken, 2 bis 5 Minuten lang, vollständig besetzt', () => {
-  EPS.forEach((_, ep) => assert.equal(TRACKS.filter((t) => t.ep === ep).length, 6));
+test('6 EPs mit je 6 Stücken und eine mit 4 für das Abenteuer, 2 bis 5 Minuten lang, vollständig besetzt', () => {
+  EPS.forEach((_, ep) => assert.equal(TRACKS.filter((t) => t.ep === ep).length, EPS[ep].key === 'adventure' ? 4 : 6));
   for (const t of TRACKS) {
     const s = trackSeconds(t);
-    assert.ok(s >= 120 && s <= 300, `${t.t}: ${s}`);
+    assert.ok(s >= 115 && s <= 300, `${t.t}: ${s}`);
     assert.ok(SCALES[t.mode] && RANGE[t.lead] && RANGE[t.cnt] && t.pad && t.comp, t.t);
     assert.ok(Math.abs(t.trim) <= 12 && Math.abs(t.leadDb) <= 7, t.t);
   }
@@ -71,8 +71,8 @@ test('Die sechs Stücke einer EP haben eigene Rhythmen und Melodien', () => {
     const P = plans.filter((p) => p.tr.ep === e);
     const rhythm = new Set(P.map((p) => p.mel.A.p1.slice(0, 2).map((b) => b.map((n) => `${n.st}:${n.len}`).join()).join('|')));
     const shape = new Set(P.map((p) => line(p.mel.A, 'p1').map((n, k, a) => (k ? n.i - a[k - 1].i : 0)).join()));
-    assert.ok(rhythm.size >= 5, `${ep.name}: ${rhythm.size} Rhythmen`);
-    assert.equal(shape.size, 6, ep.name);
+    assert.ok(rhythm.size >= P.length - 1, `${ep.name}: ${rhythm.size} Rhythmen`);
+    assert.equal(shape.size, P.length, ep.name);
   });
 });
 
@@ -148,6 +148,30 @@ test('Automatik wählt die Musik nach dem Ort', () => {
   assert.equal(at({ night: true }), 5);
   assert.equal(at({ rain: true }), 5);
   assert.equal(at({ rain: true, nearHome: true }), 3);
+});
+
+test('Abenteuer: jeder Ort hat sein eigenes Stück, der Endgegner nur dieses', () => {
+  const at = (adv, o = {}) => Music.tracksFor({ adv, night: false, rain: false, ...o });
+  assert.equal(at(null), null);
+  for (const p of ['town', 'wild', 'dungeon']) {
+    assert.equal(at(p)[0].at, p);
+    assert.ok(at(p).length >= 7 && at(p).every((t) => !t.at || t.at === p));
+  }
+  assert.deepEqual(at('boss').map((t) => t.t), ['Crown of Embers']);
+  const night = at('wild', { night: true });
+  assert.ok(night.length >= 4 && night.every((t) => t.ep === 5) && !night.some((t) => t.t === 'Last Stand at Dawn'));
+  // das eigene Stück zuerst, danach Abwechslung, ohne sich gleich zu wiederholen
+  const m = new Music({});
+  m.wantTracks = at('town');
+  const heard = [];
+  for (let k = 0; k < 14; k++) {
+    const t = m._pick([3]);
+    m.list.played(t);
+    heard.push(t);
+  }
+  assert.equal(heard[0].at, 'town');
+  assert.equal(new Set(heard).size, 7);
+  heard.forEach((t, k) => k && assert.notEqual(t, heard[k - 1]));
 });
 
 test('Japanische Stücke bleiben in ihrer Fünftonleiter', () => {

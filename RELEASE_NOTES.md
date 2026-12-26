@@ -15,6 +15,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Unterwegs entdecken:** Monsterlager mit Beute, überfallene Händler und Schreine, die euch für eine Weile segnen
 - **Geschichte und neue Aufträge:** Neun Kapitel über den Fürsten der Glut, dazu Tierjagd, Kopfgelder, Botengänge und Geleit für Reisende
 - **Ansehen und eigenes Haus:** Wer den Bewohnern hilft, zahlt weniger und darf ein Haus mit Bett, Truhe und Garten kaufen
+- **Einstieg und Musik:** Kurze Tipps für die ersten Schritte und vier neue Stücke für Siedlung, Reise, Dungeon und Endgegner
 - **Überfälle auf Burgen:** Monster greifen in Wellen an. Helft den Wachen, das Banner zu halten
 - **Begleiter verdienen:** Ab Level 8 schließen sich euch Hund, Katze, Fuchs oder Pinguin an
 - **22 Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Trolle, Orks, Golems und mehr. Viele leben nur in ihrem Biom: Giftkröten im Sumpf, Riesenskorpione in der Wüste, Echsenkrieger in den Tropen, Minotauren in der Savanne, Baumhüter im Wald und Eisriesen im Schnee. Nachts kommen Phantome und Schattenritter, ganz außen warten Dämonen

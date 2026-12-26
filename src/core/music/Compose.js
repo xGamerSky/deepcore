@@ -12,7 +12,7 @@ import { SCALES, TRACKS, parseForm } from './Tracks.js';
 export const mod = (a, n) => ((a % n) + n) % n;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export const GENRE = ['ambient', 'industrial', 'orchestral', 'folk', 'synthwave', 'elegy'];
+export const GENRE = ['ambient', 'industrial', 'orchestral', 'folk', 'synthwave', 'elegy', 'folk'];
 /** Länge einer Phrase in Takten */
 export const CYC = 8;
 

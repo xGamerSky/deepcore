@@ -1,5 +1,5 @@
 /**
- * Spielmusik: "DEEPCORE – Original Soundtrack Collection" – 6 EPs × 6 Stücke (music/Tracks.js).
+ * Spielmusik: "DEEPCORE – Original Soundtrack Collection" – 6 EPs × 6 Stücke und eine für den Abenteuermodus (music/Tracks.js).
  *
  * Alles wird live erzeugt: music/Compose.js schreibt das Stück (immer gleich für denselben Titel),
  * music/Arrange.js verteilt es auf die Instrumente, music/Synth.js macht den Klang. Durchkomponierte Stücke
@@ -203,8 +203,36 @@ export class Music {
     return info.night ? [5, 3] : [2, 3];
   }
 
+  /**
+   * Abenteuermodus: Stücke für einen Ort. Endgegner und Überfälle haben ein eigenes Stück, das sofort einsetzt;
+   * kleine Kämpfe unterwegs ändern die Musik nicht, sonst käme sie nie zur Ruhe.
+   */
+  static tracksFor(info) {
+    if (!info.adv) return null;
+    const own = TRACKS.filter((t) => t.at === info.adv);
+    if (info.adv === 'boss') return own;
+    const eps = info.adv === 'dungeon' ? [0] : info.adv === 'town' ? [3] : info.night || info.rain ? [5] : [2];
+    // nachts und bei Regen klingt draußen nur die stille EP
+    return [...(info.adv === 'wild' && eps[0] === 5 ? [] : own), ...TRACKS.filter((t) => eps.includes(t.ep) && t.t !== 'Last Stand at Dawn')];
+  }
+
+  /** passt das laufende Stück noch zum Ort? */
+  _fits() {
+    return this.wantTracks ? this.wantTracks.includes(this.plan.tr) : this.wantEps.includes(this.plan.tr.ep);
+  }
+
   /** ein Stück der passenden EPs, das zuletzt nicht lief */
   _pick(eps) {
+    if (this.wantTracks) {
+      const L = this.wantTracks,
+        heard = this.list.past.slice(-Math.min(6, L.length - 1) || this.list.past.length);
+      // das Stück, das für diesen Ort geschrieben ist, zuerst
+      const own = L.find((t) => t.at);
+      if (own && !heard.includes(own)) return own;
+      const fresh = L.filter((t) => !heard.includes(t));
+      const from = fresh.length ? fresh : L;
+      return from[Math.floor(Math.random() * from.length)];
+    }
     const ep = eps.length > 1 && Math.random() < 0.35 ? eps[1 + Math.floor(Math.random() * (eps.length - 1))] : eps[0];
     const L = TRACKS.filter((t) => t.ep === ep && t !== this.plan?.tr);
     const heard = this.list.past.slice(-12);
@@ -382,6 +410,8 @@ export class Music {
     const ctx = this.sound.ctx;
     if (!ctx || ctx.state !== 'running') return;
     this.wantEps = Music.epsFor(info);
+    this.wantTracks = Music.tracksFor(info);
+    const boss = info.adv === 'boss';
     if (this.paused || this.loading) return;
     if (this.volume <= 0.001) {
       if (this.playing) this._halt(0.5);
@@ -389,12 +419,12 @@ export class Music {
     }
     if (this.playing) {
       // deutlicher Ortswechsel: wenn die laufende EP einige Sekunden nicht mehr passt, sanft wechseln
-      if (this.list.auto && !this.wantEps.includes(this.plan.tr.ep)) {
+      if (this.list.auto && !this._fits()) {
         this.mismatch += dt;
-        if (this.mismatch > 6) {
-          this._halt(4);
+        if (this.mismatch > (boss ? 0.3 : 6)) {
+          this._halt(boss ? 1.2 : 4);
           this.ended = true;
-          this.rest = rnd(5, 9);
+          this.rest = boss ? 0.2 : rnd(5, 9);
           this.mismatch = 0;
           return;
         }
@@ -405,10 +435,11 @@ export class Music {
     // stumm geschaltet und wieder laut: an derselben Stelle weiter
     if (this.plan && !this.ended) return this._run(this.plan, this.bar, 0.6);
     this.rest -= dt;
+    if (boss && this.list.auto) this.rest = Math.min(this.rest, 0.2);
     if (this.rest > 0) return;
     const cur = this.plan?.tr ?? null;
     const tr = this.list.auto ? this._pick(this.wantEps) : this.list.next(cur);
-    if (tr) this._start(tr, this.list.auto ? 2.5 : 0.5);
+    if (tr) this._start(tr, this.list.auto && !boss ? 2.5 : 0.5);
     else this.paused = true; // Liste zu Ende
   }
 

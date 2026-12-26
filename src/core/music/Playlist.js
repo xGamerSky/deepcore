@@ -2,7 +2,7 @@
  * Reihenfolge der Wiedergabe im Musikplayer (ohne Tonausgabe, dadurch testbar).
  *
  * auto     das Spiel wählt passend zum Ort (Höhle, Basis, Maschinenpark …)
- * list     'all' | 'fav' | 0–5 (eine EP) – gilt, sobald man selbst ein Stück wählt
+ * list     'all' | 'fav' | 0–6 (eine EP) – gilt, sobald man selbst ein Stück wählt
  * shuffle  Zufall ohne Wiederholung, bis alle einmal dran waren
  * repeat   'off' | 'all' | 'one'
  */
