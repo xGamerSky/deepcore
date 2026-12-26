@@ -2,11 +2,12 @@
  * Abenteuermodus beim Host, Teil 2: Siedlungen, Aufträge, Handel, Fundstellen, Dungeons und Überfälle auf Burgen.
  * Monster, Kampf und Beute einzelner Gegner stehen in AdventureHost.js.
  */
+import { BLOCKS } from '../world/BlockRegistry.js';
 import {
   MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
 } from './Rules.js';
 import {
-  FORAGE, FORAGE_CELL, FORAGE_REACH, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
+  FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
 const TALK = 6, // so nah muss man einem Bewohner sein (m)
@@ -226,6 +227,7 @@ export class TownHost {
 
   /** Ein Spieler hebt eine Fundstelle auf (Taste E); id: Zelle „gx,gz“ */
   onForage(pl, msg) {
+    if (msg.at) return this.pickPlant(pl, msg.at);
     const c = /^(-?\d{1,6}),(-?\d{1,6})$/.exec(String(msg.id));
     if (!c) return;
     const id = c[0],
@@ -237,12 +239,25 @@ export class TownHost {
     const f = forageAt(this.state.world.gen, +c[1], +c[2]);
     if (!f || Math.hypot(f.x - x, f.z - z) > FORAGE_REACH + 1 || Math.abs(f.y - y) > 3.2) return;
     this.picked.set(id, this.a.time);
+    this.gather(pl, f.k, f.n, { id, left: REGROW });
+  }
+  /** einzelner Pilz, der einfach so in der Landschaft steht */
+  pickPlant(pl, at) {
+    if (!Array.isArray(at) || at.length !== 3 || !at.every(Number.isInteger)) return;
+    const [x, y, z] = at;
+    if (Math.hypot(x + 0.5 - pl.p[0], z + 0.5 - pl.p[2]) > FORAGE_REACH + 1 || Math.abs(y - pl.p[1]) > 3.2) return;
+    const key = BLOCKS[this.state.world.getBlock(x, y, z)]?.key;
+    if (!Object.hasOwn(FORAGE_PLANTS, String(key))) return;
+    this.host.setBlock(x, y, z, 0);
+    this.gather(pl, FORAGE_PLANTS[key], 1, { at });
+  }
+  gather(pl, k, n, where) {
     const h = this.a.hero(pl);
-    h.food[f.k] += f.n;
+    h.food[k] += n;
     // zuerst der neue Stand, dann die Meldungen dazu
     this.a.send(pl);
-    this.host.net.broadcast({ t: 'picked', id, left: REGROW, by: pl.id, k: f.k, n: f.n }, { includeLocal: true });
-    for (const q of h.quests) if ((q.type === 'gather' || q.type === 'pet') && q.what === f.k) this.a.say(pl, { t: 'quest', op: 'step', q });
+    this.host.net.broadcast({ t: 'picked', ...where, by: pl.id, k, n }, { includeLocal: true });
+    for (const q of h.quests) if ((q.type === 'gather' || q.type === 'pet') && q.what === k) this.a.say(pl, { t: 'quest', op: 'step', q });
   }
 
   // ------------------------------------------------------------------ Dungeons

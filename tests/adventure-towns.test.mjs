@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { HostManager } from '../src/multiplayer/HostManager.js';
 import { WorldState } from '../src/world/WorldState.js';
 import { Emitter } from '../src/core/util.js';
+import { BLOCKS } from '../src/world/BlockRegistry.js';
 import * as R from '../src/adventure/Rules.js';
 import * as Q from '../src/adventure/Quests.js';
 
@@ -167,6 +168,28 @@ test('Sammelauftrag: annehmen, Früchte einsammeln, abgeben, Gold bekommen', () 
   assert.equal(s.h.gold, gold + q.gold);
   assert.deepEqual([s.h.quests.length, s.h.done], [0, 1]);
   assert.notEqual(Q.offerOf(s.sites, key, s.h).id, q.id, 'danach gibt es etwas Neues');
+});
+
+test('Pilze aus dem Gelände lassen sich einzeln aufheben, andere Blöcke nicht', () => {
+  const s = setup(),
+    w = s.state.world,
+    y = w.gen.surfaceTop(300, 300) + 1,
+    id = (k) => BLOCKS.find((b) => b?.key === k).id,
+    pick = (at) => s.send({ t: 'hForage', at });
+  s.pl.p = [300.5, y, 298.5];
+  w.setBlock(300, y, 300, id('mushroom_red'));
+  w.setBlock(301, y, 300, id('poppy'));
+  s.pl.p[2] -= 9;
+  pick([300, y, 300]);
+  assert.equal(s.h.food.shroom, 0, 'zu weit weg');
+  s.pl.p[2] += 9;
+  pick([300, y, 300]);
+  pick([300, y, 300]);
+  assert.equal(s.h.food.shroom, 1);
+  assert.equal(w.getBlock(300, y, 300), 0);
+  for (const bad of [[301, y, 300], [300, y - 1, 300], 'x', [1, 2], [NaN, y, 300], [300.5, y, 300], {}]) pick(bad);
+  assert.equal(s.h.food.shroom, 1);
+  assert.equal(w.getBlock(301, y, 300), id('poppy'));
 });
 
 test('Jagdauftrag zählt nur die richtigen Gegner', () => {

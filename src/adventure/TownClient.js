@@ -5,14 +5,18 @@
 import { MeshBuilder, Mesh, StandardMaterial, Color3 } from '../core/babylon.js';
 import { buildAvatar, animateAvatar } from '../player/AvatarModel.js';
 import { hash3 } from '../world/Noise.js';
+import { BLOCKS } from '../world/BlockRegistry.js';
+import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { escapeHtml } from '../core/util.js';
-import { FORAGE, FORAGE_CELL, FORAGE_REACH, forageAt, npcInfo, npcKey, npcMark, questDone, QUEST_COLOR } from './Quests.js';
+import { FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, npcInfo, npcKey, npcMark, questDone, QUEST_COLOR } from './Quests.js';
 import { itemName } from './Rules.js';
 import { TownUI } from './TownUI.js';
 
 const SEE = 52, // so weit sieht man Bewohner (m)
   FIGURES = 16, // höchstens so viele gleichzeitig
-  FORAGE_SEE = 58;
+  FORAGE_SEE = 58,
+  NAME_SEE = 9, // so weit weg zeigt das Fadenkreuz den Namen (m)
+  PLAIN = new Set(['tallgrass', 'fern', 'deadbush', 'reed']); // steht überall, kein Name nötig
 /** Aussehen je Beruf: Merkmale (siehe AvatarModel.js) und Farben der Kleidung */
 const LOOKS = {
   smith: [{ b: 2, sk: 3, h: 0, bd: 2, hc: 1, hg: 4, of: 0, c2: 2 }, ['#5a3a28']],
@@ -294,8 +298,39 @@ export class TownClient {
 
   // ------------------------------------------------------------------ Bedienung
 
-  /** Bewohner oder Truhe direkt vor dem Spieler (für [E]) */
+  /** Was liegt im Fadenkreuz? Fundstelle oder Pflanze: { name, near, msg } oder null; msg: so meldet man das Aufheben, null: nur zum Ansehen */
+  inView(p) {
+    const e = this.g.player.eye,
+      f = this.g.player.forward,
+      ray = (o) => raycastVoxel(this.g.state.world, e.x, e.y, e.z, f.x, f.y, f.z, NAME_SEE, o),
+      hit = ray(),
+      // Gras davor verdeckt keine Fundstelle
+      wall = ray({ pastPlants: true }),
+      far = wall ? Math.hypot(wall.x + 0.5 - e.x, wall.y + 0.5 - e.y, wall.z + 0.5 - e.z) + 0.7 : NAME_SEE;
+    let find = null,
+      best = far;
+    for (const [id, { f: q, mesh }] of this.finds) {
+      if (!mesh) continue;
+      const dx = q.x - e.x,
+        dy = q.y + 0.3 - e.y,
+        dz = q.z - e.z,
+        t = dx * f.x + dy * f.y + dz * f.z;
+      if (t > 0 && t < best && Math.hypot(dx - f.x * t, dy - f.y * t, dz - f.z * t) < 0.55) [find, best] = [{ id, q }, t];
+    }
+    if (find) return { name: FORAGE[find.q.k].name, near: Math.hypot(find.q.x - p.x, find.q.z - p.z) <= FORAGE_REACH && Math.abs(find.q.y - p.y) <= 2.2, msg: { id: find.id } };
+    const b = hit && BLOCKS[hit.id];
+    if (b?.shape !== 'plant' || PLAIN.has(b.key)) return null;
+    const k = FORAGE_PLANTS[b.key];
+    return { name: b.name, near: !!k && Math.hypot(hit.x + 0.5 - p.x, hit.z + 0.5 - p.z) <= FORAGE_REACH && Math.abs(hit.y - p.y) <= 2.2, msg: k ? { at: [hit.x, hit.y, hit.z] } : null };
+  }
+  pickLabel(name, msg) {
+    return { kind: 'site', label: `<span class="key">E</span>${name} aufheben`, act: () => this.g.net.sendToHost({ t: 'hForage', ...msg }) };
+  }
+
+  /** Bewohner, Fundstelle oder Truhe vor dem Spieler (für [E]); was im Fadenkreuz liegt, geht vor */
   interaction(p) {
+    const view = this.inView(p);
+    if (view?.near) return this.pickLabel(view.name, view.msg);
     let best = null,
       bs = 99;
     const yaw = this.g.player.yaw;
@@ -319,7 +354,9 @@ export class TownClient {
       if (d > 0.9 && front < 0.35) continue;
       if (d - front < fs) [find, fs] = [{ id, f }, d - front];
     }
-    if (find) return { kind: 'site', label: `<span class="key">E</span>${FORAGE[find.f.k].name} aufheben`, act: () => this.g.net.sendToHost({ t: 'hForage', id: find.id }) };
+    if (find) return this.pickLabel(FORAGE[find.f.k].name, { id: find.id });
+    // weiter weg oder nur zum Ansehen: wenigstens der Name
+    if (view) return { kind: 'info', label: view.msg ? `${view.name} · geh näher heran` : view.name };
     const s = this.sites.dungeonAt(p.x, p.y, p.z),
       d = s?.dungeon;
     if (d && Math.hypot(d.chest.x - p.x, d.chest.z - p.z) < 3.6 && Math.abs(d.chest.y - p.y) < 3) {
@@ -370,8 +407,9 @@ export class TownClient {
         this.ui.quest(msg);
         return true;
       case 'picked': {
-        this.gone.set(msg.id, this.time + msg.left);
-        const o = this.finds.get(msg.id);
+        if (msg.at) g.effects.burst(msg.at[0] + 0.5, msg.at[1] + 0.3, msg.at[2] + 0.5, FORAGE[msg.k].color, 9, 0.6);
+        else this.gone.set(msg.id, this.time + msg.left);
+        const o = !msg.at && this.finds.get(msg.id);
         if (o) {
           if (o.f) g.effects.burst(o.f.x, o.f.y + 0.4, o.f.z, FORAGE[msg.k].color, 9, 0.6);
           o.mesh?.dispose();

@@ -75,6 +75,12 @@ Zu finden in der Natur zwischen den Orten. Gehe hin und hebe sie mit E auf.|Foun
 Waldbeeren aufheben|Pick up wild berries
 Pilze aufheben|Pick up mushrooms
 Heilkräuter aufheben|Pick up healing herbs
+Fliegenpilz aufheben|Pick up fly agaric
+Äpfel · geh näher heran|Apples · move closer
+Waldbeeren · geh näher heran|Wild berries · move closer
+Pilze · geh näher heran|Mushrooms · move closer
+Heilkräuter · geh näher heran|Healing herbs · move closer
+Fliegenpilz · geh näher heran|Fly agaric · move closer
 Futter für die Tiere. Danach darf eines mit dir kommen.|Food for the animals. Afterwards one of them may come with you.
 Zu finden außerhalb der Siedlungen, einzeln oder in kleinen Gruppen.|Found outside the settlements, alone or in small groups.
 Verteidige die Burg|Defend the castle
