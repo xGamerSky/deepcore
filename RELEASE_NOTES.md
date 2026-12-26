@@ -4,6 +4,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 - **Neuer Spielmodus Abenteuer:** Wählt beim Erstellen einer Welt „Abenteuer“ statt „Bergbau“. Ohne Maschinen und Rakete, dafür mit Monstern, Leveln und Ausrüstung, allein oder zusammen
 - **Dörfer, Vorstädte und Burgen:** Ihr startet in einem Dorf mit Schmied, Händler und Bewohnern. Draußen warten ländliche Vorstädte und Burgen in drei Größen, bis hin zur riesigen Königsburg
+- **Wege durchs Land:** Steinstraßen mit Laternen verbinden Vorstädte und Burgen, von jedem Dorf führt ein Weg aus Erde oder Sand dorthin. Brücken bringen euch über Flüsse, und die Karte zeigt alle Wege
 - **Aufträge:** Sammelt Früchte und Pilze mit E, jagt Monster und verdient Gold. Rote Aufträge führen in Dungeons
 - **Dungeons mit Endgegnern:** Sechs Arten, auch ohne Auftrag zu finden. Weicht den roten Flächen aus und holt euch Rüstung und Material aus der Truhe
 - **Überfälle auf Burgen:** Monster greifen in Wellen an. Helft den Wachen, das Banner zu halten

@@ -10,6 +10,7 @@ import { chunkKey } from '../../world/Chunk.js';
 import { Regions, regionLevel } from '../Regions.js';
 import { village, suburb, castle, castleR, CASTLE_NAMES, VILLAGE_R, SUBURB_R } from './Towns.js';
 import { dungeon, DUNGEON_R } from './Dungeons.js';
+import { Roads } from './Roads.js';
 
 /** Mitte des Startdorfs: liegt im flachen Gelände, das jede Welt am Startpunkt hat */
 export const START = { x: 0, z: 53 };
@@ -37,6 +38,7 @@ export class AdventureSites extends Sites {
   constructor(gen) {
     super(gen, SIZES, { start: [1], large: [1], medium: [1], small: TERRA_SITES.small });
     this.regions = new Regions(gen.seed);
+    this.roads = new Roads(this);
   }
 
   /** Startpunkt im Startdorf */
@@ -112,6 +114,21 @@ export class AdventureSites extends Sites {
     return b.site;
   }
 
+  /** Kleine Orte stehen nicht auf einem Weg */
+  taken(size, x, z, r) {
+    return super.taken(size, x, z, r) || (size === 'small' && this.roads.within(x, z, r + 3));
+  }
+
+  /** Wege kommen zuletzt: Sie schließen an die angepassten Ränder der Siedlungen an */
+  apply(data, ox, oy, oz) {
+    super.apply(data, ox, oy, oz);
+    this.roads.apply(data, ox, oy, oz);
+  }
+
+  clears(x, z) {
+    return super.clears(x, z) || this.roads.clears(x, z);
+  }
+
   /** Siedlung an dieser Stelle (pad: Rand dazu) oder null; schnell genug für jeden Schritt eines Monsters */
   town(x, z, pad = 0) {
     for (const size of ['start', 'medium', 'large']) {
@@ -160,6 +177,19 @@ export class AdventureSites extends Sites {
         out.push(...site.far);
       }
     return out;
+  }
+
+  /** Legt eine noch unbekannte Zelle im Umkreis fest; Rückgabe: gab es eine? */
+  scout(size, x, z, dist) {
+    const { cell, off = 0 } = SIZES[size],
+      f = (v) => Math.floor((v + off) / cell);
+    for (let gx = f(x - dist); gx <= f(x + dist); gx++)
+      for (let gz = f(z - dist); gz <= f(z + dist); gz++) {
+        if (this.cache[size].has(gx * 65536 + gz)) continue;
+        this.cell(size, gx, gz);
+        return true;
+      }
+    return false;
   }
 
   /** nächster Ort einer Art: filter(site) */

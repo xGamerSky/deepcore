@@ -2322,6 +2322,8 @@ Strohballen|Hay bale
 Alte Schiene|Old rail
 Alte Lore|Old mine cart
 Entdeckter Ort|Discovered place
+Steinstraße|Stone road
+Feldweg|Dirt path
 Ansprechen|Talk
 Hinweis|Hint
 Tauschhandel|Barter

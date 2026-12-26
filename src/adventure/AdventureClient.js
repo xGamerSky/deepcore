@@ -630,6 +630,8 @@ export class AdventureClient {
 
   update(dt, input, free) {
     this.time += dt;
+    const p = this.g.player.pos;
+    this.g.state.world.gen.sites.roads.prepare(p.x, p.z);
     if (free && !this.dead && this.weaponInHand) {
       if (input.mouse.left) this.attack();
       if (input.mouse.rightPressed) this.special();

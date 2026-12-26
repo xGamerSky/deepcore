@@ -236,6 +236,34 @@ function drawRegions(ctx, game, W, H, cx, cz, s) {
   }
 }
 
+const ROAD_COLOR = { stone: '#aeb8c6', dirt: '#e0913f' };
+/** Abenteuer: Steinstraßen und Feldwege als Linien; Rückgabe: Zahl der noch nicht berechneten Wege */
+function drawRoads(ctx, game, W, H, cx, cz, s) {
+  const { list, left } = game.state.world.gen.sites.roads.around(cx, cz, Math.min(2600, Math.hypot(W, H) / 2 / s)),
+    step = Math.max(1, Math.round(5 / s));
+  ctx.lineCap = ctx.lineJoin = 'round';
+  // Feldwege zuerst, Steinstraßen darüber; je erst der dunkle Rand
+  for (const stone of [false, true]) {
+    const path = new Path2D();
+    for (const r of list) {
+      if (r.stone !== stone) continue;
+      r.pts.forEach(([x, z], i) => {
+        if (i % step && i < r.pts.length - 1) return;
+        path[i ? 'lineTo' : 'moveTo'](W / 2 + (x + 0.5 - cx) * s, H / 2 + (z + 0.5 - cz) * s);
+      });
+    }
+    const w = Math.max(stone ? 3.6 : 2.4, (stone ? 3.4 : 2) * s * 0.6);
+    for (const [col, k] of [['rgba(20,16,12,0.75)', w + 2.2], [ROAD_COLOR[stone ? 'stone' : 'dirt'], w]]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = k;
+      ctx.stroke(path);
+    }
+  }
+  ctx.lineCap = 'butt';
+  ctx.lineJoin = 'miter';
+  return left;
+}
+
 /** Karte malen; Rückgabe: Zahl der noch fehlenden Kacheln */
 function draw(game, canvas) {
   const W = canvas.clientWidth,
@@ -360,7 +388,12 @@ function draw(game, canvas) {
     });
   }
 
-  if (game.adventure) drawRegions(ctx, game, W, H, cx, cz, s);
+  let missing = 0;
+  if (game.adventure) {
+    // nah heran sind die Wege selbst im Gelände zu sehen
+    if (s < 5) missing = drawRoads(ctx, game, W, H, cx, cz, s);
+    drawRegions(ctx, game, W, H, cx, cz, s);
+  }
 
   // Entdeckte Orte des Planeten
   for (const k of game.playerState.places || []) {
@@ -439,7 +472,7 @@ function draw(game, canvas) {
 
   rose(ctx, 48, 50);
   scaleBar(ctx, 18, H - 16, s);
-  return left;
+  return left + missing;
 }
 
 const LEGEND = [
@@ -456,9 +489,9 @@ const LEGEND = [
   ['map_machine', 'Maschine: Problem', BAD],
 ];
 /** Abenteuer: ohne Maschinen, Shop und Rakete */
-const ADV_LEGEND = LEGEND.filter(([k]) => ['map_you', 'map_player', 'map_home', 'place'].includes(k));
-const legendRow = ([icon, name, dot]) =>
-  `<div class="lg-row"><span class="lg-ico">${icon === 'chest' ? `<img class="sm" src="${blockIconUrl('chest') || ''}" alt="">` : icon === 'place' ? placeSvg : iconImg(icon)}${dot ? `<i style="background:${dot}"></i>` : ''}</span><span>${name}</span></div>`;
+const ADV_LEGEND = [...LEGEND.filter(([k]) => ['map_you', 'map_player', 'map_home', 'place'].includes(k)), ['road', 'Steinstraße', null, ROAD_COLOR.stone], ['road', 'Feldweg', null, ROAD_COLOR.dirt]];
+const legendRow = ([icon, name, dot, line]) =>
+  `<div class="lg-row"><span class="lg-ico">${icon === 'chest' ? `<img class="sm" src="${blockIconUrl('chest') || ''}" alt="">` : icon === 'place' ? placeSvg : line ? `<svg viewBox="0 0 24 24"><path d="M2 17C8 17 9 8 22 7" fill="none" stroke="#14100c" stroke-width="6.5"/><path d="M2 17C8 17 9 8 22 7" fill="none" stroke="${line}" stroke-width="4"/></svg>` : iconImg(icon)}${dot ? `<i style="background:${dot}"></i>` : ''}</span><span>${name}</span></div>`;
 
 const pinSvg = (c) =>
   `<svg class="wp-pin" viewBox="0 0 22 30"><path d="M11 28C8 20 2 17 2 11a9 9 0 0 1 18 0c0 6-6 9-9 17z" fill="${c}" stroke="#10141c" stroke-width="2"/><circle cx="11" cy="11" r="3.6" fill="#10141c"/></svg>`;
