@@ -8,6 +8,8 @@
  * Es gibt keine Klassen: Jeder kann alles tragen, die Waffe in der Hand bestimmt Angriff und Fähigkeit.
  */
 
+import { BEASTS, TEMPERS } from './Beasts.js';
+
 export const isAdventure = (state) => state?.meta?.mode === 'adventure';
 
 export const MAX_LEVEL = 60;
@@ -322,6 +324,9 @@ export const MOBS = {
   orc: { name: 'Ork-Krieger', pic: 'ork_krieger', lead: ['Ork-Kriegsfürst', 'ork_kriegsfuerst'], hp: 1.5, dmg: 1.35, r: 0.5, h: 1.95, speed: 3.8, reach: 2.4, wind: 0.6, every: 1.4, see: 18, pack: 1, from: 8, w: 4 },
   golem: { name: 'Steingolem', pic: 'steingolem', lead: ['Runengolem', 'runengolem'], hp: 3.6, dmg: 2.1, r: 0.85, h: 2.5, speed: 2.3, reach: 3, wind: 1.1, every: 2.2, see: 13, big: true, deep: 4, from: 10, w: 1.3 },
 };
+/** Monsterarten ohne die Tiere; danach stehen auch die Tiere in MOBS (mit temper) */
+export const MONSTERS = Object.keys(MOBS);
+Object.assign(MOBS, BEASTS);
 /** Anführer: größer, zäher, bessere Beute */
 export const ELITE = { hp: 4.6, dmg: 1.6, size: 1.35, xp: 5, chance: 0.07 };
 /** Endgegner eines Dungeons und Heerführer eines Überfalls: eigene Angriffe mit Warnung am Boden */
@@ -350,14 +355,10 @@ export const mobDmg = (kind, level, elite = 0) => (5 + 4.6 * Math.pow(level, 1.0
 export const mobXp = (kind, level, elite, heroLevel) => {
   const diff = level - heroLevel;
   const k = diff >= 0 ? Math.min(1.5, 1 + diff * 0.1) : Math.max(0.05, 1 + diff * 0.16);
-  return Math.max(1, Math.round(xpOf(level) * (0.6 + MOBS[kind].hp * 0.4) * RANK[+elite].xp * k));
+  return Math.max(1, Math.round(xpOf(level) * (0.6 + MOBS[kind].hp * 0.4) * RANK[+elite].xp * k * (TEMPERS[MOBS[kind].temper]?.xp ?? 1)));
 };
 /** Beute höchstens zwei Level über dem Helden, damit er sie bald tragen kann */
 export const lootLevel = (mobLevel, heroLevel) => Math.max(1, Math.min(mobLevel, heroLevel + 2));
-
-/** Je weiter vom Startdorf weg und je tiefer, desto höher das Level; in Siedlungen erscheinen keine Monster */
-export const SAFE_R = 70;
-export const zoneLevel = (dist, depth = 0) => Math.max(1, Math.min(MAX_LEVEL, 1 + Math.floor(Math.max(0, dist - SAFE_R) / 110 + Math.max(0, depth - 10) / 40)));
 
 /** Ausweichen: so lange ist man unverwundbar (s), Ausdauer */
 export const DODGE = { cost: 28, safe: 0.42, cd: 0.6 };

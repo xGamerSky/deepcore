@@ -273,7 +273,7 @@ test('Begleiter gibt es erst ab Level 8 für einen Auftrag der Tierhüterin', ()
 test('Überfall: Wellen kommen durchs Tor, Sieg belohnt, ohne Hilfe fällt die Burg und wird befreit', () => {
   const s = setup(),
     c = castleOf(s);
-  s.h.level = 12;
+  s.h.level = Math.max(12, Q.raidFrom(c));
   s.h.hp = R.heroStats(s.h).maxHp;
   const key = goTo(s, 'captain', c);
   s.pl.adv.safeTo = 1e9;
@@ -288,7 +288,7 @@ test('Überfall: Wellen kommen durchs Tor, Sieg belohnt, ohne Hilfe fällt die B
   assert.equal(s.h.raids, 1);
   assert.ok(Q.questDone(s.h.quests[0], s.h));
   // zweiter Überfall: niemand hilft
-  const r2 = s.adv.towns.startRaid(c, 12, 1);
+  const r2 = s.adv.towns.startRaid(c, 1);
   s.run(1.5);
   assert.ok(r2.mobs.size > 4);
   for (let i = 0; i < 400 && r2.st !== 'lost'; i++) {

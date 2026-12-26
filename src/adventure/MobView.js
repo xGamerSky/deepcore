@@ -4,6 +4,7 @@
  */
 import { MOBS, RANK } from './Rules.js';
 import { MONSTER_MODELS } from './MonsterModels.js';
+import { SPECIES, bodySize } from '../world/Animals.js';
 
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const ease = (a, b, k) => a + (b - a) * Math.min(1, k);
@@ -14,11 +15,6 @@ export class MobView {
     this.def = MOBS[k];
     this.size = RANK[e].size;
     this.height = this.def.h * this.size;
-    const look = MONSTER_MODELS[k];
-    this.model = look.model[Math.min(e, 1)];
-    this.stride = look.stride;
-    this.v = animals.buildAnimal(`mob_${k}_${e}`, { model: this.model, emis: look.emis });
-    this.parts = this.model.legs.flatMap((g, i) => g.at.map(([x0]) => ({ arm: g.arm || null, fan: g.fan, side: x0 < 0 ? -1 : 1, group: i })));
     this.phase = Math.random() * 6;
     this.go = 0;
     this.act = 0; // Zeit im aktuellen Zustand
@@ -26,6 +22,22 @@ export class MobView {
     this.flash = 0;
     this.grow = 0;
     this.dead = 0;
+    if (this.def.temper) {
+      // Tier: Aussehen und Gang wie in der übrigen Tierwelt
+      const sp = (this.sp = SPECIES[this.def.sp]),
+        s = bodySize(sp);
+      this.v = animals.buildAnimal(this.def.sp, sp);
+      this.animals = animals;
+      this.a = { view: this.v, x, y, z, yaw: yaw + Math.PI, phase: this.phase, graze: 0, state: 'idle', speed: sp.walk };
+      // Begleiter weichen ihm aus
+      animals.guests.set(id, { a: this.a, r: s.r * 0.95, h: s.h });
+      return;
+    }
+    const look = MONSTER_MODELS[k];
+    this.model = look.model[Math.min(e, 1)];
+    this.stride = look.stride;
+    this.v = animals.buildAnimal(`mob_${k}_${e}`, { model: this.model, emis: look.emis });
+    this.parts = this.model.legs.flatMap((g, i) => g.at.map(([x0]) => ({ arm: g.arm || null, fan: g.fan, side: x0 < 0 ? -1 : 1, group: i })));
   }
 
   /** Stand vom Host; er kommt etwa zehnmal pro Sekunde */
@@ -57,13 +69,14 @@ export class MobView {
       this.x = ease(this.x, this.tx, k);
       this.z = ease(this.z, this.tz, k);
       this.y = ease(this.y, this.ty, dt * (this.ty > this.y ? 12 : 8));
-      this.yaw = turn(this.yaw, this.tyaw, Math.min(1, dt * 10));
+      this.yaw = turn(this.yaw, this.tyaw, Math.min(1, dt * (this.sp ? 7 : 10)));
     } else this.dead += dt;
     const speed = Math.hypot(this.x - ox, this.z - oz) / Math.max(dt, 0.001);
     this.go = ease(this.go, !this.dead && speed > 0.25 ? 1 : 0, dt * 8);
     this.phase += (dt * Math.min(speed, 7) * this.stride) / (1.5 * this.size) + dt * 0.2;
     this.grow = Math.min(1, this.grow + dt * 3);
     this.flash = Math.max(0, this.flash - dt * 5);
+    if (this.sp) return this.updateBeast(dt, speed);
     // Tod: umfallen, kurz liegen, schrumpfen
     const fall = this.dead ? Math.min(1, this.dead / 0.35) : 0,
       gone = this.dead ? Math.max(0, 1 - Math.max(0, this.dead - 0.7) / 0.35) : 1;
@@ -80,6 +93,42 @@ export class MobView {
     } else if (fall) v.body.scaling.set(1 + fall * 0.5, Math.max(0.08, 1 - fall), 1 + fall * 0.5);
     if (this.s === 'stun' && !this.dead) v.body.rotation.z += Math.sin(this.act * 14) * 0.12;
     if (this.flash > 0) v.body.rotation.x += this.flash * 0.18;
+    return !this.dead || gone > 0;
+  }
+
+  /** Tier: Gang, Grasen und Platz für Kopf und Schwanz kommen aus world/Animals.js, dazu Ausholen, Treffer und Umfallen */
+  updateBeast(dt, speed) {
+    const { v, a, sp } = this,
+      fall = this.dead ? Math.min(1, this.dead / 0.35) : 0,
+      gone = this.dead ? Math.max(0, 1 - Math.max(0, this.dead - 0.7) / 0.35) : 1,
+      moving = !this.dead && speed > 0.2,
+      busy = this.s === 'wind' || this.s === 'hit' || this.s === 'stun';
+    if (!this.dead) {
+      a.x = this.x;
+      a.y = this.y;
+      a.z = this.z;
+      a.speed = speed;
+      a.state = moving ? (speed > sp.walk * 1.8 ? 'flee' : 'walk') : busy ? 'fight' : 'idle';
+      // im Stehen darf es sich selbst aus einer Wand herausdrehen, dann gilt die Richtung des Hosts erst wieder beim nächsten Schritt
+      if (moving || busy) a.yaw = this.yaw + Math.PI;
+      else this.yaw = this.tyaw = a.yaw - Math.PI;
+      v.body.rotation.x = 0;
+      v.body.rotation.z = 0;
+      this.animals.animate(a, sp, dt, moving);
+    }
+    const wind = this.s === 'wind' ? Math.min(1, this.act / this.def.wind) : 0,
+      hit = this.s === 'hit' && this.act < 0.4 ? 1 - this.act / 0.4 : 0;
+    this.raise = ease(this.raise, wind, dt * 9);
+    // ducken und vorspringen
+    v.body.position.z = this.raise * 0.18 - hit * 0.5;
+    if (busy || this.flash > 0) v.body.rotation.x = this.raise * 0.12 - hit * 0.2 + this.flash * 0.18;
+    if (busy) v.head.rotation.x = -this.raise * 0.2 + hit * 0.45;
+    if (this.s === 'stun') v.body.rotation.z = Math.sin(this.act * 14) * 0.12;
+    if (fall) {
+      v.body.rotation.z = fall * fall * 1.45;
+      v.body.position.y = -0.1 * fall;
+    }
+    v.root.scaling.setAll((0.2 + 0.8 * this.grow) * (1 + this.flash * 0.07) * Math.max(0.01, gone));
     return !this.dead || gone > 0;
   }
 
@@ -158,6 +207,7 @@ export class MobView {
     if (!this.dead) this.dead = 0.001;
   }
   dispose() {
+    this.animals?.guests.delete(this.id);
     this.v.root.dispose();
   }
 }

@@ -7,7 +7,7 @@ import { Builder } from '../../world/SiteBuilder.js';
 import { TERRA_SITES } from '../../world/SitesTerra.js';
 import { hash3 } from '../../world/Noise.js';
 import { chunkKey } from '../../world/Chunk.js';
-import { zoneLevel } from '../Rules.js';
+import { Regions, regionLevel } from '../Regions.js';
 import { village, suburb, castle, castleR, CASTLE_NAMES, VILLAGE_R, SUBURB_R } from './Towns.js';
 import { dungeon, DUNGEON_R } from './Dungeons.js';
 
@@ -36,6 +36,7 @@ const ROUND = ['village', 'dungeon', 'suburb', 'dungeon'];
 export class AdventureSites extends Sites {
   constructor(gen) {
     super(gen, SIZES, { start: [1], large: [1], medium: [1], small: TERRA_SITES.small });
+    this.regions = new Regions(gen.seed);
   }
 
   /** Startpunkt im Startdorf */
@@ -92,7 +93,7 @@ export class AdventureSites extends Sites {
       const def = DEFS[key],
         spot = this.flat(x, z, { r: def.flat || def.r, slope: def.slope });
       if (!spot || this.taken(size, x, z, def.r)) continue;
-      return this.place(key, size, x, z, spot, r, zoneLevel(this.distHome(x, z)) + (key === 'dungeon' ? 1 : 0));
+      return this.place(key, size, x, z, spot, r, regionLevel(this.regions.at(x, z), r(7)));
     }
     return null;
   }

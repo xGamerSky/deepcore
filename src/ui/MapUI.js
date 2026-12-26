@@ -3,6 +3,7 @@
  * in der man gerade steht (Tunnel & Höhlen). Ziehen verschiebt, Mausrad zoomt, Klick setzt einen Wegpunkt.
  * Wegpunkte gehören der ganzen Welt (alle Mitspieler sehen sie) und erscheinen im Kompass.
  */
+import { regionMood } from '../adventure/Regions.js';
 import { STATION_KEYS } from '../world/BaseZone.js';
 import { SOLID } from '../world/BlockRegistry.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
@@ -16,14 +17,16 @@ import { escapeHtml, fmt } from '../core/util.js';
 
 export const WP_COLORS = ['#ffd23f', '#4fc3f7', '#f06292', '#9ccc65', '#ff7043', '#ba68c8'];
 /** Bildpunkte je Block */
-const ZOOMS = [2, 3, 5, 8, 12, 18];
+const ZOOMS = [0.4, 0.9, 2, 3, 5, 8, 12, 18];
+/** Die beiden Übersichten gibt es nur im Abenteuer: Dort zählen die Regionen */
+const minZoom = (game) => (game.adventure ? 0 : 2);
 const STATION_ICON = { shop: 'map_shop', sell: 'map_sell' };
 const OK = '#3dff6e',
   BAD = '#ff8a2a',
   IDLE = '#9aa0a8';
 
 /** x/z = Kartenmitte, wenn die Karte verschoben wurde (sonst null = folgt dem Spieler) */
-const view = { mode: 'surface', zoom: 2, x: null, z: null, navName: '', relief: null, drop: 0 };
+const view = { mode: 'surface', zoom: 4, x: null, z: null, navName: '', relief: null, drop: 0 };
 
 /** Aktiver Wegpunkt des lokalen Spielers (Kompass zeigt Richtung & Entfernung) */
 export function activeWaypoint(game) {
@@ -145,7 +148,7 @@ function rose(ctx, x, y) {
 
 /** Maßstab unten links */
 function scaleBar(ctx, x, y, s) {
-  const m = [5, 10, 20, 25, 50, 100, 200].filter((v) => v * s <= 170).pop() || 5;
+  const m = [5, 10, 20, 25, 50, 100, 200, 400].filter((v) => v * s <= 170).pop() || 5;
   const w = m * s;
   ctx.fillStyle = 'rgba(8,12,18,0.85)';
   ctx.fillRect(x - 2, y - 7, w + 4, 11);
@@ -154,6 +157,83 @@ function scaleBar(ctx, x, y, s) {
   for (const f of [0, 0.5, 1]) ctx.fillRect(x + Math.min(w - 2, w * f), y - 5, 2, 7);
   text(ctx, x, y - 12, '0', '#fff', 11, 'left');
   text(ctx, x + w, y - 12, `${m} m`, '#fff', 11);
+}
+
+const MOOD = { easy: '#aab3c0', fair: '#ffffff', hard: '#ff7a68' };
+/** Abenteuer: Grenzen der Regionen mit Name und Gegnerlevel; Nachbarn außerhalb des Ausschnitts stehen am Rand */
+function drawRegions(ctx, game, W, H, cx, cz, s) {
+  const R = game.state.world.gen.sites.regions,
+    level = game.adventure.hero.level,
+    step = Math.max(4, Math.ceil(7 / s)), // Raster in Metern, an der Welt ausgerichtet
+    x0 = Math.floor((cx - W / 2 / s) / step),
+    z0 = Math.floor((cz - H / 2 / s) / step),
+    nx = Math.ceil(W / s / step) + 2,
+    nz = Math.ceil(H / s / step) + 2,
+    key = [x0, z0, nx, nz, step].join();
+  let c = view.zones;
+  if (c?.key !== key || c.of !== R) {
+    const grid = [],
+      seen = new Map();
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const r = R.at((x0 + i) * step, (z0 + j) * step);
+        grid.push(r);
+        const q = seen.get(r) || [0, 0, 0];
+        seen.set(r, [q[0] + 1, q[1] + (x0 + i) * step, q[2] + (z0 + j) * step]);
+      }
+    const lines = [];
+    for (let j = 0; j < nz; j++)
+      for (let i = 0; i < nx; i++) {
+        const r = grid[j * nx + i],
+          x = (x0 + i) * step,
+          z = (z0 + j) * step,
+          h = step / 2;
+        if (i + 1 < nx && grid[j * nx + i + 1] !== r) lines.push([x + h, z - h, x + h, z + h]);
+        if (j + 1 < nz && grid[(j + 1) * nx + i] !== r) lines.push([x - h, z + h, x + h, z + h]);
+      }
+    c = view.zones = { key, of: R, lines, seen: [...seen].map(([r, [n, x, z]]) => [r, n / grid.length, x / n, z / n]), next: R.around(cx, cz, 1300) };
+  }
+  const at = (x, z) => [W / 2 + (x - cx) * s, H / 2 + (z - cz) * s];
+  ctx.beginPath();
+  for (const [a, b, d, e] of c.lines) {
+    ctx.moveTo(...at(a, b));
+    ctx.lineTo(...at(d, e));
+  }
+  ctx.lineCap = 'round';
+  for (const [col, w] of [['rgba(8,12,18,0.7)', 5], ['rgba(255,240,205,0.9)', 2]]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  const label = (r, x, y, k, more = '') => {
+    text(ctx, x, y, r.name + more, MOOD[regionMood(r, level)], 15 * k);
+    text(ctx, x, y + 16 * k, `Level ${r.lo}–${r.hi}`, MOOD[regionMood(r, level)], 12.5 * k);
+  };
+  const shown = new Set(),
+    used = [];
+  for (const [r, part, x, z] of c.seen) {
+    if (part < 0.02) continue;
+    shown.add(r);
+    // füllt eine Region fast das ganze Bild, steht ihr Name unten statt unter dem Spieler
+    const [X, Y] = part > 0.6 ? [W / 2, H - 40] : at(x, z);
+    label(r, Math.max(80, Math.min(W - 80, X)), Math.max(60, Math.min(H - 40, Y)), part < 0.1 ? 0.86 : 1);
+    if (part > 0.6) used.push([X, Y]);
+  }
+  // die nächsten Nachbarn am Rand, in ihrer Richtung und mit Entfernung
+  if (s >= 2) for (const r of c.next) {
+    if (used.length > 5) break;
+    if (shown.has(r)) continue;
+    const [X, Y] = at(r.x, r.z),
+      y = Math.max(24, Math.min(H - 34, Y)),
+      // rechts oben und unten liegen Knöpfe
+      x = Math.max(84, Math.min(W - (y < 70 ? 330 : y > H - 190 ? 160 : 90), X));
+    // Ecken gehören Windrose und Maßstab
+    if ((x < 130 && (y < 110 || y > H - 60)) || used.some(([a, b]) => Math.abs(a - x) < 150 && Math.abs(b - y) < 44)) continue;
+    used.push([x, y]);
+    const p = game.player.pos;
+    label(r, x, y, 0.86, ` · ${Math.round(Math.hypot(r.x - p.x, r.z - p.z) / 10) * 10} m`);
+  }
 }
 
 /** Karte malen; Rückgabe: Zahl der noch fehlenden Kacheln */
@@ -177,7 +257,7 @@ function draw(game, canvas) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#12161e';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const left = view.relief.draw(ctx, canvas.width, canvas.height, cx, cz, s * dpr, view.mode, Math.floor(p.y + 0.05));
+  const left = s < 2 ? view.relief.overview(ctx, canvas.width, canvas.height, cx, cz, s * dpr) : view.relief.draw(ctx, canvas.width, canvas.height, cx, cz, s * dpr, view.mode, Math.floor(p.y + 0.05));
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -279,6 +359,8 @@ function draw(game, canvas) {
       if (img) ctx.drawImage(img, x - 15, y - 15, 30, 30);
     });
   }
+
+  if (game.adventure) drawRegions(ctx, game, W, H, cx, cz, s);
 
   // Entdeckte Orte des Planeten
   for (const k of game.playerState.places || []) {
@@ -385,11 +467,16 @@ export function openMap(game) {
   let raf = 0;
   const wps = () => game.state.waypoints || [];
   const send = (msg) => game.net.sendToHost({ t: 'waypoint', ...msg });
-  const zoomBy = (d) => (view.zoom = Math.max(0, Math.min(ZOOMS.length - 1, view.zoom + d)));
+  const zoomBy = (d) => (view.zoom = Math.max(minZoom(game), Math.min(ZOOMS.length - 1, view.zoom + d)));
   clearTimeout(view.drop);
   if (view.relief?.world !== game.state.world) {
     view.relief?.dispose();
     view.relief = new MapRelief(game);
+  }
+  // jede Art von Welt beginnt mit einem passenden Ausschnitt, danach bleibt die gewählte Vergrößerung
+  if (view.adv !== !!game.adventure) {
+    view.adv = !!game.adventure;
+    view.zoom = view.adv ? 0 : 4;
   }
   view.x = view.z = null;
   game.ui.openPanel({

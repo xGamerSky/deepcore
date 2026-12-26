@@ -6,6 +6,7 @@
  * Aktualisiert DOM-Inhalte nur ~8× pro Sekunde (Performance).
  */
 import { activeWaypoint } from './MapUI.js';
+import { regionMood } from '../adventure/Regions.js';
 import { weatherDef, windSpeed, WIND_CUT_IN } from '../world/WeatherState.js';
 import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
@@ -131,7 +132,7 @@ export class HUD {
     const alt = g.player.altitude;
     this.set(
       'hud-tr',
-      adv ? `${g.day ? `${g.day.icon}${wxIcon(g)} <b>${g.day.clock}</b> · ` : ''}${escapeHtml(layer.replace('Biom: ', ''))}${g.showFps ? ` · ${Math.round(g.engine.getFps())} FPS` : ''}` : `${alt > 2 ? `<div class="label">Höhe</div><div class="depth">+${alt} m</div>` : `<div class="label">Tiefe</div><div class="depth">${depth} m</div>`}
+      adv ? `${g.day ? `${g.day.icon}${wxIcon(g)} <b>${g.day.clock}</b> · ` : ''}${this.zoneHtml(adv, town, layer)}${g.showFps ? ` · ${Math.round(g.engine.getFps())} FPS` : ''}` : `${alt > 2 ? `<div class="label">Höhe</div><div class="depth">+${alt} m</div>` : `<div class="label">Tiefe</div><div class="depth">${depth} m</div>`}
        <div>${escapeHtml(layer)}</div>${heatLine(g, depth)}${climateLine(g)}
        <div class="muted" style="font-size:12px;margin-top:4px">${g.day ? `${g.day.icon}${wxIcon(g)} ${g.day.clock} · ` : ''}${escapeHtml(planetByKey(g.state.meta.planet).name)} · ${escapeHtml(g.state.meta.name)}</div>
        <div class="muted" style="font-size:12px">${escapeHtml(wxLine(g))}</div>${g.showFps ? `<div class="muted" style="font-size:12px">${Math.round(g.engine.getFps())} FPS</div>` : ''}`,
@@ -296,6 +297,14 @@ export class HUD {
     }
     return `<div class="cstrip">${marks.join('')}<i class="cneedle"></i></div>
       <div class="cinfo">${names[Math.round(f / 45) % 8]} ${Math.round(f)}° · ${target}${pl.depth > 0 ? ` · ${pl.depth} m tief` : ''}</div>`;
+  }
+
+  /** Abenteuer: Ort oder Region mit dem Level ihrer Gegner */
+  zoneHtml(adv, town, layer) {
+    if (town) return escapeHtml(layer);
+    const p = this.game.player.pos,
+      r = this.game.state.world.gen.sites.regions.at(p.x, p.z);
+    return `${escapeHtml(r.name)} · <span class="zone ${regionMood(r, adv.hero.level)}">Level ${r.lo}–${r.hi}</span>`;
   }
 
   questHtml() {

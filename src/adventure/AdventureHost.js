@@ -9,16 +9,22 @@ import { SOLID, SOFT, FLUID } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo } from '../core/DayCycle.js';
 import {
-  MOBS, ELITE, RANK, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
-  newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, zoneLevel, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
+  MOBS, MONSTERS, ELITE, RANK, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
+  newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
 } from './Rules.js';
 import { TownHost } from './TownHost.js';
+import { regionLevel } from './Regions.js';
+import { BEASTS, TEMPERS, TURN_AT } from './Beasts.js';
+import { SPECIES, bodySize } from '../world/Animals.js';
+import { AnimalBody } from '../world/AnimalBody.js';
 import { SMITH_MAX } from './Quests.js';
 
 const PER_PLAYER = 11, // so viele Monster um jeden Spieler
   SPAWN = [26, 58], // Abstand beim Erscheinen (m)
   DROP = 95, // weiter weg von allen: verschwindet
   LEASH = 48, // so weit läuft ein Monster seinem Platz davon
+  HERD = { max: 12, near: 100, dist: [58, 88], first: [26, 70], drop: 125, group: 5 }, // Tiere um jeden Spieler; first: gleich nach dem Betreten
+  ANGRY = 14, // so lange bleibt ein geschlagenes Tier wütend (s)
   RATE = 0.1; // Abstand der Nachrichten (s)
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -39,6 +45,10 @@ export class AdventureHost {
     const saved = this.state.heroes || {};
     this.state.heroes = Object.fromEntries(Object.entries(saved).map(([k, h]) => [k, loadHero(h)]));
     this.towns = new TownHost(this);
+    // Tiere passen nur dort durch, wo ihr ganzer Körper Platz hat (wie im Bergbau); hier ist das Gelände immer geladen
+    const w = this.state.world;
+    this.body = new AnimalBody({});
+    this.body.world = { gen: w.gen, hasChunkAt: () => true, getBlock: (x, y, z) => w.getBlock(x, y, z), fluidAt: (x, y, z) => w.fluidAt(x, y, z) };
   }
 
   // ------------------------------------------------------------------ Helden
@@ -177,26 +187,27 @@ export class AdventureHost {
   }
 
   populate() {
-    const night = dayInfo(this.state.meta.dayTime).night > 0.5,
-      home = this.state.base.home;
+    const night = dayInfo(this.state.meta.dayTime).night > 0.5;
     const players = this.alive();
-    for (const m of [...this.mobs.values()]) if (!players.some((p) => Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < DROP) || (MOBS[m.k].night && !night && !m.target && !m.crypt)) if (!m.crypt && !m.raid) this.mobs.delete(m.id);
+    for (const m of [...this.mobs.values()]) if (!players.some((p) => Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < (MOBS[m.k].temper ? HERD.drop : DROP)) || (MOBS[m.k].night && !night && !m.target && !m.crypt)) if (!m.crypt && !m.raid) this.mobs.delete(m.id);
     for (const pl of players) {
       const [px, py, pz] = pl.p;
       if (pl.adv.crypt) continue;
+      this.herd(pl, players);
       let near = 0;
-      for (const m of this.mobs.values()) if (!m.crypt && !m.raid) near += Math.hypot(px - m.x, pz - m.z) < 70;
+      for (const m of this.mobs.values()) if (!m.crypt && !m.raid && !MOBS[m.k].temper) near += Math.hypot(px - m.x, pz - m.z) < 70;
       if (near >= PER_PLAYER * (night ? 1.4 : 1)) continue;
       const a = this.rnd() * 6.283,
         d = SPAWN[0] + this.rnd() * (SPAWN[1] - SPAWN[0]),
         x = Math.floor(px + Math.sin(a) * d) + 0.5,
-        z = Math.floor(pz + Math.cos(a) * d) + 0.5,
-        far = Math.hypot(x - home.x, z - home.z);
+        z = Math.floor(pz + Math.cos(a) * d) + 0.5;
       if (this.towns.quiet(x, py, z) || players.some((p) => Math.hypot(p.p[0] - x, p.p[2] - z) < SPAWN[0] - 2)) continue;
       const ground = this.state.world.gen.surfaceTop(Math.floor(px), Math.floor(pz)),
         deep = py < ground - 8,
-        level = zoneLevel(far, deep ? ground - py : 0);
-      const pool = Object.entries(MOBS).filter(([, m]) => level >= m.from && (!m.night || night));
+        // das Level kommt allein aus der Region: Es steigt weder mit dem Helden noch mit der Zeit
+        zone = this.towns.sites.regions.at(x, z),
+        level = regionLevel(zone, this.rnd(), deep);
+      const pool = MONSTERS.map((k) => [k, MOBS[k]]).filter(([, m]) => level >= m.from && (!m.night || night));
       // manche Arten leben vor allem unter Tage
       // und was schon oft in der Nähe ist, kommt seltener dazu
       const many = {};
@@ -208,18 +219,67 @@ export class AdventureHost {
       const top = this.state.world.gen.surfaceTop(Math.floor(x), Math.floor(z)) + 1;
       const y = this.floor(x, z, deep ? py : top, MOBS[kind].h, deep ? 5 : 2, deep ? 8 : 4);
       if (y === null) continue;
-      const elite = level >= 2 && this.rnd() < ELITE.chance,
-        l = Math.max(1, level + (this.rnd() < 0.25 ? 1 : 0));
-      this.spawn(kind, x, y, z, l, elite);
+      const elite = level >= 2 && this.rnd() < ELITE.chance;
+      this.spawn(kind, x, y, z, level, elite);
       // viele treten in kleinen Gruppen auf, ein Anführer nie allein
       if (MOBS[kind].pack)
         for (let i = Math.floor(this.rnd() * (MOBS[kind].pack + 1)) + (elite ? 1 : 0); i > 0; i--) {
           const x2 = x + (this.rnd() - 0.5) * 6,
             z2 = z + (this.rnd() - 0.5) * 6,
             y2 = this.floor(x2, z2, y, MOBS[kind].h, 1, 3);
-          if (y2 !== null) this.spawn(kind, x2, y2, z2, l);
+          if (y2 !== null) this.spawn(kind, x2, y2, z2, regionLevel(zone, this.rnd(), deep));
         }
     }
+  }
+
+  /** Eine Herde des Bioms in die Nähe eines Spielers setzen; alle Tiere haben das Level der Region */
+  herd(pl, players) {
+    const [px, py, pz] = pl.p,
+      gen = this.state.world.gen,
+      many = {};
+    if (py < gen.surfaceTop(Math.floor(px), Math.floor(pz)) - 8) return;
+    let near = 0;
+    for (const m of this.mobs.values())
+      if (MOBS[m.k].temper && Math.hypot(px - m.x, pz - m.z) < HERD.near) {
+        near++;
+        many[m.k] = (many[m.k] || 0) + 1;
+      }
+    if (near >= HERD.max) return;
+    // wer gerade erst dazukommt, soll nicht in eine leere Welt schauen
+    const [d0, d1] = (pl.adv.herds = (pl.adv.herds || 0) + 1) <= 8 ? HERD.first : HERD.dist,
+      a = this.rnd() * 6.283,
+      d = d0 + this.rnd() * (d1 - d0),
+      x = Math.floor(px + Math.sin(a) * d) + 0.5,
+      z = Math.floor(pz + Math.cos(a) * d) + 0.5;
+    if (this.towns.quiet(x, py, z) || players.some((p) => Math.hypot(p.p[0] - x, p.p[2] - z) < d0 - 2)) return;
+    const biome = gen.biomes.at(Math.floor(x), Math.floor(z)).id,
+      zone = this.towns.sites.regions.at(x, z),
+      terra = this.state.meta.planet === 'terra',
+      pool = Object.entries(BEASTS).filter(([, b]) => zone.hi >= b.from && SPECIES[b.sp].biomes.includes(biome) && !(terra && SPECIES[b.sp].planetOnly));
+    const weight = ([k, b]) => TEMPERS[b.temper].w / (1 + (many[k] || 0));
+    let w = this.rnd() * pool.reduce((s, e) => s + weight(e), 0);
+    const kind = pool.find((e) => (w -= weight(e)) < 0)?.[0];
+    if (!kind) return;
+    const sp = SPECIES[BEASTS[kind].sp],
+      n = Math.min(HERD.group, HERD.max - near, sp.herd[0] + Math.floor(this.rnd() * (sp.herd[1] - sp.herd[0] + 1)));
+    for (let i = 0, put = 0; i < n * 3 && put < n; i++) {
+      const x2 = x + (i ? (this.rnd() - 0.5) * 11 : 0),
+        z2 = z + (i ? (this.rnd() - 0.5) * 11 : 0),
+        y = this.stand(kind, x2, z2, gen.surfaceTop(Math.floor(x2), Math.floor(z2)) + 1);
+      if (y === null) continue;
+      this.spawn(kind, x2, y, z2, Math.max(BEASTS[kind].from, regionLevel(zone, this.rnd())));
+      put++;
+    }
+  }
+  /** Höhe, in der dieses Tier an (x, z) stehen kann, oder null (Baum, Wasser, anderes Tier im Weg) */
+  stand(kind, x, z, top) {
+    const G = this.body,
+      s = bodySize(SPECIES[BEASTS[kind].sp]);
+    if (this.towns.sites.town(x, z, 2)) return null;
+    const y = G.support(x, z, top + 1, s.foot);
+    if (y < top - 2 || G.wet(x, z, G.floor(x, z, top + 1)) || !G.fits(x, z, y, s) || !G.clear(x, z, y + 1, s.wide, Math.max(1, s.h - 1))) return null;
+    for (const o of this.mobs.values()) if (Math.hypot(o.x - x, o.z - z) < MOBS[o.k].r + BEASTS[kind].r) return null;
+    return y;
   }
 
   step(m, dx, dz, dist) {
@@ -231,12 +291,12 @@ export class AdventureHost {
         z = m.z + az;
       // Siedlungen sind tabu, außer bei einem Überfall
       if (!m.raid && !m.crypt && this.towns.sites.town(x, z)) return false;
-      const y = this.floor(x, z, m.y, h, 1, 3);
+      const y = def.temper ? this.body.step(m, x, z, bodySize(SPECIES[def.sp])) : this.floor(x, z, m.y, h, 1, 3);
       if (y === null) return false;
       // Kanten: auch vorn am Körper muss Platz sein
       const e = Math.min(def.r, 0.45),
         l = Math.hypot(ax, az) || 1;
-      if (this.floor(x + (ax / l) * e, z + (az / l) * e, m.y, h, 1, 3) === null) return false;
+      if (!def.temper && this.floor(x + (ax / l) * e, z + (az / l) * e, m.y, h, 1, 3) === null) return false;
       for (const o of this.mobs.values()) {
         if (o === m) continue;
         const rr = (def.r + MOBS[o.k].r) * 0.9,
@@ -276,12 +336,15 @@ export class AdventureHost {
       return;
     }
     // abgegraben: herunterfallen
-    const below = this.floor(m.x, m.z, m.y, 1, 0, 12);
+    const below = def.temper ? this.body.support(m.x, m.z, m.y, bodySize(SPECIES[def.sp]).foot) : this.floor(m.x, m.z, m.y, 1, 0, 12);
     if (below !== null && below < m.y) m.y = below;
+    const tame = def.temper && def.temper !== 'wild';
+    if (tame && this.graze(m, dt, players)) return;
     let pl = m.target && players.find((p) => p.id === m.target);
     if (!pl) {
       m.target = null;
-      let best = m.raid ? 12 : m.crypt && m.e === 2 ? 15 : def.see;
+      // friedliche und ausgeglichene Tiere suchen sich keine Gegner
+      let best = tame ? 0 : m.raid ? 12 : m.crypt && m.e === 2 ? 15 : def.see;
       for (const p of players) {
         // wer in einer Siedlung steht, ist vor den Monstern draußen sicher
         if (!m.raid && !m.crypt && p.adv?.town) continue;
@@ -298,6 +361,7 @@ export class AdventureHost {
     if (pl && !m.raid && Math.hypot(m.x - m.hx, m.z - m.hz) > (m.crypt ? (m.e === 2 ? 15 : 34) : LEASH)) {
       m.target = pl = null;
       m.home = true;
+      if (tame) m.hate = {};
     }
     if (!pl && m.raid) return this.march(m, dt);
     if (!pl || m.home) {
@@ -325,7 +389,9 @@ export class AdventureHost {
       dz = pl.p[2] - m.z,
       d = Math.hypot(dx, dz),
       dy = Math.abs(pl.p[1] - m.y),
-      reach = def.reach * (m.e && !def.shot ? (m.e === 2 ? 1.5 : 1.25) : 1);
+      // Tiere bleiben eine Körperlänge entfernt, sonst stünde der Kopf im Spieler
+      gap = def.temper ? bodySize(SPECIES[def.sp]).wide + 0.55 : 0.9,
+      reach = def.temper ? gap + 0.5 : def.reach * (m.e && !def.shot ? (m.e === 2 ? 1.5 : 1.25) : 1);
     if (m.e === 2 && this.bossMove(m, dt, pl, players, d)) return;
     if (m.s === 'wind') {
       m.wait -= dt;
@@ -353,11 +419,12 @@ export class AdventureHost {
         m.s = 'wind';
         m.wait = def.wind;
       } else if (def.shot && d < 6) m.s = this.step(m, -dx, -dz, def.speed * 0.7 * dt) ? 'walk' : 'idle';
+      else if (def.temper && d < gap - 0.35) m.s = this.step(m, -dx, -dz, def.speed * 0.6 * dt) ? 'walk' : 'idle';
       else m.s = 'idle';
       m.stuck = 0;
       return;
     }
-    if (this.step(m, dx, dz, Math.min(def.speed * dt, Math.max(0, d - 0.9)))) {
+    if (this.step(m, dx, dz, Math.min(def.speed * dt, Math.max(0, d - gap)))) {
       m.s = 'walk';
       m.stuck = 0;
     } else {
@@ -369,6 +436,66 @@ export class AdventureHost {
         m.home = true;
       }
     }
+  }
+
+  /**
+   * Friedliche und ausgeglichene Tiere: Wut verraucht nach einer Weile, friedliche laufen vor Spielern davon. Wer beim
+   * Fliehen nicht weiterkommt, wehrt sich. @returns {boolean} gerade auf der Flucht
+   */
+  graze(m, dt, players) {
+    const def = MOBS[m.k];
+    if (m.target) {
+      if (this.time < m.angry || m.s === 'wind') return false;
+      m.target = null;
+      m.hate = {};
+      if (def.temper === 'neutral') m.home = true;
+    }
+    if (def.temper !== 'calm') return false;
+    if (def.shy && !(m.fear?.t > 0.5))
+      for (const p of players) if (!p.adv.crypt && Math.abs(p.p[1] - m.y) < 6 && Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < def.shy) m.fear = { id: p.id, t: 2, hit: false };
+    const f = m.fear,
+      p = f && players.find((q) => q.id === f.id);
+    if (!p || (f.t -= dt) <= 0) {
+      m.fear = null;
+      return false;
+    }
+    const dx = m.x - p.p[0],
+      dz = m.z - p.p[2],
+      x = m.x,
+      z = m.z;
+    // hier ist jetzt sein neuer Platz
+    m.hx = m.x;
+    m.hz = m.z;
+    if (this.step(m, dx, dz, def.speed * (f.hit ? 1 : 0.8) * dt)) {
+      m.yaw = Math.atan2(m.x - x, m.z - z);
+      m.s = 'walk';
+      m.stuck = 0;
+    } else {
+      m.s = 'idle';
+      m.stuck = (m.stuck || 0) + dt;
+      // in die Enge getrieben
+      if (f.hit && m.stuck > 0.8 && Math.hypot(dx, dz) < 5) this.anger(m, p);
+    }
+    return true;
+  }
+  anger(m, pl) {
+    if (m.target !== pl.id) this.fx.push(['see', m.id]);
+    Object.assign(m, { target: pl.id, angry: this.time + ANGRY, fear: null, home: false, stuck: 0 });
+  }
+  /** Ein Tier wurde getroffen (left: Leben danach): je nach Gemüt fliehen oder angreifen, die Herde reagiert mit */
+  provoke(m, pl, left) {
+    const def = MOBS[m.k],
+      kin = [...this.mobs.values()].filter((o) => o !== m && o.k === m.k && !o.target && Math.hypot(o.x - m.x, o.z - m.z) < 13);
+    if (def.temper === 'neutral') {
+      this.anger(m, pl);
+      // höchstens zwei Artgenossen helfen, sonst wäre jede große Herde tödlich
+      const angry = [...this.mobs.values()].filter((o) => o !== m && o.k === m.k && o.target === pl.id).length;
+      for (const o of kin.slice(0, Math.max(0, 2 - angry))) this.anger(o, pl);
+      return;
+    }
+    if (m.target || left < m.max * TURN_AT) this.anger(m, pl);
+    else m.fear = { id: pl.id, t: 6, hit: true };
+    for (const o of kin) o.fear = { id: pl.id, t: 4, hit: false };
   }
 
   /** Angreifer einer Burg: durchs Tor zum Banner; hängen geblieben, geht es am Tor weiter */
@@ -499,7 +626,8 @@ export class AdventureHost {
     m.hate[pl.id] = (m.hate[pl.id] || 0) + n;
     m.home = false;
     // wer am meisten Schaden macht, zieht das Monster auf sich
-    if (!m.target || (m.hate[pl.id] || 0) > (m.hate[m.target] || 0) * 1.25) m.target = pl.id;
+    if (MOBS[m.k].temper && MOBS[m.k].temper !== 'wild') this.provoke(m, pl, m.hp - n);
+    else if (!m.target || (m.hate[pl.id] || 0) > (m.hate[m.target] || 0) * 1.25) m.target = pl.id;
     if (dir && push) {
       const k = m.e === 2 ? 0 : push / (m.e ? 2.2 : 1) / (MOBS[m.k].hp > 2 ? 2 : 1);
       m.vx += dir[0] * k;
@@ -549,20 +677,23 @@ export class AdventureHost {
     this.towns.slain(m, team);
     // herbeigerufene Helfer geben weder Erfahrung noch Beute
     if (m.minion) return;
+    const T = TEMPERS[MOBS[m.k].temper],
+      calm = MOBS[m.k].temper === 'calm';
     for (const pl of team) {
       const h = this.hero(pl);
       const xp = mobXp(m.k, m.l, m.e, h.level),
-        gold = Math.round((2 + m.l * 1.6) * (0.7 + this.rnd() * 0.6) * [1, 5, 14][m.e] * (1 + heroStats(h).greed / 100));
+        gold = Math.round((2 + m.l * 1.6) * (0.7 + this.rnd() * 0.6) * [1, 5, 14][m.e] * (T?.gold ?? 1) * (1 + heroStats(h).greed / 100));
       h.kills++;
       h.gold += gold;
       this.gainXp(pl, xp);
       const loot = { t: 'loot', xp, gold, x: r2(m.x), y: r2(m.y + 0.6), z: r2(m.z) };
-      if (this.rnd() < (m.e ? 0.8 : 0.16) && h.potions < MAX_POTIONS) {
+      if (!calm && this.rnd() < (m.e ? 0.8 : 0.16) && h.potions < MAX_POTIONS) {
         h.potions++;
         loot.potion = 1;
       }
-      h.dry++;
-      if (this.rnd() < (m.e ? 1 : 0.17) || h.dry >= DRY_MAX(h.level)) {
+      // friedliche Tiere tragen keine Ausrüstung bei sich
+      if (!calm) h.dry++;
+      if (!calm && (this.rnd() < (m.e ? 1 : 0.17) || h.dry >= DRY_MAX(h.level))) {
         h.dry = 0;
         // am Anfang zuerst Rüstung für leere Plätze, damit sich niemand lange im Hemd durchschlägt
         const empty = h.level < 6 ? ['chest', 'helmet', 'legs', 'boots', 'gloves'].filter((s) => !h.gear[s] && !h.bag.some((b) => b.s === s)) : [];
@@ -782,6 +913,8 @@ export class AdventureHost {
       a.cry = this.time + CRY.time;
       for (const m of this.mobs.values()) {
         if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) > sk.cry || Math.abs(m.y - pl.p[1]) > 5 || (m.crypt && a.crypt?.key !== m.crypt)) continue;
+        // wer noch nichts getan hat, hört nur einen lauten Schrei
+        if (MOBS[m.k].temper && MOBS[m.k].temper !== 'wild' && !m.target) continue;
         m.hate[pl.id] = Math.max(0, ...Object.values(m.hate)) * 1.4 + 1;
         m.target = pl.id;
         m.home = false;
@@ -1037,7 +1170,7 @@ export class AdventureHost {
     });
     for (const pl of all) {
       const l = [];
-      for (const m of this.mobs.values()) if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) < 80) l.push([m.id, m.k, m.l, m.e, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw), Math.ceil((m.hp / m.max) * 100), m.s, m.e ? (m.broken > this.time ? -1 : Math.ceil((m.poise / POISE.max[m.e]) * 100)) : 0]);
+      for (const m of this.mobs.values()) if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) < (MOBS[m.k].temper ? 115 : 80)) l.push([m.id, m.k, m.l, m.e, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw), Math.ceil((m.hp / m.max) * 100), m.s, m.e ? (m.broken > this.time ? -1 : Math.ceil((m.poise / POISE.max[m.e]) * 100)) : 0]);
       this.host.net.sendTo(pl.id, { t: 'mobs', l, party, raid: this.towns.view(pl) }, true);
     }
     if (this.fx.length) this.host.net.broadcast({ t: 'advFx', l: this.fx.splice(0) }, { includeLocal: true });

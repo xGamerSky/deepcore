@@ -358,7 +358,7 @@ test('Jedes Stück hat ein Bild und jeder Name gibt es auf Englisch', () => {
   });
   for (const k of Object.keys(R.MOBS))
     for (const e of [0, 1, 2]) {
-      file(`mobs/${R.mobPic(k, e)}.webp`);
+      if (!R.MOBS[k].temper) file(`mobs/${R.mobPic(k, e)}.webp`);
       word(R.mobName(k, e));
     }
   assert.deepEqual([...missing], []);

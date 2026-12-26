@@ -2667,6 +2667,31 @@ Ring der Unendlichkeit|Ring of infinity
 Ring des Blutmondes|Ring of the blood moon
 Siegel der Apokalypse|Seal of the apocalypse
 Göttlicher Ring|Divine ring
+Friedlich|Peaceful
+Ausgeglichen|Neutral
+Aggressiv|Aggressive
+Die Gegner dieser Region sind dir nicht mehr gewachsen. Auf der Karte stehen die Level der Nachbarregionen.|The enemies of this region are no match for you anymore. The map shows the levels of the neighbouring regions.
+Reh|Deer
+Hase|Hare
+Schneehase|Snow hare
+Eichhörnchen|Squirrel
+Zebra|Zebra
+Giraffe|Giraffe
+Erdmännchen|Meerkat
+Wasserschwein|Capybara
+Schlackenschildkröte|Slag turtle
+Frostfuchs|Frost fox
+Eisrobbe|Ice seal
+Kristallhirsch|Crystal deer
+Wildschwein|Wild boar
+Elch|Moose
+Elefant|Elephant
+Lavakäfer|Lava beetle
+Glutläufer|Ember runner
+Wolf|Wolf
+Braunbär|Brown bear
+Krokodil|Crocodile
+Eis-Yeti|Ice yeti
 `;
 
 export const EN = {};
@@ -2680,6 +2705,7 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^Gegner: Level (\d+) bis (\d+)$/, 'Enemies: level $1 to $2'],
   [/^In dieses Fenster passen höchstens (\d+) %\.$/, 'This window fits at most $1 %.'],
   [/^(\d+) Titel$/, '$1 tracks'],
   [/^(\d+) Minuten$/, '$1 minutes'],

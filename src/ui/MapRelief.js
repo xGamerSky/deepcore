@@ -121,6 +121,62 @@ export class MapRelief {
     if (built) this.tint[i] = [122, 116, 108];
   }
 
+  /**
+   * Übersicht aus großer Höhe: Biomfarben, Höhen und Wasser direkt aus dem Seed, ohne Gelände zu laden.
+   * Kacheln von 64 × 64 Punkten zu je 8 m, höchstens zwei neue je Bild. Rückgabe: Zahl der noch fehlenden Kacheln
+   */
+  overview(ctx, w, h, cx, cz, s) {
+    const N = 64,
+      M8 = 8,
+      size = N * M8,
+      g = this.world.gen;
+    this.wide ??= new Map();
+    let left = 0,
+      made = 0;
+    ctx.imageSmoothingEnabled = true;
+    for (let tx = Math.floor((cx - w / 2 / s) / size); tx <= Math.floor((cx + w / 2 / s) / size); tx++)
+      for (let tz = Math.floor((cz - h / 2 / s) / size); tz <= Math.floor((cz + h / 2 / s) / size); tz++) {
+        const k = tx + ',' + tz;
+        let c = this.wide.get(k);
+        if (!c) {
+          if (made >= 2) {
+            left++;
+            continue;
+          }
+          made++;
+          c = document.createElement('canvas');
+          c.width = c.height = N;
+          const img = new ImageData(N, N);
+          let before = null;
+          for (let j = 0; j < N; j++) {
+            const row = [];
+            for (let i = 0; i < N; i++) {
+              const x = tx * size + i * M8 + 4,
+                z = tz * size + j * M8 + 4,
+                top = g.surfaceTop(x, z),
+                wet = top < -1 && g.wetAt(x, z),
+                col = wet ? [38, 104, 176] : rgb(g.biomes.at(x, z).ground || '#6db644'),
+                f = wet ? 1 + Math.max(-0.35, top * 0.02) : 1 + Math.max(-0.3, Math.min(0.3, (top - (before?.[i] ?? top)) * 0.07 + (top - (row[i - 1] ?? top)) * 0.05)) + (rnd(x, z) - 0.5) * 0.06;
+              row.push(top);
+              const p = (j * N + i) * 4;
+              for (let q = 0; q < 3; q++) img.data[p + q] = col[q] * f * 0.92;
+              img.data[p + 3] = 255;
+            }
+            before = row;
+          }
+          c.getContext('2d').putImageData(img, 0, 0);
+          if (this.wide.size > 160) this.wide.delete(this.wide.keys().next().value);
+          this.wide.set(k, c);
+        }
+        const x0 = Math.floor(w / 2 + (tx * size - cx) * s),
+          z0 = Math.floor(h / 2 + (tz * size - cz) * s),
+          x1 = Math.floor(w / 2 + ((tx + 1) * size - cx) * s),
+          z1 = Math.floor(h / 2 + ((tz + 1) * size - cz) * s);
+        ctx.drawImage(c, x0, z0, x1 - x0, z1 - z0);
+      }
+    return left;
+  }
+
   /** Schnitt durch die Schicht cy: begehbare Flächen hell, Gestein dunkel */
   layer(x, z, i, cy) {
     const w = this.world;

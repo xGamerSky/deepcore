@@ -3404,6 +3404,10 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .adv-num.open { color: #ffb84a; font-size: 26px; }
 .adv-num.crit.open { font-size: 34px; }
 .adv-num.broke { color: #ffe27a; font-size: 28px; }
+.adv-bar em, .adv-bar s { font-style: normal; text-decoration: none; }
+.adv-bar.calm em { color: #8fe07a; }
+.adv-bar.neutral em { color: #ffd76a; }
+.adv-bar.wild em { color: #ff9a86; }
 .adv-bar.hard span { color: #ff7a68; }
 .adv-bar.easy span { color: #aab3c0; }
 #hud.adventure #hud-quest:empty { display: none; }
@@ -3496,6 +3500,10 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .adv-top { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .af { display: flex; align-items: center; gap: 12px; width: 380px; padding: 7px 14px 7px 7px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
 .af img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+.af-paw { display: grid; place-items: center; width: 40px; height: 40px; font-size: 24px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); }
+.af-n em { font-style: normal; }
+.zone.hard { color: #ff7a68; }
+.zone.easy { color: #aab3c0; }
 .af-n { display: flex; justify-content: space-between; font-size: 15px; }
 .af-b { height: 11px; margin-top: 5px; border-radius: 6px; overflow: hidden; background: rgba(0, 0, 0, 0.6); }
 .af-b i { display: block; height: 100%; background: linear-gradient(180deg, #ff7a68, #cf3430); transition: width 0.15s; }
@@ -3635,6 +3643,7 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .abn b { display: block; font-size: 42px; font-weight: 900; }
 .abn span { font-size: 17px; font-weight: 700; }
 .abn.good b { color: #ffe27a; }
+.abn.warn b { color: #ff9a6a; }
 .abn.bad b { color: #ff7a5c; }
 .ar { width: 340px; padding: 8px 14px 10px; text-align: center; border-radius: 12px; background: var(--bg); border: 1px solid #ff9a3d; }
 .ar-t { font-weight: 800; font-size: 16px; }

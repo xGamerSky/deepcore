@@ -17,6 +17,7 @@ import { GameConfig } from '../core/GameConfig.js';
 import { BLOCKS, SOLID, SOFT } from './BlockRegistry.js';
 import { MODELS } from './AnimalModels.js';
 import { PaintedAnimal, modelRadius, modelHeight } from './AnimalPaint.js';
+import { isAdventure } from '../adventure/Rules.js';
 import { FarmAnimals } from './FarmAnimals.js';
 import { Crowd, makeRoom, spread, straight, walk } from './AnimalWalk.js';
 import { follow, track } from './Companion.js';
@@ -446,6 +447,8 @@ export class Animals {
     /** Reviere in der Voxel-Welt: entstehen rund um den Spieler und verschwinden in der Ferne wieder */
     this.voxHerds = new Map();
     this.voxFlocks = new Map();
+    /** Tiere, die der Host des Abenteuermodus steuert (MobView): { a, r, h } */
+    this.guests = new Map();
     /** bereits geprüfte Rasterzellen (auch leere), damit sie nicht jede Sekunde neu geprüft werden */
     this.voxSeen = new Map();
     this.voxT = 0;
@@ -535,7 +538,8 @@ export class Animals {
     for (const [k, [x, z, y]] of this.voxSeen) if (!near(x, z, VOX_DROP) || (y !== undefined && Math.abs(y - cam.y) > 80)) this.voxSeen.delete(k);
     const groundIds = Object.keys(SPECIES);
     const C = VOX_CELL;
-    for (let gx = Math.floor((cam.x - VOX_SPAWN) / C); gx <= Math.floor((cam.x + VOX_SPAWN) / C); gx++)
+    // im Abenteuermodus steuert der Host die Bodentiere, damit man gegen sie kämpfen kann
+    if (!isAdventure(this.game.state)) for (let gx = Math.floor((cam.x - VOX_SPAWN) / C); gx <= Math.floor((cam.x + VOX_SPAWN) / C); gx++)
       for (let gz = Math.floor((cam.z - VOX_SPAWN) / C); gz <= Math.floor((cam.z + VOX_SPAWN) / C); gz++) {
         const k = 'h' + gx + ',' + gz;
         if (this.voxSeen.has(k) || this.voxHerds.has(k)) continue;
@@ -987,6 +991,7 @@ export class Animals {
     for (const h of this.allHerds()) if (h.active) for (const a of h.animals) add(a, h.sp);
     for (const r of this.farm?.recs.values() || []) add(r.a, SPECIES[r.e.k], !!r.e.sit);
     for (const pet of this.pets.values()) add(pet.a, SPECIES[pet.kind], true);
+    for (const q of this.guests?.values() || []) C.add(q.a, q.r, q.h, true);
   }
 
   /** Begleiter an einen freien Platz beim Spieler setzen (zur Not auf dessen Platz, der ist immer frei) */

@@ -3,10 +3,10 @@
  * Monster, Kampf und Beute einzelner Gegner stehen in AdventureHost.js.
  */
 import {
-  MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, itemGold, potionPrice, zoneLevel, xpFor,
+  MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, itemGold, potionPrice, xpFor,
 } from './Rules.js';
 import {
-  FORAGE, FORAGE_CELL, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, RAID_LEVEL,
+  FORAGE, FORAGE_CELL, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
 const TALK = 6, // so nah muss man einem Bewohner sein (m)
@@ -90,14 +90,14 @@ export class TownHost {
       open = h.quests.find((q) => q.npc === key);
     if (msg.op === 'take') {
       // Überfall abgebrochen (alle waren weg): Der Hauptmann schlägt erneut Alarm
-      if (open?.type === 'raid' && !questDone(open, h) && !this.raids.has(f.site.key)) return void this.startRaid(f.site, h.level, 12);
+      if (open?.type === 'raid' && !questDone(open, h) && !this.raids.has(f.site.key)) return void this.startRaid(f.site, 12);
       if (open) return;
       const q = offerOf(this.sites, key, h);
       if (!q || q.wait) return;
       if (h.quests.length >= MAX_QUESTS) return this.host.fail(pl.id, `Mehr als ${MAX_QUESTS} Aufträge gleichzeitig gehen nicht.`);
       if (q.type === 'raid') {
         if (this.raids.has(f.site.key)) return this.host.fail(pl.id, 'Die Burg wird bereits angegriffen!');
-        this.startRaid(f.site, h.level, 12);
+        this.startRaid(f.site, 12);
       }
       h.quests.push(q);
       this.a.send(pl);
@@ -358,10 +358,10 @@ export class TownHost {
 
   // ------------------------------------------------------------------ Überfälle
 
-  /** level: Stärke der Angreifer, delay: Zeit bis zur ersten Welle */
-  startRaid(site, level, delay = 25) {
+  /** Die Angreifer kommen aus der Region der Burg und haben deren Level; delay: Zeit bis zur ersten Welle */
+  startRaid(site, delay = 25) {
     const s = site.ready(),
-      l = Math.max(1, Math.min(level, Math.max(level - 3, zoneLevel(this.sites.distHome(s.x, s.z)) + 3)));
+      l = s.level;
     const r = { site: s, l, st: 'warn', t: delay, wave: 0, waves: WAVES[s.stage] || 3, hp: 1, max: 1, mobs: new Set(), allies: [], team: new Set() };
     r.max = r.hp = Math.round(mobHp('goblin', l) * (9 + s.stage * 4));
     s.npcs.forEach((n, i) => {
@@ -526,10 +526,10 @@ export class TownHost {
   unrest(players, dt) {
     for (const pl of players) {
       const s = pl.adv.town;
-      if (!s?.stage || this.raids.has(s.key) || this.a.hero(pl).level < Math.max(RAID_LEVEL, s.level - 4)) continue;
+      if (!s?.stage || this.raids.has(s.key) || this.a.hero(pl).level < raidFrom(s)) continue;
       const left = (this.calm.get(s.key) ?? 150 + this.a.rnd() * 240) - dt;
       this.calm.set(s.key, left);
-      if (left <= 0) this.startRaid(s, this.a.hero(pl).level);
+      if (left <= 0) this.startRaid(s);
       return;
     }
   }

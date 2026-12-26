@@ -8,6 +8,7 @@ import { heroTools } from '../progression/ToolRegistry.js';
 import { MobView } from './MobView.js';
 import { AdventureUI, handUrl, itemUrl } from './AdventureUI.js';
 import { TownClient } from './TownClient.js';
+import { regionMood } from './Regions.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
@@ -488,6 +489,11 @@ export class AdventureClient {
         if (p) this.aura(p, '#ffe27a', 36);
         if (e[1] !== me) return;
         this.ui.levelUp(e[2]);
+        // der Region entwachsen: einmal je Region auf die Karte hinweisen
+        if (this.region && regionMood(this.region, e[2]) === 'easy' && this.grown !== this.region) {
+          this.grown = this.region;
+          g.ui.toast('Die Gegner dieser Region sind dir nicht mehr gewachsen. Auf der Karte stehen die Level der Nachbarregionen.', 'good', 7000);
+        }
         g.sound.play('fanfare');
         return;
       }
@@ -664,9 +670,24 @@ export class AdventureClient {
     this.lean = (this.lean || 0) * Math.max(0, 1 - dt * 7);
     cam.rotation.z = -this.lean * 0.09 + (this.kick ? (Math.random() - 0.5) * this.kick : 0);
     if (this.kick) cam.rotation.x += (Math.random() - 0.5) * this.kick;
+    this.lookForRegion(dt);
     const at = this.project(dt);
     this.town.update(dt, at);
     this.ui.update(dt);
+  }
+
+  /** Neue Region betreten: Name und Level der Gegner einmal groß zeigen */
+  lookForRegion(dt) {
+    const p = this.g.player.pos,
+      R = this.g.state.world.gen.sites.regions.at(p.x, p.z);
+    this.region ??= R;
+    // an der Grenze nicht hin und her melden
+    this.regionT = R === this.region ? 0 : (this.regionT || 0) + dt;
+    if (this.regionT < 1.2) return;
+    this.region = R;
+    const mood = regionMood(R, this.hero.level);
+    this.ui.banner(R.name, `Gegner: Level ${R.lo} bis ${R.hi}`, mood === 'hard' ? 'warn' : '');
+    if (mood === 'hard') this.sfx('horn');
   }
 
   /** Waffe in der Hand schwingen, stechen, spannen */
@@ -780,7 +801,7 @@ export class AdventureClient {
     const list = [...this.mobs.values()]
       .filter((m) => !m.dead)
       .map((m) => [Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z), m])
-      .filter(([d, m]) => (d < 26 || (m.e && d < 40)) && this.visible(m, c, d))
+      .filter(([d, m]) => (d < (m.def.temper ? (m.hp < 100 || m.def.temper === 'wild' ? 22 : 11) : 26) || (m.e && d < 40)) && this.visible(m, c, d))
       .sort((a, b) => a[0] - b[0])
       .slice(0, BARS);
     while (this.bars.length < list.length) {
@@ -800,8 +821,10 @@ export class AdventureClient {
       if (b.key !== key) {
         b.key = key;
         const over = m.l - this.hero.level;
-        b.name.textContent = `${mobName(m.k, m.e)} · ${m.l}`;
-        b.el.className = `adv-bar ${['', 'elite', 'elite boss'][m.e]} ${over >= 3 ? 'hard' : over <= -4 ? 'easy' : ''}`;
+        // bei Tieren zeigt der Name das Gemüt, das Level die Stärke
+        if (m.def.temper) b.name.innerHTML = `<em>${m.def.name}</em><s> · ${m.l}</s>`;
+        else b.name.textContent = `${mobName(m.k, m.e)} · ${m.l}`;
+        b.el.className = `adv-bar ${['', 'elite', 'elite boss'][m.e]} ${over >= 3 ? 'hard' : over <= -4 ? 'easy' : ''} ${m.def.temper || ''}`;
       }
       if (b.hp !== m.hp) b.fill.style.width = (b.hp = m.hp) + '%';
       if (m.e) {

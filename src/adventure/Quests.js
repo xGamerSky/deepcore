@@ -65,7 +65,9 @@ export function findNpc(sites, key) {
 export const MAX_QUESTS = 5;
 export const PET_LEVEL = 8;
 export const RAID_LEVEL = 8;
-/** Diese Gegner gelten als einfach: Sie sind überall zu finden, wo man selbst kämpfen kann */
+/** ab diesem Level hilft man bei der Verteidigung einer Burg: Angreifer haben das Level ihrer Region */
+export const raidFrom = (site) => Math.max(RAID_LEVEL, site.level - 4);
+/** Diese Gegner gelten als einfach: Sie sind überall zu finden, wo die Region stark genug ist */
 const PREY = ['slime', 'goblin', 'wolf', 'archer', 'shaman', 'orc'];
 const NEED = { slime: 6, goblin: 6, wolf: 5, archer: 4, shaman: 3, orc: 5 };
 
@@ -78,36 +80,38 @@ export function offerOf(sites, key, hero) {
   if (!f?.npc.quest) return null;
   const { site, i, npc } = f,
     round = hero.rounds?.[key] || 0,
-    l = hero.level,
+    zone = sites.regions.at(site.x, site.z),
+    // wer der Region entwachsen ist, bekommt hier nicht mehr Lohn als andere
+    l = Math.min(hero.level, zone.hi + 2),
     r = (n) => roll(site, i, 10 + n, round),
     base = { id: `${key}#${round}`, npc: key, by: npc.name, from: site.name, type: npc.quest, lvl: l, have: 0 };
-  const pay = (gold, xp) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpFor(l) * xp) });
+  const pay = (gold, xp, at = l) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpFor(at) * xp) });
   switch (npc.quest) {
     case 'gather': {
       const what = pick(FORAGE_KEYS, r(1));
       return { ...base, what, need: 6 + Math.floor(r(2) * 5), ...pay(26 + l * 9, 0.3), potion: r(3) < 0.4 ? 1 : 0 };
     }
     case 'kill': {
-      const pool = PREY.filter((k) => MOBS[k].from <= l).slice(-4),
+      const pool = PREY.filter((k) => MOBS[k].from <= Math.min(l, zone.hi)).slice(-4),
         what = pick(pool, r(1));
       return { ...base, what, need: NEED[what] + Math.floor(r(2) * 3), ...pay(34 + l * 13, 0.42), potion: r(3) < 0.5 ? 1 : 0 };
     }
     case 'dungeon': {
       // nahe Dungeons, deren Gegner dem Helden noch etwas entgegensetzen
       const l0 = sites.around('start', site.x, site.z, 1700).concat(sites.around('medium', site.x, site.z, 1700)).filter(({ site: s }) => s.kind === 'dungeon'),
-        fit = l0.filter(({ site: s }) => s.level <= l + 4 && s.level >= l - 8),
+        fit = l0.filter(({ site: s }) => s.level <= hero.level + 4 && s.level >= hero.level - 8),
         list = (fit.length ? fit : l0).sort((a, b) => a.d - b.d).slice(0, 3);
       if (!list.length) return { wait: 'Zurzeit ist es hier ruhig.' };
       const s = list[round % list.length].site.ready();
-      return { ...base, what: s.key, need: 1, lvl: s.level, place: { x: s.x, y: s.y, z: s.z, n: s.name }, boss: s.dungeon.boss.name, ...pay(90 + s.level * 34, 0.8), item: 2, potion: 2 };
+      return { ...base, what: s.key, need: 1, lvl: s.level, place: { x: s.x, y: s.y, z: s.z, n: s.name }, boss: s.dungeon.boss.name, ...pay(90 + s.level * 34, 0.8, Math.min(hero.level, s.level + 3)), item: 2, potion: 2 };
     }
     case 'raid':
-      if (l < RAID_LEVEL) return { wait: `Komm wieder, wenn du Level ${RAID_LEVEL} erreicht hast. Hier oben überlebst du sonst keine Nacht.` };
+      if (hero.level < raidFrom(site)) return { wait: `Komm wieder, wenn du Level ${raidFrom(site)} erreicht hast. Hier oben überlebst du sonst keine Nacht.` };
       return { ...base, what: site.key, need: 1, place: { x: site.x, y: site.y, z: site.z, n: site.name }, ...pay(140 + l * 45 + site.stage * 60, 0.9), item: site.stage > 1 ? 3 : 2, potion: 2 };
     case 'pet': {
       const left = PETS.filter((p) => !hero.pets.includes(p.key));
       if (!left.length) return { wait: 'Alle Tiere, die ich kenne, laufen schon mit dir.' };
-      if (l < PET_LEVEL + hero.pets.length * 6) return { wait: `Die Tiere trauen dir noch nicht. Komm mit Level ${PET_LEVEL + hero.pets.length * 6} wieder.` };
+      if (hero.level < PET_LEVEL + hero.pets.length * 6) return { wait: `Die Tiere trauen dir noch nicht. Komm mit Level ${PET_LEVEL + hero.pets.length * 6} wieder.` };
       return { ...base, what: hero.pets.length & 1 ? 'apple' : 'berry', need: 12, ...pay(10 + l * 4, 0.4), pet: 1 };
     }
   }
