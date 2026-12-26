@@ -143,8 +143,41 @@ test('Endgegner bleibt in seiner Halle und kehrt um, wenn man flieht', () => {
     assert.equal(m.target, null);
   }
   s.pl.p = [d.entry.x, d.entry.y, d.entry.z];
-  s.run(12);
-  assert.ok(Math.hypot(m.x - d.boss.x, m.z - d.boss.z) < 12, `wieder am Platz: ${[m.x - d.boss.x, m.z - d.boss.z, m.home, m.target, m.s, m.lost]}`);
+  for (let i = 0; i < 80 && m.home; i++) s.run(0.25);
+  assert.equal(m.home, false);
+  assert.ok(m.hp > 0);
+});
+
+test('Endgegner finden aus jeder Ecke ihrer Halle zurück, auch hinter Säulen und Kisten hervor', () => {
+  const s = setup('4711'),
+    seen = new Set();
+  let r = 7;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (const site of all(s, 6000)) {
+    if (seen.has(site.theme)) continue;
+    seen.add(site.theme);
+    const d = site.ready().dungeon,
+      den = d.boss.den;
+    s.pl.adv.safeTo = 1e9;
+    s.pl.p = [d.boss.x + 4, d.boss.y, d.boss.z];
+    s.run(0.3);
+    const m = [...s.adv.mobs.values()].find((o) => o.e === 2);
+    for (const o of [...s.adv.mobs.values()]) if (o !== m) s.adv.mobs.delete(o.id);
+    s.pl.p = [d.entry.x, d.entry.y, d.entry.z];
+    const B = mobBody(m.k, 2, m.l);
+    for (let n = 0, t = 0; n < 8 && t < 2000; t++) {
+      const x = den.x + (rnd() * 2 - 1) * (den.h - 2),
+        z = den.z + (rnd() * 2 - 1) * (den.h - 2),
+        y = s.adv.floor(x, z, d.boss.y, B.h, 3, 3);
+      if (y === null || !s.adv.room(x, y, z, B.r, B.h) || Math.hypot(x - m.hx, z - m.hz) < 9) continue;
+      n++;
+      Object.assign(m, { x, y, z, target: null, home: true, homeT: 0, way: null });
+      for (let i = 0; i < 90 && m.home; i++) s.run(0.25);
+      const left = Math.hypot(m.x - m.hx, m.z - m.hz);
+      assert.ok(!m.home && left < 4, `${site.theme} ${m.k} aus ${(x - den.x).toFixed(1)} ${(z - den.z).toFixed(1)}: noch ${left.toFixed(1)}`);
+    }
+  }
+  assert.equal(seen.size, 10);
 });
 
 test('Fundtruhen: jede einmal je Spieler, nur aus der Nähe, später wieder voll', () => {

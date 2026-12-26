@@ -327,6 +327,79 @@ export class AdventureHost {
     return y;
   }
 
+  /** Endgegner auf dem Heimweg: geradeaus, und wenn etwas im Weg steht, auf dem kürzesten freien Weg darum herum */
+  goHome(m, dt, back) {
+    const go = this.pace(m) * dt;
+    let w = m.way;
+    if (!w) w = m.way = { best: back, slow: 0, at: null };
+    if (back < w.best - 0.3) {
+      w.best = back;
+      w.slow = 0;
+    } else w.slow += dt;
+    if (!w.at && w.slow > 0.8) {
+      m.field ||= this.homeField(m);
+      let near = 4;
+      for (const c of m.field.values()) {
+        const d = Math.hypot(c.x - m.x, c.z - m.z);
+        if (d < near && Math.abs(c.y - m.y) < 3) {
+          near = d;
+          w.at = c;
+        }
+      }
+      w.stuck = 0;
+      m.around = 0;
+    }
+    let tx = m.hx,
+      tz = m.hz;
+    if (w.at) {
+      if (Math.hypot(w.at.x - m.x, w.at.z - m.z) < 0.35 && w.at.next) {
+        w.at = w.at.next;
+        w.stuck = 0;
+      }
+      // klemmt es selbst hier, rückt es auf das freie Feld gleich nebenan
+      if ((w.stuck += dt) > 2.5) {
+        m.x = w.at.x;
+        m.y = w.at.y;
+        m.z = w.at.z;
+        w.stuck = 0;
+      }
+      tx = w.at.x;
+      tz = w.at.z;
+    }
+    const dx = tx - m.x,
+      dz = tz - m.z,
+      d = Math.hypot(dx, dz);
+    m.s = 'idle';
+    if (d < 0.01) return;
+    m.yaw = Math.atan2(dx, dz);
+    if (this.step(m, dx, dz, Math.min(go, d))) m.s = 'walk';
+  }
+  /** Alle Felder der Halle, von denen der Körper zu seinem Platz kommt, jedes mit dem nächsten Schritt dorthin */
+  homeField(m) {
+    const B = bodyOf(m),
+      cell = (X, Z, y, next) => ({ x: X + 0.5, y, z: Z + 0.5, next }),
+      X0 = Math.floor(m.hx),
+      Z0 = Math.floor(m.hz),
+      y0 = this.floor(X0 + 0.5, Z0 + 0.5, m.y, B.h, 4, 6),
+      out = new Map();
+    if (y0 === null) return out;
+    const list = [cell(X0, Z0, y0, null)];
+    out.set(X0 + ',' + Z0, list[0]);
+    for (const c of list)
+      for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = c.x + ax,
+          z = c.z + az,
+          k = Math.floor(x) + ',' + Math.floor(z);
+        if (out.has(k) || !inDen(m.den, x, z, -B.r * 0.7)) continue;
+        const y = this.floor(x, z, c.y, B.h, 3, 1);
+        if (y === null || !this.room(x, y, z, B.r, B.h)) continue;
+        const n = cell(Math.floor(x), Math.floor(z), y, c);
+        out.set(k, n);
+        list.push(n);
+      }
+    return out;
+  }
+
   step(m, dx, dz, dist) {
     const def = MOBS[m.k],
       B = bodyOf(m),
@@ -360,14 +433,24 @@ export class AdventureHost {
       return true;
     };
     const ux = (dx / len) * dist,
-      uz = (dz / len) * dist;
+      uz = (dz / len) * dist,
+      turn = (a) => go(ux * Math.cos(a) - uz * Math.sin(a), ux * Math.sin(a) + uz * Math.cos(a));
+    // Endgegner, die sich festgelaufen haben: erst zurück, dann seitlich um das Hindernis herum
+    if (m.around > this.time) {
+      const a = m.around - this.time > 0.9 ? 2.5 : 1.4;
+      if (turn(a * m.side) || turn(-a * m.side)) return true;
+    }
     if (go(ux, uz)) return true;
     // seitlich am Hindernis vorbei; die einmal gewählte Seite bleibt eine Weile
     if (!m.side || this.time > m.sideT) {
       m.side = this.rnd() < 0.5 ? 1 : -1;
       m.sideT = this.time + 1.2;
     }
-    for (const a of [0.8, 1.5]) for (const s of [m.side, -m.side]) if (go(ux * Math.cos(a * s) - uz * Math.sin(a * s), ux * Math.sin(a * s) + uz * Math.cos(a * s))) return true;
+    for (const a of [0.8, 1.5]) for (const s of [m.side, -m.side]) if (turn(a * s)) return true;
+    if (m.den && !(m.around > this.time)) {
+      m.side = -m.side;
+      m.around = m.sideT = this.time + 1.8;
+    }
     return false;
   }
 
@@ -407,6 +490,8 @@ export class AdventureHost {
         // wer in einer Siedlung steht, ist vor den Monstern draußen sicher
         if (!m.raid && !m.crypt && p.adv?.town) continue;
         if (m.crypt && !p.ally && p.adv.crypt?.key !== m.crypt) continue;
+        // wer draußen im Gang steht, lockt den Endgegner nicht wieder an
+        if (m.den && !inDen(m.den, p.p[0], p.p[2], 3)) continue;
         const d = Math.hypot(p.p[0] - m.x, p.p[2] - m.z);
         if (d < best && Math.abs(p.p[1] - m.y) < 7 && this.sees(m, m.y + Math.min(EYE, B.h * 0.8), { x: p.p[0], z: p.p[2] }, p.p[1] + 1.4)) {
           best = d;
@@ -422,6 +507,8 @@ export class AdventureHost {
       if (m.lost > DEN_WAIT) {
         m.target = pl = null;
         m.home = true;
+        m.homeT = 0;
+        m.way = null;
       }
     }
     if (pl && !m.raid && Math.hypot(m.x - m.hx, m.z - m.hz) > (m.den ? 99 : m.crypt ? 34 : m.spot ? 26 : LEASH)) {
@@ -437,7 +524,9 @@ export class AdventureHost {
       if (m.home && (back < 3 || (m.homeT = (m.homeT || 0) + dt) > 20)) {
         m.home = false;
         m.homeT = 0;
+        m.way = null;
       }
+      if (m.home && m.den) return this.goHome(m, dt, back);
       m.t -= dt;
       if (m.t <= 0) {
         m.t = 2 + this.rnd() * 4;
@@ -624,6 +713,7 @@ export class AdventureHost {
         // in kleinen Schritten, sonst springt es bei wenig Bildern durch Wände und an Spielern vorbei
         const n = Math.ceil((17 * dt) / 0.45);
         let ok = true;
+        m.around = 0;
         for (let i = 0; i < n && ok && c.left > 0; i++) {
           c.left -= (17 * dt) / n;
           ok = this.step(m, Math.sin(c.yaw), Math.cos(c.yaw), (17 * dt) / n);
@@ -633,6 +723,7 @@ export class AdventureHost {
               this.hurt(p, mobDmg(m.k, m.l, 2) * mv.dmg, m.l, { x: m.x, z: m.z, name: mobName(m.k, 2) });
             }
         }
+        m.around = 0;
         if (c.left > 0 && ok) return true;
         m.s = 'idle';
       } else if (c.t > 0) return true;
