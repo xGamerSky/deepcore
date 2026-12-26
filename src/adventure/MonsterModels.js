@@ -272,6 +272,9 @@ const trollHead = (extra) => [
 ];
 const feathers = (c) => [-0.1, 0, 0.1].map((x, i) => [0.05, 0.26 - Math.abs(i - 1) * 0.06, 0.03, x, 1.33, 0.02, i % 2 ? '#d9a441' : c, { kind: 'feather', top: [0.3, 1], r: [-0.25, 0, -x * 3] }]);
 
+/** Bausteine für weitere Monster (MonsterWilds.js) */
+export { M, scale, biped, phantom, pads, sabre, IRON, RUST, LEATHER, DARK, BONE };
+
 /** Modelle je Monsterart: [normal, Anführer]. stride: Schrittlänge der Animation */
 export const MONSTER_MODELS = {
   slime: { stride: 5, model: [slime('#9ccf2a', '#c6ee58', '#5f9318'), slime('#b04adf', '#d98aff', '#6d2496')] },

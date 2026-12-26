@@ -2,8 +2,9 @@
  * Ein sichtbares Monster: Figur, weiche Bewegung zwischen den Nachrichten des Hosts und Animation
  * (laufen, ausholen, zuschlagen, taumeln, umfallen).
  */
-import { MOBS, RANK } from './Rules.js';
+import { MOBS, mobBody } from './Rules.js';
 import { MONSTER_MODELS } from './MonsterModels.js';
+import { WILD_MODELS } from './MonsterWilds.js';
 import { SPECIES, bodySize } from '../world/Animals.js';
 
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -13,8 +14,10 @@ export class MobView {
   constructor(animals, [id, k, l, e, x, y, z, yaw, hp, s, poise]) {
     Object.assign(this, { id, k, l, e, x, y, z, yaw, hp, s, poise, tx: x, ty: y, tz: z, tyaw: yaw });
     this.def = MOBS[k];
-    this.size = RANK[e].size;
-    this.height = this.def.h * this.size;
+    // Bild und Trefferfläche haben dieselbe Quelle
+    this.body = mobBody(k, e, l);
+    this.size = this.body.size;
+    this.height = this.body.h;
     this.phase = Math.random() * 6;
     this.go = 0;
     this.act = 0; // Zeit im aktuellen Zustand
@@ -33,7 +36,7 @@ export class MobView {
       animals.guests.set(id, { a: this.a, r: s.r * 0.95, h: s.h });
       return;
     }
-    const look = MONSTER_MODELS[k];
+    const look = MONSTER_MODELS[k] || WILD_MODELS[k];
     this.model = look.model[Math.min(e, 1)];
     this.stride = look.stride;
     this.v = animals.buildAnimal(`mob_${k}_${e}`, { model: this.model, emis: look.emis });

@@ -10,11 +10,11 @@ import { AdventureUI, handUrl, itemUrl } from './AdventureUI.js';
 import { TownClient } from './TownClient.js';
 import { regionMood } from './Regions.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
-import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, mobName, MATS, toolLevel, wornOf } from './Rules.js';
+import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, CHILL, toBody, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
-  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d' };
-const TRAIL = { bolt: 1, spark: 1 };
+  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a' };
+const TRAIL = { bolt: 1, spark: 1, ice: 1, flame: 1 };
 const BLAST = { fire: ['#ff8a3d', '#ffd23f'], hail: ['#e8dcc0', '#cfe8ff'], meteor: ['#ff5a2a', '#ffc04a'] };
 
 export class AdventureClient {
@@ -152,6 +152,7 @@ export class AdventureClient {
     if (me) {
       if (!this.g.net.isHost) this.hero.hp = me.hp;
       this.stamina = me.stamina;
+      this.g.player.slow = me.dots.includes('chill') ? CHILL : 1;
       // nach dem Beitreten mit einem besiegten Helden: gleich wieder aufstehen
       if (me.hp <= 0 && !this.dead) this.handle({ t: 'heroDown', by: '', lost: 0 });
     }
@@ -344,8 +345,8 @@ export class AdventureClient {
         if (!m) return;
         m.flash = 1;
         const mine = e[4] === me;
-        this.number(m.x, m.y + m.height * 0.9, m.z, e[2], (e[3] ? 'crit' : mine ? 'mine' : 'mate') + (e[5] ? ' open' : ''));
-        fx.burst(m.x, m.y + m.height * 0.6, m.z, { slime: '#a4d62e', golem: '#9a9c9e', phantom: '#9a6cff', spider: '#4a4038' }[m.k] || '#b8483a', e[3] ? 9 : 5, 0.4);
+        this.number(m.x, this.above(m, 0.9), m.z, e[2], (e[3] ? 'crit' : mine ? 'mine' : 'mate') + (e[5] ? ' open' : ''));
+        fx.burst(m.x, Math.min(this.above(m, 0.6), m.y + 2), m.z, { slime: '#a4d62e', golem: '#9a9c9e', phantom: '#9a6cff', spider: '#4a4038' }[m.k] || '#b8483a', e[3] ? 9 : 5, 0.4);
         this.sfx(e[3] ? 'crit' : 'hit', this.near(m.x, m.z));
         if (mine) {
           this.focus = { id: m.id, t: 5 };
@@ -395,7 +396,7 @@ export class AdventureClient {
       case 'mdot': {
         const m = this.mobs.get(e[1]);
         if (!m) return;
-        this.number(m.x, m.y + m.height * 0.9, m.z, e[2], e[3]);
+        this.number(m.x, this.above(m, 0.9), m.z, e[2], e[3]);
         fx.burst(m.x, m.y + m.height * 0.5, m.z, DOTS[e[3]].color, 3, 0.5);
         return;
       }
@@ -404,7 +405,7 @@ export class AdventureClient {
         this.town.unwarn(e[1]);
         if (!m) return;
         m.poise = -1;
-        this.number(m.x, m.y + m.height + 0.5, m.z, 'Taumelt!', 'broke');
+        this.number(m.x, this.above(m, 1) + 0.5, m.z, 'Taumelt!', 'broke');
         fx.burst(m.x, m.y + m.height * 0.7, m.z, '#ffe27a', 22, 1.2);
         const near = this.near(m.x, m.z);
         this.sfx('break', near);
@@ -512,7 +513,7 @@ export class AdventureClient {
       }
       case 'see': {
         const m = this.mobs.get(e[1]);
-        if (m) this.number(m.x, m.y + m.height + 0.35, m.z, '!', 'see');
+        if (m) this.number(m.x, this.above(m, 1) + 0.35, m.z, '!', 'see');
         return;
       }
       case 'end': {
@@ -635,6 +636,7 @@ export class AdventureClient {
     } else if (this.dead && input.mouse.leftPressed) this.respawn();
     this.stamina = Math.min(STAMINA.max, (this.stamina ?? STAMINA.max) + STAMINA.regen * dt);
     for (const v of this.mobs.values()) v.update(dt);
+    this.shove(dt);
     this.gone = this.gone.filter((v) => {
       if (v.update(dt)) return true;
       v.dispose();
@@ -761,11 +763,35 @@ export class AdventureClient {
     this.numbers.push({ el, x: x + (Math.random() - 0.5) * 0.5, y, z: z + (Math.random() - 0.5) * 0.5, t: 0, life: cls === 'see' ? 0.8 : 0.95 });
   }
 
+  /** Höhe für Zahlen und Namen über einem Monster: dicht vor einem Riesen so tief, dass sie im Bild bleiben */
+  above(m, k) {
+    const c = this.g.sceneManager.camera.position,
+      d = Math.hypot(m.x - c.x, m.z - c.z);
+    return Math.min(m.y + (k < 1 ? m.height * k : m.body.top), Math.max(m.y + 1.5, c.y + 0.25 + d * 0.3));
+  }
+  /** Durch Monster kann man nicht hindurchlaufen: Wer in einem steht, wird sanft hinausgeschoben (nie in eine Wand) */
+  shove(dt) {
+    const pl = this.g.player,
+      p = pl.pos;
+    if (this.dead || pl.seatPos || pl.dash || this.time - this.dodgeAt < DODGE.safe) return;
+    for (const m of this.mobs.values()) {
+      if (m.dead || p.y > m.y + m.body.h || p.y + 1.7 < m.y) continue;
+      const n = toBody(m, m.body, p.x, p.z),
+        deep = m.body.r + 0.25 - n.d;
+      if (deep <= 0) continue;
+      const k = Math.min(deep, 9 * dt) / (n.d || 1),
+        x = p.x - (n.d ? n.dx : 0.7) * k,
+        z = p.z - (n.d ? n.dz : 0.7) * k;
+      if (!pl.collides(x, p.y, p.z)) p.x = x;
+      if (!pl.collides(p.x, p.y, z)) p.z = z;
+    }
+  }
+
   /** Sieht man das Monster, oder steht es hinter einer Wand? Je Monster höchstens viermal in der Sekunde geprüft */
   visible(m, c, d) {
     if (this.time < (m.lookAt || 0)) return m.inSight;
     m.lookAt = this.time + 0.2 + Math.random() * 0.1;
-    const y = m.y + m.height * 0.8 - c.y;
+    const y = m.y + Math.min(2.4, m.height * 0.8) - c.y;
     return (m.inSight = d < 1.5 || !raycastVoxel(this.g.state.world, c.x, c.y, c.z, (m.x - c.x) / d, y / d, (m.z - c.z) / d, d - 0.8, { pastPlants: true }));
   }
 
@@ -813,7 +839,7 @@ export class AdventureClient {
     }
     this.bars.forEach((b, i) => {
       const e = list[i],
-        s = e && at(e[1].x, e[1].y + e[1].height + 0.32, e[1].z);
+        s = e && at(e[1].x, this.above(e[1], 1) + 0.32, e[1].z);
       b.el.style.display = s ? '' : 'none';
       if (!s) return;
       const m = e[1],
@@ -910,6 +936,7 @@ export class AdventureClient {
     this.soft?.dispose();
     this.town.dispose();
     heroTools.on = false;
+    this.g.player.slow = 1;
     this.g.input.enabled = true;
     this.layer.remove();
     this.ui.dispose();

@@ -3,7 +3,7 @@
  * Monster, Kampf und Beute einzelner Gegner stehen in AdventureHost.js.
  */
 import {
-  MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, itemGold, potionPrice, xpFor,
+  MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
 } from './Rules.js';
 import {
   FORAGE, FORAGE_CELL, FORAGE_REACH, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
@@ -19,6 +19,8 @@ const RAIDERS = [
   { from: 1, l: ['goblin', 'goblin', 'wolf', 'archer'], boss: 'goblin' },
   { from: 12, l: ['goblin', 'orc', 'archer', 'shaman'], boss: 'orc' },
   { from: 20, l: ['orc', 'orc', 'troll', 'shaman', 'wolf'], boss: 'troll' },
+  { from: 28, l: ['orc', 'orc', 'troll', 'bandit', 'shaman'], boss: 'minotaur' },
+  { from: 44, l: ['orc', 'knight', 'troll', 'flame', 'shaman'], boss: 'demon' },
 ];
 
 export class TownHost {
@@ -386,7 +388,7 @@ export class TownHost {
         // vor dem Tor auf der Straße
         const x = s.gate.x + (this.a.rnd() - 0.5) * 16,
           z = s.gate.z - 3 - this.a.rnd() * (6 + i),
-          y = this.a.floor(x, z, s.gate.y, MOBS[k].h * (e === 2 ? 1.75 : 1), 3, 6);
+          y = this.a.place(k, e, r.l, x, z, s.gate.y, 3, 6);
         if (y === null) continue;
         const m = this.a.spawn(k, x, y, z, r.l + (last ? 1 : 0), e);
         Object.assign(m, { raid: s.key, yaw: 0, way: 0 });
@@ -480,7 +482,7 @@ export class TownHost {
         dx = tx - g.p[0],
         dz = tz - g.p[2],
         d = Math.hypot(dx, dz),
-        stop = foe ? 1.5 + MOBS[foe.k].r : 0.4;
+        stop = foe ? 1.4 + bodyOf(foe).r : 0.4;
       g.s = 'idle';
       if (d > 0.3) g.yaw = Math.atan2(dx, dz);
       if (d > stop) {

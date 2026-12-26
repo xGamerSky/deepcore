@@ -2521,6 +2521,32 @@ Ork-Krieger|Orc warrior
 Ork-Kriegsfürst|Orc warlord
 Steingolem|Stone golem
 Runengolem|Rune golem
+Giftkröte|Poison toad
+Krötenmutter|Toad mother
+Wegelagerer|Highwayman
+Räuberhauptmann|Bandit chief
+Frostkobold|Frost kobold
+Frostschamane|Frost shaman
+Riesenskorpion|Giant scorpion
+Skorpionkönig|Scorpion king
+Moorschrecken|Bog horror
+Moorfürst|Bog lord
+Echsenkrieger|Lizard warrior
+Echsenhäuptling|Lizard chieftain
+Minotaurus|Minotaur
+Minotaurenfürst|Minotaur lord
+Baumhüter|Treant
+Uralter Baumhüter|Ancient treant
+Eisriese|Ice giant
+Eisfürst|Ice lord
+Schattenritter|Shadow knight
+Schattenfürst|Shadow lord
+Flammengeist|Flame spirit
+Seelenfeuer|Soul fire
+Dämon|Demon
+Dämonenfürst|Demon lord
+Unterkühlt|Chilled
+❄️ Unterkühlt|❄️ Chilled
 Rostiges Schwert|Rusty sword
 Einfaches Schwert|Simple sword
 Scharfes Schwert|Sharp sword

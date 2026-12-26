@@ -5,12 +5,12 @@
  * Abklingzeit und Ausdauer. Die Helden liegen je Profil im Weltspielstand (state.heroes), damit sie jeder Mitspieler
  * mitspeichert und die Welt auch von ihm weitergehostet werden kann. Monster werden nicht gespeichert.
  */
-import { SOLID, SOFT, FLUID } from '../world/BlockRegistry.js';
+import { SOLID, SOFT, FLUID, BLOCKS } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo } from '../core/DayCycle.js';
 import {
-  MOBS, MONSTERS, ELITE, RANK, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
-  newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
+  MOBS, MONSTERS, ELITE, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
+  newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, mobBody, bodyOf, toBody, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
 } from './Rules.js';
 import { TownHost } from './TownHost.js';
 import { regionLevel } from './Regions.js';
@@ -26,6 +26,9 @@ const PER_PLAYER = 11, // so viele Monster um jeden Spieler
   HERD = { max: 12, near: 100, dist: [58, 88], first: [26, 70], drop: 125, group: 5 }, // Tiere um jeden Spieler; first: gleich nach dem Betreten
   ANGRY = 14, // so lange bleibt ein geschlagenes Tier wütend (s)
   RATE = 0.1; // Abstand der Nachrichten (s)
+/** Laub hält große Monster nicht auf, sie schieben sich mit dem Oberkörper hindurch */
+const LEAF = new Set(BLOCKS.filter((b) => b?.key?.startsWith('leaves')).map((b) => b.id)),
+  EYE = 2.3; // höchstens so weit oben liegt der Blick, sonst sähen Riesen im Wald nichts
 const r2 = (v) => Math.round(v * 100) / 100;
 
 export class AdventureHost {
@@ -159,14 +162,41 @@ export class AdventureHost {
   floor(x, z, y, h, up = 1, down = 4) {
     const X = Math.floor(x),
       Z = Math.floor(z),
-      need = Math.ceil(h),
+      need = Math.ceil(h - 0.15),
       Y = Math.floor(y + 0.01);
     for (let k = Y + up; k >= Y - down; k--) {
       if (!this.solid(X, k - 1, Z)) continue;
-      for (let i = 0; i < need; i++) if (this.solid(X, k + i, Z)) return null;
+      for (let i = 0; i < need; i++) if (this.solid(X, k + i, Z) && !(i > 1 && LEAF.has(this.state.world.getBlock(X, k + i, Z)))) return null;
       return FLUID[this.state.world.getBlock(X, k, Z)] ? null : k;
     }
     return null;
+  }
+  /** Ist neben der Mitte Platz für den breiten Körper? Eine Stufe am Rand stört nicht */
+  room(x, y, z, r, h) {
+    const w = Math.min(r * 0.7, 1.1),
+      top = Math.ceil(h - 0.15);
+    for (let X = Math.floor(x - w); X <= Math.floor(x + w); X++)
+      for (let Z = Math.floor(z - w); Z <= Math.floor(z + w); Z++) for (let k = 1; k < top; k++) if (this.solid(X, y + k, Z) && !(k > 1 && LEAF.has(this.state.world.getBlock(X, y + k, Z)))) return false;
+    return true;
+  }
+  /** Höhe, in der ein neues Monster an (x, z) stehen kann, oder null: Wand, Wasser oder ein anderes im Weg */
+  place(kind, e, level, x, z, y, up, down) {
+    const b = mobBody(kind, e, level),
+      at = this.floor(x, z, y, b.h, up, down);
+    if (at === null || !this.room(x, at, z, b.r, b.h)) return null;
+    for (const o of this.mobs.values()) if (Math.abs(o.y - at) < 3 && Math.hypot(o.x - x, o.z - z) < (bodyOf(o).r + b.r) * 0.9) return null;
+    return at;
+  }
+  /** Trifft ein Held auf dieses Monster frei? Bei Riesen reicht es, Beine oder Rumpf zu sehen */
+  open(x, y, z, m, b) {
+    const from = { x, z },
+      n = toBody(m, b, x, z),
+      at = { x: x + n.dx, z: z + n.dz };
+    return this.sees(from, y, at, m.y + Math.min(1.2, b.h * 0.6)) || (b.h > 2 && this.sees(from, y, at, m.y + b.h * 0.6));
+  }
+  /** Reicht das Monster in der Höhe an den Helden heran? Große schlagen auch jemanden auf einem Sockel */
+  tall(b, dy) {
+    return dy > -2.4 && dy < Math.max(2.3, b.h * 0.75 + 0.5);
   }
   sees(a, ya, b, yb) {
     const dx = b.x - a.x,
@@ -206,28 +236,30 @@ export class AdventureHost {
         deep = py < ground - 8,
         // das Level kommt allein aus der Region: Es steigt weder mit dem Helden noch mit der Zeit
         zone = this.towns.sites.regions.at(x, z),
-        level = regionLevel(zone, this.rnd(), deep);
-      const pool = MONSTERS.map((k) => [k, MOBS[k]]).filter(([, m]) => level >= m.from && (!m.night || night));
-      // manche Arten leben vor allem unter Tage
+        level = regionLevel(zone, this.rnd(), deep),
+        biome = this.state.world.gen.biomes.at(Math.floor(x), Math.floor(z)).id;
+      const pool = MONSTERS.map((k) => [k, MOBS[k]]).filter(([, m]) => level >= m.from && (!m.night || night) && (!m.biomes || m.biomes.includes(biome)));
+      // manche Arten leben vor allem unter Tage, und in den äußeren Regionen machen die einfachen den starken Platz
       // und was schon oft in der Nähe ist, kommt seltener dazu
       const many = {};
       for (const m of this.mobs.values()) if (Math.hypot(px - m.x, pz - m.z) < 70) many[m.k] = (many[m.k] || 0) + 1;
-      const weight = ([k, m]) => (m.w * (deep ? m.deep || 1 : m.deep ? 0.5 : 1)) / (1 + (many[k] || 0));
+      const weight = ([k, m]) => (m.w * (deep ? m.deep || (m.biomes ? 0.8 : 1) : (m.deep ? 0.5 : 1) * (m.biomes ? 2.6 : 1))) / (1 + Math.max(0, level - m.from - 7) * 0.25) / (1 + (many[k] || 0));
       let w = this.rnd() * pool.reduce((s, e) => s + weight(e), 0);
       const kind = pool.find((e) => (w -= weight(e)) < 0)?.[0] || 'slime';
       // an der Oberfläche; ist der Spieler tief unter Tage, auf seiner Höhe in einem Gang
       const top = this.state.world.gen.surfaceTop(Math.floor(x), Math.floor(z)) + 1;
-      const y = this.floor(x, z, deep ? py : top, MOBS[kind].h, deep ? 5 : 2, deep ? 8 : 4);
+      const elite = level >= 2 && this.rnd() < ELITE.chance,
+        y = this.place(kind, elite, level, x, z, deep ? py : top, deep ? 5 : 2, deep ? 8 : 4);
       if (y === null) continue;
-      const elite = level >= 2 && this.rnd() < ELITE.chance;
       this.spawn(kind, x, y, z, level, elite);
       // viele treten in kleinen Gruppen auf, ein Anführer nie allein
       if (MOBS[kind].pack)
         for (let i = Math.floor(this.rnd() * (MOBS[kind].pack + 1)) + (elite ? 1 : 0); i > 0; i--) {
           const x2 = x + (this.rnd() - 0.5) * 6,
             z2 = z + (this.rnd() - 0.5) * 6,
-            y2 = this.floor(x2, z2, y, MOBS[kind].h, 1, 3);
-          if (y2 !== null) this.spawn(kind, x2, y2, z2, regionLevel(zone, this.rnd(), deep));
+            l2 = Math.max(MOBS[kind].from, regionLevel(zone, this.rnd(), deep)),
+            y2 = this.place(kind, 0, l2, x2, z2, y, 1, 3);
+          if (y2 !== null) this.spawn(kind, x2, y2, z2, l2);
         }
     }
   }
@@ -278,13 +310,15 @@ export class AdventureHost {
     if (this.towns.sites.town(x, z, 2)) return null;
     const y = G.support(x, z, top + 1, s.foot);
     if (y < top - 2 || G.wet(x, z, G.floor(x, z, top + 1)) || !G.fits(x, z, y, s) || !G.clear(x, z, y + 1, s.wide, Math.max(1, s.h - 1))) return null;
-    for (const o of this.mobs.values()) if (Math.hypot(o.x - x, o.z - z) < MOBS[o.k].r + BEASTS[kind].r) return null;
+    for (const o of this.mobs.values()) if (Math.hypot(o.x - x, o.z - z) < bodyOf(o).r + BEASTS[kind].r) return null;
     return y;
   }
 
   step(m, dx, dz, dist) {
     const def = MOBS[m.k],
-      h = def.h * RANK[m.e].size,
+      B = bodyOf(m),
+      // durchs Burgtor und durch die Gänge ducken sich auch die Größten
+      h = m.raid || m.crypt ? Math.min(B.h, 4) : B.h,
       len = Math.hypot(dx, dz) || 1;
     const go = (ax, az) => {
       const x = m.x + ax,
@@ -294,12 +328,14 @@ export class AdventureHost {
       const y = def.temper ? this.body.step(m, x, z, bodySize(SPECIES[def.sp])) : this.floor(x, z, m.y, h, 1, 3);
       if (y === null) return false;
       // Kanten: auch vorn am Körper muss Platz sein
-      const e = Math.min(def.r, 0.45),
+      const e = Math.min(B.r, 0.45),
         l = Math.hypot(ax, az) || 1;
       if (!def.temper && this.floor(x + (ax / l) * e, z + (az / l) * e, m.y, h, 1, 3) === null) return false;
+      // breite Körper: auch die Schultern müssen durchpassen (steckt es schon fest, darf es sich befreien)
+      if (!def.temper && B.r > 0.55 && !this.room(x, y, z, B.r, h) && this.room(m.x, Math.floor(m.y + 0.01), m.z, B.r, h)) return false;
       for (const o of this.mobs.values()) {
         if (o === m) continue;
-        const rr = (def.r + MOBS[o.k].r) * 0.9,
+        const rr = (B.r + bodyOf(o).r) * 0.9,
           d2 = (o.x - x) ** 2 + (o.z - z) ** 2;
         if (d2 < rr * rr && Math.abs(o.y - m.y) < 2 && d2 < (o.x - m.x) ** 2 + (o.z - m.z) ** 2) return false;
       }
@@ -321,7 +357,8 @@ export class AdventureHost {
   }
 
   think(m, dt, players) {
-    const def = MOBS[m.k];
+    const def = MOBS[m.k],
+      B = bodyOf(m);
     if (m.raid) players = this.towns.foesOf(m, players);
     // Rückstoß
     if (Math.abs(m.vx) + Math.abs(m.vz) > 0.3) {
@@ -350,7 +387,7 @@ export class AdventureHost {
         if (!m.raid && !m.crypt && p.adv?.town) continue;
         if (m.crypt && !p.ally && p.adv.crypt?.key !== m.crypt) continue;
         const d = Math.hypot(p.p[0] - m.x, p.p[2] - m.z);
-        if (d < best && Math.abs(p.p[1] - m.y) < 7 && this.sees(m, m.y + def.h * 0.8, { x: p.p[0], z: p.p[2] }, p.p[1] + 1.4)) {
+        if (d < best && Math.abs(p.p[1] - m.y) < 7 && this.sees(m, m.y + Math.min(EYE, B.h * 0.8), { x: p.p[0], z: p.p[2] }, p.p[1] + 1.4)) {
           best = d;
           m.target = p.id;
           pl = p;
@@ -388,10 +425,11 @@ export class AdventureHost {
     const dx = pl.p[0] - m.x,
       dz = pl.p[2] - m.z,
       d = Math.hypot(dx, dz),
-      dy = Math.abs(pl.p[1] - m.y),
+      dy = pl.p[1] - m.y,
       // Tiere bleiben eine Körperlänge entfernt, sonst stünde der Kopf im Spieler
-      gap = def.temper ? bodySize(SPECIES[def.sp]).wide + 0.55 : 0.9,
-      reach = def.temper ? gap + 0.5 : def.reach * (m.e && !def.shot ? (m.e === 2 ? 1.5 : 1.25) : 1);
+      gap = def.temper ? bodySize(SPECIES[def.sp]).wide + 0.55 : B.gap,
+      reach = def.temper ? gap + 0.5 : B.reach,
+      from = m.y + Math.min(EYE, B.h * 0.75);
     if (m.e === 2 && this.bossMove(m, dt, pl, players, d)) return;
     if (m.s === 'wind') {
       m.wait -= dt;
@@ -399,32 +437,56 @@ export class AdventureHost {
       if (m.wait <= 0) {
         m.s = 'hit';
         m.wait = def.every;
-        if (def.shot) this.shoot({ x: m.x, y: m.y + def.h * 0.75, z: m.z }, { x: pl.p[0], y: pl.p[1] + 1.1, z: pl.p[2] }, def.shot, { mob: m, dmg: mobDmg(m.k, m.l, m.e), l: m.l, name: mobName(m.k, m.e), magic: def.magic, dot: def.dot });
+        if (def.shot || m.spit) {
+          this.shoot({ x: m.x, y: from, z: m.z }, { x: pl.p[0], y: pl.p[1] + 1.1, z: pl.p[2] }, def.shot || def.spit, { mob: m, dmg: mobDmg(m.k, m.l, m.e) * (m.spit ? 0.6 : 1), l: m.l, name: mobName(m.k, m.e), magic: def.magic, kind: def.missile, dot: def.dot });
+          m.spit = false;
+        }
         else
           for (const p of players) {
             const ax = p.p[0] - m.x,
               az = p.p[2] - m.z,
               q = Math.hypot(ax, az);
             const off = Math.abs(Math.atan2(Math.sin(Math.atan2(ax, az) - m.yaw), Math.cos(Math.atan2(ax, az) - m.yaw)));
-            if (q < reach + 0.35 && Math.abs(p.p[1] - m.y) < 2.4 && (off < 0.9 || q < 0.6)) this.hurt(p, mobDmg(m.k, m.l, m.e), m.l, { x: m.x, z: m.z, name: mobName(m.k, m.e), dot: def.dot });
+            // ein Schlag auf den Boden trifft rundherum; durch Wände schlägt niemand
+            if (q < reach + 0.35 && this.tall(B, p.p[1] - m.y) && (off < 0.9 || def.quake || q < B.r + 0.25) && (p.heart || this.sees(m, from, { x: p.p[0], z: p.p[2] }, p.p[1] + 1.2))) this.hurt(p, mobDmg(m.k, m.l, m.e), m.l, { x: m.x, z: m.z, name: mobName(m.k, m.e), dot: def.dot });
           }
       }
       return;
     }
     if (m.wait > 0) m.wait -= dt;
     m.yaw = Math.atan2(dx, dz);
-    const clear = !def.shot || this.sees(m, m.y + def.h * 0.75, { x: pl.p[0], z: pl.p[2] }, pl.p[1] + 1.2);
-    if (d < reach && dy < (def.shot ? 9 : 2.2) && clear) {
+    const far = d >= reach,
+      clear = pl.heart || ((!far || def.spit || def.rush) && this.sees(m, from, { x: pl.p[0], z: pl.p[2] }, pl.p[1] + 1.2));
+    if (far && clear && m.wait <= 0 && this.time > (m.trick || 0)) {
+      // aus der Entfernung: Feuer spucken oder losstürmen
+      if (def.spit && d > reach + 1.5 && d < 17) {
+        m.trick = this.time + 4.5;
+        Object.assign(m, { s: 'wind', wait: def.wind, spit: true, stuck: 0 });
+        return;
+      }
+      if (def.rush && d > 5 && d < 14) {
+        m.trick = this.time + 7;
+        m.rush = this.time + 1.3;
+        this.fx.push(['see', m.id]);
+      }
+    }
+    if (!far && (def.shot ? Math.abs(dy) < 9 : this.tall(B, dy)) && clear) {
       if (m.wait <= 0) {
         m.s = 'wind';
         m.wait = def.wind;
-      } else if (def.shot && d < 6) m.s = this.step(m, -dx, -dz, def.speed * 0.7 * dt) ? 'walk' : 'idle';
-      else if (def.temper && d < gap - 0.35) m.s = this.step(m, -dx, -dz, def.speed * 0.6 * dt) ? 'walk' : 'idle';
+        m.spit = false;
+      } else if (def.shot && d < 6 + B.r) m.s = this.step(m, -dx, -dz, def.speed * 0.7 * dt) ? 'walk' : 'idle';
+      // steht der Held schon im Körper: Platz machen
+      else if (d < gap - (def.temper ? 0.35 : 0.2)) m.s = this.step(m, -dx, -dz, def.speed * 0.6 * dt) ? 'walk' : 'idle';
+      // zwischen zwei Schlägen nachrücken, statt an der Grenze der Reichweite stehen zu bleiben
+      else if (!def.temper && !def.shot && d > gap + (reach - gap) * 0.4) m.s = this.step(m, dx, dz, def.speed * 0.6 * dt) ? 'walk' : 'idle';
       else m.s = 'idle';
       m.stuck = 0;
       return;
     }
-    if (this.step(m, dx, dz, Math.min(def.speed * dt, Math.max(0, d - gap)))) {
+    const go = Math.min(def.speed * (m.rush > this.time ? 2.6 : 1) * dt, d - gap);
+    // unerreichbar über oder unter ihm zählt auch als festgefahren
+    if (go > 0.001 && this.step(m, dx, dz, go)) {
       m.s = 'walk';
       m.stuck = 0;
     } else {
@@ -531,14 +593,18 @@ export class AdventureHost {
       if (c.k === 'charge') {
         if (c.t > 0) return true;
         // Ansturm: geradeaus, trifft jeden auf der Bahn einmal
-        const go = 17 * dt;
-        c.left -= go;
-        const ok = this.step(m, Math.sin(c.yaw), Math.cos(c.yaw), go);
-        for (const p of players)
-          if (!c.hit.has(p.id) && Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < mv.r && Math.abs(p.p[1] - m.y) < 2.5) {
-            c.hit.add(p.id);
-            this.hurt(p, mobDmg(m.k, m.l, 2) * mv.dmg, m.l, { x: m.x, z: m.z, name: mobName(m.k, 2) });
-          }
+        // in kleinen Schritten, sonst springt es bei wenig Bildern durch Wände und an Spielern vorbei
+        const n = Math.ceil((17 * dt) / 0.45);
+        let ok = true;
+        for (let i = 0; i < n && ok && c.left > 0; i++) {
+          c.left -= (17 * dt) / n;
+          ok = this.step(m, Math.sin(c.yaw), Math.cos(c.yaw), (17 * dt) / n);
+          for (const p of players)
+            if (!c.hit.has(p.id) && Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < c.r && this.tall(bodyOf(m), p.p[1] - m.y)) {
+              c.hit.add(p.id);
+              this.hurt(p, mobDmg(m.k, m.l, 2) * mv.dmg, m.l, { x: m.x, z: m.z, name: mobName(m.k, 2) });
+            }
+        }
         if (c.left > 0 && ok) return true;
         m.s = 'idle';
       } else if (c.t > 0) return true;
@@ -556,11 +622,12 @@ export class AdventureHost {
     // Helfer nur, wenn nicht schon genug da sind
     if (k === 'summon' && [...this.mobs.values()].filter((o) => o !== m && Math.hypot(o.x - m.x, o.z - m.z) < 16).length > 5) k = 'slam';
     const mv = MOVES[k],
+      R = mv.r + (mv.body ? bodyOf(m).r : 0),
       yaw = Math.atan2(pl.p[0] - m.x, pl.p[2] - m.z),
       zone = (x, y, z, r) => this.warn({ x, y, z, r, t: mv.wind, dmg: mobDmg(m.k, m.l, 2) * mv.dmg, l: m.l, name: mobName(m.k, 2), by: m });
     m.yaw = yaw;
-    m.cast = { k, t: mv.wind, yaw, left: mv.len, hit: new Set() };
-    if (k === 'slam') zone(m.x, m.y, m.z, mv.r);
+    m.cast = { k, t: mv.wind, yaw, left: mv.len, r: R, hit: new Set() };
+    if (k === 'slam') zone(m.x, m.y, m.z, R);
     else if (k === 'rain') {
       const l = players.filter((p) => !p.heart && Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < 20);
       for (let i = 0; i < mv.n + l.length - 1; i++) {
@@ -569,17 +636,18 @@ export class AdventureHost {
           a = this.rnd() * 6.283;
         zone(p.p[0] + Math.sin(a) * off, p.p[1], p.p[2] + Math.cos(a) * off, mv.r);
       }
-    } else if (k === 'charge') this.fx.push(['lane', r2(m.x), r2(m.y), r2(m.z), r2(yaw), mv.len, mv.r, mv.wind, m.id]);
+    } else if (k === 'charge') this.fx.push(['lane', r2(m.x), r2(m.y), r2(m.z), r2(yaw), mv.len, r2(R), mv.wind, m.id]);
     this.fx.push(['cast', m.id, k]);
     return true;
   }
   summon(m, n) {
-    const pool = { troll: 'goblin', golem: 'spider', orc: 'goblin', shaman: 'goblin' }[m.k] || m.k;
+    const pool = { troll: 'goblin', golem: 'spider', orc: 'goblin', shaman: 'goblin', minotaur: 'bandit', demon: 'flame' }[m.k] || m.k,
+      ring = bodyOf(m).r + 2;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + this.rnd(),
-        x = m.x + Math.sin(a) * 3.2,
-        z = m.z + Math.cos(a) * 3.2,
-        y = this.floor(x, z, m.y, 1.4, 1, 2);
+        x = m.x + Math.sin(a) * ring,
+        z = m.z + Math.cos(a) * ring,
+        y = this.floor(x, z, m.y, mobBody(pool, 0, m.l).h, 1, 2);
       if (y === null) continue;
       const o = this.spawn(pool, x, y, z, Math.max(1, m.l - 2));
       Object.assign(o, { crypt: m.crypt, raid: m.raid, target: m.target, minion: true, way: 1 });
@@ -718,15 +786,12 @@ export class AdventureHost {
     let n = 0;
     for (const m of [...this.mobs.values()]) {
       if (!this.mobs.has(m.id)) continue;
-      const def = MOBS[m.k],
-        size = RANK[m.e].size,
-        dx = m.x - px,
-        dz = m.z - pz,
-        d = Math.hypot(dx, dz);
-      if (d - def.r * size > range || m.y - py > 2.6 || py - m.y > def.h * size + 1) continue;
+      const b = bodyOf(m),
+        { dx, dz, d } = toBody(m, b, px, pz);
+      if (d - b.r > range || m.y - py > 2.6 || py - m.y > b.h + 1) continue;
       const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - look), Math.cos(Math.atan2(dx, dz) - look)));
-      if (d > 0.9 && off > arc + Math.atan2(def.r * size, d)) continue;
-      if (!this.sees({ x: px, z: pz }, py + 1.4, m, m.y + def.h * size * 0.6)) continue;
+      if (d > Math.max(0.9, b.r) && off > arc + Math.atan2(b.r, d)) continue;
+      if (!this.open(px, py + 1.4, pz, m, b)) continue;
       this.strike(pl, m, dmg, { ...o, dir: d > 0.1 ? [dx / d, dz / d] : [Math.sin(look), Math.cos(look)] });
       n++;
     }
@@ -748,14 +813,11 @@ export class AdventureHost {
   blast(pl, x, y, z, r, dmg, o = {}, kind = 'fire') {
     this.fx.push(['blast', r2(x), r2(y), r2(z), r, kind]);
     for (const m of [...this.mobs.values()]) {
-      const def = MOBS[m.k],
-        size = RANK[m.e].size,
-        dx = m.x - x,
-        dz = m.z - z,
-        d = Math.hypot(dx, dz);
-      if (d > r + def.r * size || y < m.y - 2.5 || y > m.y + def.h * size + 2.5) continue;
+      const b = bodyOf(m),
+        { dx, dz, d } = toBody(m, b, x, z);
+      if (d > r + b.r || y < m.y - 2.5 || y > m.y + b.h + 2.5) continue;
       // nicht durch Wände
-      if (d > 1 && !this.sees({ x, z }, y + 0.6, m, m.y + def.h * size * 0.6)) continue;
+      if (d > 1 && !this.open(x, y + 0.6, z, m, b)) continue;
       this.strike(pl, m, dmg, { ...o, dir: d > 0.1 ? [dx / d, dz / d] : [0, 1] });
     }
   }
@@ -770,7 +832,10 @@ export class AdventureHost {
       if (this.solid(Math.floor(x), Math.floor(y), Math.floor(z))) break;
       Object.assign(s, { x, y, z });
       let m = null;
-      for (const o of this.mobs.values()) if (Math.hypot(o.x - x, o.z - z) < MOBS[o.k].r * RANK[o.e].size + 0.4 && y > o.y - 0.2 && y < o.y + MOBS[o.k].h * RANK[o.e].size + 0.3) m = o;
+      for (const o of this.mobs.values()) {
+        const b = bodyOf(o);
+        if (y > o.y - 0.2 && y < o.y + b.h + 0.3 && toBody(o, b, x, z).d < b.r + 0.4) m = o;
+      }
       if (m) return { x: m.x, y: m.y, z: m.z };
     }
     for (let i = 0; i < 24 && !this.solid(Math.floor(s.x), Math.floor(s.y) - 1, Math.floor(s.z)); i++) s.y--;
@@ -815,9 +880,8 @@ export class AdventureHost {
           }
         } else
           for (const m of this.mobs.values()) {
-            const def = MOBS[m.k],
-              size = RANK[m.e].size;
-            if (Math.hypot(m.x - s.x, m.z - s.z) > def.r * size + (s.wide || 0.25) || s.y < m.y - (s.tall || 0.2) || s.y > m.y + def.h * size + (s.tall || 0.25)) continue;
+            const b = bodyOf(m);
+            if (s.y < m.y - (s.tall || 0.2) || s.y > m.y + b.h + (s.tall || 0.25) || toBody(m, b, s.x, s.z).d > b.r + (s.wide || 0.25)) continue;
             // oberes Viertel des Körpers: Kopftreffer
             if (s.hits) {
               // Welle: geht durch alle hindurch, trifft jeden einmal
@@ -830,7 +894,7 @@ export class AdventureHost {
               gone = true;
               break;
             }
-            const head = s.head && s.y > m.y + def.h * size * 0.74;
+            const head = s.head && s.y > m.y + b.h * 0.74;
             this.strike(s.pl, m, s.dmg * (head ? s.head : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], dot: s.dot, poise: s.poise });
             if (head) this.fx.push(['head', s.pl.id]);
             gone = true;

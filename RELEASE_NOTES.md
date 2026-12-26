@@ -8,7 +8,8 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Dungeons mit Endgegnern:** Sechs Arten, auch ohne Auftrag zu finden. Weicht den roten Flächen aus und holt euch Rüstung und Material aus der Truhe
 - **Überfälle auf Burgen:** Monster greifen in Wellen an. Helft den Wachen, das Banner zu halten
 - **Begleiter verdienen:** Ab Level 8 schließen sich euch Hund, Katze, Fuchs oder Pinguin an
-- **Zehn Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Spinnen, Trolle, Orks, Golems und mehr. Nachts kommen Phantome dazu
+- **22 Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Trolle, Orks, Golems und mehr. Viele leben nur in ihrem Biom: Giftkröten im Sumpf, Riesenskorpione in der Wüste, Echsenkrieger in den Tropen, Minotauren in der Savanne, Baumhüter im Wald und Eisriesen im Schnee. Nachts kommen Phantome und Schattenritter, ganz außen warten Dämonen
+- **Größe zeigt Stärke:** Schwache Monster reichen euch bis zum Knie, starke überragen euch um das Doppelte, und Endgegner sind wahre Riesen
 - **Regionen mit festem Level:** Jede Region hat einen Namen und eine eigene Levelspanne, vom Birkental (1–3) bis Level 60 ganz draußen. Gegner werden nicht mit euch stärker: Wer mehr will, zieht weiter. Die Karte zeigt alle Regionen in zwei neuen Übersichten
 - **Tiere mit eigenem Gemüt:** Friedliche laufen weg, ausgeglichene schlagen zurück, aggressive greifen euch an. Name und Lebensbalken verraten es vorher: grün, gelb oder rot
 - **Held mit Level bis 60:** Leben, Ausdauer, Ausweichen und Heiltränke. Wer besiegt wird, verliert nur etwas Gold

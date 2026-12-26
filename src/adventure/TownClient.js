@@ -282,7 +282,7 @@ export class TownClient {
   }
   lane(x, y, z, yaw, len, r, time, by = 0) {
     const mk = (a, h) => {
-      const m = MeshBuilder.CreateGround('lane', { width: r * 1.7, height: len }, this.g.scene);
+      const m = MeshBuilder.CreateGround('lane', { width: r * 2, height: len }, this.g.scene);
       m.position.set(x + (Math.sin(yaw) * len) / 2, y + h, z + (Math.cos(yaw) * len) / 2);
       m.rotation.y = yaw;
       m.material = this.mat('#ff3a24', a, true);

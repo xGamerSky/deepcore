@@ -225,7 +225,8 @@ export class Player {
     // Eingabe -> gewünschte Bewegung
     const [fx, fz] = input.moveAxes();
     const sprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
-    const fluidSlow = this.inFluid === 2 ? 0.4 : this.inFluid === 1 ? 0.6 : 1;
+    // slow: von außen gebremst (Kälte im Abenteuermodus)
+    const fluidSlow = (this.inFluid === 2 ? 0.4 : this.inFluid === 1 ? 0.6 : 1) * (this.slow || 1);
     const speed = (sprint ? cfg.sprintSpeed : cfg.walkSpeed) * fluidSlow;
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
