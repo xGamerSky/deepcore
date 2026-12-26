@@ -122,6 +122,28 @@ Dein Zuhause|Your home
 Hier stehst du nach einer Niederlage wieder auf|This is where you get back up after a defeat
 Dungeon bezwungen|Dungeon conquered
 Truhe des Endgegners|Boss chest
+Labyrinth des Minotaurus|Labyrinth of the Minotaur
+Eiskrypta|Ice Crypt
+Schattenfestung|Shadow Fortress
+Glutschmiede|Ember Forge
+Blutstein · der Dungeon ist gerade leer|Bloodstone · the dungeon is empty right now
+Schweren Modus einschalten 💀|Turn on hard mode 💀
+Schweren Modus ausschalten 💀|Turn off hard mode 💀
+Verschlossen: Berühre die Runensteine in der Reihenfolge über dem Tor|Locked: touch the rune stones in the order shown above the gate
+Lose Mauer eindrücken|Push in the loose wall
+Versteckte Truhe öffnen|Open the hidden chest
+Das Tor ist offen|The gate is open
+Dahinter wartet der Endgegner|The boss is waiting behind it
+Falsche Rune! Alle erlöschen|Wrong rune! They all go out
+Geheimkammer|Secret chamber
+Eine Falle|A trap
+Bezwinge zuerst einen Dungeon, dann hört der Blutstein auf dich.|Clear a dungeon first, then the bloodstone will listen to you.
+Der Dungeon ist leer. Komm später wieder.|The dungeon is empty. Come back later.
+Das geht nur, solange niemand im Dungeon ist.|This only works while nobody is in the dungeon.
+Runenstein berühren (türkis)|Touch the rune stone (turquoise)
+Runenstein berühren (rosa)|Touch the rune stone (pink)
+Runenstein berühren (gelb)|Touch the rune stone (yellow)
+Runenstein berühren (violett)|Touch the rune stone (violet)
 Burg verteidigt|Castle defended
 Burg befreit|Castle liberated
 Haltet das Tor!|Hold the gate!
@@ -3116,6 +3138,8 @@ export const EN_PATTERNS = [
   [/^(.+): Öffne jetzt die Truhe$/, (a) => `${t(a)}: now open the chest`],
   [/^Klicke, um wieder aufzustehen: (.+)$/, (a) => `Click to get back up: ${t(a)}`],
   [/^🐾 (.+) hat einen neuen Begleiter: (.+)$/, (a, b) => `🐾 ${a} has a new companion: ${t(b)}`],
+  [/^💀 (.+): schwerer Modus\. Gegner sind stärker, die Truhe ist es auch\.$/, (a) => `💀 ${t(a)}: hard mode. Enemies are stronger, and so is the chest.`],
+  [/^(.+): wieder normal schwer\.$/, (a) => `${t(a)}: back to normal difficulty.`],
   [/^🏆 (.+): (.+) ist besiegt!$/, (a, b) => `🏆 ${t(a)}: ${t(b)} is defeated!`],
   [/^🔥 (.+) wird angegriffen! Helft den Wachen am Tor\.$/, (a) => `🔥 ${t(a)} is under attack! Help the guards at the gate.`],
   [/^🏴 (.+) ist gefallen! Vertreibt die Besatzer, um die Burg zu befreien\.$/, (a) => `🏴 ${t(a)} has fallen! Drive out the occupiers to free the castle.`],

@@ -14,6 +14,7 @@ import { TownUI } from './TownUI.js';
 import { Coach } from './Coach.js';
 import { MEALS } from './Extras.js';
 import { Fire } from './Fire.js';
+import { DeepClient } from './DeepClient.js';
 
 const SEE = 52, // so weit sieht man Bewohner (m)
   FIGURES = 16, // höchstens so viele gleichzeitig
@@ -46,6 +47,7 @@ export class TownClient {
     this.gone = new Map(); // abgeerntet: "gx,gz" -> wieder da ab
     this.marksOn = []; // Bodenwarnungen
     this.coaches = new Map(); // Siedlung -> Gespann
+    this.deep = new DeepClient(this);
     this.raid = null;
     this.t = 0;
     this.time = 0;
@@ -400,6 +402,8 @@ export class TownClient {
       if (s < bs) [best, bs] = [o, s];
     }
     if (best) return { kind: 'site', label: `<span class="key">E</span>${escapeHtml(best.npc.name)} ansprechen`, act: () => this.ui.talk(best) };
+    const deep = this.deep.interaction(p);
+    if (deep) return deep;
     const fire = this.sites.fireAt(p.x, p.y, p.z);
     if (fire && Math.cos(Math.atan2(fire.x - p.x, fire.z - p.z) - yaw) > 0.3) return { kind: 'site', label: '<span class="key">E</span>Kochen am Lagerfeuer', act: () => this.ui.cook() };
     // Früchte, Pilze und Kräuter: aufheben, was vor einem liegt
@@ -497,10 +501,12 @@ export class TownClient {
       case 'crypt':
         if (msg.op === 'state') {
           if (!g.net.isHost) g.state.meta.dungeons = msg.l;
+          this.deep.handle(msg);
         } else if (msg.op === 'won') {
           ui.banner('Dungeon bezwungen', `${msg.n}: Öffne jetzt die Truhe`, 'good');
           g.sound.play('fanfare');
-        } else this.ui.reward('Truhe des Endgegners', msg);
+        } else if (msg.op === 'chest') this.ui.reward('Truhe des Endgegners', msg);
+        else this.deep.handle(msg);
         return true;
       case 'raidEnd':
         this.ui.reward(msg.won ? 'Burg verteidigt' : 'Burg befreit', msg);
@@ -533,7 +539,7 @@ export class TownClient {
       const near = this.c.near(x, z);
       this.c.sfx('slam', near);
       this.c.kick = Math.max(this.c.kick || 0, near * 0.05);
-    } else return false;
+    } else return this.deep.onFx(e);
     return true;
   }
 
@@ -560,6 +566,7 @@ export class TownClient {
     }
     this.moveCoaches(false);
     this.burn(false);
+    this.deep.update(dt);
     this.movePeople(dt, at);
     this.marksOn = this.marksOn.filter((m) => {
       m.t += dt;
@@ -576,6 +583,7 @@ export class TownClient {
     for (const [k, o] of [...this.people]) this.drop(k, o);
     for (const o of this.coaches.values()) o.dispose();
     this.fire?.dispose();
+    this.deep.dispose();
     document.getElementById('adv-ride')?.remove();
     for (const o of this.finds.values()) o.mesh?.dispose();
     for (const m of this.marksOn) for (const x of m.all) x.dispose();

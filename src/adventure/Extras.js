@@ -55,3 +55,6 @@ export const goodGem = (it) => it.g === undefined || (it.s === 'weapon' && !!it.
 /** Anführer lassen öfter einen Stein fallen, in Dungeontruhen liegt immer einer */
 export const GEM_DROP = 0.22;
 export const rollGem = (rnd) => Object.keys(GEMS)[Math.floor(rnd() * 3) % 3];
+
+/** So lange bleibt eine geleerte Geheimkammer leer (ms) */
+export const BACK = 15 * 60 * 1000;

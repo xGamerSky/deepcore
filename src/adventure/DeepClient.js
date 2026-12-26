@@ -1,0 +1,131 @@
+/** Dungeons auf der Seite des Spielers, Teil 2: Runensteine, lose Mauer, Geheimkammer, Blutstein und das Bild der Fallen. */
+import { MeshBuilder, Color3 } from '../core/babylon.js';
+import { RUNES } from './world/DeepDungeons.js';
+import { BACK } from './Extras.js';
+
+const REACH = 3.2;
+/** Fallen: Farbe der Zacken bzw. Flammen, Funken, Anzahl */
+const TRAPS = {
+  spike: { color: '#b9b2a4', spark: '#e8dcc0', n: 9, high: 1.5 },
+  ice: { color: '#8fdcff', spark: '#d8f4ff', n: 9, high: 1.7, glow: true },
+  dark: { color: '#5a2f9a', spark: '#b98aff', n: 9, high: 1.6, glow: true },
+  fire: { color: '#ff7a2a', spark: '#ffd060', n: 11, high: 2.3, glow: true },
+};
+/** Stimmung je Dungeon: Grundlicht, dessen Farbe, Dunst */
+const mood = (light, col, fog, density) => ({ light, col: Color3.FromHexString(col), fog: Color3.FromHexString(fog), density });
+const MOODS = {
+  maze: mood(0.42, '#ffdfae', '#2a1c0e', 0.024),
+  frost: mood(0.5, '#c4e6ff', '#0f2c48', 0.02),
+  shadow: mood(0.4, '#cdb6ff', '#170d2a', 0.022),
+  ember: mood(0.56, '#ffb98a', '#2c0f06', 0.02),
+};
+const PLAIN = mood(0.2, '#ffe2bd', '#0d0c10', 0.036);
+const E = '<span class="key">E</span>';
+
+export class DeepClient {
+  constructor(town) {
+    this.w = town;
+    this.c = town.c;
+    this.g = town.g;
+    this.hard = new Set();
+    this.empty = new Map(); // Geheimkammern, die man geleert hat: key -> bis wann (ms)
+    this.spikes = [];
+  }
+  send(t, o) {
+    return () => this.g.net.sendToHost({ t, ...o });
+  }
+
+  interaction(p) {
+    const s = this.w.sites.dungeonAt(p.x, p.y, p.z),
+      d = s?.dungeon;
+    if (!d) return null;
+    const yaw = this.g.player.yaw,
+      near = (q, r = REACH, front = 0.35) => {
+        const D = Math.hypot(q.x - p.x, q.z - p.z);
+        return D < r && Math.abs(q.y - p.y) < 2.6 && (D < 0.8 || Math.cos(Math.atan2(q.x - p.x, q.z - p.z) - yaw) > front);
+      };
+    if (near(d.altar)) {
+      if (this.g.state.meta.dungeons?.[s.key]) return { kind: 'info', label: 'Blutstein · der Dungeon ist gerade leer' };
+      return { kind: 'site', label: `${E}Schweren Modus ${this.hard.has(s.key) ? 'ausschalten' : 'einschalten'} 💀`, act: this.send('hHard') };
+    }
+    const q = d.deep;
+    if (!q) return null;
+    const get = (x, y, z) => this.g.state.world.getBlock(x, y, z);
+    if (get(...q.gate[0])) {
+      const i = q.runes.findIndex((o) => near(o));
+      if (i >= 0) return { kind: 'site', label: `${E}Runenstein berühren (${RUNES[q.runes[i].c].name})`, act: this.send('hRune', { i }) };
+      if (near(q.gateAt, 4.2)) return { kind: 'info', label: 'Verschlossen: Berühre die Runensteine in der Reihenfolge über dem Tor' };
+    }
+    if (near(q.looseAt, 2.6, 0.7) && get(...q.loose[0])) return { kind: 'site', label: `${E}Lose Mauer eindrücken`, act: this.send('hHoard') };
+    if (near(q.hoard) && !(this.empty.get(s.key) > Date.now())) return { kind: 'site', label: `${E}Versteckte Truhe öffnen`, act: this.send('hHoard') };
+    return null;
+  }
+
+  /** Nachrichten { t: 'crypt', op } */
+  handle(msg) {
+    const g = this.g;
+    if (msg.op === 'state') this.hard = new Set(msg.hard || []);
+    else if (msg.op === 'gate') {
+      this.c.ui.banner('Das Tor ist offen', 'Dahinter wartet der Endgegner', 'good');
+      g.sound.play('fanfare');
+    } else if (msg.op === 'rune') this.c.ui.float('Falsche Rune! Alle erlöschen', 'warn');
+    else if (msg.op === 'hoard') {
+      const p = g.player.pos;
+      this.empty.set(this.w.sites.dungeonAt(p.x, p.y, p.z)?.key, Date.now() + BACK);
+      this.w.ui.reward('Geheimkammer', msg);
+    }
+  }
+
+  onFx([k, x, y, z, a, b]) {
+    const fx = this.g.effects,
+      near = this.c.near(x, z);
+    if (k === 'trap') this.snap(x, y, z, a, TRAPS[b] || TRAPS.spike, near);
+    else if (k === 'rune') {
+      fx.burst(x, y + 1.4, z, a, b ? 22 : 10, 0.9);
+      this.c.sfx(b ? 'magic' : 'clang', near);
+    } else if (k === 'gate') {
+      for (let i = 0; i < 6; i++) fx.burst(x, y + i * 0.6, z + (i % 3) - 1, i & 1 ? '#a89a86' : '#6b6258', 5, 0.8);
+      this.c.sfx('slam', near);
+      this.c.kick = Math.max(this.c.kick || 0, near * 0.04);
+    } else return false;
+    return true;
+  }
+
+  /** Zacken schießen aus dem Boden und verschwinden wieder */
+  snap(x, y, z, r, T, near) {
+    if (near < 0.05) return;
+    const m = this.w.mat(T.color, 1, !!T.glow);
+    for (let i = 0; i < T.n; i++) {
+      const a = (i / (T.n - 1)) * 6.283,
+        d = i ? r * (i & 1 ? 0.8 : 0.45) : 0,
+        h = T.high * (i ? 0.65 + ((i * 7) % 5) * 0.09 : 1),
+        s = MeshBuilder.CreateCylinder('trap', { diameterTop: 0, diameterBottom: T === TRAPS.fire ? 0.5 : 0.3, height: h, tessellation: 4 }, this.g.scene);
+      s.material = m;
+      s.isPickable = false;
+      s.position.set(x + Math.sin(a) * d, y - h, z + Math.cos(a) * d);
+      s.rotation.set(Math.cos(a) * d * 0.12, a, -Math.sin(a) * d * 0.12);
+      this.spikes.push({ s, y, h, t: 0 });
+    }
+    for (let i = 0; i < 6; i++) this.g.effects.burst(x + Math.sin(i) * r * 0.6, y + 0.4, z + Math.cos(i) * r * 0.6, T.spark, 2, 0.5);
+    this.c.sfx(T === TRAPS.fire ? 'dash' : 'clang', near * 0.5);
+  }
+  update(dt) {
+    const p = this.g.player.pos,
+      s = this.w.sites.dungeonAt(p.x, p.y, p.z);
+    this.g.sceneManager.mood = s && p.y < s.y - 6 ? MOODS[s.dungeon.theme] || PLAIN : null;
+    this.spikes = this.spikes.filter((o) => {
+      o.t += dt;
+      if (o.t > 0.75) {
+        o.s.dispose();
+        return false;
+      }
+      const up = Math.min(1, o.t / 0.07) * (1 - Math.max(0, (o.t - 0.4) / 0.35));
+      o.s.position.y = o.y - o.h / 2 + o.h * up;
+      return true;
+    });
+  }
+  dispose() {
+    this.g.sceneManager.mood = null;
+    for (const o of this.spikes) o.s.dispose();
+  }
+}

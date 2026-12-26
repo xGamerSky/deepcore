@@ -155,7 +155,8 @@ export class AdventureSites extends Sites {
       const s = this.near(size, x, z);
       if (s?.kind !== 'dungeon' || Math.max(Math.abs(s.x - x), Math.abs(s.z - z)) > s.r) continue;
       const d = s.ready().dungeon;
-      if (Math.hypot(s.x - x, s.z - z) < 14 ? y < s.y + 9 : y < d.floor + 12 && y > d.floor - 4) return s;
+      const stairs = Math.abs(s.x - x) < 8 && z - s.z > -8 && z - s.z < d.neck;
+      if (stairs || Math.hypot(s.x - x, s.z - z) < 14 ? y < s.y + 9 && y > d.floor - 4 : y < d.floor + 12 && y > d.floor - 4) return s;
     }
     return null;
   }
@@ -185,6 +186,13 @@ export class AdventureSites extends Sites {
         out.push(...site.far);
       }
     return out;
+  }
+
+  /** alle Chunks des Dungeons, in dem man gerade ist */
+  innerChunks(x, y, z) {
+    const s = this.dungeonAt(x, y, z);
+    if (!s || y > s.y - 6) return [];
+    return (s.inner ??= [...s.chunks.keys()].map((k) => chunkKey(...k.split(',').map(Number))));
   }
 
   /** Legt eine noch unbekannte Zelle im Umkreis fest; Rückgabe: gab es eine? */

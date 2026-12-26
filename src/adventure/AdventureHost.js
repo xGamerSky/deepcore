@@ -668,16 +668,16 @@ export class AdventureHost {
   /** Fläche ankündigen; nach Ablauf trifft sie alle, die noch darin stehen */
   warn(z) {
     this.zones.push(z);
-    this.fx.push(['warn', r2(z.x), r2(z.y), r2(z.z), z.r, z.t, z.by.id]);
+    this.fx.push(['warn', r2(z.x), r2(z.y), r2(z.z), z.r, z.t, z.by?.id || 0]);
   }
   runZones(dt, players) {
     for (const z of [...this.zones]) {
       if ((z.t -= dt) > 0) continue;
       this.zones.splice(this.zones.indexOf(z), 1);
-      this.fx.push(['boom', r2(z.x), r2(z.y), r2(z.z), z.r]);
+      this.fx.push(z.trap ? ['trap', r2(z.x), r2(z.y), r2(z.z), z.r, z.trap] : ['boom', r2(z.x), r2(z.y), r2(z.z), z.r]);
       // stirbt der Endgegner vorher, passiert nichts mehr
-      if (!this.mobs.has(z.by.id)) continue;
-      const all = z.by.raid ? this.towns.foesOf(z.by, players) : players;
+      if (z.by && !this.mobs.has(z.by.id)) continue;
+      const all = z.by?.raid ? this.towns.foesOf(z.by, players) : players;
       for (const p of all) if (Math.hypot(p.p[0] - z.x, p.p[2] - z.z) < z.r + 0.2 && Math.abs(p.p[1] - z.y) < 2.2) this.hurt(p, z.dmg, z.l, { x: z.x, z: z.z, name: z.name });
     }
   }

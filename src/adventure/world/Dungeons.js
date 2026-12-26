@@ -4,8 +4,9 @@
  * die Monster setzt der Host (DungeonHost.js).
  */
 import { plateau, Plot, WARM } from './Houses.js';
+import { DEEP, DEEP_F, deepDungeon } from './DeepDungeons.js';
 
-const { abs, max, min, floor, hypot } = Math;
+const { abs, max, min, floor } = Math;
 
 /** from: ab diesem Level, mobs: Bewohner, boss: Art des Endgegners, wall/floor: Blöcke [Hauptblock, Beimischung] */
 export const THEMES = [
@@ -15,6 +16,7 @@ export const THEMES = [
   { key: 'troll', name: 'Trollschlucht', from: 10, mobs: ['troll', 'wolf', 'goblin'], boss: 'troll', bossName: 'Trollkönig', wall: ['granite', 'stone'], floor: ['stone', 'gravel'], props: ['dark_oak_log', 'cobble'] },
   { key: 'orc', name: 'Orkhöhlen', from: 14, mobs: ['orc', 'orc', 'shaman', 'wolf'], boss: 'orc', bossName: 'Ork-Kriegsfürst', wall: ['granitebrick', 'granite'], floor: ['granite', 'cobble'], props: ['barrel', 'crate', 'steel_dark'] },
   { key: 'rune', name: 'Runenhalle', from: 18, mobs: ['golem', 'phantom', 'spider'], boss: 'golem', bossName: 'Runengolem', wall: ['limebrick', 'marble'], floor: ['marble', 'limestone'], props: ['crystal_blue', 'crystal_violet'] },
+  ...DEEP,
 ];
 export const themeFor = (level, roll) => {
   const l = THEMES.filter((t) => t.from <= level).slice(-3);
@@ -22,8 +24,7 @@ export const themeFor = (level, roll) => {
 };
 
 export const DUNGEON_R = 60;
-const F = -17, // Boden
-  GRID = 22; // Raster der Räume
+const GRID = 22; // Raster der Räume
 
 /** Räume als Weg durch das Raster: [[gx, gz], …], der letzte ist der Raum des Endgegners */
 function route(r, n) {
@@ -43,6 +44,7 @@ function route(r, n) {
 export function dungeon(b, r, g, level) {
   const s = b.site,
     t = themeFor(level, r(1)),
+    F = t.deep ? DEEP_F : -17, // Boden
     mix = (list, x, y, z) => (b.rnd(x, y, z, 5) < 0.25 ? list[1] : list[0]);
   s.name = t.name;
   // ---- Eingang: halb verfallenes Steinhaus, Treppe nach +z hinab
@@ -61,6 +63,12 @@ export function dungeon(b, r, g, level) {
   }
   b.box(-3, 6, -5, 3, 6, -5, 'stonebrick');
   s.halos = [{ ...b.world(0.5, 3.5, -4.5), col: [1, 0.2, 0.12], size: 5 }];
+  // Blutstein neben dem Eingang: Dort schaltet man den schweren Modus ein (DeepHost.js)
+  b.box(-7, 1, -7, -7, 2, -7, 'obsidian');
+  b.set(-7, 3, -7, 'crystal_pink');
+  for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.set(-7 + x, 1, -7 + z, 'slab_granitebrick');
+  s.lamps.push({ ...b.world(-6.5, 3.6, -6.5), range: 9, col: [1, 0.2, 0.35] });
+  const altar = b.world(-6.5, 1, -6.5);
 
   // ---- Räume
   const path = route(r, 4 + floor(r(2) * 2.99)),
@@ -81,18 +89,21 @@ export function dungeon(b, r, g, level) {
       return y <= F ? mix(t.floor, x, y, z) : mix(t.wall, x, y, z);
     });
   };
-  for (const q of rooms) carve(q.x - q.hx, q.z - q.hz, q.x + q.hx, q.z + q.hz, q.h);
-  for (let i = 1; i < rooms.length; i++) {
-    const a = rooms[i - 1],
-      c = rooms[i];
-    carve(min(a.x, c.x) - 1, min(a.z, c.z) - 1, max(a.x, c.x) + 1, max(a.z, c.z) + 1, 4);
+  const deep = t.deep && deepDungeon(b, r, { F, t, carve, mix, level });
+  if (!deep) {
+    for (const q of rooms) carve(q.x - q.hx, q.z - q.hz, q.x + q.hx, q.z + q.hz, q.h);
+    for (let i = 1; i < rooms.length; i++) {
+      const a = rooms[i - 1],
+        c = rooms[i];
+      carve(min(a.x, c.x) - 1, min(a.z, c.z) - 1, max(a.x, c.x) + 1, max(a.z, c.z) + 1, 4);
+    }
   }
   // Treppe: vom Haus hinab in den ersten Raum (Stufen steigen nach −z an)
   const p = new Plot(b, 0, 0, 0),
     foot = 4 - F; // so viele Stufen
   // Absatz am Fuß der Treppe, von dort neben ihr zurück in den ersten Raum. Beides vor den Stufen, sonst schneidet es sie weg
   carve(-1, foot + 1, 5, foot + 4, 4);
-  carve(3, rooms[0].hz, 5, foot + 1, 4);
+  carve(3, deep ? deep.hz : rooms[0].hz, 5, foot + 1, 4);
   b.set(5, F + 4, foot + 4, 'lantern');
   s.lamps.push({ ...b.world(4.5, F + 3.4, foot + 3.5), range: 10, col: WARM });
   for (let i = 0; i < -F; i++) {
@@ -113,6 +124,13 @@ export function dungeon(b, r, g, level) {
     }
   }
   s.stairEnd = foot;
+
+  // so weit reicht die Treppe nach hinten: gehört noch zum Dungeon
+  const base = { theme: t.key, level, altar, neck: foot + 5, entry: { ...b.world(0.5, 1, -7.5), yaw: 0 }, floor: s.y + F + 1 };
+  if (deep) {
+    s.dungeon = { ...base, ...deep.furnish() };
+    return;
+  }
 
   // ---- Einrichtung, Licht, Gegner
   const spawns = [];
@@ -146,15 +164,10 @@ export function dungeon(b, r, g, level) {
   b.set(cx, F + 2, cz, 'chest');
   s.lamps.push({ ...b.world(cx + 0.5, F + 4, cz + 0.5), range: 9, col: [1, 0.8, 0.4] });
   s.dungeon = {
-    theme: t.key,
-    level,
+    ...base,
     boss: { ...b.world(B.x + 0.5 + dx * 2, F + 1, B.z + 0.5 + dz * 2), k: t.boss, name: t.bossName, r: 9 },
     chest: b.world(cx + 0.5, F + 2, cz + 0.5),
     spawns,
     rooms: rooms.map((q) => ({ ...b.world(q.x, F + 1, q.z), hx: q.hx, hz: q.hz })),
-    entry: { ...b.world(0.5, 1, -7.5), yaw: 0 },
-    floor: s.y + F + 1,
   };
 }
-export const deepest = F - 2;
-export const inHall = (d, x, z) => hypot(x - d.boss.x, z - d.boss.z) < 13;

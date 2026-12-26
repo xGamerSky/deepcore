@@ -34,6 +34,7 @@ export class Sites {
     this.defs = defs;
     this.sizes = ORDER.filter((s) => this.defs[s]?.length);
     this.cache = Object.fromEntries(ORDER.map((s) => [s, new Map()]));
+    this.old = {};
     this.last = {};
   }
 
@@ -45,8 +46,13 @@ export class Sites {
       c = this.cache[size];
     let site = c.get(key);
     if (site === undefined) {
-      if (c.size > 400) c.clear();
-      c.set(key, (site = this.make(size, gx, gz)));
+      // Voll? Dann wird nur vergessen, was seit dem letzten Mal niemand gebraucht hat
+      if (c.size > 400) {
+        this.old[size] = new Map(c);
+        c.clear();
+      }
+      site = this.old[size]?.get(key);
+      c.set(key, site === undefined ? (site = this.make(size, gx, gz)) : site);
     }
     this.last[size] = { gx, gz, site };
     return site;

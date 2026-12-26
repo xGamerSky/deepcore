@@ -413,7 +413,7 @@ export const MOVES = {
   summon: { wind: 0.9, r: 0, dmg: 0, cd: 5, n: 3 },
 };
 /** welche Angriffe eine Art als Endgegner beherrscht */
-export const BOSS_MOVES = { slime: ['slam', 'summon'], goblin: ['charge', 'slam', 'summon'], spider: ['charge', 'rain', 'summon'], shaman: ['rain', 'summon', 'rain'], troll: ['slam', 'charge', 'slam'], orc: ['charge', 'slam', 'rain'], golem: ['slam', 'rain', 'slam'], minotaur: ['charge', 'slam', 'charge'], demon: ['rain', 'charge', 'slam', 'summon'] };
+export const BOSS_MOVES = { slime: ['slam', 'summon'], goblin: ['charge', 'slam', 'summon'], spider: ['charge', 'rain', 'summon'], shaman: ['rain', 'summon', 'rain'], troll: ['slam', 'charge', 'slam'], orc: ['charge', 'slam', 'rain'], golem: ['slam', 'rain', 'slam'], icegiant: ['rain', 'slam', 'slam'], knight: ['charge', 'slam', 'summon'], minotaur: ['charge', 'slam', 'charge'], demon: ['rain', 'charge', 'slam', 'summon'] };
 const BOSS_NAMES = { goblin: 'Goblin-Häuptling', spider: 'Spinnenkönigin', shaman: 'Goblin-Oberschamane', troll: 'Trollkönig', orc: 'Ork-Kriegsfürst', golem: 'Runengolem', slime: 'Riesenschleim' };
 export const mobName = (kind, elite) => (elite === 2 ? BOSS_NAMES[kind] || MOBS[kind].lead[0] : elite ? MOBS[kind].lead[0] : MOBS[kind].name);
 export const mobPic = (kind, elite) => (elite ? MOBS[kind].lead[1] : MOBS[kind].pic);

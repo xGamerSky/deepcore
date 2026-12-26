@@ -4,12 +4,13 @@
  */
 import { BLOCKS } from '../world/BlockRegistry.js';
 import {
-  COACH_CALM, farePrice, MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
+  COACH_CALM, farePrice, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
 } from './Rules.js';
 import {
   FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
+import { DeepHost, HARD } from './DeepHost.js';
 import { MEALS, FIRE_SHARE, canCook, rollGem } from './Extras.js';
 
 const TALK = 6, // so nah muss man einem Bewohner sein (m)
@@ -39,6 +40,7 @@ export class TownHost {
     this.t = 0;
     /** besiegte Endgegner: key -> { at: Zeitpunkt (ms), by: [Profile, die die Truhe noch öffnen dürfen] } */
     this.cleared = this.state.meta.dungeons = Object.fromEntries(Object.entries(this.state.meta.dungeons || {}).filter(([, v]) => Number.isFinite(v?.at) && Array.isArray(v.by)));
+    this.deep = new DeepHost(this);
   }
 
   // ------------------------------------------------------------------ Siedlungen
@@ -324,22 +326,23 @@ export class TownHost {
   }
 
   dungeons(players) {
-    const seen = new Set();
+    const seen = new Map();
     for (const pl of players) {
       const s = this.sites.nearest(pl.p[0], pl.p[2], 90, (q) => q.kind === 'dungeon');
-      if (s) seen.add(s);
+      if (s) seen.set(s.key, s);
     }
-    for (const s of seen) {
+    for (const s of seen.values()) {
       if (this.crypts.has(s.key)) continue;
       const c = { site: s, mobs: new Set(), boss: null };
       this.crypts.set(s.key, c);
-      if (!this.isCleared(s)) this.fill(c);
+      if (this.isCleared(s)) c.done = true;
+      else this.fill(c);
     }
     for (const [k, c] of this.crypts) {
-      if (!seen.has(c.site)) {
+      if (!seen.has(k)) {
         for (const id of c.mobs) this.a.mobs.delete(id);
         this.crypts.delete(k);
-      } else if (c.done && !this.isCleared(c.site) && !players.some((p) => p.adv.crypt === c.site)) {
+      } else if (c.done && !this.isCleared(c.site) && !players.some((p) => p.adv.crypt?.key === k)) {
         // nach einer Weile zieht wieder jemand ein – aber nie, während noch jemand unten ist
         c.done = false;
         this.fill(c);
@@ -354,11 +357,9 @@ export class TownHost {
       c.mobs.add(m.id);
       return m;
     };
-    for (const q of d.spawns) {
-      const night = MOBS[q.k].from > d.level + 3 ? 'goblin' : q.k;
-      put(q, night, d.level + (this.a.rnd() < 0.2 ? 1 : 0), this.a.rnd() < 0.08 ? 1 : 0);
-    }
-    c.boss = put(d.boss, d.boss.k, d.level + 1, 2);
+    this.deep.reset(c);
+    for (const q of d.spawns) put(q, this.deep.kind(c, q.k), this.deep.level(c, d.level + (this.a.rnd() < 0.2 ? 1 : 0)), q.k !== d.boss.k && (q.e || this.a.rnd() < (c.hard ? HARD.elite : 0.08)) ? 1 : 0);
+    c.boss = put(d.boss, d.boss.k, this.deep.level(c, d.level + 1), 2);
   }
 
   bossDown(c, m, players) {
@@ -373,8 +374,9 @@ export class TownHost {
         this.a.fx.push(['die', id]);
       }
     }
-    const team = players.filter((p) => p.adv.crypt === s || m.hate[p.id]);
-    this.cleared[s.key] = { at: Date.now(), by: team.map((p) => p.profileId) };
+    const team = players.filter((p) => p.adv.crypt?.key === s.key || m.hate[p.id]);
+    this.cleared[s.key] = { at: Date.now(), by: team.map((p) => p.profileId), hard: !!c.hard };
+    c.hard = false;
     for (const pl of team) {
       const h = this.a.hero(pl);
       h.dungeons++;
@@ -401,21 +403,23 @@ export class TownHost {
     if (!c.by.includes(pl.profileId)) return this.host.fail(pl.id, 'Die Truhe ist leer.');
     c.by = c.by.filter((id) => id !== pl.profileId);
     const h = this.a.hero(pl),
-      l = Math.min(h.level, s.dungeon.level + 3),
+      hard = !!c.hard,
+      l = Math.min(h.level, s.dungeon.level + 3 + (hard ? HARD.level : 0)),
       rnd = this.a.rnd,
       items = [];
     // ein Rüstungsteil an der schwächsten Stelle, dazu ein beliebiges Stück
     const weak = ['helmet', 'chest', 'gloves', 'legs', 'boots'].sort((x, y) => (h.gear[x] ? h.gear[x].l * RARITIES[h.gear[x].r].mult : 0) - (h.gear[y] ? h.gear[y].l * RARITIES[h.gear[y].r].mult : 0))[0];
-    items.push(this.give(pl, makeItem(rnd, l, { slot: weak, rarity: this.luckyRarity(l >= 20 ? 3 : 2) })));
-    items.push(this.give(pl, makeItem(rnd, l, { luck: 2.2, better: 1 })));
+    items.push(this.give(pl, makeItem(rnd, l, { slot: weak, rarity: this.luckyRarity((l >= 20 ? 3 : 2) + +hard) })));
+    items.push(this.give(pl, makeItem(rnd, l, { luck: hard ? 3.4 : 2.2, better: 1 + +hard })));
+    if (hard) items.push(this.give(pl, makeItem(rnd, l, { luck: 2.4, better: 1 })));
     const mat = { e: 6 + Math.round(l * 1.6), s: 2 + Math.round(l * 0.9), t: l >= 8 ? 1 + Math.floor(l / 12) : 0 };
     for (const k of Object.keys(MATS)) h.mat[k] += mat[k];
-    const gold = Math.round(40 + l * 22);
+    const gold = Math.round((40 + l * 22) * (hard ? 1.8 : 1));
     h.gold += gold;
     h.potions = Math.min(MAX_POTIONS, h.potions + 2);
     const gem = rollGem(rnd);
-    h.gems[gem]++;
-    this.a.say(pl, { t: 'crypt', op: 'chest', items, mat, gold, potion: 2, gem });
+    h.gems[gem] += hard ? 3 : 1;
+    this.a.say(pl, { t: 'crypt', op: 'chest', items, mat, gold, potion: 2, gem, gems: hard ? 3 : 1 });
     this.sync();
     this.a.send(pl);
   }
@@ -423,7 +427,7 @@ export class TownHost {
   sync() {
     const now = Date.now();
     for (const [k, v] of Object.entries(this.cleared)) if (now - v.at > DUNGEON_BACK * 1000) delete this.cleared[k];
-    this.host.net.broadcast({ t: 'crypt', op: 'state', l: this.cleared }, { includeLocal: true });
+    this.host.net.broadcast({ t: 'crypt', op: 'state', l: this.cleared, hard: [...this.crypts.values()].filter((c) => c.hard).map((c) => c.site.key) }, { includeLocal: true });
   }
 
   /** In Dungeons erscheinen keine fremden Monster, in Siedlungen gar keine */
@@ -613,6 +617,7 @@ export class TownHost {
 
   update(dt, players) {
     for (const r of [...this.raids.values()]) this.raidStep(r, dt, players);
+    this.deep.update(dt, players);
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.25;
@@ -631,7 +636,7 @@ export class TownHost {
   }
 
   handle(pl, msg) {
-    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook'].includes(msg.t);
+    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook', 'hRune', 'hHoard', 'hHard'].includes(msg.t);
     switch (msg.t) {
       case 'hQuest':
         this.onQuest(pl, msg);
@@ -658,6 +663,6 @@ export class TownHost {
         this.onTravel(pl, msg);
         return true;
     }
-    return false;
+    return this.deep.handle(pl, msg);
   }
 }

@@ -59,8 +59,8 @@ export class TownUI {
   }
 
   /** Belohnung groß in der Mitte */
-  reward(title, { gold, xp, potion, mat, gem, items = [] }) {
-    this.c.ui.big(`<div class="rew"><h2>${escapeHtml(title)}</h2><div class="rew-row">${gold ? `<span class="credits">🪙 ${fmt(gold)}</span>` : ''}${xp ? `<span>⭐ ${fmt(xp)} EP</span>` : ''}${potion ? `<span>🧪 ${potion}</span>` : ''}${mat ? this.c.ui.costHtml(mat) : ''}${gem ? `<span style="color:${GEMS[gem].color}">${this.c.ui.gem(gem)} ${GEMS[gem].name}</span>` : ''}</div>
+  reward(title, { gold, xp, potion, mat, gem, gems = 1, items = [] }) {
+    this.c.ui.big(`<div class="rew"><h2>${escapeHtml(title)}</h2><div class="rew-row">${gold ? `<span class="credits">🪙 ${fmt(gold)}</span>` : ''}${xp ? `<span>⭐ ${fmt(xp)} EP</span>` : ''}${potion ? `<span>🧪 ${potion}</span>` : ''}${mat ? this.c.ui.costHtml(mat) : ''}${gem ? `<span style="color:${GEMS[gem].color}">${this.c.ui.gem(gem)} ${gems > 1 ? `${gems} × ` : ''}${GEMS[gem].name}</span>` : ''}</div>
       ${items.map(({ item: it, sold }) => `<div class="rew-item" style="--rc:${RARITIES[it.r].color}"><img src="${itemUrl(it)}" alt=""><div><b>${escapeHtml(itemName(it))}</b><small>${RARITIES[it.r].name} · ${SLOTS[it.s].name} · Level ${it.l}${sold ? ` · Tasche voll, verkauft für ${sold} Gold` : ''}</small></div></div>`).join('')}</div>`, 5200);
   }
 

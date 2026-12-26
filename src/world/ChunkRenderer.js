@@ -467,6 +467,8 @@ export class ChunkRenderer {
       }
     // Abenteuer: Burgen und Dörfer sieht man schon von Weitem ganz, nicht nur das Stück in Sichtweite
     if (under < 24) for (const k of g.sites?.farChunks?.(pcx * 16 + 8, pcz * 16 + 8) || []) next.add(k);
+    // im Dungeon alle seine Räume: Die Hallen sind weiter als die Sicht unter Tage
+    for (const k of g.sites?.innerChunks?.(playerPos.x, playerPos.y, playerPos.z) || []) next.add(k);
     this.showFar(under < FAR_HIDE_DEPTH);
     if (this.farHidden) this.farAt = '';
     else this.farNext = [pcx, pcz, surfR]; // im nächsten Bild (siehe stepAhead), sonst ruckelt es beim Chunkwechsel

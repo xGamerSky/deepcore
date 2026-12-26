@@ -217,6 +217,14 @@ export class SceneManager {
     this.sun.intensity = lerp(sunI * (1 - wc * 0.7), 0.0, t);
     this.hemi.intensity = lerp(lerp(0.24, 0.75, L) * (1 - wc * 0.25) * (1 - storm * 0.22 * L), 0.06, t) + wx.flash * 0.8 * (1 - t);
     this.hemi.diffuse = Color3.Lerp(MOONLIGHT, WHITE, L);
+    // Stimmung eines Ortes unter Tage (Dungeons): eigenes Grundlicht und eigener Dunst
+    const mk = (this.moodK = clamp((this.moodK || 0) + (this.mood ? dt : -dt) * 1.4, 0, 1));
+    if (this.mood) this.moodWas = this.mood;
+    const mood = mk > 0 && this.moodWas;
+    if (mood) {
+      this.hemi.intensity = lerp(this.hemi.intensity, mood.light, mk);
+      this.hemi.diffuse = Color3.Lerp(this.hemi.diffuse, mood.col, mk);
+    }
     // Stirnlampe: unter Tage immer, an der Oberfläche nachts
     const under = clamp((depth - 1) / 8, 0, 1);
     this.headlamp.intensity = Math.max(lerp(0, lamp ? 1.7 : 1.25, under), (1 - L) * (lamp ? 1.1 : 0.8));
@@ -229,6 +237,10 @@ export class SceneManager {
     if (wf > 0.001) {
       fc = Color3.Lerp(fc, wx.fogCol.scale(0.2 + 0.8 * L).multiply(this.planetTint), Math.min(1, wf * 0.85));
       density += wf * 0.05;
+    }
+    if (mood) {
+      fc = Color3.Lerp(fc, mood.fog, mk);
+      density = lerp(density, mood.density, mk);
     }
     if (eyeFluid === 1) {
       fc = Color3.Lerp(new Color3(0.1, 0.3, 0.62).scale(0.35 + 0.65 * L), new Color3(0.02, 0.06, 0.16), t);
