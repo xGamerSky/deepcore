@@ -9,7 +9,7 @@
  */
 
 import { BEASTS, TEMPERS } from './Beasts.js';
-import { GEMS, goodGem, loadMeal, mealAdd } from './Extras.js';
+import { GEMS, goodGem, loadBless, loadMeal, mealAdd } from './Extras.js';
 
 export const isAdventure = (state) => state?.meta?.mode === 'adventure';
 
@@ -206,6 +206,7 @@ export function newHero() {
     gems: { fire: 0, ice: 0, blood: 0 },
     /** gegessenes Gericht { k, left: Sekunden } */
     meal: null,
+    bless: null,
     quests: [],
     /** erledigte Aufträge je Bewohner: Davon hängt sein nächstes Angebot ab */
     rounds: {},
@@ -246,6 +247,7 @@ export function loadHero(h) {
     food: Object.fromEntries(Object.keys(fresh.food).map((k) => [k, int(h.food?.[k])])),
     gems: Object.fromEntries(Object.keys(GEMS).map((k) => [k, int(h.gems?.[k])])),
     meal: loadMeal(h.meal),
+    bless: loadBless(h.bless),
     quests,
     rounds: Object.fromEntries(Object.entries(obj(h.rounds)).filter(([, v]) => Number.isInteger(v) && v > 0).slice(0, 2000)),
     done: int(h.done), dungeons: int(h.dungeons), raids: int(h.raids),
@@ -309,7 +311,7 @@ export function heroStats(h) {
     dodge: set.dodge,
     every: weapon.every,
     regen: 1 + h.level * 0.25,
-    /** durch das letzte Essen: Ausdauer je Sekunde (Faktor), Leben je Sekunde (Anteil), Erfahrung (Faktor) */
+    /** durch Essen und Segen: Ausdauer je Sekunde (Faktor), Leben je Sekunde (Anteil), Erfahrung (Faktor) */
     stam: 1 + (meal.stam || 0) / 100,
     feed: (meal.heal || 0) / 100,
     learn: 1 + (meal.xp || 0) / 100,

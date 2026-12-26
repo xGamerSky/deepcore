@@ -78,6 +78,9 @@ export class AdventureHost {
     return [...this.host.players.values()].filter((pl) => pl.profileId && this.hero(pl).hp > 0);
   }
 
+  maxHp(h) {
+    return heroStats(h).maxHp;
+  }
   gainXp(pl, n) {
     const h = this.hero(pl);
     if (h.level >= MAX_LEVEL) return;
@@ -225,13 +228,13 @@ export class AdventureHost {
   populate() {
     const night = dayInfo(this.state.meta.dayTime).night > 0.5;
     const players = this.alive();
-    for (const m of [...this.mobs.values()]) if (!players.some((p) => Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < (MOBS[m.k].temper ? HERD.drop : DROP)) || (MOBS[m.k].night && !night && !m.target && !m.crypt)) if (!m.crypt && !m.raid) this.mobs.delete(m.id);
+    for (const m of [...this.mobs.values()]) if (!players.some((p) => Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < (MOBS[m.k].temper ? HERD.drop : DROP)) || (MOBS[m.k].night && !night && !m.target && !m.crypt)) if (!m.crypt && !m.raid && !m.spot) this.mobs.delete(m.id);
     for (const pl of players) {
       const [px, py, pz] = pl.p;
       if (pl.adv.crypt) continue;
       this.herd(pl, players);
       let near = 0;
-      for (const m of this.mobs.values()) if (!m.crypt && !m.raid && !MOBS[m.k].temper) near += Math.hypot(px - m.x, pz - m.z) < 70;
+      for (const m of this.mobs.values()) if (!m.crypt && !m.raid && !m.spot && !MOBS[m.k].temper) near += Math.hypot(px - m.x, pz - m.z) < 70;
       if (near >= PER_PLAYER * (night ? 1.4 : 1)) continue;
       const a = this.rnd() * 6.283,
         d = SPAWN[0] + this.rnd() * (SPAWN[1] - SPAWN[0]),
@@ -406,7 +409,7 @@ export class AdventureHost {
       }
       if (pl && !pl.ally) this.fx.push(['see', m.id]);
     }
-    if (pl && !m.raid && Math.hypot(m.x - m.hx, m.z - m.hz) > (m.crypt ? (m.e === 2 ? 15 : 34) : LEASH)) {
+    if (pl && !m.raid && Math.hypot(m.x - m.hx, m.z - m.hz) > (m.crypt ? (m.e === 2 ? 15 : 34) : m.spot ? 26 : LEASH)) {
       m.target = pl = null;
       m.home = true;
       if (tame) m.hate = {};
@@ -1292,6 +1295,10 @@ export class AdventureHost {
         h.meal = null;
         a.dirty = true;
       }
+      if (h.bless && h.hp > 0 && (h.bless.left -= dt) <= 0) {
+        h.bless = null;
+        a.dirty = true;
+      }
       const st = heroStats(h);
       a.stamina = Math.min(STAMINA.max, a.stamina + STAMINA.regen * st.stam * dt);
       if (h.hp > st.maxHp) h.hp = st.maxHp;
@@ -1306,6 +1313,7 @@ export class AdventureHost {
         pl.adv.told = true;
         for (const p of all) this.send(p);
         this.towns.sync();
+        this.towns.spots.sync();
       }
     for (const pl of all) this.runRescue(pl, dt);
     this.tickDots(dt, all);

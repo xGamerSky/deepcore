@@ -11,6 +11,7 @@ import { Regions, regionLevel } from '../Regions.js';
 import { village, suburb, castle, castleR, CASTLE_NAMES, VILLAGE_R, SUBURB_R } from './Towns.js';
 import { dungeon, DUNGEON_R } from './Dungeons.js';
 import { Roads } from './Roads.js';
+import { SPOTS } from './Spots.js';
 import { FIRE_REACH } from '../Extras.js';
 
 /** Mitte des Startdorfs: liegt im flachen Gelände, das jede Welt am Startpunkt hat */
@@ -33,11 +34,14 @@ const DEFS = {
   dungeon: { kind: 'dungeon', r: DUNGEON_R, flat: 16, slope: 5, high: 10, clear: 22, build: (b, r, g) => dungeon(b, r, g, b.site.level) },
 };
 for (const s of [1, 2, 3]) DEFS['castle' + s] = { kind: 'castle' + s, r: castleR(s) + 11, slope: [0, 6, 8, 10][s], high: [0, 34, 48, 76][s], safe: castleR(s), tier: 2 + s, square: true, stage: s, build: (b, r, g) => castle(b, r, g, s) };
+/** kleine Orte der Reihe nach: Was man entdecken kann, liegt zwischen Brunnen, Feuerstellen und Wegweisern */
+const [WELL, CAMPFIRE, SIGNPOST] = TERRA_SITES.small,
+  SMALL = [WELL, SPOTS.camp, SIGNPOST, SPOTS.shrine, CAMPFIRE, SPOTS.wagon];
 const ROUND = ['village', 'dungeon', 'suburb', 'dungeon'];
 
 export class AdventureSites extends Sites {
   constructor(gen) {
-    super(gen, SIZES, { start: [1], large: [1], medium: [1], small: TERRA_SITES.small });
+    super(gen, SIZES, { start: [1], large: [1], medium: [1], small: SMALL });
     this.regions = new Regions(gen.seed);
     this.roads = new Roads(this);
   }
@@ -53,7 +57,11 @@ export class AdventureSites extends Sites {
   }
 
   make(size, gx, gz) {
-    if (size === 'small') return super.make(size, gx, gz);
+    if (size === 'small') {
+      const s = super.make(size, gx, gz);
+      if (s) Object.assign(s, { key: `${s.x},${s.z}`, level: regionLevel(this.regions.at(s.x, s.z), hash3(gx, 7, gz, this.gen.seed)) });
+      return s;
+    }
     const g = this.gen,
       S = SIZES[size],
       seed = g.seed ^ (0x6ad1 + S.cell),
@@ -149,6 +157,12 @@ export class AdventureSites extends Sites {
     return f && Math.hypot(f.x - x, f.z - z) < FIRE_REACH && Math.abs(f.y - y) < 2.5 ? f : null;
   }
 
+  /** Monsterlager, überfallener Händler oder Schrein an dieser Stelle oder null */
+  spotAt(x, z, pad = 0) {
+    const s = this.near('small', x, z);
+    return s && SPOTS[s.kind] && Math.hypot(s.x - x, s.z - z) < s.r + pad ? s : null;
+  }
+
   /** Dungeon unter bzw. an dieser Stelle oder null */
   dungeonAt(x, y, z) {
     for (const size of ['start', 'medium']) {
@@ -165,6 +179,8 @@ export class AdventureSites extends Sites {
   guarded(x, y, z) {
     const t = this.town(x, z, 2);
     if (t && y > t.y - 9 && y < t.y + t.high + 8) return true;
+    const s = this.spotAt(x, z, 1);
+    if (s && y > s.y - 5 && y < s.y + s.high + 4) return true;
     return !!this.dungeonAt(x, y, z);
   }
 

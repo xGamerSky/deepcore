@@ -14,6 +14,7 @@ import { TownUI } from './TownUI.js';
 import { Coach } from './Coach.js';
 import { MEALS } from './Extras.js';
 import { Fire } from './Fire.js';
+import { SpotClient } from './SpotClient.js';
 import { DeepClient } from './DeepClient.js';
 
 const SEE = 52, // so weit sieht man Bewohner (m)
@@ -31,6 +32,7 @@ const LOOKS = {
   hunter: [{ b: 0, sk: 3, h: 2, hc: 2, bd: 3, hg: 4, of: 1, c2: 2, bp: 1 }, ['#4f5f33']],
   keeper: [{ b: 1, sk: 1, h: 3, hc: 3, hg: 4, of: 0, c2: 3 }, ['#d88a5a']],
   captain: [{ b: 2, sk: 1, h: 1, hc: 6, bd: 1, hg: 1, gc: 0, of: 1, c2: 4 }, ['#a82a2a']],
+  trader: [{ b: 0, sk: 1, h: 2, bd: 2, hc: 2, hg: 3, gc: 1, of: 1, c2: 3, bp: 1 }, ['#8a5a2f', '#2f6a5a']],
   coachman: [{ b: 0, sk: 2, h: 2, hc: 6, bd: 2, hg: 3, gc: 1, of: 1, c2: 0 }, ['#2f3f5a', '#4a3626']],
   guard: [{ b: 0, sk: 2, h: 1, hc: 1, hg: 1, gc: 7, of: 1, c2: 4 }, ['#8a2f2f']],
   folk: [{ b: 0, sk: 1, h: 2, hc: 2, hg: 4, of: 0, c2: 2 }, ['#8aa0b8', '#b8925a', '#9a6a7a', '#6a8a6a']],
@@ -48,6 +50,7 @@ export class TownClient {
     this.marksOn = []; // Bodenwarnungen
     this.coaches = new Map(); // Siedlung -> Gespann
     this.deep = new DeepClient(this);
+    this.spots = new SpotClient(this);
     this.raid = null;
     this.t = 0;
     this.time = 0;
@@ -104,9 +107,8 @@ export class TownClient {
     const p = this.g.player.pos,
       want = [];
     for (const size of this.sites.sizes) {
-      if (size === 'small') continue;
-      for (const { site } of this.sites.around(size, p.x, p.z, 170)) {
-        if (!site.safe) continue;
+      for (const { site } of this.sites.around(size, p.x, p.z, size === 'small' ? SEE + 10 : 170)) {
+        if (!site.safe && site.kind !== 'wagon') continue;
         (site.ready().npcs || []).forEach((n, i) => {
           const d = Math.hypot(n.x - p.x, n.z - p.z);
           if (d < SEE) want.push([d - (ROLE_FIRST[n.role] || 0), site, i]);
@@ -394,7 +396,7 @@ export class TownClient {
       bs = 99;
     const yaw = this.g.player.yaw;
     for (const o of this.people.values()) {
-      if (o.npc.to || !o.av.root.isEnabled()) continue;
+      if (o.npc.to || o.npc.role === 'trader' || !o.av.root.isEnabled()) continue;
       const d = Math.hypot(o.x - p.x, o.z - p.z);
       if (d > 3.6 || Math.abs(o.y - p.y) > 2.5) continue;
       // wen man ansieht, geht vor; Wachen und Bewohner ohne Aufgabe kommen zuletzt
@@ -402,7 +404,7 @@ export class TownClient {
       if (s < bs) [best, bs] = [o, s];
     }
     if (best) return { kind: 'site', label: `<span class="key">E</span>${escapeHtml(best.npc.name)} ansprechen`, act: () => this.ui.talk(best) };
-    const deep = this.deep.interaction(p);
+    const deep = this.deep.interaction(p) || this.spots.interaction(p);
     if (deep) return deep;
     const fire = this.sites.fireAt(p.x, p.y, p.z);
     if (fire && Math.cos(Math.atan2(fire.x - p.x, fire.z - p.z) - yaw) > 0.3) return { kind: 'site', label: '<span class="key">E</span>Kochen am Lagerfeuer', act: () => this.ui.cook() };
@@ -508,6 +510,9 @@ export class TownClient {
         } else if (msg.op === 'chest') this.ui.reward('Truhe des Endgegners', msg);
         else this.deep.handle(msg);
         return true;
+      case 'spot':
+        this.spots.handle(msg);
+        return true;
       case 'raidEnd':
         this.ui.reward(msg.won ? 'Burg verteidigt' : 'Burg befreit', msg);
         g.sound.play('fanfare');
@@ -567,6 +572,7 @@ export class TownClient {
     this.moveCoaches(false);
     this.burn(false);
     this.deep.update(dt);
+    this.spots.update(dt);
     this.movePeople(dt, at);
     this.marksOn = this.marksOn.filter((m) => {
       m.t += dt;
@@ -584,6 +590,7 @@ export class TownClient {
     for (const o of this.coaches.values()) o.dispose();
     this.fire?.dispose();
     this.deep.dispose();
+    this.spots.dispose();
     document.getElementById('adv-ride')?.remove();
     for (const o of this.finds.values()) o.mesh?.dispose();
     for (const m of this.marksOn) for (const x of m.all) x.dispose();

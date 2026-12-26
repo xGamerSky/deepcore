@@ -47,6 +47,7 @@ export const ROLES = {
   keeper: { title: 'Tierhüterin', icon: '🐾', names: ['Mira', 'Fenja'], quest: 'pet', talk: ['Tiere spüren, wem sie vertrauen können. Zeig ihnen, dass du dazugehörst.'] },
   captain: { title: 'Hauptmann', icon: '🛡️', names: ['Roderich', 'Gerwin'], quest: 'raid', talk: ['Diese Mauern halten nur, wenn jemand auf ihnen steht.'] },
   coachman: { title: 'Kutscher', icon: '🐴', names: ['Tammo', 'Bertram', 'Ludger'], talk: ['Steig ein! Wo du schon warst, dorthin finden meine Pferde allein.'] },
+  trader: { title: 'Fahrender Händler', icon: '🛞', names: ['Quirin', 'Hanno', 'Lutz'], talk: ['Danke! Sobald das Rad hält, fahre ich weiter.'] },
   guard: { title: 'Wache', icon: '🛡️', names: ['Wache'], talk: ['Halte die Augen offen.'] },
   folk: { title: 'Dorfbewohner', icon: '👤', names: ['Bewohner'], talk: ['Schönen Tag!'] },
 };

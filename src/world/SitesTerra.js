@@ -8,10 +8,10 @@ import { turf } from './SiteBuilder.js';
 import { noise3 } from './Noise.js';
 
 const { abs, hypot, round, floor, sin, cos, PI, max, min, sqrt } = Math;
-const FIRE = [1, 0.7, 0.38];
+export const FIRE = [1, 0.7, 0.38];
 
 /** Platz freiräumen und mit dem Boden der Umgebung belegen; path(x, z) => Block oder undefined */
-function yard(b, g, R, high, path) {
+export function yard(b, g, R, high, path) {
   const top = turf(g, b.site.x, b.site.z);
   b.base((x, z) => hypot(x, z) < R, R, (x, y) => (y === 0 ? top : 'dirt'), 5);
   for (let x = -R; x <= R; x++)

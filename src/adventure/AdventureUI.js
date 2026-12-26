@@ -19,7 +19,7 @@ import {
 
 import { skillIcon } from './SkillIcons.js';
 import { FOOD, FOOD_KEYS } from './Quests.js';
-import { MEALS, GEMS, GEM_MAX, gemText, gemCost, gemOutCost, gemsIn } from './Extras.js';
+import { BLESSINGS, MEALS, GEMS, GEM_MAX, gemText, gemCost, gemOutCost, gemsIn } from './Extras.js';
 import { TEMPERS } from './Beasts.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}assets/adventure/`;
@@ -212,10 +212,13 @@ export class AdventureUI {
       })
       .join('');
   }
-  /** gegessenes Gericht mit Restzeit */
+  /** gegessenes Gericht und Segen mit Restzeit */
   mealHtml(h) {
-    const m = h.meal?.left > 0 && MEALS[h.meal.k],
-      s = m && Math.ceil(h.meal.left);
+    return this.lasting(h.meal, MEALS) + this.lasting(h.bless, BLESSINGS);
+  }
+  lasting(q, list) {
+    const m = q?.left > 0 && list[q.k],
+      s = m && Math.ceil(q.left);
     return m ? `<b style="--c:${m.color}" title="${m.text}">${m.icon} ${m.name} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b>` : '';
   }
   gem(k) {

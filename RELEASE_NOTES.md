@@ -12,6 +12,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Aufträge:** Sammelt Früchte und Pilze mit E, jagt Monster und verdient Gold. Rote Aufträge führen in Dungeons
 - **Dungeons mit Endgegnern:** Zehn Arten, auch ohne Auftrag zu finden. Weicht den roten Flächen aus und holt euch Rüstung und Material aus der Truhe
 - **Vier tiefe Dungeons ab Level 23:** Mit Fallen, Runentor und Geheimkammer. Wem das nicht reicht, der schaltet am Blutstein den schweren Modus ein
+- **Unterwegs entdecken:** Monsterlager mit Beute, überfallene Händler und Schreine, die euch für eine Weile segnen
 - **Überfälle auf Burgen:** Monster greifen in Wellen an. Helft den Wachen, das Banner zu halten
 - **Begleiter verdienen:** Ab Level 8 schließen sich euch Hund, Katze, Fuchs oder Pinguin an
 - **22 Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Trolle, Orks, Golems und mehr. Viele leben nur in ihrem Biom: Giftkröten im Sumpf, Riesenskorpione in der Wüste, Echsenkrieger in den Tropen, Minotauren in der Savanne, Baumhüter im Wald und Eisriesen im Schnee. Nachts kommen Phantome und Schattenritter, ganz außen warten Dämonen

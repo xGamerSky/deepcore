@@ -654,7 +654,7 @@ export class AdventureClient {
     } else if (this.dead && input.mouse.leftPressed) this.respawn();
     this.stamina = Math.min(STAMINA.max, (this.stamina ?? STAMINA.max) + STAMINA.regen * this.stats.stam * dt);
     // beim Mitspieler läuft die Zeit des Essens hier mit, bis der Host sie berichtigt
-    if (!this.g.net.isHost && this.hero.meal && this.hero.hp > 0) this.hero.meal.left = Math.max(0, this.hero.meal.left - dt);
+    if (!this.g.net.isHost && this.hero.hp > 0) for (const q of [this.hero.meal, this.hero.bless]) if (q) q.left = Math.max(0, q.left - dt);
     for (const v of this.mobs.values()) v.update(dt);
     this.shove(dt);
     this.gone = this.gone.filter((v) => {

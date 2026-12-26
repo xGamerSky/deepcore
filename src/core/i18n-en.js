@@ -122,6 +122,37 @@ Dein Zuhause|Your home
 Hier stehst du nach einer Niederlage wieder auf|This is where you get back up after a defeat
 Dungeon bezwungen|Dungeon conquered
 Truhe des Endgegners|Boss chest
+Monsterlager|Monster camp
+Überfallener Händler|Ambushed merchant
+Fahrender Händler|Travelling merchant
+Schrein der Kraft|Shrine of Might
+Schrein des Lebens|Shrine of Life
+Schrein des Windes|Shrine of the Wind
+Schrein der Weisheit|Shrine of Wisdom
+Segen der Kraft|Blessing of Might
+Segen des Lebens|Blessing of Life
+Segen des Windes|Blessing of the Wind
+Segen der Weisheit|Blessing of Wisdom
++12 % Schaden|+12% damage
++12 % Leben, das sich langsam heilt|+12% health that slowly heals
+Ausdauer kommt 60 % schneller zurück|Stamina returns 60% faster
++20 % Erfahrung|+20% experience
+Besiege zuerst alle Gegner im Lager.|Defeat all enemies in the camp first.
+Besiege zuerst alle Gegner im Lager|Defeat all enemies in the camp first
+Vertreibe zuerst die Angreifer.|Drive off the attackers first.
+Der Händler hat dir schon gedankt.|The merchant has already thanked you.
+Die Truhe ist leer|The chest is empty
+Beute des Lagers nehmen|Take the camp's loot
+Mit dem Händler sprechen|Talk to the merchant
+„Danke noch mal! Sobald das Rad hält, fahre ich weiter.“|"Thanks again! As soon as the wheel holds, I'll be off."
+„Hilfe! Halt mir diese Räuber vom Leib!“|"Help! Get these robbers off me!"
+Danke! Sobald das Rad hält, fahre ich weiter.|Thanks! As soon as the wheel holds, I'll be off.
+Lager geräumt|Camp cleared
+Die Truhe steht im großen Zelt|The chest is in the big tent
+Händler gerettet|Merchant rescued
+Er möchte sich bei dir bedanken|He would like to thank you
+Beute des Lagers|Camp loot
+„Ohne dich wäre ich verloren gewesen!“|"Without you I would have been lost!"
 Labyrinth des Minotaurus|Labyrinth of the Minotaur
 Eiskrypta|Ice Crypt
 Schattenfestung|Shadow Fortress
@@ -3140,6 +3171,9 @@ export const EN_PATTERNS = [
   [/^🐾 (.+) hat einen neuen Begleiter: (.+)$/, (a, b) => `🐾 ${a} has a new companion: ${t(b)}`],
   [/^💀 (.+): schwerer Modus\. Gegner sind stärker, die Truhe ist es auch\.$/, (a) => `💀 ${t(a)}: hard mode. Enemies are stronger, and so is the chest.`],
   [/^(.+): wieder normal schwer\.$/, (a) => `${t(a)}: back to normal difficulty.`],
+  [/^Der Schrein schöpft neue Kraft: noch (\d+) min\.$/, (n) => `The shrine is gathering strength: ${n} min left.`],
+  [/^(.+) · schöpft neue Kraft \((\d+) min\)$/, (a, n) => `${t(a)} · gathering strength (${n} min)`],
+  [/^Segen empfangen: (.+)$/, (a) => `Receive blessing: ${t(a)}`],
   [/^🏆 (.+): (.+) ist besiegt!$/, (a, b) => `🏆 ${t(a)}: ${t(b)} is defeated!`],
   [/^🔥 (.+) wird angegriffen! Helft den Wachen am Tor\.$/, (a) => `🔥 ${t(a)} is under attack! Help the guards at the gate.`],
   [/^🏴 (.+) ist gefallen! Vertreibt die Besatzer, um die Burg zu befreien\.$/, (a) => `🏴 ${t(a)} has fallen! Drive out the occupiers to free the castle.`],

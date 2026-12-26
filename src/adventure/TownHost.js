@@ -10,6 +10,7 @@ import {
   FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
+import { SpotHost } from './SpotHost.js';
 import { DeepHost, HARD } from './DeepHost.js';
 import { MEALS, FIRE_SHARE, canCook, rollGem } from './Extras.js';
 
@@ -41,6 +42,7 @@ export class TownHost {
     /** besiegte Endgegner: key -> { at: Zeitpunkt (ms), by: [Profile, die die Truhe noch öffnen dürfen] } */
     this.cleared = this.state.meta.dungeons = Object.fromEntries(Object.entries(this.state.meta.dungeons || {}).filter(([, v]) => Number.isFinite(v?.at) && Array.isArray(v.by)));
     this.deep = new DeepHost(this);
+    this.spots = new SpotHost(this);
   }
 
   // ------------------------------------------------------------------ Siedlungen
@@ -165,6 +167,7 @@ export class TownHost {
     }
     const r = m.raid && this.raids.get(m.raid);
     if (r) r.mobs.delete(m.id);
+    if (m.spot) this.spots.slain(m, players);
   }
 
   onPickPet(pl, msg) {
@@ -432,7 +435,7 @@ export class TownHost {
 
   /** In Dungeons erscheinen keine fremden Monster, in Siedlungen gar keine */
   quiet(x, y, z) {
-    return !!this.sites.town(x, z, 8) || !!this.sites.dungeonAt(x, y, z);
+    return !!this.sites.town(x, z, 8) || !!this.sites.spotAt(x, z, 6) || !!this.sites.dungeonAt(x, y, z);
   }
 
   // ------------------------------------------------------------------ Überfälle
@@ -623,6 +626,7 @@ export class TownHost {
     this.t = 0.25;
     for (const pl of players) this.visit(pl);
     this.dungeons(players);
+    this.spots.update(players);
     this.unrest(players, 0.25);
   }
 
@@ -636,7 +640,7 @@ export class TownHost {
   }
 
   handle(pl, msg) {
-    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook', 'hRune', 'hHoard', 'hHard'].includes(msg.t);
+    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook', 'hRune', 'hHoard', 'hHard', 'hSpot'].includes(msg.t);
     switch (msg.t) {
       case 'hQuest':
         this.onQuest(pl, msg);
@@ -658,6 +662,9 @@ export class TownHost {
         return true;
       case 'hCook':
         this.onCook(pl, msg);
+        return true;
+      case 'hSpot':
+        this.spots.onUse(pl);
         return true;
       case 'hTravel':
         this.onTravel(pl, msg);

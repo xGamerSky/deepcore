@@ -19,8 +19,15 @@ export const MEALS = {
   feast: { name: 'Festmahl', icon: '🍽️', need: { meat: 3, apple: 2, shroom: 2, herb: 1 }, add: { hp: 10, dmg: 8, stam: 20, xp: 10 }, time: 900, text: '+10 % Leben, +8 % Schaden, +20 % Ausdauer, +10 % Erfahrung', color: '#ffd76b' },
 };
 export const canCook = (food, k) => Object.entries(MEALS[k].need).every(([f, n]) => (food[f] || 0) >= n);
-/** Wirkung des Gerichts, das ein Held im Magen hat */
-export const mealAdd = (h) => (h.meal?.left > 0 && MEALS[h.meal.k]?.add) || {};
+/** Wirkung des Gerichts, das ein Held im Magen hat, und des Segens, der auf ihm liegt */
+export function mealAdd(h) {
+  const a = (h.meal?.left > 0 && MEALS[h.meal.k]?.add) || {},
+    b = h.bless?.left > 0 && BLESSINGS[h.bless.k]?.add;
+  if (!b) return a;
+  const out = { ...a };
+  for (const k of Object.keys(b)) out[k] = (out[k] || 0) + b[k];
+  return out;
+}
 /** gespeichertes Gericht prüfen */
 export const loadMeal = (m) => (m && Object.hasOwn(MEALS, m.k) && MEALS[m.k].add && m.left > 0 ? { k: m.k, left: Math.min(m.left, MEALS[m.k].time) } : null);
 
@@ -58,3 +65,19 @@ export const rollGem = (rnd) => Object.keys(GEMS)[Math.floor(rnd() * 3) % 3];
 
 /** So lange bleibt eine geleerte Geheimkammer leer (ms) */
 export const BACK = 15 * 60 * 1000;
+
+// ------------------------------------------------------------------ Kleine Entdeckungen
+
+/** Segen eines Schreins: wirkt neben dem Essen. add wie bei MEALS, color: Farbe des Kristalls */
+export const BLESSINGS = {
+  might: { name: 'Segen der Kraft', place: 'Schrein der Kraft', icon: '🔥', add: { dmg: 12 }, text: '+12 % Schaden', color: '#ffb347' },
+  life: { name: 'Segen des Lebens', place: 'Schrein des Lebens', icon: '💗', add: { hp: 12, heal: 0.3 }, text: '+12 % Leben, das sich langsam heilt', color: '#ff7ab8' },
+  wind: { name: 'Segen des Windes', place: 'Schrein des Windes', icon: '🍃', add: { stam: 60 }, text: 'Ausdauer kommt 60 % schneller zurück', color: '#4fe6d4' },
+  wisdom: { name: 'Segen der Weisheit', place: 'Schrein der Weisheit', icon: '✨', add: { xp: 20 }, text: '+20 % Erfahrung', color: '#b48bff' },
+};
+/** So lange wirkt ein Segen (s), so lange ruht der Schrein danach für diesen Helden (ms) */
+export const BLESS_TIME = 480;
+export const SHRINE_REST = 20 * 60 * 1000;
+/** Monsterlager und Überfälle gibt es nach dieser Zeit erneut (ms) */
+export const SPOT_BACK = 25 * 60 * 1000;
+export const loadBless = (b) => (b && Object.hasOwn(BLESSINGS, b.k) && b.left > 0 ? { k: b.k, left: Math.min(b.left, BLESS_TIME) } : null);
