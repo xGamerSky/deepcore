@@ -108,8 +108,10 @@ export class Tutorial {
     this.key = this.adv ? 'tutorialAdv' : 'tutorial';
     // Nur für Einsteiger: Profil hat es noch nie beendet und der Spieler hat kaum gegraben oder noch keinen Auftrag erledigt
     const mode = s[this.key],
-      hero = game.adventure?.hero;
-    this.active = mode !== 'done' && mode !== 'off' && (mode === 'restart' || (this.adv ? !!hero && !hero.done && hero.level < 3 : (ps.stats.blocksMined || 0) < 30));
+      want = mode !== 'done' && mode !== 'off';
+    this.active = want && !this.adv && (mode === 'restart' || (ps.stats.blocksMined || 0) < 30);
+    // der Held steht erst später fest, beim Mitspieler nach der ersten Nachricht des Hosts
+    this.wait = want && this.adv ? 3 : 0;
     this.reset();
     this.render();
   }
@@ -127,6 +129,7 @@ export class Tutorial {
   }
 
   restart() {
+    this.wait = 0;
     this.game.updateSettings({ [this.key]: 'restart' });
     this.active = true;
     this.reset();
@@ -134,14 +137,21 @@ export class Tutorial {
   }
 
   disable() {
+    this.wait = 0;
     this.active = false;
     this.game.updateSettings({ [this.key]: 'off' });
     this.render();
   }
 
   update(dt) {
-    if (!this.active) return;
     const g = this.game;
+    if (this.wait > 0 && (this.wait -= dt) <= 0) {
+      const h = g.adventure.hero;
+      this.active = g.profile.settings[this.key] === 'restart' || (!h.done && h.level < 3);
+      this.reset();
+      this.render();
+    }
+    if (!this.active) return;
     const p = g.player.pos;
     if (this.last) this.moved += Math.hypot(p.x - this.last.x, p.z - this.last.z);
     this.last = { x: p.x, z: p.z };
