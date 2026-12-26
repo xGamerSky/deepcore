@@ -28,6 +28,16 @@ const SUN_LOW = new Color3(1, 0.62, 0.35);
 /** Texturfilter ohne Mipmaps (sonst bleibt die Textur in WebGL schwarz) */
 const BILINEAR = 2;
 
+/** Kamera der Spielfigur */
+export function playerCamera(scene) {
+  const cam = new FreeCamera('cam', new Vector3(0, 2, 0), scene);
+  cam.inputs.clear();
+  // Babylon berechnet „oben“ sonst nur neu, wenn sich rotation.z ändert. Nach einem Ruck bei Treffern oder dem Ausweichen
+  // bliebe dann die Blickrichtung dieses Augenblicks gespeichert, und beim Umdrehen stünde die Welt schief.
+  cam.updateUpVectorFromRotation = true;
+  return cam;
+}
+
 export class SceneManager {
   constructor(engine) {
     this.engine = engine;
@@ -47,8 +57,7 @@ export class SceneManager {
     scene.fogDensity = 0.006;
     scene.fogColor = SKY.clone();
 
-    this.camera = new FreeCamera('cam', new Vector3(0, 2, 0), scene);
-    this.camera.inputs.clear();
+    this.camera = playerCamera(scene);
     this.camera.minZ = 0.05;
     this.camera.maxZ = 900;
     this.camera.fov = (75 * Math.PI) / 180;
