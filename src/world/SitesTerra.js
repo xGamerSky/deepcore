@@ -58,6 +58,7 @@ function campfire(b, r, g) {
       if (abs(q) < 2) b.set(x, 0, q, 'planks');
     }
   b.set(m * 3, 1, 3, 'crate');
+  b.site.cook = b.world(0.5, 1, 0.5);
   b.site.smoke = b.world(0.5, 1.9, 0.5);
   b.site.halos = [{ ...b.world(0.5, 2.2, 0.5), col: [1, 0.5, 0.15], size: 5 }];
   b.site.lamps = [{ ...b.world(0.5, 2.4, 0.5), range: 14, col: FIRE }];
@@ -208,6 +209,7 @@ function wreck(b, r, g) {
   set(7, 1, -7, 'oak_log');
   for (const l of [-1, 1]) for (let y = 1; y <= 2; y++) set(l * 2, y, -9, 'fence_planks');
   for (let l = -2; l <= 2; l++) set(l, 3, -9, 'fence_planks');
+  b.site.cook = at(4, 1, -8);
   b.site.smoke = at(4, 1.6, -8);
   b.site.halos = [{ ...at(4, 2.2, -8), col: [1, 0.5, 0.15], size: 5 }];
   b.site.lamps = [{ ...at(4, 2.6, -8), range: 13, col: FIRE }];

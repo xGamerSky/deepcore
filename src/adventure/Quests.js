@@ -13,12 +13,15 @@ export const FORAGE = {
   herb: { name: 'Heilkräuter', one: 'Heilkraut', icon: '🌿', color: '#6fd05a', gold: 3 },
 };
 export const FORAGE_KEYS = Object.keys(FORAGE);
+/** alles, was im Beutel landet: Gesammeltes und Fleisch von erlegten Tieren */
+export const FOOD = { ...FORAGE, meat: { name: 'Fleisch', one: 'Fleisch', icon: '🥩', color: '#d8604a', gold: 4 } };
+export const FOOD_KEYS = Object.keys(FOOD);
 export const FORAGE_CELL = 24;
 /** so nah muss man stehen, um etwas mit E aufzuheben (m) */
 export const FORAGE_REACH = 3.4;
 /** Pflanzen aus dem Gelände, die man ebenfalls aufheben kann: Block -> Sorte */
 export const FORAGE_PLANTS = { mushroom_red: 'shroom' };
-export const forageGold = (k, level) => FORAGE[k].gold + Math.floor(level / 6);
+export const forageGold = (k, level) => FOOD[k].gold + Math.floor(level / 6);
 
 /** Fundstelle einer Zelle { k, x, y, z, n } oder null; in Siedlungen, Wasser und Dungeons wächst nichts */
 export function forageAt(gen, gx, gz) {

@@ -2322,6 +2322,39 @@ Schiffswrack|Shipwreck
 Alter Mineneingang|Old mine entrance
 Brunnen|Well
 Verlassenes Lagerfeuer|Abandoned campfire
+Kochen am Lagerfeuer|Cook at the campfire
+Kochen|Cook
+Brauen|Brew
+Fleisch|Meat
+Bratäpfel|Baked apples
+Beerenkuchen|Berry pie
+Pilzeintopf|Mushroom stew
+Jägerbraten|Hunter's roast
+Festmahl|Feast
+Kommt in den Beutel|Goes into your pouch
+Heilt jede Sekunde 0,5 % deines Lebens, auch im Kampf|Restores 0.5 % of your health per second, even in combat
+Ausdauer kommt 40 % schneller zurück|Stamina returns 40 % faster
++15 % Leben|+15 % health
++10 % Schaden|+10 % damage
++10 % Leben, +8 % Schaden, +20 % Ausdauer, +10 % Erfahrung|+10 % health, +8 % damage, +20 % stamina, +10 % experience
+Ein Gericht wirkt eine Weile. Wer mit am Feuer steht, isst mit.|A meal works for a while. Everyone standing at the fire eats too.
+Äpfel, Beeren, Pilze und Kräuter findest du in der Natur, Fleisch bekommst du von erlegten Tieren. Achte darauf, was du noch für einen Auftrag brauchst.|You find apples, berries, mushrooms and herbs in the wild; meat comes from hunted animals. Keep an eye on what you still need for a quest.
+Dafür brauchst du ein Lagerfeuer.|You need a campfire for that.
+Dafür fehlen dir Zutaten.|You are missing ingredients.
+Mehr Heiltränke kannst du nicht tragen.|You cannot carry more healing potions.
+Gut fürs Lagerfeuer|Good for the campfire
+Edelsteine|Gems
+Edelstein|Gem
+Feuerrubin|Fire Ruby
+Frostsaphir|Frost Sapphire
+Blutstein|Bloodstone
+Einsetzen|Insert
+Fertig geschliffen|Fully cut
+herauslösen|remove
+Edelstein für den Schmied|Gem for the blacksmith
+Dafür fehlen dir Edelsteine.|You do not have enough gems.
+💎 Die Edelsteine sind wieder in deinem Beutel.|💎 The gems are back in your pouch.
+Eine Waffe trägt eine Sorte Edelstein in bis zu 3 Stufen. Steine findest du in den Truhen der Dungeons und bei Anführern. Verkaufst oder zerlegst du die Waffe, bekommst du sie zurück.|A weapon holds one kind of gem in up to 3 tiers. You find gems in dungeon chests and on elite enemies. If you sell or dismantle the weapon, you get them back.
 Wegweiser|Signpost
 Alten Hebel umlegen|Pull the old lever
 Verriegelt: Erst muss der Hebel oben im Turm umgelegt werden.|Locked: the lever at the top of the tower has to be pulled first.
@@ -3062,6 +3095,20 @@ export const EN_PATTERNS = [
   [/^Heilt 45 % deines Lebens · du hast (\d+) von (\d+)$/, 'Restores 45 % of your health · you have $1 of $2'],
   [/^Die Ware passt zu deinem Level\. Neue Ware gibt es nach (\d+) weiteren Siegen oder beim nächsten Level\. Größere Siedlungen führen bessere Stücke\.$/, 'The goods match your level. New stock arrives after $1 more victories or at your next level. Larger settlements carry better items.'],
   [/^(\d+) brauchst du für einen Auftrag$/, 'You need $1 for a quest'],
+  [/^Hält (\d+) Minuten$/, 'Lasts $1 minutes'],
+  [/^Du hast (\d+) von (\d+)$/, 'You have $1 of $2'],
+  [/^Du hast gerade gegessen: (.+)\. Ein neues Gericht ersetzt es\.$/, (a) => `You just ate: ${t(a)}. A new meal replaces it.`],
+  [/^(\S+) (Bratäpfel|Beerenkuchen|Pilzeintopf|Jägerbraten|Festmahl): (.+)$/, (i, a, b) => `${i} ${t(a)}: ${t(b)}`],
+  [/^(\S+) (Bratäpfel|Beerenkuchen|Pilzeintopf|Jägerbraten|Festmahl) (\d+:\d\d)$/, (i, a, b) => `${i} ${t(a)} ${b}`],
+  [/^(\S+) (.+) teilt mit dir: (.+)$/, (i, a, b) => `${i} ${a} shares with you: ${t(b)}`],
+  [/^💎 (.+): (Feuerrubin|Frostsaphir|Blutstein) Stufe (\d)$/, (a, b, n) => `💎 ${t(a)}: ${t(b)} tier ${n}`],
+  [/^(Feuerrubin|Frostsaphir|Blutstein) (★+)$/, (a, b) => `${t(a)} ${b}`],
+  [/^(★+ )?(\d+) % Chance, Gegner in Brand zu setzen$/, (a, n) => `${a || ''}${n} % chance to set enemies on fire`],
+  [/^(★+ )?Getroffene Gegner sind (\d+) % langsamer$/, (a, n) => `${a || ''}Enemies you hit are ${n} % slower`],
+  [/^(★+ )?(\d+) % deines Schadens heilen dich$/, (a, n) => `${a || ''}${n} % of your damage heals you`],
+  [/^Auf Stufe (\d)$/, 'To tier $1'],
+  [/^(\d+) Edelsteine herauslösen$/, 'Remove $1 gems'],
+  [/^Edelstein herauslösen$/, 'Remove gem'],
   [/^Schwächeres verkaufen \((\d+)\)$/, 'Sell weaker items ($1)'],
   [/^Tasche (\d+) \/ (\d+)$/, 'Bag $1 / $2'],
   [/^Gekauft: (.+)$/, (a) => `Bought: ${t(a)}`],
@@ -3086,8 +3133,8 @@ export const EN_PATTERNS = [
   [/^💀 (.+) liegt am Boden\. Hilf schnell auf!$/, (a) => `💀 ${a} is down. Help them up quickly!`],
   [/^Am Boden · (\d+) s$/, (n) => `Down · ${n} s`],
   [/^In der Siedlung aufstehen kostet ([\d.]+) Gold$/, (n) => `Getting up in the settlement costs ${n} gold`],
-  [/^\+(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter)$/, (n, a) => `+${n} ${t(a)}`],
-  [/^(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter)$/, (n, a) => `${n} ${t(a)}`],
+  [/^\+(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter|Fleisch)$/, (n, a) => `+${n} ${t(a)}`],
+  [/^(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter|Fleisch)$/, (n, a) => `${n} ${t(a)}`],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

@@ -9,6 +9,7 @@ import { MobView } from './MobView.js';
 import { AdventureUI, handUrl, itemUrl } from './AdventureUI.js';
 import { TownClient } from './TownClient.js';
 import { regionMood } from './Regions.js';
+import { GEMS } from './Extras.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, CHILL, toBody, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
@@ -77,7 +78,7 @@ export class AdventureClient {
         if (better) this.g.ui.toast('⛏ Deine Werkzeuge sind besser geworden.', 'good');
       }
     }
-    if (this.g.ui.isPanel('hero')) this.g.ui.refresh();
+    if (this.g.ui.isPanel('hero') || this.g.ui.isPanel('town')) this.g.ui.refresh();
   }
 
   // ------------------------------------------------------------------ Nachrichten
@@ -112,6 +113,11 @@ export class AdventureClient {
       case 'crafted':
         g.ui.toast(`🔨 Hergestellt: ${itemName(msg.item)}`, 'good');
         this.sfx('clang');
+        return true;
+      case 'gemmed':
+        g.ui.toast(msg.item.g ? `💎 ${itemName(msg.item)}: ${GEMS[msg.item.g.k].name} Stufe ${msg.item.g.n}` : '💎 Die Edelsteine sind wieder in deinem Beutel.', 'good');
+        this.sfx('clang');
+        this.sfx('magic', 0.6);
         return true;
       case 'heroDown':
         this.dead = true;
@@ -405,6 +411,11 @@ export class AdventureClient {
         fx.burst(m.x, m.y + m.height * 0.5, m.z, DOTS[e[3]].color, 3, 0.5);
         return;
       }
+      case 'cold': {
+        const m = this.mobs.get(e[1]);
+        if (m) fx.burst(m.x, m.y + m.height * 0.4, m.z, GEMS.ice.color, 12, 0.7);
+        return;
+      }
       case 'break': {
         const m = this.mobs.get(e[1]);
         this.town.unwarn(e[1]);
@@ -641,7 +652,9 @@ export class AdventureClient {
       if (input.mouse.left) this.attack();
       if (input.mouse.rightPressed) this.special();
     } else if (this.dead && input.mouse.leftPressed) this.respawn();
-    this.stamina = Math.min(STAMINA.max, (this.stamina ?? STAMINA.max) + STAMINA.regen * dt);
+    this.stamina = Math.min(STAMINA.max, (this.stamina ?? STAMINA.max) + STAMINA.regen * this.stats.stam * dt);
+    // beim Mitspieler läuft die Zeit des Essens hier mit, bis der Host sie berichtigt
+    if (!this.g.net.isHost && this.hero.meal && this.hero.hp > 0) this.hero.meal.left = Math.max(0, this.hero.meal.left - dt);
     for (const v of this.mobs.values()) v.update(dt);
     this.shove(dt);
     this.gone = this.gone.filter((v) => {
@@ -897,7 +910,10 @@ export class AdventureClient {
       s._tone(t, 0.28, 'sine', 520 * r, 1040 * r, v * 0.16);
       s._tone(t + 0.03, 0.26, 'triangle', 780 * r, 390, v * 0.1);
     } else if (kind === 'heal') for (let i = 0; i < 3; i++) s._tone(t + i * 0.08, 0.4, 'sine', [523, 659, 784][i], [523, 659, 784][i], v * 0.12);
-    else if (kind === 'dash') s._noise(t, 0.24, 'bandpass', 420, 1300, v * 0.35, 1.4, 0.9);
+    else if (kind === 'cook') {
+      for (let i = 0; i < 5; i++) s._noise(t + i * 0.11, 0.16, 'highpass', 2600 + i * 300, 3800, v * 0.14, 1.4);
+      for (let i = 0; i < 3; i++) s._tone(t + 0.35 + i * 0.09, 0.4, 'sine', [392, 494, 587][i], [392, 494, 587][i], v * 0.12);
+    } else if (kind === 'dash') s._noise(t, 0.24, 'bandpass', 420, 1300, v * 0.35, 1.4, 0.9);
     else if (kind === 'slam') {
       s._noise(t + 0.12, 0.45, 'lowpass', 700, 70, v * 0.9, 1.7);
       s._tone(t + 0.12, 0.4, 'sine', 90, 38, v * 0.7);

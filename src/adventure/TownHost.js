@@ -7,8 +7,10 @@ import {
   COACH_CALM, farePrice, MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
 } from './Rules.js';
 import {
-  FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
+  FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
+
+import { MEALS, FIRE_SHARE, canCook, rollGem } from './Extras.js';
 
 const TALK = 6, // so nah muss man einem Bewohner sein (m)
   REGROW = 8 * 60, // Fundstellen wachsen nach (s)
@@ -215,7 +217,7 @@ export class TownHost {
   /** Gesammeltes verkaufen */
   onSellFood(pl, msg) {
     const h = this.a.hero(pl);
-    if (!Object.hasOwn(FORAGE, String(msg.k)) || !this.npc(pl, msg.npc, 'merchant')) return;
+    if (!Object.hasOwn(FOOD, String(msg.k)) || !this.npc(pl, msg.npc, 'merchant')) return;
     // was ein offener Auftrag braucht, bleibt im Beutel
     const need = h.quests.reduce((s, q) => s + ((q.type === 'gather' || q.type === 'pet') && q.what === msg.k ? q.need : 0), 0),
       n = Math.max(0, h.food[msg.k] - need);
@@ -225,6 +227,33 @@ export class TownHost {
     h.gold += gold;
     this.a.say(pl, { t: 'scrapped', n, gold });
     this.a.send(pl);
+  }
+
+  // ------------------------------------------------------------------ Lagerfeuer
+
+  /** Kochen: Tränke kommen in den Beutel, Gerichte stärken alle am Feuer */
+  onCook(pl, msg) {
+    const h = this.a.hero(pl),
+      k = String(msg.k);
+    if (!Object.hasOwn(MEALS, k)) return;
+    if (!this.sites.fireAt(...pl.p)) return this.host.fail(pl.id, 'Dafür brauchst du ein Lagerfeuer.');
+    const m = MEALS[k];
+    if (!canCook(h.food, k)) return this.host.fail(pl.id, 'Dafür fehlen dir Zutaten.');
+    if (m.potion && h.potions >= MAX_POTIONS) return this.host.fail(pl.id, 'Mehr Heiltränke kannst du nicht tragen.');
+    for (const [f, n] of Object.entries(m.need)) h.food[f] -= n;
+    if (m.potion) h.potions += m.potion;
+    for (const p of m.add ? this.a.alive() : [pl]) {
+      if (p !== pl && Math.hypot(p.p[0] - pl.p[0], p.p[1] - pl.p[1], p.p[2] - pl.p[2]) > FIRE_SHARE) continue;
+      const o = this.a.hero(p);
+      if (m.add) {
+        // mehr Leben durch das Essen ist gleich da
+        const was = heroStats(o).maxHp;
+        o.meal = { k, left: m.time };
+        o.hp = Math.min(heroStats(o).maxHp, o.hp + Math.max(0, heroStats(o).maxHp - was));
+      }
+      this.a.say(p, { t: 'cooked', k, by: p === pl ? null : pl.name });
+      this.a.send(p);
+    }
   }
 
   // ------------------------------------------------------------------ Kutsche
@@ -384,7 +413,9 @@ export class TownHost {
     const gold = Math.round(40 + l * 22);
     h.gold += gold;
     h.potions = Math.min(MAX_POTIONS, h.potions + 2);
-    this.a.say(pl, { t: 'crypt', op: 'chest', items, mat, gold });
+    const gem = rollGem(rnd);
+    h.gems[gem]++;
+    this.a.say(pl, { t: 'crypt', op: 'chest', items, mat, gold, potion: 2, gem });
     this.sync();
     this.a.send(pl);
   }
@@ -600,7 +631,7 @@ export class TownHost {
   }
 
   handle(pl, msg) {
-    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue'].includes(msg.t);
+    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook'].includes(msg.t);
     switch (msg.t) {
       case 'hQuest':
         this.onQuest(pl, msg);
@@ -619,6 +650,9 @@ export class TownHost {
         return true;
       case 'hChest':
         this.onChest(pl);
+        return true;
+      case 'hCook':
+        this.onCook(pl, msg);
         return true;
       case 'hTravel':
         this.onTravel(pl, msg);

@@ -1,6 +1,6 @@
 /** Siedlungen des Abenteuermodus: Dorf, ländliche Vorstadt und Burgen in drei Stufen (Wehrburg, Ritterburg, Königsburg). */
 import { spiral } from '../../world/Castle.js';
-import { plateau, Plot, house, smithy, stall, field, pen, tree, fountain, board, post, windmill, paving, pickOf } from './Houses.js';
+import { plateau, Plot, house, smithy, stall, field, pen, tree, fountain, board, post, hearth, windmill, paving, pickOf } from './Houses.js';
 
 const { abs, max, min, hypot, floor, PI } = Math;
 
@@ -35,6 +35,7 @@ export function village(b, r, g) {
   field(b, -21, 23, 0, 6, 5, pickOf(r(5), ['wheat', 'carrot']));
   field(b, 21, 22, 0, 6, 5, pickOf(r(6), ['pumpkin', 'wheat']));
   board(b, 6, -8, 0);
+  hearth(b, -5, 5);
   for (const [x, z] of [[-3, -12], [3, -20], [-3, -32], [-26, -3], [26, 3], [-9, 6], [9, 7]]) post(b, x, z);
   for (const [x, z] of [[-24, -21], [25, -20], [-29, 9], [28, 11], [11, 30]]) tree(b, x, z, pickOf(r(x & 63), ['leaves_apple', 'leaves', 'leaves_cherry']));
   // Zaun ums Dorf, offen an den Wegen
@@ -80,6 +81,7 @@ export function suburb(b, r, g) {
   pen(b, 37, 9, 6, 5);
   for (let x = -29; x <= -11; x += 6) for (const z of [-35, -28]) tree(b, x, z, 'leaves_apple');
   board(b, 6, -6, 0);
+  hearth(b, 5, 7);
   for (const [x, z] of [[-8, -4], [-24, -7], [22, 9], [-22, 0], [3, -22], [4, -40], [24, -3]]) post(b, x, z);
   person(b, 'smith', smith.spot(0, 1, -4.2));
   person(b, 'merchant', shop.spot(0, 1, 0));
@@ -310,6 +312,7 @@ export function castle(b, r, g, stage) {
   for (let z = -W + 9; z < mz - 4; z += 9) for (const x of [-4, 4]) post(b, x, z);
   if (stage > 1) for (let x = 12; x < W - 8; x += 13) for (const m of [-1, 1]) post(b, m * x, mz + 3);
   if (stage === 3) for (const m of [-1, 1]) for (let z = -26; z <= 50; z += 13) post(b, m * 55, z);
+  hearth(b, ...[[-8, -1], [-8, -2], [30, mz - 4]][stage - 1]);
   person(b, 'smith', smith.spot(0, 1, -4.2));
   person(b, 'merchant', shop.spot(0, 1, 0));
   person(b, 'captain', here(b, 5, mz - 3, PI));

@@ -4,7 +4,7 @@ import { MeshBuilder, Mesh, Color3, TransformNode } from '../core/babylon.js';
 /** halbe Länge und Breite des Gespanns (m), dazu die Mitte vor bzw. hinter dem Ursprung */
 export const COACH_SIZE = { len: 3.1, wide: 1.15, mid: 0.2 };
 
-const box = (scene, w, h, d, x, y, z, hex, rx = 0, rz = 0) => {
+export const box = (scene, w, h, d, x, y, z, hex, rx = 0, rz = 0) => {
   const b = MeshBuilder.CreateBox('coach', { width: w, height: h, depth: d }, scene),
     c = Color3.FromHexString(hex),
     n = b.getTotalVertices();

@@ -11,6 +11,7 @@ import { Regions, regionLevel } from '../Regions.js';
 import { village, suburb, castle, castleR, CASTLE_NAMES, VILLAGE_R, SUBURB_R } from './Towns.js';
 import { dungeon, DUNGEON_R } from './Dungeons.js';
 import { Roads } from './Roads.js';
+import { FIRE_REACH } from '../Extras.js';
 
 /** Mitte des Startdorfs: liegt im flachen Gelände, das jede Welt am Startpunkt hat */
 export const START = { x: 0, z: 53 };
@@ -139,6 +140,13 @@ export class AdventureSites extends Sites {
       if ((s.square ? Math.max(dx, dz) : Math.hypot(dx, dz)) < s.safe + pad) return s;
     }
     return null;
+  }
+
+  /** Lagerfeuer in Reichweite { x, y, z } oder null */
+  fireAt(x, y, z) {
+    const s = this.town(x, z) || this.near('small', x, z),
+      f = s && Math.hypot(s.x - x, s.z - z) < s.r + 4 && s.ready().cook;
+    return f && Math.hypot(f.x - x, f.z - z) < FIRE_REACH && Math.abs(f.y - y) < 2.5 ? f : null;
   }
 
   /** Dungeon unter bzw. an dieser Stelle oder null */

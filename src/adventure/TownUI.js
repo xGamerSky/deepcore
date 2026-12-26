@@ -1,7 +1,8 @@
 /** Fenster und Anzeigen für Siedlungen: Gespräche, Aufträge, Händler, Schmied, Begleiter, Überfall und Belohnungen. */
 import { escapeHtml, fmt } from '../core/util.js';
-import { FORAGE, FORAGE_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, QUEST_COLOR, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
+import { FOOD, FOOD_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, QUEST_COLOR, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
 import { RARITIES, SLOTS, BAG_SIZE, MAX_POTIONS, EPIC, farePrice, itemName, itemGold, itemPower, dismantle, potionPrice } from './Rules.js';
+import { MEALS, GEMS, canCook } from './Extras.js';
 import { itemUrl } from './AdventureUI.js';
 
 export class TownUI {
@@ -58,8 +59,8 @@ export class TownUI {
   }
 
   /** Belohnung groß in der Mitte */
-  reward(title, { gold, xp, potion, mat, items = [] }) {
-    this.c.ui.big(`<div class="rew"><h2>${escapeHtml(title)}</h2><div class="rew-row">${gold ? `<span class="credits">🪙 ${fmt(gold)}</span>` : ''}${xp ? `<span>⭐ ${fmt(xp)} EP</span>` : ''}${potion ? `<span>🧪 ${potion}</span>` : ''}${mat ? this.c.ui.costHtml(mat) : ''}</div>
+  reward(title, { gold, xp, potion, mat, gem, items = [] }) {
+    this.c.ui.big(`<div class="rew"><h2>${escapeHtml(title)}</h2><div class="rew-row">${gold ? `<span class="credits">🪙 ${fmt(gold)}</span>` : ''}${xp ? `<span>⭐ ${fmt(xp)} EP</span>` : ''}${potion ? `<span>🧪 ${potion}</span>` : ''}${mat ? this.c.ui.costHtml(mat) : ''}${gem ? `<span style="color:${GEMS[gem].color}">${this.c.ui.gem(gem)} ${GEMS[gem].name}</span>` : ''}</div>
       ${items.map(({ item: it, sold }) => `<div class="rew-item" style="--rc:${RARITIES[it.r].color}"><img src="${itemUrl(it)}" alt=""><div><b>${escapeHtml(itemName(it))}</b><small>${RARITIES[it.r].name} · ${SLOTS[it.s].name} · Level ${it.l}${sold ? ` · Tasche voll, verkauft für ${sold} Gold` : ''}</small></div></div>`).join('')}</div>`, 5200);
   }
 
@@ -173,19 +174,46 @@ export class TownUI {
   /** Schwächeres als das Angelegte (ohne Seltenes); gleiche Regel wie beim Host */
   weak() {
     const h = this.c.hero;
-    return h.bag.filter((it) => it.r < EPIC && h.gear[it.s] && (it.s !== 'weapon' || it.w === h.gear[it.s].w) && itemPower(it) <= itemPower(h.gear[it.s]));
+    return h.bag.filter((it) => it.r < EPIC && !it.g && h.gear[it.s] && (it.s !== 'weapon' || it.w === h.gear[it.s].w) && itemPower(it) <= itemPower(h.gear[it.s]));
   }
   sellHtml() {
     const h = this.c.hero,
       weak = this.weak(),
-      food = FORAGE_KEYS.filter((k) => h.food[k]).map((k) => {
+      food = FOOD_KEYS.filter((k) => h.food[k]).map((k) => {
         const need = h.quests.reduce((s, q) => s + ((q.type === 'gather' || q.type === 'pet') && q.what === k ? q.need : 0), 0),
           n = Math.max(0, h.food[k] - need);
-        return `<div class="srow"><em class="big">${FORAGE[k].icon}</em><div class="grow"><b>${h.food[k]} ${FORAGE[k].name}</b><small>${need ? `${need} brauchst du für einen Auftrag` : 'Gesammelt in der Natur'}</small></div><button data-act="food" data-arg="${k}" ${n ? '' : 'disabled'}>${n}× <span class="credits">🪙 ${fmt(n * forageGold(k, h.level))}</span></button></div>`;
+        return `<div class="srow"><em class="big">${FOOD[k].icon}</em><div class="grow"><b>${h.food[k]} ${FOOD[k].name}</b><small>${need ? `${need} brauchst du für einen Auftrag` : 'Gut fürs Lagerfeuer'}</small></div><button data-act="food" data-arg="${k}" ${n ? '' : 'disabled'}>${n}× <span class="credits">🪙 ${fmt(n * forageGold(k, h.level))}</span></button></div>`;
       });
     const bag = [...h.bag].sort((a, b) => a.r - b.r || itemPower(a) - itemPower(b));
     if (!bag.length && !food.length) return '<p class="muted" style="padding:18px">Deine Tasche ist leer.</p>';
     return `${weak.length ? `<div class="hd-act"><button class="primary" data-act="sellAll">Schwächeres verkaufen (${weak.length}) <span class="credits">🪙 ${fmt(weak.reduce((s, it) => s + itemGold(it), 0))}</span></button></div>` : ''}<div class="sgrid">${food.join('')}${bag.map((it) => this.itemRow(it, `<button data-act="sell" data-arg="${escapeHtml(it.id)}"><span class="credits">🪙 ${fmt(itemGold(it))}</span></button>`)).join('')}</div>`;
+  }
+
+  // ------------------------------------------------------------------ Lagerfeuer
+
+  cook() {
+    this.g.ui.openPanel({
+      key: 'town',
+      cls: 'hero cook',
+      icon: '<span>🔥</span>',
+      title: () => 'Kochen am Lagerfeuer',
+      render: () => this.cookHtml(),
+      footer: () => this.c.ui.footHtml(),
+      actions: { cook: (k) => this.send({ t: 'hCook', k }) },
+      onKey: (code) => {
+        if (code === 'KeyE') this.g.ui.closePanel();
+      },
+    });
+  }
+  cookHtml() {
+    const h = this.c.hero,
+      now = h.meal?.left > 0 && MEALS[h.meal.k];
+    return `<p class="muted" style="margin:0 4px 4px">${now ? `Du hast gerade gegessen: ${now.name}. Ein neues Gericht ersetzt es.` : 'Ein Gericht wirkt eine Weile. Wer mit am Feuer steht, isst mit.'}</p><div class="sgrid">${Object.entries(MEALS)
+      .map(([k, m]) => {
+        const full = m.potion && h.potions >= MAX_POTIONS;
+        return `<div class="srow"><em class="big">${m.icon}</em><div class="grow"><b>${m.name}</b><small class="st">${m.text}</small><small>${m.time ? `Hält ${m.time / 60} Minuten` : `Du hast ${h.potions} von ${MAX_POTIONS}`}</small><div class="need">${Object.entries(m.need).map(([f, n]) => `<span class="${h.food[f] < n ? 'bad' : ''}" title="${FOOD[f].name}">${FOOD[f].icon} ${h.food[f]}/${n}</span>`).join('')}</div></div><button class="primary" data-act="cook" data-arg="${k}" ${full || !canCook(h.food, k) ? 'disabled' : ''}>${m.potion ? 'Brauen' : 'Kochen'}</button></div>`;
+      })
+      .join('')}</div><p class="muted hd-tip">Äpfel, Beeren, Pilze und Kräuter findest du in der Natur, Fleisch bekommst du von erlegten Tieren. Achte darauf, was du noch für einen Auftrag brauchst.</p>`;
   }
 
   // ------------------------------------------------------------------ Kutsche
@@ -274,12 +302,15 @@ export class TownUI {
       title: () => `${o.npc.name} · ${o.npc.title}`,
       tabs: [
         { key: 'smith', label: 'Herstellen', icon: '🔨' },
+        { key: 'gem', label: 'Edelsteine', icon: '💎' },
         { key: 'scrap', label: 'Zerlegen', icon: '♻️' },
       ],
       tab,
-      render: (t) => (t === 'scrap' ? this.scrapHtml() : ui.smithHtml()),
+      render: (t) => (t === 'scrap' ? this.scrapHtml() : t === 'gem' ? ui.gemHtml() : ui.smithHtml()),
+      footer: () => ui.footHtml(),
       actions: {
         ...ui.smithActions(),
+        ...ui.gemActions(),
         scrap: (id) => this.send({ t: 'hScrap', id }),
         scrapAll: () => this.send({ t: 'hScrap', all: true }),
       },

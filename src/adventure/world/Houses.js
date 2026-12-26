@@ -248,6 +248,15 @@ export function post(b, x, z) {
   (b.site.lamps ||= []).push({ ...b.world(x + 0.5, 3.4, z + 0.5), range: 13, col: WARM });
 }
 
+/** Feuerstelle: Steinkranz mit zwei Bänken; Scheite, Flammen und Kessel zeichnet Fire.js. Hier wird gekocht (AdventureSites.fireAt) */
+export function hearth(b, x, z) {
+  for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) b.set(x + i, 1, z + k, (i && k) || (!i && !k) ? null : 'slab_stone');
+  for (const i of [-3, 3]) b.set(x + i, 1, z, 'slab_planks_dark');
+  b.site.cook = { ...b.world(x + 0.5, 1, z + 0.5), pot: true };
+  (b.site.halos ||= []).push({ ...b.world(x + 0.5, 1.7, z + 0.5), col: [1, 0.5, 0.15], size: 4.5 });
+  (b.site.lamps ||= []).push({ ...b.world(x + 0.5, 2.3, z + 0.5), range: 13, col: [1, 0.6, 0.28] });
+}
+
 /** Windmühle: steinerner Turm, die Flügel drehen sich (SiteFx) */
 export function windmill(b, cx, cz) {
   for (let y = 0; y <= 13; y++) {

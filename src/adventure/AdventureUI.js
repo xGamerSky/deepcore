@@ -18,7 +18,8 @@ import {
 } from './Rules.js';
 
 import { skillIcon } from './SkillIcons.js';
-import { FORAGE, FORAGE_KEYS } from './Quests.js';
+import { FOOD, FOOD_KEYS } from './Quests.js';
+import { MEALS, GEMS, GEM_MAX, gemText, gemCost, gemOutCost, gemsIn } from './Extras.js';
 import { TEMPERS } from './Beasts.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}assets/adventure/`;
@@ -109,8 +110,12 @@ export class AdventureUI {
     this.text('life', v.life.lastChild, `${fmt(Math.ceil(hp))} / ${fmt(st.maxHp)}`);
     this.text('n', v.potion.querySelector('b'), h.potions);
     const me = c.party.get(this.g.net.localId),
-      dots = (me?.dots || []).map((k) => [k, DOTS[k] || BUFFS[k]]).map(([, d]) => `<b style="--c:${d.color}">${d.icon} ${d.name}</b>`).join('') + (me?.counter ? '<b style="--c:#ffe27a">⚔️ Konter bereit</b>' : '');
-    if (this.cache.dots !== dots) v.dots.innerHTML = this.cache.dots = dots;
+      dots = (me?.dots || []).map((k) => [k, DOTS[k] || BUFFS[k]]).map(([, d]) => `<b style="--c:${d.color}">${d.icon} ${d.name}</b>`).join('') + (me?.counter ? '<b style="--c:#ffe27a">⚔️ Konter bereit</b>' : '') + this.mealHtml(h);
+    if (this.cache.dots !== dots) {
+      v.dots.innerHTML = this.cache.dots = dots;
+      // der Hinweis „E …“ rückt darüber
+      document.getElementById('hud').classList.toggle('has-dots', !!dots);
+    }
     // Symbole und Tasten, wenn sich Waffe, Level oder Belegung ändern
     const kind = h.gear.weapon.w,
       state = [kind, h.level >= SKILL_LEVEL, h.level >= ULT_LEVEL, ...['dodge', 'area', 'hook', 'scan', 'hero'].map((k) => this.key(k)), this.g.profile.look && JSON.stringify(this.g.profile.look)].join();
@@ -207,6 +212,18 @@ export class AdventureUI {
       })
       .join('');
   }
+  /** gegessenes Gericht mit Restzeit */
+  mealHtml(h) {
+    const m = h.meal?.left > 0 && MEALS[h.meal.k],
+      s = m && Math.ceil(h.meal.left);
+    return m ? `<b style="--c:${m.color}" title="${m.text}">${m.icon} ${m.name} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b>` : '';
+  }
+  gem(k) {
+    return `<i class="gem" style="--gc:${GEMS[k].color}"></i>`;
+  }
+  gems(g) {
+    return Object.keys(GEMS).filter((k) => g[k]).map((k) => `<span title="${GEMS[k].name}">${this.gem(k)} ${g[k]}</span>`).join('');
+  }
   mats(m) {
     return Object.entries(MATS)
       .map(([k, d]) => `<span class="ac-mat" title="${d.name}"><i style="background:${d.color}"></i>${fmt(m[k] || 0)}</span>`)
@@ -256,6 +273,8 @@ export class AdventureUI {
     }
     if (msg.sold) add(`<div><b>${escapeHtml(msg.sold[0])}</b><small>Tasche voll – verkauft für ${msg.sold[1]} Gold</small></div>`);
     if (msg.potion) add('<em>🧪</em><div><b>Heiltrank</b></div>');
+    if (msg.gem) add(`${this.gem(msg.gem)}<div><b style="color:${GEMS[msg.gem].color}">${GEMS[msg.gem].name}</b><small>Edelstein für den Schmied</small></div>`, 3, 5500);
+    if (msg.meat) add(`<em>🥩</em><div><b>+${msg.meat} Fleisch</b><small>Im Beutel: ${this.c.hero.food.meat}</small></div>`);
   }
 
   levelUp(level) {
@@ -516,12 +535,12 @@ export class AdventureUI {
     this.g.ui.refresh();
   }
 
-  tile(it, { bag = false, slot = null } = {}) {
+  tile(it, { bag = false, slot = null, act = 'pick', on = it && this.sel === it.id } = {}) {
     if (!it) return `<div class="hi empty" ${slot ? `data-slot="${slot}"` : ''}>${slot ? `<img src="${slotUrl(slot)}" alt=""><small>${SLOTS[slot].name}</small>` : ''}</div>`;
     const h = this.c.hero,
       r = RARITIES[it.r],
       up = bag && it.l <= h.level && itemPower(it) > itemPower(h.gear[it.s]);
-    return `<button class="hi ${this.sel === it.id ? 'on' : ''} ${bag && it.l > h.level ? 'high' : ''}" style="--rc:${r.color}" data-act="pick" data-arg="${escapeHtml(it.id)}" ${bag ? 'data-bag="1"' : `data-slot="${it.s}"`} data-title="${escapeHtml(itemName(it))}"><img src="${itemUrl(it)}" alt=""><small>${it.l}</small>${up ? '<b>▲</b>' : ''}</button>`;
+    return `<button class="hi ${on ? 'on' : ''} ${bag && it.l > h.level ? 'high' : ''}" style="--rc:${r.color}" data-act="${act}" data-arg="${escapeHtml(it.id)}" ${bag ? 'data-bag="1"' : `data-slot="${it.s}"`} data-title="${escapeHtml(itemName(it))}"><img src="${itemUrl(it)}" alt=""><small>${it.l}</small>${up ? '<b>▲</b>' : ''}${it.g ? `<u style="--gc:${GEMS[it.g.k].color}"></u>` : ''}</button>`;
   }
 
   /** Beschreibung eines Stücks, auf Wunsch im Vergleich zum Angelegten */
@@ -540,6 +559,7 @@ export class AdventureUI {
     return `<div class="hd-head"><img src="${itemUrl(it)}" alt=""><div><h3 style="color:${r.color}">${escapeHtml(itemName(it))}</h3><div class="muted">${r.name} · ${SLOTS[it.s].name} · Level ${it.l}</div></div></div>
       <div class="hd-rows">${rows}</div>
       ${w ? `<div class="hd-note"><b>${w.name}</b> · ${fmtDec(1 / w.every)} Schläge/s<br><b>Eigenheit</b>: ${w.perk}</div><div class="hd-skills">${short ? '' : [['s', w.special, 'RMT', 1], ['k', w.skill, this.key('hook'), SKILL_LEVEL], ['u', w.ult, this.key('scan'), ULT_LEVEL]].map(([k, a, key, from]) => `<div class="${this.c.hero.level < from ? 'lock' : ''}"><i>${skillIcon(`${it.w}_${k}`)}</i><div><b>${a.name}</b> <span class="key">${key}</span>${this.c.hero.level < from ? `<em>Ab Level ${from}</em>` : ''}<small>${a.desc}</small></div></div>`).join('')}</div>` : ''}
+      ${it.g ? `<div class="hd-note" style="color:${GEMS[it.g.k].color}">${this.gem(it.g.k)} ${GEMS[it.g.k].name} ${'★'.repeat(it.g.n)}<br><span>${gemText(it.g)}</span></div>` : ''}
       ${it.c ? `<div class="hd-note" style="color:${SETS[it.c].color}">Set: ${SETS[it.c].name}</div>` : ''}`;
   }
 
@@ -612,7 +632,41 @@ export class AdventureUI {
 
   footHtml() {
     const h = this.c.hero;
-    return `<div class="hero-foot"><span class="credits">🪙 ${fmt(h.gold)}</span>${this.mats(h.mat)}<span class="grow"></span><span>🧪 ${h.potions}</span>${FORAGE_KEYS.filter((k) => h.food[k]).map((k) => `<span title="${FORAGE[k].name}">${FORAGE[k].icon} ${h.food[k]}</span>`).join('')}</div>`;
+    return `<div class="hero-foot"><span class="credits">🪙 ${fmt(h.gold)}</span>${this.mats(h.mat)}<span class="grow"></span><span>🧪 ${h.potions}</span>${this.gems(h.gems)}${FOOD_KEYS.filter((k) => h.food[k]).map((k) => `<span title="${FOOD[k].name}">${FOOD[k].icon} ${h.food[k]}</span>`).join('')}</div>`;
+  }
+
+  /** Schmied: Edelsteine in Waffen setzen */
+  gemHtml() {
+    const h = this.c.hero,
+      list = [h.gear.weapon, ...h.bag.filter((it) => it.s === 'weapon').sort((a, b) => b.r - a.r || itemPower(b) - itemPower(a))],
+      it = list.find((x) => x.id === this.gemSel) || list[0],
+      cost = gemCost(it),
+      step = (k, n) => `<small class="${it.g?.n >= n ? 'has' : ''}">${'★'.repeat(n)} ${GEMS[k].text(GEMS[k].by[n - 1])}</small>`;
+    return `<div class="smith"><div class="grow">
+        <div class="section-title">Waffe</div>
+        <div class="gem-list">${list.map((x) => this.tile(x, { act: 'gemPick', on: x === it })).join('')}</div>
+        <div class="section-title">Edelstein</div>
+        <div class="gem-rows">${Object.entries(GEMS).map(([k, g]) => {
+          const mine = it.g?.k === k,
+            other = it.g && !mine;
+          return `<div class="srow gemrow ${mine ? 'on' : ''}" style="--gc:${g.color}">${this.gem(k)}<div class="grow"><b>${g.name} <small>× ${h.gems[k]}</small></b>${[1, 2, 3].map((n) => step(k, n)).join('')}</div>${mine && !cost ? '<em class="good">Fertig geschliffen</em>' : `<button class="primary" data-act="gem" data-arg="${k}" ${other || h.gems[k] < cost.gems || h.gold < cost.gold ? 'disabled' : ''}>${mine ? `Auf Stufe ${cost.n}` : 'Einsetzen'}<span>${this.gem(k)} ${cost.gems} <span class="credits">🪙 ${fmt(cost.gold)}</span></span></button>`}</div>`;
+        }).join('')}</div>
+        <p class="muted hd-tip">Eine Waffe trägt eine Sorte Edelstein in bis zu ${GEM_MAX} Stufen. Steine findest du in den Truhen der Dungeons und bei Anführern. Verkaufst oder zerlegst du die Waffe, bekommst du sie zurück.</p>
+      </div>
+      <div class="hero-side">${this.detail(it, null, true)}
+        ${it.g ? `<div class="hd-act"><button data-act="gemOut" ${h.gold < gemOutCost(it) ? 'disabled' : ''}>${gemsIn(it) === 1 ? 'Edelstein' : `${gemsIn(it)} Edelsteine`} herauslösen <span class="credits">🪙 ${fmt(gemOutCost(it))}</span></button></div>` : ''}</div>
+    </div>`;
+  }
+  gemActions() {
+    const id = () => [this.c.hero.gear.weapon, ...this.c.hero.bag].find((x) => x.id === this.gemSel)?.id || this.c.hero.gear.weapon.id;
+    return {
+      gemPick: (x) => {
+        this.gemSel = x;
+        this.g.ui.refresh();
+      },
+      gem: (k) => this.g.net.sendToHost({ t: 'hGem', id: id(), k }),
+      gemOut: () => this.g.net.sendToHost({ t: 'hGem', id: id(), out: true }),
+    };
   }
 
   smithHtml() {

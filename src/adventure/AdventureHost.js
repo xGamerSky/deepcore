@@ -18,6 +18,7 @@ import { BEASTS, TEMPERS, TURN_AT } from './Beasts.js';
 import { SPECIES, bodySize } from '../world/Animals.js';
 import { AnimalBody } from '../world/AnimalBody.js';
 import { SMITH_MAX } from './Quests.js';
+import { GEMS, GEM_BURN, GEM_COLD, GEM_DROP, GEM_LEECH, gemCost, gemOutCost, gemPower, gemsIn, rollGem } from './Extras.js';
 
 const PER_PLAYER = 11, // so viele Monster um jeden Spieler
   SPAWN = [26, 58], // Abstand beim Erscheinen (m)
@@ -146,11 +147,14 @@ export class AdventureHost {
       }
     }
     for (const m of [...this.mobs.values()]) {
-      const d = m.dot;
-      if (!d || (d.t -= dt) > 0) continue;
-      d.t += 1;
-      if (--d.n <= 0) m.dot = null;
-      this.wound(m, Math.max(1, Math.round(d.dmg)), d.pl, d.k);
+      // eigenes Gift oder Feuer der Waffe und der Brand des Feuerrubins laufen nebeneinander
+      for (const f of ['dot', 'gem']) {
+        const d = m[f];
+        if (!d || (d.t -= dt) > 0) continue;
+        d.t += 1;
+        if (--d.n <= 0) m[f] = null;
+        this.wound(m, Math.max(1, Math.round(d.dmg)), d.pl, d.k);
+      }
     }
   }
 
@@ -358,6 +362,11 @@ export class AdventureHost {
     return false;
   }
 
+  /** Tempo eines Monsters; Frost bremst es */
+  pace(m) {
+    return MOBS[m.k].speed * (m.cold > this.time ? m.coldK : 1);
+  }
+
   think(m, dt, players) {
     const def = MOBS[m.k],
       B = bodyOf(m);
@@ -420,7 +429,7 @@ export class AdventureHost {
       m.s = 'idle';
       if (dir != null) {
         m.yaw = dir;
-        if (this.step(m, Math.sin(dir), Math.cos(dir), def.speed * (m.home ? 1 : 0.4) * dt)) m.s = 'walk';
+        if (this.step(m, Math.sin(dir), Math.cos(dir), this.pace(m) * (m.home ? 1 : 0.4) * dt)) m.s = 'walk';
       }
       return;
     }
@@ -477,16 +486,16 @@ export class AdventureHost {
         m.s = 'wind';
         m.wait = def.wind;
         m.spit = false;
-      } else if (def.shot && d < 6 + B.r) m.s = this.step(m, -dx, -dz, def.speed * 0.7 * dt) ? 'walk' : 'idle';
+      } else if (def.shot && d < 6 + B.r) m.s = this.step(m, -dx, -dz, this.pace(m) * 0.7 * dt) ? 'walk' : 'idle';
       // steht der Held schon im Körper: Platz machen
-      else if (d < gap - (def.temper ? 0.35 : 0.2)) m.s = this.step(m, -dx, -dz, def.speed * 0.6 * dt) ? 'walk' : 'idle';
+      else if (d < gap - (def.temper ? 0.35 : 0.2)) m.s = this.step(m, -dx, -dz, this.pace(m) * 0.6 * dt) ? 'walk' : 'idle';
       // zwischen zwei Schlägen nachrücken, statt an der Grenze der Reichweite stehen zu bleiben
-      else if (!def.temper && !def.shot && d > gap + (reach - gap) * 0.4) m.s = this.step(m, dx, dz, def.speed * 0.6 * dt) ? 'walk' : 'idle';
+      else if (!def.temper && !def.shot && d > gap + (reach - gap) * 0.4) m.s = this.step(m, dx, dz, this.pace(m) * 0.6 * dt) ? 'walk' : 'idle';
       else m.s = 'idle';
       m.stuck = 0;
       return;
     }
-    const go = Math.min(def.speed * (m.rush > this.time ? 2.6 : 1) * dt, d - gap);
+    const go = Math.min(this.pace(m) * (m.rush > this.time ? 2.6 : 1) * dt, d - gap);
     // unerreichbar über oder unter ihm zählt auch als festgefahren
     if (go > 0.001 && this.step(m, dx, dz, go)) {
       m.s = 'walk';
@@ -530,7 +539,7 @@ export class AdventureHost {
     // hier ist jetzt sein neuer Platz
     m.hx = m.x;
     m.hz = m.z;
-    if (this.step(m, dx, dz, def.speed * (f.hit ? 1 : 0.8) * dt)) {
+    if (this.step(m, dx, dz, this.pace(m) * (f.hit ? 1 : 0.8) * dt)) {
       m.yaw = Math.atan2(m.x - x, m.z - z);
       m.s = 'walk';
       m.stuck = 0;
@@ -564,14 +573,13 @@ export class AdventureHost {
 
   /** Angreifer einer Burg: durchs Tor zum Banner; hängen geblieben, geht es am Tor weiter */
   march(m, dt) {
-    const def = MOBS[m.k],
-      to = this.towns.goal(m);
+    const to = this.towns.goal(m);
     m.s = 'idle';
     if (!to) return;
     const dx = to.x - m.x,
       dz = to.z - m.z;
     m.yaw = Math.atan2(dx, dz);
-    if (this.step(m, dx, dz, def.speed * 0.75 * dt)) {
+    if (this.step(m, dx, dz, this.pace(m) * 0.75 * dt)) {
       m.s = 'walk';
       m.stuck = 0;
     } else if ((m.stuck = (m.stuck || 0) + dt) > 5) {
@@ -711,8 +719,18 @@ export class AdventureHost {
       m.stun = Math.max(m.stun, 0.35);
     }
     if (dot && this.rnd() < dot.chance) m.dot = { k: dot.k, dmg: n * dot.dmg, n: dot.n, t: 1, pl };
-    if (dance && h.hp > 0 && h.hp < st.maxHp) {
-      h.hp = Math.min(st.maxHp, h.hp + n * st.weapon.ult.dance);
+    // Edelstein in der Waffe
+    const gem = h.gear.weapon.g?.k,
+      power = gemPower(h.gear.weapon, gem);
+    if (gem === 'fire' && this.rnd() < power) m.gem = { k: 'burn', dmg: n * GEM_BURN.dmg, n: GEM_BURN.n, t: 1, pl };
+    if (gem === 'ice') {
+      if (!(m.cold > this.time)) this.fx.push(['cold', m.id]);
+      m.cold = this.time + GEM_COLD;
+      m.coldK = 1 - power * (m.e === 2 ? 0.5 : 1);
+    }
+    const leech = (dance ? n * st.weapon.ult.dance : 0) + (gem === 'blood' ? Math.min(n * power, st.maxHp * GEM_LEECH) : 0);
+    if (leech && h.hp > 0 && h.hp < st.maxHp) {
+      h.hp = Math.min(st.maxHp, h.hp + leech);
       pl.adv.dirty = true;
     }
     this.fx.push(['hit', m.id, n, c ? 1 : 0, pl.id, open ? 1 : 0]);
@@ -751,7 +769,7 @@ export class AdventureHost {
       calm = MOBS[m.k].temper === 'calm';
     for (const pl of team) {
       const h = this.hero(pl);
-      const xp = mobXp(m.k, m.l, m.e, h.level),
+      const xp = Math.round(mobXp(m.k, m.l, m.e, h.level) * heroStats(h).learn),
         gold = Math.round((2 + m.l * 1.6) * (0.7 + this.rnd() * 0.6) * [1, 5, 14][m.e] * (T?.gold ?? 1) * (1 + heroStats(h).greed / 100));
       h.kills++;
       h.gold += gold;
@@ -761,6 +779,9 @@ export class AdventureHost {
         h.potions++;
         loot.potion = 1;
       }
+      // Tiere geben Fleisch fürs Lagerfeuer
+      if (T) h.food.meat += loot.meat = bodyOf(m).r > 0.55 || m.e ? 2 : 1;
+      if (m.e === 1 && this.rnd() < GEM_DROP) h.gems[(loot.gem = rollGem(this.rnd))]++;
       // friedliche Tiere tragen keine Ausrüstung bei sich
       if (!calm) h.dry++;
       if (!calm && (this.rnd() < (m.e ? 1 : 0.17) || h.dry >= DRY_MAX(h.level))) {
@@ -1083,7 +1104,7 @@ export class AdventureHost {
   /** schwächer als das Angelegte und nicht besonders selten: darf „alles Schwächere“ mitnehmen */
   worse(h, it) {
     const worn = h.gear[it.s];
-    return it.r < EPIC && worn && (it.s !== 'weapon' || it.w === worn.w) && itemPower(it) <= itemPower(worn);
+    return it.r < EPIC && !it.g && worn && (it.s !== 'weapon' || it.w === worn.w) && itemPower(it) <= itemPower(worn);
   }
 
   /** Verwerten: Stücke aus der Tasche verkaufen (Gold) oder zerlegen (Eisen, Stahl, Titan); all: alles Schwächere */
@@ -1095,6 +1116,8 @@ export class AdventureHost {
     if (msg.sell ? !this.towns.npc(pl, msg.npc, 'merchant') : !this.towns.smithNear(pl)) return this.host.fail(pl.id, msg.sell ? 'Verkaufen kannst du nur bei einem Händler.' : 'Zerlegen kann nur ein Schmied.');
     h.bag = h.bag.filter((it) => !out.includes(it));
     const got = { t: 'scrapped', n: out.length };
+    // eingesetzte Steine gehen nicht verloren
+    for (const it of out) if (it.g) h.gems[it.g.k] += gemsIn(it);
     if (msg.sell) h.gold += got.gold = out.reduce((s, it) => s + itemGold(it), 0);
     else {
       got.mat = { e: 0, s: 0, t: 0 };
@@ -1121,6 +1144,33 @@ export class AdventureHost {
     const it = makeItem(this.rnd, h.level, { slot, weapon: slot === 'weapon' ? msg.w : null, rarity: r, set: msg.set || (slot === 'weapon' ? WEAPONS[msg.w].set : null) });
     h.bag.push(it);
     this.say(pl, { t: 'crafted', item: it });
+    this.send(pl);
+  }
+
+  /** Edelstein in eine Waffe setzen, eine Stufe weiter schleifen oder alle wieder herauslösen */
+  onGem(pl, msg) {
+    const h = this.hero(pl),
+      it = [h.gear.weapon, ...h.bag].find((x) => x.id === msg.id && x.s === 'weapon');
+    if (!it) return;
+    if (!this.towns.smithNear(pl)) return this.host.fail(pl.id, 'Dafür brauchst du einen Schmied.');
+    if (msg.out) {
+      if (!it.g) return;
+      const gold = gemOutCost(it);
+      if (h.gold < gold) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
+      h.gold -= gold;
+      h.gems[it.g.k] += gemsIn(it);
+      delete it.g;
+    } else {
+      const k = it.g?.k || String(msg.k),
+        cost = gemCost(it);
+      if (!Object.hasOwn(GEMS, k) || !cost) return;
+      if (h.gems[k] < cost.gems) return this.host.fail(pl.id, 'Dafür fehlen dir Edelsteine.');
+      if (h.gold < cost.gold) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
+      h.gems[k] -= cost.gems;
+      h.gold -= cost.gold;
+      it.g = { k, n: cost.n };
+    }
+    this.say(pl, { t: 'gemmed', item: it });
     this.send(pl);
   }
 
@@ -1216,6 +1266,9 @@ export class AdventureHost {
       case 'hCraft':
         this.onCraft(pl, msg);
         return true;
+      case 'hGem':
+        if (this.hero(pl).hp > 0) this.onGem(pl, msg);
+        return true;
       case 'hRespawn':
         this.onRespawn(pl);
         return true;
@@ -1235,12 +1288,16 @@ export class AdventureHost {
     for (const pl of all) {
       const h = this.hero(pl),
         a = pl.adv;
-      a.stamina = Math.min(STAMINA.max, a.stamina + STAMINA.regen * dt);
+      if (h.meal && h.hp > 0 && (h.meal.left -= dt) <= 0) {
+        h.meal = null;
+        a.dirty = true;
+      }
       const st = heroStats(h);
+      a.stamina = Math.min(STAMINA.max, a.stamina + STAMINA.regen * st.stam * dt);
       if (h.hp > st.maxHp) h.hp = st.maxHp;
       if (h.hp > 0 && h.hp < st.maxHp) {
         // außerhalb des Kampfes geht es deutlich schneller
-        h.hp = Math.min(st.maxHp, h.hp + st.regen * (this.time - a.hitAt > 6 ? 1 + st.maxHp * 0.02 : 0.35) * dt);
+        h.hp = Math.min(st.maxHp, h.hp + st.regen * (this.time - a.hitAt > 6 ? 1 + st.maxHp * 0.02 : 0.35) * dt + st.maxHp * st.feed * dt);
       }
     }
     // neue und beigetretene Helden einmal allen melden

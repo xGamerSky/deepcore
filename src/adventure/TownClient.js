@@ -12,6 +12,8 @@ import { FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, npcInfo, np
 import { itemName, RESCUE } from './Rules.js';
 import { TownUI } from './TownUI.js';
 import { Coach } from './Coach.js';
+import { MEALS } from './Extras.js';
+import { Fire } from './Fire.js';
 
 const SEE = 52, // so weit sieht man Bewohner (m)
   FIGURES = 16, // höchstens so viele gleichzeitig
@@ -135,6 +137,23 @@ export class TownClient {
     o.av.dispose();
     o.tag.remove();
     this.people.delete(k);
+  }
+
+  /** Lagerfeuer in der Nähe: brennt und wirft Funken */
+  burn(scan) {
+    const p = this.g.player.pos;
+    if (scan) {
+      const s = this.sites.town(p.x, p.z, 40) || this.sites.near('small', p.x, p.z),
+        f = s && Math.hypot(s.x - p.x, s.z - p.z) < s.r + 70 && s.ready().cook,
+        d = f ? Math.hypot(f.x - p.x, f.z - p.z) : 99;
+      if (this.fire && (d > 80 || this.fire.at !== f)) {
+        this.fire.dispose();
+        this.fire = null;
+      }
+      if (d < 70 && !this.fire) this.fire = Object.assign(new Fire(this.g.scene, f, this.painted()), { at: f });
+      if (d < 24) this.g.effects.burst(f.x + (Math.random() - 0.5) * 0.5, f.y + (f.pot ? 0.6 : 1.4), f.z + (Math.random() - 0.5) * 0.5, Math.random() < 0.5 ? '#ff8a2e' : '#ffd060', 1, 0.3);
+    }
+    this.fire?.update(this.time);
   }
 
   /** Gespanne der Kutscher in Sichtweite; durch sie läuft man nicht hindurch */
@@ -381,6 +400,8 @@ export class TownClient {
       if (s < bs) [best, bs] = [o, s];
     }
     if (best) return { kind: 'site', label: `<span class="key">E</span>${escapeHtml(best.npc.name)} ansprechen`, act: () => this.ui.talk(best) };
+    const fire = this.sites.fireAt(p.x, p.y, p.z);
+    if (fire && Math.cos(Math.atan2(fire.x - p.x, fire.z - p.z) - yaw) > 0.3) return { kind: 'site', label: '<span class="key">E</span>Kochen am Lagerfeuer', act: () => this.ui.cook() };
     // Früchte, Pilze und Kräuter: aufheben, was vor einem liegt
     let find = null,
       fs = 99;
@@ -459,6 +480,13 @@ export class TownClient {
         }
         return true;
       }
+      case 'cooked': {
+        const m = MEALS[msg.k];
+        if (m.potion) ui.feed(`<em>${m.icon}</em><div><b>+${m.potion} ${m.name}</b><small>Im Beutel: ${this.hero.potions}</small></div>`);
+        else g.ui.toast(msg.by ? `${m.icon} ${msg.by} teilt mit dir: ${m.name}` : `${m.icon} ${m.name}: ${m.text}`, 'good');
+        this.c.sfx(m.potion ? 'magic' : 'cook');
+        return true;
+      }
       case 'travel':
         this.ui.ride(msg);
         return true;
@@ -528,8 +556,10 @@ export class TownClient {
       this.moveCoaches(true);
       if ((this.slow = (this.slow || 0) + 1) % 5 === 0) this.findAround();
       this.ui.hud();
+      this.burn(true);
     }
     this.moveCoaches(false);
+    this.burn(false);
     this.movePeople(dt, at);
     this.marksOn = this.marksOn.filter((m) => {
       m.t += dt;
@@ -545,6 +575,7 @@ export class TownClient {
   dispose() {
     for (const [k, o] of [...this.people]) this.drop(k, o);
     for (const o of this.coaches.values()) o.dispose();
+    this.fire?.dispose();
     document.getElementById('adv-ride')?.remove();
     for (const o of this.finds.values()) o.mesh?.dispose();
     for (const m of this.marksOn) for (const x of m.all) x.dispose();

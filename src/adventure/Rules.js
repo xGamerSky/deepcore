@@ -9,6 +9,7 @@
  */
 
 import { BEASTS, TEMPERS } from './Beasts.js';
+import { GEMS, goodGem, loadMeal, mealAdd } from './Extras.js';
 
 export const isAdventure = (state) => state?.meta?.mode === 'adventure';
 
@@ -200,7 +201,11 @@ export function newHero() {
     deaths: 0,
     /** Siege seit dem letzten Fund: Wer länger leer ausgeht, findet sicher etwas */
     dry: 0,
-    food: { apple: 0, berry: 0, shroom: 0, herb: 0 },
+    food: { apple: 0, berry: 0, shroom: 0, herb: 0, meat: 0 },
+    /** Edelsteine für Waffen */
+    gems: { fire: 0, ice: 0, blood: 0 },
+    /** gegessenes Gericht { k, left: Sekunden } */
+    meal: null,
     quests: [],
     /** erledigte Aufträge je Bewohner: Davon hängt sein nächstes Angebot ab */
     rounds: {},
@@ -223,7 +228,7 @@ export function newHero() {
 export function loadHero(h) {
   if (!h || typeof h !== 'object') return newHero();
   const n = (v, lo, hi, def) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def);
-  const good = (it) => it && Object.hasOwn(SLOTS, it.s) && RARITIES[it.r] && typeof it.id === 'string' && Number.isInteger(it.n) && it.l >= 1 && it.l <= MAX_LEVEL && (it.s !== 'weapon' || Object.hasOwn(WEAPONS, it.w)) && (!it.c || Object.hasOwn(SETS, it.c)) && ['d', 'h', 'k', 'a', 'sp'].every((k) => it[k] === undefined || Number.isFinite(it[k]));
+  const good = (it) => it && goodGem(it) && Object.hasOwn(SLOTS, it.s) && RARITIES[it.r] && typeof it.id === 'string' && Number.isInteger(it.n) && it.l >= 1 && it.l <= MAX_LEVEL && (it.s !== 'weapon' || Object.hasOwn(WEAPONS, it.w)) && (!it.c || Object.hasOwn(SETS, it.c)) && ['d', 'h', 'k', 'a', 'sp'].every((k) => it[k] === undefined || Number.isFinite(it[k]));
   const gear = {};
   for (const s of SLOT_KEYS) if (good(h.gear?.[s]) && h.gear[s].s === s) gear[s] = h.gear[s];
   if (!gear.weapon) gear.weapon = newHero().gear.weapon;
@@ -239,6 +244,8 @@ export function loadHero(h) {
   return {
     level: Math.floor(n(h.level, 1, MAX_LEVEL, 1)), xp: n(h.xp, 0, 1e9, 0), gold: int(h.gold, 1e12), hp: n(h.hp, 0, 1e6, 100), potions: int(h.potions, MAX_POTIONS), mat, gear, bag: (Array.isArray(h.bag) ? h.bag : []).filter(good).slice(0, BAG_SIZE), kills: int(h.kills), deaths: int(h.deaths), dry: int(h.dry),
     food: Object.fromEntries(Object.keys(fresh.food).map((k) => [k, int(h.food?.[k])])),
+    gems: Object.fromEntries(Object.keys(GEMS).map((k) => [k, int(h.gems?.[k])])),
+    meal: loadMeal(h.meal),
     quests,
     rounds: Object.fromEntries(Object.entries(obj(h.rounds)).filter(([, v]) => Number.isInteger(v) && v > 0).slice(0, 2000)),
     done: int(h.done), dungeons: int(h.dungeons), raids: int(h.raids),
@@ -282,12 +289,13 @@ export function heroStats(h) {
     cap = SETS[set.active] || NO_SET,
     weapon = WEAPONS[h.gear.weapon?.w] || WEAPONS.sword,
     pet = PET_ADD[h.pet] || {},
-    more = (1 + (set.dmg + (pet.dmg || 0)) / 100) * (1 + (set.divine || 0) / 100),
+    meal = mealAdd(h),
+    more = (1 + (set.dmg + (pet.dmg || 0) + (meal.dmg || 0)) / 100) * (1 + (set.divine || 0) / 100),
     spread = Math.round((h.gear.weapon?.d || 0) * (h.gear.weapon?.sp || 0));
   const lo = (3 + l * 2 + sum.d - spread) * more,
     hi = (5 + l * 3 + sum.d + spread) * more;
   return {
-    maxHp: Math.round((100 + l * 22 + sum.h) * (1 + (set.hp + (pet.hp || 0)) / 100) * (1 + (set.divine || 0) / 100)),
+    maxHp: Math.round((100 + l * 22 + sum.h) * (1 + (set.hp + (pet.hp || 0) + (meal.hp || 0)) / 100) * (1 + (set.divine || 0) / 100)),
     armor: sum.a,
     /** Schaden vor dem Waffenfaktor */
     min: Math.max(1, Math.round(lo)),
@@ -301,6 +309,10 @@ export function heroStats(h) {
     dodge: set.dodge,
     every: weapon.every,
     regen: 1 + h.level * 0.25,
+    /** durch das letzte Essen: Ausdauer je Sekunde (Faktor), Leben je Sekunde (Anteil), Erfahrung (Faktor) */
+    stam: 1 + (meal.stam || 0) / 100,
+    feed: (meal.heal || 0) / 100,
+    learn: 1 + (meal.xp || 0) / 100,
     set,
     weapon,
   };
