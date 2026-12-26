@@ -173,7 +173,7 @@ export class AdventureSites extends Sites {
       if (s?.kind !== 'dungeon' || Math.max(Math.abs(s.x - x), Math.abs(s.z - z)) > s.r) continue;
       const d = s.ready().dungeon;
       const stairs = Math.abs(s.x - x) < 8 && z - s.z > -8 && z - s.z < d.neck;
-      if (stairs || Math.hypot(s.x - x, s.z - z) < 14 ? y < s.y + 9 && y > d.floor - 4 : y < d.floor + 12 && y > d.floor - 4) return s;
+      if (stairs || Math.hypot(s.x - x, s.z - z) < 14 ? y < s.y + 9 && y > d.floor - 4 : y < d.floor + d.tall && y > d.floor - 4) return s;
     }
     return null;
   }

@@ -1,4 +1,4 @@
-/** Dungeons auf der Seite des Spielers, Teil 2: Runensteine, lose Mauer, Geheimkammer, Blutstein und das Bild der Fallen. */
+/** Dungeons auf der Seite des Spielers, Teil 2: Runensteine, lose Mauer, Truhen der Nebenräume, Blutstein und das Bild der Fallen. */
 import { MeshBuilder, Color3 } from '../core/babylon.js';
 import { RUNES } from './world/DeepDungeons.js';
 import { BACK } from './Extras.js';
@@ -18,8 +18,12 @@ const MOODS = {
   frost: mood(0.5, '#c4e6ff', '#0f2c48', 0.02),
   shadow: mood(0.4, '#cdb6ff', '#170d2a', 0.022),
   ember: mood(0.56, '#ffb98a', '#2c0f06', 0.02),
+  spider: mood(0.36, '#e6ecd2', '#12160f', 0.024),
+  goblin: mood(0.36, '#ffd9a0', '#1a120a', 0.022),
+  orc: mood(0.38, '#ffc49a', '#20100a', 0.022),
+  rune: mood(0.42, '#cfd6ff', '#10142c', 0.02),
 };
-const PLAIN = mood(0.2, '#ffe2bd', '#0d0c10', 0.036);
+const PLAIN = mood(0.36, '#ffe2bd', '#14110f', 0.022);
 const E = '<span class="key">E</span>';
 
 export class DeepClient {
@@ -48,16 +52,19 @@ export class DeepClient {
       if (this.g.state.meta.dungeons?.[s.key]) return { kind: 'info', label: 'Blutstein · der Dungeon ist gerade leer' };
       return { kind: 'site', label: `${E}Schweren Modus ${this.hard.has(s.key) ? 'ausschalten' : 'einschalten'} 💀`, act: this.send('hHard') };
     }
-    const q = d.deep;
-    if (!q) return null;
+    const q = d.deep,
+      full = (k) => !(this.empty.get(k) > Date.now()),
+      i = d.finds.findIndex((o) => near(o));
+    if (i >= 0 && full(`${s.key}#${i}`)) return { kind: 'site', label: `${E}Truhe öffnen`, act: this.send('hFind', { i }) };
     const get = (x, y, z) => this.g.state.world.getBlock(x, y, z);
-    if (get(...q.gate[0])) {
+    if (q.gate.length && get(...q.gate[0])) {
       const i = q.runes.findIndex((o) => near(o));
       if (i >= 0) return { kind: 'site', label: `${E}Runenstein berühren (${RUNES[q.runes[i].c].name})`, act: this.send('hRune', { i }) };
       if (near(q.gateAt, 4.2)) return { kind: 'info', label: 'Verschlossen: Berühre die Runensteine in der Reihenfolge über dem Tor' };
     }
+    if (!q.hoard) return null;
     if (near(q.looseAt, 2.6, 0.7) && get(...q.loose[0])) return { kind: 'site', label: `${E}Lose Mauer eindrücken`, act: this.send('hHoard') };
-    if (near(q.hoard) && !(this.empty.get(s.key) > Date.now())) return { kind: 'site', label: `${E}Versteckte Truhe öffnen`, act: this.send('hHoard') };
+    if (near(q.hoard) && full(s.key)) return { kind: 'site', label: `${E}Versteckte Truhe öffnen`, act: this.send('hHoard') };
     return null;
   }
 
@@ -69,10 +76,12 @@ export class DeepClient {
       this.c.ui.banner('Das Tor ist offen', 'Dahinter wartet der Endgegner', 'good');
       g.sound.play('fanfare');
     } else if (msg.op === 'rune') this.c.ui.float('Falsche Rune! Alle erlöschen', 'warn');
-    else if (msg.op === 'hoard') {
-      const p = g.player.pos;
-      this.empty.set(this.w.sites.dungeonAt(p.x, p.y, p.z)?.key, Date.now() + BACK);
-      this.w.ui.reward('Geheimkammer', msg);
+    else if (msg.op === 'hoard' || msg.op === 'find') {
+      const p = g.player.pos,
+        k = this.w.sites.dungeonAt(p.x, p.y, p.z)?.key,
+        find = msg.op === 'find';
+      this.empty.set(find ? `${k}#${msg.i}` : k, Date.now() + BACK);
+      this.w.ui.reward(find ? 'Truhe gefunden' : 'Geheimkammer', msg);
     }
   }
 

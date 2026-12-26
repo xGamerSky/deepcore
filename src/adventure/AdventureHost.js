@@ -23,6 +23,7 @@ import { GEMS, GEM_BURN, GEM_COLD, GEM_DROP, GEM_LEECH, gemCost, gemOutCost, gem
 const PER_PLAYER = 11, // so viele Monster um jeden Spieler
   SPAWN = [26, 58], // Abstand beim Erscheinen (m)
   DROP = 95, // weiter weg von allen: verschwindet
+  DEN_WAIT = 6, // so lange wartet ein Endgegner auf jemanden, der aus seiner Halle flieht (s)
   LEASH = 48, // so weit läuft ein Monster seinem Platz davon
   HERD = { max: 12, near: 100, dist: [58, 88], first: [26, 70], drop: 125, group: 5 }, // Tiere um jeden Spieler; first: gleich nach dem Betreten
   ANGRY = 14, // so lange bleibt ein geschlagenes Tier wütend (s)
@@ -31,6 +32,9 @@ const PER_PLAYER = 11, // so viele Monster um jeden Spieler
 const LEAF = new Set(BLOCKS.filter((b) => b?.key?.startsWith('leaves')).map((b) => b.id)),
   EYE = 2.3; // höchstens so weit oben liegt der Blick, sonst sähen Riesen im Wald nichts
 const r2 = (v) => Math.round(v * 100) / 100;
+
+/** in der Halle eines Endgegners? pad: Rand dazu */
+const inDen = (d, x, z, pad) => Math.max(Math.abs(x - d.x), Math.abs(z - d.z)) < d.h + 0.5 + pad;
 
 export class AdventureHost {
   constructor(host, rnd = Math.random) {
@@ -326,14 +330,16 @@ export class AdventureHost {
   step(m, dx, dz, dist) {
     const def = MOBS[m.k],
       B = bodyOf(m),
-      // durchs Burgtor und durch die Gänge ducken sich auch die Größten
-      h = m.raid || m.crypt ? Math.min(B.h, 4) : B.h,
+      // durchs Burgtor ducken sich auch die Größten, in Dungeons sind alle Gänge hoch genug
+      h = m.raid ? Math.min(B.h, 4) : B.h,
       len = Math.hypot(dx, dz) || 1;
     const go = (ax, az) => {
       const x = m.x + ax,
         z = m.z + az;
       // Siedlungen sind tabu, außer bei einem Überfall
       if (!m.raid && !m.crypt && this.towns.sites.town(x, z)) return false;
+      // Endgegner verlassen ihre Halle nicht
+      if (m.den && !inDen(m.den, x, z, -B.r * 0.7)) return false;
       const y = def.temper ? this.body.step(m, x, z, bodySize(SPECIES[def.sp])) : this.floor(x, z, m.y, h, 1, 3);
       if (y === null) return false;
       // Kanten: auch vorn am Körper muss Platz sein
@@ -396,7 +402,7 @@ export class AdventureHost {
     if (!pl) {
       m.target = null;
       // friedliche und ausgeglichene Tiere suchen sich keine Gegner
-      let best = tame ? 0 : m.raid ? 12 : m.crypt && m.e === 2 ? 15 : def.see;
+      let best = tame ? 0 : m.raid ? 12 : m.den ? m.den.h : def.see;
       for (const p of players) {
         // wer in einer Siedlung steht, ist vor den Monstern draußen sicher
         if (!m.raid && !m.crypt && p.adv?.town) continue;
@@ -410,7 +416,15 @@ export class AdventureHost {
       }
       if (pl && !pl.ally) this.fx.push(['see', m.id]);
     }
-    if (pl && !m.raid && Math.hypot(m.x - m.hx, m.z - m.hz) > (m.crypt ? (m.e === 2 ? 15 : 34) : m.spot ? 26 : LEASH)) {
+    if (m.den) {
+      // wer die Halle verlässt, wird noch kurz erwartet
+      m.lost = pl && !inDen(m.den, pl.p[0], pl.p[2], 3) ? (m.lost || 0) + dt : 0;
+      if (m.lost > DEN_WAIT) {
+        m.target = pl = null;
+        m.home = true;
+      }
+    }
+    if (pl && !m.raid && Math.hypot(m.x - m.hx, m.z - m.hz) > (m.den ? 99 : m.crypt ? 34 : m.spot ? 26 : LEASH)) {
       m.target = pl = null;
       m.home = true;
       if (tame) m.hate = {};

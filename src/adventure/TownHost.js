@@ -16,6 +16,7 @@ import { STORY } from './Story.js';
 import { EscortHost } from './EscortHost.js';
 import { SpotHost } from './SpotHost.js';
 import { DeepHost, HARD } from './DeepHost.js';
+import { DUNGEON_R } from './world/Dungeons.js';
 import { MEALS, FIRE_SHARE, canCook, rollGem } from './Extras.js';
 
 const TALK = 6, // so nah muss man einem Bewohner sein (m)
@@ -369,7 +370,7 @@ export class TownHost {
   dungeons(players) {
     const seen = new Map();
     for (const pl of players) {
-      const s = this.sites.nearest(pl.p[0], pl.p[2], 90, (q) => q.kind === 'dungeon');
+      const s = this.sites.nearest(pl.p[0], pl.p[2], DUNGEON_R + 40, (q) => q.kind === 'dungeon');
       if (s) seen.set(s.key, s);
     }
     for (const s of seen.values()) {
@@ -401,6 +402,7 @@ export class TownHost {
     this.deep.reset(c);
     for (const q of d.spawns) put(q, this.deep.kind(c, q.k), this.deep.level(c, d.level + (this.a.rnd() < 0.2 ? 1 : 0)), q.k !== d.boss.k && (q.e || this.a.rnd() < (c.hard ? HARD.elite : 0.08)) ? 1 : 0);
     c.boss = put(d.boss, d.boss.k, this.deep.level(c, d.level + 1), 2);
+    c.boss.den = d.boss.den;
   }
 
   bossDown(c, m, players) {
@@ -409,7 +411,7 @@ export class TownHost {
     // das Gefolge ergibt sich
     for (const id of [...c.mobs]) {
       const o = this.a.mobs.get(id);
-      if (o && Math.hypot(o.x - s.dungeon.boss.x, o.z - s.dungeon.boss.z) < 14) {
+      if (o && Math.hypot(o.x - s.dungeon.boss.x, o.z - s.dungeon.boss.z) < 22) {
         this.a.mobs.delete(id);
         c.mobs.delete(id);
         this.a.fx.push(['die', id]);
@@ -684,7 +686,7 @@ export class TownHost {
   }
 
   handle(pl, msg) {
-    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook', 'hRune', 'hHoard', 'hHard', 'hSpot', 'hHouse'].includes(msg.t);
+    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook', 'hRune', 'hHoard', 'hFind', 'hHard', 'hSpot', 'hHouse'].includes(msg.t);
     switch (msg.t) {
       case 'hQuest':
         this.onQuest(pl, msg);

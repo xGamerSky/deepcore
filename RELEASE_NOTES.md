@@ -10,7 +10,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Kutsche:** In jeder Siedlung bringt euch ein Kutscher gegen Gold dorthin zurück, wo ihr schon wart
 - **Aufhelfen:** Liegt ein Mitspieler am Boden, habt ihr 20 Sekunden Zeit, ihn mit E wieder auf die Beine zu bringen
 - **Aufträge:** Sammelt Früchte und Pilze mit E, jagt Monster und verdient Gold. Rote Aufträge führen in Dungeons
-- **Dungeons mit Endgegnern:** Zehn Arten, auch ohne Auftrag zu finden. Weicht den roten Flächen aus und holt euch Rüstung und Material aus der Truhe
+- **Große Dungeons mit Endgegnern:** Zehn Arten mit je 8 bis 12 Räumen, auch ohne Auftrag zu finden. Seht euch um: Abseits des Wegs liegen Truhen und Geheimkammern. Weicht den roten Flächen aus und holt euch Rüstung und Material aus der Truhe
 - **Vier tiefe Dungeons ab Level 23:** Mit Fallen, Runentor und Geheimkammer. Wem das nicht reicht, der schaltet am Blutstein den schweren Modus ein
 - **Unterwegs entdecken:** Monsterlager mit Beute, überfallene Händler und Schreine, die euch für eine Weile segnen
 - **Geschichte und neue Aufträge:** Neun Kapitel über den Fürsten der Glut, dazu Tierjagd, Kopfgelder, Botengänge und Geleit für Reisende

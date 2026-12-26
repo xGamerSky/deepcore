@@ -56,14 +56,14 @@ const castleOf = (s, stage = 1) => {
   return null;
 };
 /** Welche Felder erreicht man zu Fuß? Set aus "x,y,z" */
-function walk(s, from, reach = 70) {
+function walk(s, from, reach = 70, top = reach) {
   const key = (p) => p.join(),
     first = [Math.floor(from.x), Math.round(from.y), Math.floor(from.z)],
     seen = new Set([key(first)]),
     todo = [first];
   while (todo.length) {
     const [x, y, z] = todo.pop();
-    if (Math.max(Math.abs(x - from.x), Math.abs(z - from.z)) > reach) continue;
+    if (Math.max(Math.abs(x - from.x), Math.abs(z - from.z)) > (y > from.y - 6 ? top : reach)) continue;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const Y = s.adv.floor(x + dx + 0.5, z + dz + 0.5, y, 1.8, 1, 3);
       if (Y === null) continue;
@@ -98,7 +98,7 @@ test('Dungeons: vom Eingang bis zur Truhe begehbar, Gegner stehen frei', () => {
   for (const seed of ['1', '4711', 'Birke', '77', 'abc']) {
     const s = setup(seed),
       d = dungeonOf(s),
-      seen = walk(s, d.dungeon.entry);
+      seen = walk(s, d.dungeon.entry, 110, 24);
     for (const [n, p] of [['Endgegner', d.dungeon.boss], ['Truhe', d.dungeon.chest], ...d.dungeon.spawns.map((q) => ['Gegner', q])]) assert.ok(nearBy(seen, p, n === 'Truhe' ? 3 : 1), `${seed}: ${n} ${[p.x, p.y, p.z]}`);
   }
 });

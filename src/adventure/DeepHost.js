@@ -1,10 +1,10 @@
 /**
- * Dungeons beim Host, Teil 2: Fallen, Runenrätsel mit Tor und Geheimkammer der vier tiefen Dungeons (world/DeepDungeons.js)
- * und der schwere Modus, den man am Blutstein vor jedem Dungeon einschaltet.
+ * Dungeons beim Host, Teil 2: Fallen, Geheimkammer und Fundtruhen, das Runenrätsel mit Tor der vier tiefen Dungeons
+ * (world/DeepDungeons.js) und der schwere Modus, den man am Blutstein vor jedem Dungeon einschaltet.
  */
 import { BLOCK_BY_KEY } from '../world/BlockRegistry.js';
 import { RUNES, RUNE_BASE } from './world/DeepDungeons.js';
-import { MOBS, MATS, MAX_LEVEL, MAX_POTIONS, mobDmg } from './Rules.js';
+import { MOBS, MATS, MAX_LEVEL, MAX_POTIONS, makeItem, mobDmg } from './Rules.js';
 import { rollGem, BACK } from './Extras.js';
 
 const REACH = 3.6, // so nah muss man an Rune, loser Mauer und Blutstein stehen (m)
@@ -22,7 +22,7 @@ export class DeepHost {
     this.host = town.host;
     const meta = town.state.meta;
     /** geöffnete Geheimkammern: key -> { at: Zeitpunkt (ms), by: [Profile] } */
-    this.hoards = meta.hoards = Object.fromEntries(Object.entries(meta.hoards || {}).filter(([, v]) => Number.isFinite(v?.at) && Array.isArray(v.by)));
+    this.hoards = meta.hoards = Object.fromEntries(Object.entries(meta.hoards || {}).filter(([, v]) => Date.now() - v?.at < BACK && Array.isArray(v.by)));
   }
 
   /** Dungeon füllt sich: Tor zu, Runen aus, Mauer ganz */
@@ -100,7 +100,7 @@ export class DeepHost {
   onHoard(pl) {
     const c = this.crypt(pl),
       d = c?.site.dungeon.deep;
-    if (!d) return;
+    if (!d?.hoard) return;
     const k = c.site.key;
     if (!c.found && !far(pl, d.looseAt)) {
       c.found = true;
@@ -109,10 +109,7 @@ export class DeepHost {
       return;
     }
     if (far(pl, d.hoard)) return;
-    let o = this.hoards[k];
-    if (!o || Date.now() - o.at > BACK) o = this.hoards[k] = { at: Date.now(), by: [] };
-    if (o.by.includes(pl.profileId)) return this.host.fail(pl.id, 'Die Truhe ist leer.');
-    o.by.push(pl.profileId);
+    if (!this.first(pl, k)) return;
     const h = this.a.hero(pl),
       l = c.site.dungeon.level,
       gem = rollGem(this.a.rnd),
@@ -123,6 +120,33 @@ export class DeepHost {
     for (const m of Object.keys(MATS)) h.mat[m] += mat[m];
     h.potions = Math.min(MAX_POTIONS, h.potions + 1);
     this.a.say(pl, { t: 'crypt', op: 'hoard', gold, gem, mat, potion: 1 });
+    this.a.send(pl);
+  }
+
+  /** Truhe eines Spielers: leert sie, falls er in letzter Zeit noch nicht dran war */
+  first(pl, k) {
+    let o = this.hoards[k];
+    if (!o || Date.now() - o.at > BACK) o = this.hoards[k] = { at: Date.now(), by: [] };
+    if (o.by.includes(pl.profileId)) return !!this.host.fail(pl.id, 'Die Truhe ist leer.');
+    o.by.push(pl.profileId);
+    return true;
+  }
+
+  /** Fundtruhe in einem Nebenraum: Gold und Material, oft ein Trank, manchmal Ausrüstung oder ein Edelstein */
+  onFind(pl, msg) {
+    const c = this.crypt(pl),
+      q = Number.isInteger(msg.i) && c?.site.dungeon.finds[msg.i];
+    if (!q || far(pl, q) || !this.first(pl, `${c.site.key}#${msg.i}`)) return;
+    const h = this.a.hero(pl),
+      rnd = this.a.rnd,
+      l = Math.min(h.level + 1, c.site.dungeon.level + 1),
+      out = { gold: Math.round((14 + l * 5) * (0.8 + rnd() * 0.5)), mat: { e: 1 + Math.round(l * 0.35), s: Math.round(l * 0.25), t: 0 }, items: [], potion: 0 };
+    h.gold += out.gold;
+    for (const m of Object.keys(MATS)) h.mat[m] += out.mat[m];
+    if (rnd() < 0.5 && h.potions < MAX_POTIONS) h.potions += out.potion = 1;
+    if (rnd() < 0.35) out.items.push(this.w.give(pl, makeItem(rnd, l, { luck: 1.4 })));
+    else if (rnd() < 0.2) h.gems[(out.gem = rollGem(rnd))]++;
+    this.a.say(pl, { t: 'crypt', op: 'find', i: msg.i, ...out });
     this.a.send(pl);
   }
 
@@ -156,6 +180,7 @@ export class DeepHost {
   handle(pl, msg) {
     if (msg.t === 'hRune') this.onRune(pl, msg);
     else if (msg.t === 'hHoard') this.onHoard(pl);
+    else if (msg.t === 'hFind') this.onFind(pl, msg);
     else if (msg.t === 'hHard') this.onHard(pl);
     else return false;
     return true;

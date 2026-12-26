@@ -717,8 +717,8 @@ export class AdventureClient {
     const p = this.g.player.pos,
       R = this.g.state.world.gen.sites.regions.at(p.x, p.z);
     this.region ??= R;
-    // an der Grenze nicht hin und her melden
-    this.regionT = R === this.region ? 0 : (this.regionT || 0) + dt;
+    // an der Grenze nicht hin und her melden, und nicht unten im Dungeon: Der reicht unter mehreren Regionen durch
+    this.regionT = R === this.region || this.g.sceneManager.mood ? 0 : (this.regionT || 0) + dt;
     if (this.regionT < 1.2) return;
     this.region = R;
     const mood = regionMood(R, this.hero.level);

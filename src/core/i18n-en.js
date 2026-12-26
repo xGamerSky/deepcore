@@ -122,6 +122,7 @@ Dein Zuhause|Your home
 Hier stehst du nach einer Niederlage wieder auf|This is where you get back up after a defeat
 Dungeon bezwungen|Dungeon conquered
 Truhe des Endgegners|Boss chest
+Truhe gefunden|Chest found
 Willkommen, Held!|Welcome, hero!
 In der Siedlung bist du sicher. Schau dich mit der|You are safe in the settlement. Look around with the
 Der erste Auftrag|Your first quest

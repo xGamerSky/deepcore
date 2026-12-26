@@ -48,7 +48,7 @@ const spots = {};
 const found = (s) => {
   if (!Object.keys(spots).length)
     for (const { site } of s.sites.around('medium', 0, 53, 7000)) {
-      const k = site.kind === 'dungeon' && Object.keys(spots).length < DEEP.length && site.ready().dungeon.deep && site.dungeon.theme;
+      const k = site.kind === 'dungeon' && Object.keys(spots).length < DEEP.length && site.ready().dungeon.deep.runes.length && site.dungeon.theme;
       if (k) spots[k] ??= [site.x, site.z];
     }
   return Object.fromEntries(Object.entries(spots).map(([k, [x, z]]) => [k, s.sites.near('medium', x, z).ready()]));
@@ -60,7 +60,7 @@ function walk(s, from) {
     todo = [first];
   while (todo.length) {
     const [x, y, z] = todo.pop();
-    if (Math.max(Math.abs(x - from.x), Math.abs(z - from.z)) > 75) continue;
+    if (Math.max(Math.abs(x - from.x), Math.abs(z - from.z)) > (y > from.y - 6 ? 24 : 110)) continue;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const Y = s.adv.floor(x + dx + 0.5, z + dz + 0.5, y, 1.8, 1, 3);
       if (Y === null) continue;
