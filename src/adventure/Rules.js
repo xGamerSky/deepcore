@@ -102,6 +102,8 @@ export const itemName = (it) => {
   return list[it.n % list.length];
 };
 /** Name der Bilddatei (public/assets/adventure/items bzw. hand) */
+/** Was man an der Figur sieht: Platz → Bildname der Waffe und Rüstung */
+export const wornOf = (gear) => Object.fromEntries(['weapon', 'helmet', 'chest', 'gloves', 'legs', 'boots'].filter((s) => gear?.[s]).map((s) => [s, itemArt(gear[s])]));
 export const itemArt = (it) => (it.s === 'weapon' ? `${RARITIES[it.r].q}_${it.w}` : `${RARITIES[it.r].q}${it.c && it.c !== 'w' ? it.c : ''}_${it.s}`);
 
 /** Seltenheit würfeln; luck > 1 macht seltene Stücke häufiger */

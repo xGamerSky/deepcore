@@ -868,6 +868,19 @@ export class AdventureHost {
     this.send(pl);
   }
 
+  /** Ablegen: zurück in die Tasche; ohne Waffe geht niemand los */
+  onUnequip(pl, msg) {
+    const h = this.hero(pl),
+      it = Object.hasOwn(SLOTS, msg.slot) && h.gear[msg.slot];
+    if (!it) return;
+    if (msg.slot === 'weapon') return this.host.fail(pl.id, 'Eine Waffe brauchst du immer – lege einfach eine andere an.');
+    if (h.bag.length >= BAG_SIZE) return this.host.fail(pl.id, 'Deine Tasche ist voll.');
+    delete h.gear[msg.slot];
+    h.bag.push(it);
+    h.hp = Math.min(h.hp, heroStats(h).maxHp);
+    this.send(pl);
+  }
+
   /** schwächer als das Angelegte und nicht besonders selten: darf „alles Schwächere“ mitnehmen */
   worse(h, it) {
     const worn = h.gear[it.s];
@@ -957,6 +970,9 @@ export class AdventureHost {
         return true;
       case 'hEquip':
         this.onEquip(pl, msg);
+        return true;
+      case 'hUnequip':
+        this.onUnequip(pl, msg);
         return true;
       case 'hScrap':
         this.onScrap(pl, msg);

@@ -93,6 +93,8 @@ function materialOf(scene, name, glow) {
     });
   }
   mats.set(ck, m);
+  // Vorschau-Szenen kommen und gehen: nichts behalten, was zu ihnen gehört
+  scene.onDisposeObservable.addOnce(() => mats.delete(ck));
   return m;
 }
 

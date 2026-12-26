@@ -9,6 +9,8 @@
  */
 import { MeshBuilder, StandardMaterial, Color3, TransformNode, Mesh } from '../core/babylon.js';
 import { buildPainted } from './AvatarPaint.js';
+import { armorParts, coveredLook, sanitizeWorn } from './AvatarArmor.js';
+import { hasPainted, paintedMesh, registerPainted } from './PaintedTools.js';
 
 export const LOOK_OPTIONS = {
   build: ['Normal', 'Schlank', 'Kräftig'],
@@ -68,7 +70,8 @@ const JOINT = { leg: 0.64, arm: 1.1, head: 1.14 };
  * Alle Klötze der Figur, je bewegliches Körperteil eine Gruppe (Koordinaten relativ zum Gelenk, Blick nach +z).
  * Kurze, kräftige Beine und ein großer Kopf – Charakter-Entwurf B.
  */
-function avatarParts(L, main) {
+function avatarParts(look, main, worn) {
+  const L = coveredLook(look, worn);
   const O = LOOK_OPTIONS;
   const c2 = O.color2[L.c2],
     skin = O.skin[L.sk],
@@ -89,7 +92,7 @@ function avatarParts(L, main) {
   const boot = of === 3 ? '#d9dde2' : '#5b3b28';
   const glove = of === 3 ? '#e8eaed' : of === 2 ? '#c9803a' : leather;
 
-  const groups = new Map(['root', 'legL', 'legR', 'head', 'armR', 'armL'].map((k) => [k, []]));
+  const groups = new Map(['root', 'legL', 'legR', 'head', 'armR', 'armL', 'stick'].map((k) => [k, []]));
   const box = (g, w, h, d, col, x, y, z, o) => groups.get(g).push([w, h, d, x, y, z, col, o]);
 
   // ---------------------------------------------------------------- Beine & Stiefel
@@ -109,7 +112,9 @@ function avatarParts(L, main) {
   box(R, tw + 0.012, 0.13, 0.33, pants, 0, 0.675, 0, { kind: 'cloth', d: 'hips' });
   box(R, tw + 0.03, 0.075, 0.35, of === 3 ? '#aab3bd' : leather, 0, 0.755, 0, { kind: 'leather' });
   box(R, 0.13, 0.1, 0.03, metal, 0, 0.755, 0.18, { kind: 'plate', d: 'buckle' });
-  if (of === 0) {
+  if (worn?.chest) {
+    // die Rüstung ersetzt, was über dem Hemd getragen wird
+  } else if (of === 0) {
     // Latzhose: Latz mit Tasche, Träger über die Schultern, Metallschnallen
     box(R, tw * 0.68, 0.24, 0.035, main, 0, 0.905, fz + 0.012, { kind: 'cloth', d: 'bib' });
     box(R, tw * 0.6, 0.2, 0.03, main, 0, 0.88, -fz - 0.01, { kind: 'cloth' });
@@ -134,7 +139,7 @@ function avatarParts(L, main) {
     for (const s of [-1, 1]) box(R, 0.045, 0.2, 0.045, dark, s * tw * 0.42, 0.97, fz + 0.015, { kind: 'cloth', d: 'rings' });
   }
   // Werkzeugtasche am Gürtel
-  if (of !== 3) {
+  if (of !== 3 && !worn?.chest) {
     box(R, 0.13, 0.17, 0.08, tone(leather, 1.18), -tw * 0.34, 0.665, 0.195, { kind: 'leather', d: 'flap' });
     box(R, 0.14, 0.055, 0.09, tone(leather, 0.92), -tw * 0.34, 0.735, 0.197, { kind: 'leather' });
   }
@@ -156,7 +161,7 @@ function avatarParts(L, main) {
     box(R, 0.4, 0.055, 0.19, main, 0, 0.83, -0.265, { kind: 'plate' });
     box(R, 0.26, 0.04, 0.04, '#d8453c', 0, 1.225, -0.265, { kind: 'plate' });
   }
-  if (L.bp && of !== 0 && of !== 3) for (const s of [-1, 1]) box(R, 0.07, 0.34, 0.025, tone(leather, 0.95), s * tw * 0.36, 0.98, fz + 0.022, { kind: 'leather', d: 'flap' });
+  if (L.bp && of !== 0 && of !== 3 && !worn?.chest) for (const s of [-1, 1]) box(R, 0.07, 0.34, 0.025, tone(leather, 0.95), s * tw * 0.36, 0.98, fz + 0.022, { kind: 'leather', d: 'flap' });
 
   // ---------------------------------------------------------------- Arme
   for (const g of ['armL', 'armR']) {
@@ -178,7 +183,7 @@ function avatarParts(L, main) {
     hw = 0.54,
     hh = 0.5,
     hf = hw / 2;
-  const hat = L.hg !== 4;
+  const hat = L.hg !== 4; // auch unter einem Helm der Rüstung (-1)
   const stub = L.bd === 4 ? { sb: hairC } : {};
   box(H, hw, hh, hw, skin, 0, 0.25, 0, { kind: 'person', ey: eyeC, br: L.h === 0 && L.hc > 7 ? '#5a4030' : hairC, k: 1.9, b: 0.014, ...stub });
   box(H, 0.105, 0.08, 0.06, tone(skin, 0.95), 0, 0.187, hf + 0.024, { kind: 'person', b: 0.014 }); // Nase
@@ -306,7 +311,8 @@ function avatarParts(L, main) {
   }
 
   // Werkzeugstiel in der rechten Hand
-  box('armR', 0.055, 0.055, 0.78, '#8a5a32', 0, -0.48, 0.27, { kind: 'leather', stiel: 1 });
+  box('stick', 0.055, 0.055, 0.78, '#8a5a32', 0, -0.48, 0.27, { kind: 'leather', stiel: 1 });
+  if (worn) armorParts(box, worn, { tw, lw: 0.262 * W, A, pack: L.bp > 0 });
   return groups;
 }
 
@@ -316,15 +322,17 @@ function avatarParts(L, main) {
  * @param {import('@babylonjs/core').Scene} scene
  * @param {object} lookRaw  gespeicherter Look (Kurzschlüssel)
  * @param {string} colorHex Spielerfarbe (Hauptfarbe der Kleidung)
- * @param {{ tool?:boolean, sheet?:object }} opts  tool: mit Spitzhacke · sheet: Auflösung des Texturblatts (siehe paintSheet)
+ * @param {{ tool?:boolean, sheet?:object, worn?:object }} opts  tool: mit Spitzhacke · sheet: Auflösung des Texturblatts (siehe paintSheet) ·
+ *   worn: angelegte Rüstung und Waffe (siehe AvatarArmor.js)
  */
-export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar', { tool = true, sheet = {} } = {}) {
-  const L = sanitizeLook(lookRaw);
+export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar', { tool = true, sheet = {}, worn: wornRaw = null } = {}) {
+  const L = sanitizeLook(lookRaw),
+    worn = sanitizeWorn(wornRaw);
   const W = [1, 0.88, 1.14][L.b],
     A = [1, 0.9, 1.14][L.b];
-  const groups = avatarParts(L, /^#[0-9a-f]{6}$/i.test(colorHex) ? colorHex : '#ffb347');
-  if (!tool) groups.get('armR').pop();
-  const painted = buildPainted(scene, name, groups, sheet);
+  const groups = avatarParts(L, /^#[0-9a-f]{6}$/i.test(colorHex) ? colorHex : '#ffb347', worn);
+  if (!tool) groups.delete('stick');
+  const painted = buildPainted(scene, name, groups, worn ? { max: 1024, ...sheet } : sheet);
 
   const nodes = {};
   const root = (nodes.root = new TransformNode(name, scene));
@@ -338,11 +346,12 @@ export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar
   const meshes = [];
   for (const [g, list] of painted.meshes)
     for (const m of list) {
-      m.parent = nodes[g];
+      m.parent = nodes[g] || nodes.armR;
       meshes.push(m);
     }
 
   // Kopf der Spitzhacke: Mittelstück + zwei zum Griff hin gebogene Spitzen, eingefärbt nach Werkzeugstufe
+  const toolParts = [];
   const toolMat = new StandardMaterial(name + '_tool', scene);
   toolMat.diffuseColor = Color3.FromHexString('#888888');
   toolMat.specularColor = new Color3(0.35, 0.35, 0.35);
@@ -365,6 +374,28 @@ export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar
     toolHead.parent = nodes.armR;
     toolHead.isPickable = false;
     meshes.push(toolHead);
+    toolParts.push(toolHead, ...painted.meshes.get('stick'));
+  }
+
+  // Waffe des Abenteuermodus: Das Bild lädt nach, bis dahin ist die Hand leer
+  let weapon = null,
+    gone = false,
+    armed = true;
+  const show = () => {
+    weapon?.setEnabled(armed);
+    for (const m of toolParts) m.setEnabled(!weapon || !armed);
+  };
+  if (worn?.weapon) {
+    const art = 'w_' + worn.weapon,
+      make = () => {
+        if (gone) return;
+        weapon = holdWeapon(scene, art, worn.weapon.split('_')[1]);
+        weapon.parent = nodes.armR;
+        meshes.push(...weapon.getChildMeshes());
+        show();
+      };
+    if (hasPainted(art)) make();
+    else registerPainted(art, `${import.meta.env?.BASE_URL ?? '/'}assets/adventure/hand/${worn.weapon}.webp`).then(make, () => {});
   }
 
   return {
@@ -375,14 +406,43 @@ export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar
     setToolColor(h) {
       toolMat.diffuseColor = Color3.FromHexString(h);
     },
+    /** Waffe (true) oder Werkzeug (false) in der Hand */
+    setArmed(on) {
+      if (on === armed) return;
+      armed = on;
+      show();
+    },
     dispose() {
+      gone = true;
       for (const m of meshes) m.dispose();
+      weapon?.dispose();
       painted.dispose();
       toolMat.dispose();
       for (const k of ['legL', 'legR', 'head', 'armR', 'armL']) nodes[k].dispose();
       root.dispose();
     },
   };
+}
+
+/** Haltung der Waffen: Größe, Griffhöhe (Anteil) und Neigung nach vorn */
+const HOLD = {
+  sword: { height: 0.98, thick: 0.02, round: 12, edge: 0.15, at: 0.13, tilt: 1.05 },
+  heavy: { height: 1.14, thick: 0.034, round: 16, edge: 0.2, at: 0.2, tilt: 0.95 },
+  dagger: { height: 0.62, thick: 0.016, round: 10, edge: 0.18, at: 0.18, tilt: 1.15 },
+  bow: { height: 1.1, thick: 0.022, round: 6, step: 1, at: 0.5, tilt: 0.12 },
+  staff: { height: 1.42, thick: 0.026, round: 6, at: 0.42, tilt: 0.1 },
+};
+function holdWeapon(scene, art, kind) {
+  const { at, tilt, ...shape } = HOLD[kind] || HOLD.sword,
+    holder = new TransformNode('waffe', scene),
+    m = paintedMesh(scene, art, shape);
+  m.parent = holder;
+  m.isPickable = false;
+  m.position.y = -shape.height * at;
+  m.rotation.y = Math.PI / 2; // Schneide nach vorn
+  holder.position.set(0, -0.475, 0.02);
+  holder.rotation.x = tilt;
+  return holder;
 }
 
 /** Lauf-/Abbau-Animation (gemeinsam für Mitspieler und Vorschau) */

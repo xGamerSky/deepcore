@@ -363,3 +363,51 @@ test('Jedes Stück hat ein Bild und jeder Name gibt es auf Englisch', () => {
     }
   assert.deepEqual([...missing], []);
 });
+
+test('Ablegen: Stück kommt in die Tasche, die Waffe bleibt, volle Tasche hält auf', () => {
+  const s = setup(),
+    h = s.adv.hero(s.pl),
+    send = (m) => s.adv.handle(s.pl, m);
+  const helm = R.makeItem(Math.random, 1, { slot: 'helmet', rarity: 1 });
+  h.bag.push(helm);
+  send({ t: 'hEquip', id: helm.id });
+  const n = h.bag.length;
+  send({ t: 'hUnequip', slot: 'helmet' });
+  assert.equal(h.gear.helmet, undefined);
+  assert.ok(h.bag.includes(helm) && h.bag.length === n + 1);
+  assert.ok(h.hp <= R.heroStats(h).maxHp, 'Leben nicht über dem neuen Höchstwert');
+  send({ t: 'hUnequip', slot: 'weapon' });
+  assert.ok(h.gear.weapon, 'nie ohne Waffe');
+  for (const slot of ['ring', '__proto__', 'constructor', undefined]) send({ t: 'hUnequip', slot });
+  assert.equal(h.bag.length, n + 1);
+  send({ t: 'hEquip', id: helm.id });
+  while (h.bag.length < R.BAG_SIZE) h.bag.push(R.makeItem(Math.random, 1));
+  send({ t: 'hUnequip', slot: 'helmet' });
+  assert.equal(h.gear.helmet, helm, 'Tasche voll');
+  assert.equal(h.bag.length, R.BAG_SIZE);
+});
+
+test('Rüstung an der Figur: jedes Stück ergibt Klötze, Fremdes wird verworfen', async () => {
+  const { armorParts, sanitizeWorn, coveredLook, WORN } = await import('../src/player/AvatarArmor.js');
+  const groups = new Set(['root', 'head', 'armL', 'armR', 'legL', 'legR']);
+  for (const slot of WORN.slice(1))
+    for (let r = 0; r < R.RARITIES.length; r++)
+      for (const set of r >= R.EPIC ? Object.keys(R.SETS) : ['']) {
+        const art = R.itemArt({ s: slot, r, c: set || undefined }),
+          worn = sanitizeWorn({ [slot]: art });
+        assert.deepEqual(worn, { [slot]: art }, art);
+        let n = 0;
+        armorParts((g, w, h, d, col, x, y, z, o) => {
+          n++;
+          assert.ok(groups.has(g) && [w, h, d, x, y, z].every(Number.isFinite) && Math.min(w, h, d) > 0 && /^#[0-9a-f]{6}$/.test(col) && o.kind, art);
+        }, worn, { tw: 0.56, lw: 0.262, A: 1, pack: false });
+        assert.ok(n >= 4, art + ' ist zu sehen');
+      }
+  assert.equal(sanitizeWorn({ helmet: '../x', chest: 'zz_chest', boots: 'n_helmet', weapon: 5 }), null);
+  assert.equal(sanitizeWorn('x'), null);
+  const L = { h: 5, bd: 2, hg: 0, gl: 1 };
+  assert.equal(coveredLook(L, null), L);
+  assert.equal(coveredLook(L, { helmet: 'es_helmet' }).h, 0, 'Haare unter der Kapuze');
+  const h = R.newHero();
+  assert.deepEqual(Object.keys(R.wornOf(h.gear)).filter((k) => !WORN.includes(k)), []);
+});

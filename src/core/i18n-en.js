@@ -2468,7 +2468,18 @@ Herstellen|Craft
 Vorrat:|Stock:
 Schwächeres verkaufen|Sell weaker items
 wirkt ab 4 Teilen|works from 4 pieces
-Klicke auf ein Stück für Einzelheiten. Ein Doppelklick legt es an.|Click an item for details. A double click equips it.
+Ziehe ein Stück aus der Tasche auf deine Figur, um es anzulegen. Ein Doppelklick geht auch.|Drag an item from the bag onto your character to put it on. A double click works too.
+Auf die Figur ziehen oder Doppelklick: anlegen|Drag onto the character or double click: put on
+Angelegt|Equipped
+Angelegt · Rechtsklick legt es ab|Equipped · right click takes it off
+Eine Waffe brauchst du immer – lege einfach eine andere an.|You always need a weapon – just equip another one.
+Tasten 1–9|Keys 1–9
+Ziehe Werkzeuge und Blöcke auf eine Taste. Im Spiel wechselst du mit den Ziffern oder dem Mausrad.|Drag tools and blocks onto a key. In the game you switch with the number keys or the mouse wheel.
+Nicht belegt|Not assigned
+Gesammelt|Collected
+Ablegen|Take off
+Drehen|Rotate
+Waffe, Werkzeug oder Block in die Hand nehmen|Take a weapon, tool or block in hand
 Eisen bekommst du aus jedem zerlegten Stück, Stahl ab Episch und Titan ab Mystisch. Auch Erze, die du abbaust, geben Material. Göttliches gibt es nur hier.|Every dismantled item gives iron, epic and better also steel, mythic and better also titanium. Ores you mine give material too. Divine gear is only made here.
 Material für den Schmied|Material for the blacksmith
 Ausgewichen|Dodged
@@ -2485,7 +2496,7 @@ Mit der Waffe angreifen, mit einem Werkzeug abbauen|Attack with the weapon, mine
 Besondere Fähigkeit der Waffe (kostet Ausdauer), sonst Block oder Fackel setzen|Special ability of the weapon (costs stamina), otherwise place a block or torch
 Ausweichen in Laufrichtung: dabei trifft dich nichts|Dodge in your walking direction: nothing can hit you
 Heiltrank trinken|Drink a healing potion
-Held, Ausrüstung und Schmied|Hero, gear and blacksmith
+Held: Ausrüstung anlegen, Rucksack und Aufträge|Hero: put on gear, backpack and quests
 Schleim|Slime
 Riesenschleim|Giant slime
 Goblin-Krieger|Goblin warrior

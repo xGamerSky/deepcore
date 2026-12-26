@@ -7,7 +7,7 @@
  * Änderungen als kompakte, nummerierte Event-Pakete (rev).
  */
 import { AdventureHost } from '../adventure/AdventureHost.js';
-import { isAdventure } from '../adventure/Rules.js';
+import { isAdventure, wornOf } from '../adventure/Rules.js';
 import { PLANET_BY_KEY, planetByKey, travelBlocker } from '../progression/PlanetManager.js';
 import { WP_COLORS } from '../ui/MapUI.js';
 import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
@@ -344,7 +344,7 @@ export class HostManager {
   }
 
   publicPlayer(pl) {
-    return { id: pl.id, name: pl.name, color: pl.color, look: pl.look, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl), planet: this.planetOf(pl) };
+    return { id: pl.id, name: pl.name, color: pl.color, look: pl.look, p: pl.p, yaw: pl.yaw, pitch: pl.pitch, tool: this.toolCode(pl), planet: this.planetOf(pl), ...(this.adventure ? { worn: wornOf(this.adventure.hero(pl).gear) } : {}) };
   }
 
   /** Host entfernt einen Mitspieler aus der Sitzung */

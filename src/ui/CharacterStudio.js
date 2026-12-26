@@ -80,6 +80,79 @@ EXTRA_KINDS.set('locker', (ctx, W, H, face, ppm, R, p) => {
   line(ctx, '#e8b23c', W * 0.2, H * 0.27, W * 0.22, H * 0.055);
 });
 
+/** Mauerwerk der Rüstkammer: versetzte Steine mit dunklen Fugen */
+EXTRA_KINDS.set('stones', (ctx, W, H, face, ppm, R, p) => {
+  const c = p[6],
+    h = ppm * 0.215,
+    f = Math.max(1.5, ppm * 0.014);
+  ctx.fillStyle = shade(c, 0.45);
+  ctx.fillRect(-3, -3, W + 6, H + 6);
+  for (let j = 0; j * h < H; j++)
+    for (let x = -(j % 2) * h * 0.9 - R() * h * 0.2; x < W; ) {
+      const w = h * (1.5 + R() * 0.7),
+        t = 0.86 + R() * 0.26;
+      line(ctx, shade(c, t), x + f, j * h + f, w - f * 2, h - f * 2);
+      line(ctx, shade(c, t * 1.2, 0.7), x + f, j * h + f, w - f * 2, f * 1.3);
+      line(ctx, shade(c, t * 0.72, 0.6), x + f, (j + 1) * h - f * 2.6, w - f * 2, f * 1.6);
+      for (let i = 0; i < 4; i++) line(ctx, shade(c, R() < 0.5 ? 0.75 : 1.2, 0.35), x + f + R() * (w - f * 4), j * h + f + R() * (h - f * 4), ppm * 0.03, ppm * 0.012);
+      x += w;
+    }
+});
+
+/** Rüstkammer des Abenteuermodus: Steinwand, Banner in der Spielerfarbe, Fackeln, Truhe und Fass */
+function buildHall(scene, color) {
+  const parts = [];
+  const box = (w, h, d, x, y, z, c, o) => parts.push([w, h, d, -x, y, z, c, o.r ? { ...o, r: [o.r[0], o.r[1], -o.r[2]] } : o]);
+  const STONE = '#5b606b',
+    PILLAR = '#6c717c',
+    WOOD = '#6f4a2b',
+    IRON = '#4a5059',
+    GOLD = '#d6a441';
+  for (let i = -1; i <= 1; i++) for (let k = 0; k < 2; k++) box(1.5, 1.72, 0.1, i * 1.5, 0.68 + k * 1.72, -1.7, STONE, { kind: 'stones', v: i + k * 3 });
+  for (let i = -1; i <= 1; i++) for (let j = 0; j < 2; j++) box(1.5, 0.08, 1.5, i * 1.5, -0.2, -0.95 + j * 1.5, '#4c4f58', { kind: 'stones', v: 9 + i + j * 3 });
+  for (const s of [-1, 1]) {
+    box(0.3, 3.3, 0.24, s * 1.02, 1.45, -1.55, PILLAR, { kind: 'stones', v: 20 });
+    box(0.4, 0.16, 0.34, s * 1.02, -0.09, -1.52, PILLAR, { kind: 'wall' });
+    box(0.4, 0.14, 0.34, s * 1.02, 2.36, -1.52, PILLAR, { kind: 'wall' });
+    // Banner
+    box(0.5, 1.22, 0.03, s * 0.56, 1.42, -1.6, color, { kind: 'cloth' });
+    box(0.5, 0.07, 0.036, s * 0.56, 0.83, -1.6, GOLD, { kind: 'cloth' });
+    box(0.17, 0.17, 0.02, s * 0.56, 1.5, -1.58, GOLD, { kind: 'plate', r: [0, 0, Math.PI / 4] });
+    box(0.62, 0.05, 0.06, s * 0.56, 2.06, -1.58, WOOD, { kind: 'wood' });
+    // Fackel am Pfeiler
+    box(0.07, 0.3, 0.07, s * 1.02, 1.5, -1.33, WOOD, { kind: 'wood', r: [0.3, 0, 0] });
+    box(0.13, 0.06, 0.13, s * 1.02, 1.63, -1.29, IRON, { kind: 'plate', r: [0.3, 0, 0] });
+    box(0.11, 0.15, 0.11, s * 1.02, 1.73, -1.27, '#ffb43c', { kind: 'lamp', glow: true });
+    box(0.06, 0.1, 0.06, s * 1.02, 1.84, -1.27, '#ffe08a', { kind: 'lamp', glow: true });
+    // Truhe und Fass am Rand
+    if (s < 0) {
+      box(0.5, 0.26, 0.36, -1.12, -0.02, -1.1, WOOD, { kind: 'wood', d: 'crate' });
+      box(0.52, 0.12, 0.38, -1.12, 0.17, -1.1, WOOD, { kind: 'wood' });
+      box(0.1, 0.12, 0.03, -1.12, 0.1, -0.91, GOLD, { kind: 'plate' });
+    } else {
+      box(0.38, 0.54, 0.38, 1.14, 0.1, -1.1, WOOD, { kind: 'wood', b: 0.05 });
+      for (const y of [-0.06, 0.26]) box(0.41, 0.05, 0.41, 1.14, y, -1.1, IRON, { kind: 'plate', b: 0.05 });
+    }
+  }
+  const room = buildPainted(scene, 'ruestkammer', new Map([['room', parts]]), { ppm: 150, low: 100, size: 1024, max: 2048 });
+  for (const m of room.meshes.get('room')) m.freezeWorldMatrix();
+  const mat = new StandardMaterial('sockel', scene);
+  mat.diffuseColor = Color3.FromHexString('#7d828d');
+  mat.specularColor = Color3.Black();
+  const rim = new StandardMaterial('sockelrand', scene);
+  rim.diffuseColor = Color3.FromHexString(GOLD);
+  rim.specularColor = Color3.Black();
+  for (const [d, h, y, m] of [[1.9, 0.09, -0.115, mat], [1.62, 0.05, -0.05, rim], [1.56, 0.06, -0.03, mat]]) {
+    const c = MeshBuilder.CreateCylinder('sockel', { diameter: d, height: h, tessellation: 8 }, scene);
+    c.position.y = y;
+    c.rotation.y = Math.PI / 8;
+    c.convertToFlatShadedMesh();
+    c.material = m;
+  }
+  room.light(0.3);
+  return room;
+}
+
 function buildRoom(scene) {
   const parts = [];
   // von der Kamera aus gesehen: +x rechts (sie blickt nach -z, deshalb gespiegelt)
@@ -228,8 +301,10 @@ function newScene(canvas, opts) {
 
 // ------------------------------------------------------------------ Bühne
 export class Stage {
-  constructor(canvas) {
+  /** hall: Spielerfarbe – dann steht die Figur in der Rüstkammer des Abenteuermodus statt in der Umkleide */
+  constructor(canvas, { hall = null } = {}) {
     this.canvas = canvas;
+    this.hall = hall;
     this.fit();
     Object.assign(this, newScene(canvas));
     this.hemi.intensity = 0.62;
@@ -242,7 +317,11 @@ export class Stage {
     this.cam.fov = 0.6;
     this.cam.position.set(0, 1.2, 4.35);
     this.cam.setTarget(new Vector3(0, 0.88, 0));
-    this.room = buildRoom(this.scene);
+    if (hall) {
+      this.cam.position.set(0, 1.25, 4.7);
+      this.cam.setTarget(new Vector3(0, 0.86, 0));
+    }
+    this.room = hall ? buildHall(this.scene, hall) : buildRoom(this.scene);
     this.yaw = 0.35;
     this.t = 0;
     this.swing = 0;
@@ -284,17 +363,21 @@ export class Stage {
   turn(yaw) {
     this.goal = yaw;
   }
-  show(look, color) {
+  /** worn: angelegte Rüstung und Waffe (siehe AvatarArmor.js) */
+  show(look, color, worn = null) {
     this.look = look;
     this.color = color;
+    if (this.worn && worn && JSON.stringify(this.worn) !== JSON.stringify(worn)) this.pop = 1;
+    this.worn = worn;
     this.apply();
   }
   apply() {
-    const key = JSON.stringify(this.look) + this.color + (this.swing > 0);
+    const swing = this.swing > 0 && !this.worn;
+    const key = JSON.stringify([this.look, this.worn]) + this.color + swing;
     if (key === this.key) return;
     this.key = key;
     this.av?.dispose();
-    this.av = buildAvatar(this.scene, this.look, this.color, 'preview', { tool: this.swing > 0, sheet: { ppm: 300, low: 200, size: 1024, max: 1024 } });
+    this.av = buildAvatar(this.scene, this.look, this.color, 'preview', { tool: swing, worn: this.worn, sheet: { ppm: 300, low: 200, size: 1024, max: this.worn ? 2048 : 1024 } });
     this.av.light(0.5);
     this.av.setToolColor('#cfd8e3');
     const pet = PET_SPECIES[sanitizeLook(this.look).pt];
@@ -307,6 +390,7 @@ export class Stage {
     }
   }
   frame() {
+    if (!this.canvas.isConnected) return; // anderer Reiter offen
     const dt = Math.min(0.05, this.engine.getDeltaTime() / 1000);
     this.t += dt;
     if (this.goal != null && !this.drag) {
@@ -328,6 +412,14 @@ export class Stage {
       a.armR.rotation.z = 0.05 + Math.sin(t * 1.5) * 0.012;
       a.armL.rotation.z = -a.armR.rotation.z;
       a.head.rotation.y = Math.sin(t * 0.45) * 0.09;
+      if (this.pop > 0) {
+        // neues Stück angelegt: kurzer Hüpfer mit Aufleuchten
+        this.pop = Math.max(0, this.pop - dt * 2.6);
+        const k = Math.sin(this.pop * Math.PI);
+        a.root.position.y = k * 0.06;
+        a.root.scaling.set(1 + k * 0.03, 1 + k * 0.05, 1 + k * 0.03);
+        a.light(0.5 + this.pop * 1.6);
+      }
     }
     if (this.pet) {
       this.pet.root.rotation.y = Math.PI + 0.4;

@@ -9,7 +9,7 @@ import { MobView } from './MobView.js';
 import { AdventureUI, handUrl, itemUrl } from './AdventureUI.js';
 import { TownClient } from './TownClient.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
-import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, mobName, MATS, toolLevel } from './Rules.js';
+import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
   FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d' };
@@ -88,6 +88,7 @@ export class AdventureClient {
         // beim Host ist es schon dasselbe Objekt
         if (!g.net.isHost) g.state.heroes[msg.pid] = msg.h;
         if (msg.pid === this.pid) this.refreshHero();
+        else g.remotePlayers.setWorn(msg.id, wornOf(msg.h.gear));
         return true;
       case 'mobs':
         return this.onMobs(msg);
@@ -348,7 +349,7 @@ export class AdventureClient {
         if (mine) {
           this.focus = { id: m.id, t: 5 };
           this.kick = Math.max(this.kick || 0, e[3] ? 0.02 : 0.009);
-        }
+        } else g.remotePlayers.avatars.get(e[4])?.strike();
         return;
       }
       case 'die': {

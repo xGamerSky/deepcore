@@ -3463,8 +3463,13 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 #hud.adventure .hud-tl { width: 200px; padding: 4px 12px 11px; }
 #hud.adventure .hud-tr { width: auto; padding: 6px 12px; font-size: 13px; text-align: right; }
 #hud.adventure .hud-quest { width: 220px; padding: 9px 12px; font-size: 13px; }
-#hud.adventure .hb-slots { min-width: 0; }
+.hb-hand { display: flex; align-items: center; gap: 9px; padding: 4px 13px 4px 6px; border-radius: 10px; font-size: 14px; background: rgba(10, 13, 20, 0.72); animation: hbhand 1.8s forwards; }
+.hb-hand img { width: 30px; height: 30px; object-fit: contain; }
+.hb-hand kbd { min-width: 18px; padding: 1px 4px; text-align: center; border-radius: 5px; background: #e9edf3; color: #121722; font: 800 11px/15px inherit; font-family: inherit; }
+@keyframes hbhand { 0% { opacity: 0; transform: translateY(5px); } 8%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 #hud.adventure .hud-bc { gap: 5px; }
+/* über der Heldentafel, ohne sie zu verschieben */
+#hud.adventure #hotbar { position: absolute; left: 50%; bottom: calc(100% + 26px); transform: translateX(-50%); white-space: nowrap; }
 
 .lvl-new, .hd-skills > div { display: flex; align-items: center; gap: 12px; text-align: left; }
 .lvl .lvl-new { width: max-content; max-width: 440px; margin: 14px auto 0; padding: 10px 18px 10px 10px; border-radius: 13px; background: var(--bg); border: 1px solid var(--accent); }
@@ -3532,14 +3537,42 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 @keyframes addin { from { opacity: 0; } }
 
 /* Heldenfenster (mit #panel-root, damit die allgemeinen Knopfregeln der Fenster nicht greifen) */
-.panel.d.hero { width: min(1080px, 95vw); }
-.hero-grid { display: grid; grid-template-columns: 372px 1fr; gap: 14px 18px; }
-.hero-doll { display: flex; justify-content: space-between; gap: 10px; padding: 14px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #2b3a4a, #161c26); }
-.hero-doll .col { display: flex; flex-direction: column; gap: 9px; }
-.hero-face { align-self: center; text-align: center; }
-.hero-face .pic { width: 170px; height: 210px; background: center / contain no-repeat; }
-.hero-face b, .hero-face span { display: block; }
-.hero-face span { color: var(--accent); font-weight: 800; }
+.panel.d.hero { width: min(1180px, 96vw); }
+.hero-grid { display: grid; grid-template-columns: 560px 1fr; gap: 16px; }
+.hero-left, .hero-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.hero-doll { position: relative; display: flex; gap: 10px; padding: 12px; border-radius: 16px; background: radial-gradient(circle at 50% 30%, #2c394a, #12171f 85%); border: 2px solid rgba(255, 255, 255, 0.07); transition: border-color 0.12s, box-shadow 0.12s; }
+.hero-doll .col { display: flex; flex-direction: column; justify-content: space-between; }
+.hero-stage { position: relative; flex: 1; height: clamp(300px, calc(100vh - 440px), 460px); border-radius: 12px; overflow: hidden; background: #171b23; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.hero-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; cursor: grab; touch-action: none; }
+.hero-stage canvas:active { cursor: grabbing; }
+.hs-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 0 9px; text-align: center; pointer-events: none; background: linear-gradient(transparent, rgba(8, 11, 16, 0.85)); text-shadow: 0 1px 3px #000; }
+.hs-name b { font-size: 17px; margin-right: 8px; }
+.hs-name span { color: var(--accent); font-weight: 800; }
+#panel-root .ce-turn { position: absolute; z-index: 1; bottom: 8px; width: 34px; height: 34px; padding: 0 0 3px; border-radius: 50%; font-size: 22px; line-height: 1; background: rgba(10, 14, 20, 0.65); border: 1px solid rgba(255, 255, 255, 0.16); }
+#panel-root .ce-turn:hover { background: rgba(var(--accent-rgb), 0.35); }
+.ce-turn.l { left: 8px; }
+.ce-turn.r { right: 8px; }
+.hero-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.hero-stats > div { padding: 8px 4px 7px; text-align: center; border-radius: 11px; background: rgba(0, 0, 0, 0.26); }
+.hero-stats span, .hero-stats small { display: block; font-size: 12px; color: var(--muted); }
+.hero-stats b { font-size: 17px; }
+.hero-stats small { font-size: 11px; }
+/* Ziehen: Ziel leuchtet, zu hohe Stücke rot */
+.hero-doll.want.ok, .hero-bag.want.ok { border-color: rgba(var(--accent-rgb), 0.65); }
+.hero-doll.want.no { border-color: #ff5a4a; }
+.hero-doll.over.ok, .hero-bag.over.ok { box-shadow: 0 0 26px rgba(var(--accent-rgb), 0.45), inset 0 0 40px rgba(var(--accent-rgb), 0.16); }
+.hero-doll.over.no { box-shadow: 0 0 24px rgba(255, 80, 60, 0.45); }
+#panel-root .hi.goal { outline: 3px solid var(--accent); outline-offset: 1px; animation: higoal 0.7s infinite alternate; }
+@keyframes higoal { to { outline-offset: 5px; } }
+#panel-root .hero-grid .hi:not(.empty) { cursor: grab; touch-action: none; }
+#panel-root .hi img { -webkit-user-drag: none; user-select: none; }
+#panel-root .hi.lift { opacity: 0.35; }
+.drag-ghost.gear { width: 76px; height: 76px; margin: -38px 0 0 -38px; object-fit: contain; }
+.hi-tip { position: fixed; z-index: 9999; width: 290px; padding: 12px 14px; border-radius: 13px; pointer-events: none; color: var(--text, #e9edf5); background: #131924f5; border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6); animation: addin 0.12s; }
+.hi-tip p { margin: 9px 0 0; font-size: 12.5px; }
+.hero-pack { display: flex; flex-direction: column; gap: 6px; max-width: 760px; margin: 0 auto; width: 100%; }
+.hero-pack .section-title { margin: 8px 0 0; }
+.hero-pack .hd-tip { margin: 2px 0 0; }
 #panel-root .hi { position: relative; width: 72px; height: 72px; padding: 0; display: grid; place-items: center; border-radius: 10px; border: 2px solid var(--rc, rgba(255, 255, 255, 0.1)); background: linear-gradient(180deg, #2a313e, #191e28); box-shadow: inset 0 0 16px -4px var(--rc, transparent); }
 #panel-root .hi img { width: 82%; height: 82%; object-fit: contain; }
 #panel-root .hi small { position: absolute; right: 4px; bottom: 1px; font-size: 11px; font-weight: 800; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
@@ -3551,8 +3584,9 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 #panel-root .hi.empty img { opacity: 0.14; filter: grayscale(1); }
 #panel-root .hi.empty small { left: 0; right: 0; text-align: center; color: var(--muted); font-weight: 600; font-size: 10px; }
 .hero-side { padding: 14px 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); }
-.hero-bag { grid-column: 1 / -1; }
-.hb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 7px; }
+.hero-bag { padding: 10px 12px 12px; border-radius: 14px; background: rgba(0, 0, 0, 0.22); border: 2px solid transparent; transition: border-color 0.12s, box-shadow 0.12s; }
+.hero-bag .section-title { margin: 0 0 8px; }
+.hb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
 #panel-root .hb-grid .hi { width: auto; height: auto; aspect-ratio: 1; }
 .hd-head { display: flex; align-items: center; gap: 12px; }
 .hd-head img { width: 66px; height: 66px; object-fit: contain; }

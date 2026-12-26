@@ -71,7 +71,7 @@ import { MiniPlayer, openMusic } from '../ui/MusicUI.js';
 import { playerSettings } from './music/Playlist.js';
 import { Weather } from '../world/Weather.js';
 import { setWeatherKind } from '../world/WeatherState.js';
-import { ensureHotbar, autoAdd, applySlot, HOTBAR_SIZE } from '../player/Hotbar.js';
+import { ensureHotbar, autoAdd, applySlot, slotHas, HOTBAR_SIZE } from '../player/Hotbar.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
 import { openSign } from '../world/Signs.js';
@@ -298,8 +298,12 @@ export class Game extends Emitter {
 
   /** Mausrad: durch alle 9 Slots der Schnellleiste */
   cycleSlot(dir) {
-    const ps = this.playerState;
-    this.selectSlot((ps.hotSel + (dir > 0 ? 1 : -1) + HOTBAR_SIZE) % HOTBAR_SIZE);
+    const ps = this.playerState,
+      step = dir > 0 ? 1 : HOTBAR_SIZE - 1;
+    let i = (ps.hotSel + step) % HOTBAR_SIZE;
+    // im Abenteuer sieht man die Slots nicht: leere überspringen
+    if (this.adventure) for (let n = 0; n < HOTBAR_SIZE && !slotHas(ps, ps.hotbar[i]); n++) i = (i + step) % HOTBAR_SIZE;
+    this.selectSlot(i);
   }
 
   /** Hand jeden Frame aus dem gewählten Slot ableiten (neue Werkzeuge/Gegenstände landen automatisch in freien Slots) */
@@ -800,7 +804,9 @@ export class Game extends Emitter {
       case 'Tab':
       case 'KeyI':
         e.preventDefault();
-        openInventory(this);
+        // im Abenteuer ist die Ausrüstung das Inventar
+        if (this.adventure) this.adventure.ui.open();
+        else openInventory(this);
         break;
       case 'KeyJ':
         openPauseMenu(this, 'ach');

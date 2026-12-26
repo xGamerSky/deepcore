@@ -357,6 +357,44 @@ const KINDS = {
     }
     detail(ctx, W, H, face, ppm, c, o);
   },
+  /** Rüstungsplatte: blankes Metall mit abgesetztem Rand (tc) und Nieten */
+  armor(ctx, W, H, face, ppm, R, p) {
+    const c = p[6],
+      t = p[7].tc || c;
+    ground(ctx, W, H, face, ppm, R, c, 0.05, 1.2);
+    const m = Math.min(W, H);
+    if (m < ppm * 0.045) return;
+    // Glanzkeil und tiefer Schatten unten
+    ctx.fillStyle = shade(c, 1.45, 0.4);
+    ctx.beginPath();
+    ctx.moveTo(W * 0.12, H * 0.1);
+    ctx.lineTo(W * 0.46, H * 0.1);
+    ctx.lineTo(W * 0.24, H * 0.9);
+    ctx.lineTo(W * 0.12, H * 0.9);
+    ctx.fill();
+    ctx.fillStyle = shade(c, 0.62, 0.35);
+    ctx.fillRect(0, H * 0.72, W, H * 0.28);
+    for (let i = 0; i < Math.min(6, 1 + ((W * H) / (ppm * ppm)) * 40); i++) {
+      ctx.fillStyle = shade(c, R() < 0.6 ? 0.66 : 1.5, 0.5);
+      stroke(ctx, R() * W, R() * H, R() * 1.2 - 0.6, ppm * (0.02 + R() * 0.05), Math.max(1, ppm * 0.007), 0);
+    }
+    const e = Math.max(1.5, Math.min(ppm * 0.022, m * 0.16));
+    ctx.strokeStyle = shade(c, 0.5, 0.85);
+    ctx.lineWidth = e * 1.9;
+    ctx.strokeRect(0, 0, W, H);
+    ctx.strokeStyle = shade(t, 1.05);
+    ctx.lineWidth = e * 1.3;
+    ctx.strokeRect(0, 0, W, H);
+    if (m < ppm * 0.12) return;
+    const r = Math.max(1, ppm * 0.012);
+    for (const x of [e * 1.9, W - e * 1.9])
+      for (const y of [e * 1.9, H - e * 1.9]) {
+        ctx.fillStyle = shade(t, 0.6);
+        ctx.fillRect(x - r, y - r, r * 2.4, r * 2.4);
+        ctx.fillStyle = shade(t, 1.35);
+        ctx.fillRect(x - r, y - r, r * 1.6, r * 1.6);
+      }
+  },
   lens(ctx, W, H, face, ppm, R, p) {
     ground(ctx, W, H, face, ppm, R, p[6], 0.02, 1);
     ctx.fillStyle = 'rgba(255,255,255,.55)';

@@ -235,7 +235,8 @@ Beim Erstellen einer Welt gibt es zwei Modi: **Bergbau** (alles oben Beschrieben
 - **Überfälle:** Ab Level 8 greifen Monster in Wellen die Burg an, in der ihr euch aufhaltet, oder der Hauptmann schlägt Alarm. Fällt das Banner, ist die Burg besetzt, bis ihr alle Angreifer vertrieben habt.
 - **Kampf:** Linksklick greift an, Rechtsklick löst die Fähigkeit der Waffe aus, ab Level 3 kommt mit F eine zweite dazu, ab Level 6 mit R ein Meisterschlag (lädt 40–45 Sekunden). Anführer und Endgegner haben unter dem Leben eine Leiste für ihre Standfestigkeit: Ist sie leer, taumeln sie, brechen ihren Angriff ab und nehmen 35 % mehr Schaden. Q weicht aus (dabei unverwundbar), C trinkt einen Heiltrank. Wer genau im richtigen Moment ausweicht, landet danach einen kritischen Konter. Jede Waffe hat eine Eigenheit: Schwert (jeder dritte Schlag stärker), Schwere Klinge (unterbricht), Dolch (Gift, doppelt von hinten), Bogen (Kopftreffer), Zauberstab (Feuer). Monster holen sichtbar aus, wer zur Seite geht, wird verfehlt.
 - **Monster:** Zehn Arten mit Anführern. Das Level steigt mit der Entfernung vom Startdorf und mit der Tiefe.
-- **Held (K):** Level bis 60, acht Ausrüstungsplätze, acht Seltenheiten, drei Sets. Schaufel, Spitzhacke und Axt werden mit Level 5, 10 und 15 besser.
+- **Inventar (Tab, I oder K):** Die eigene Figur steht drehbar in der Rüstkammer. Ausrüstung zieht man aus der Tasche auf die Figur (oder Doppelklick/Rechtsklick), zurück in die Tasche legt man sie ab. Rüstung und Waffe sieht man an der Figur, auch bei Mitspielern (`src/player/AvatarArmor.js`). Im Reiter „Rucksack“ belegt man die Tasten 1–9; im Bild gibt es keine Slots, beim Wechseln erscheint kurz der Name.
+- **Held:** Level bis 60, acht Ausrüstungsplätze, acht Seltenheiten, drei Sets. Schaufel, Spitzhacke und Axt werden mit Level 5, 10 und 15 besser.
 - **Händler und Schmied:** Der Händler verkauft Heiltränke und Rüstung auf eurem Level und kauft Beute und Gesammeltes. Der Schmied zerlegt Stücke und stellt aus Eisen, Stahl und Titan neue her. Je größer die Siedlung, desto Selteneres gibt es. Natürliche Erze geben beim Abbauen Material.
 - **Begleiter:** Zu Beginn keiner. Ab Level 8 verdient ihr euch bei Tierhüterinnen Hund, Katze, Fuchs und Pinguin, jeder mit einem kleinen Bonus.
 - **Niederlage:** kostet 10 % des Goldes, Ausrüstung und Level bleiben.
@@ -330,7 +331,7 @@ src/
   resources/          Economy (Preise, Kosten, Bezahlen)
   machines/           MachineRegistry, Machine (3D-Ansicht), MachineManager, ProductionManager (zeitbasierte Simulation),
                       BuildSystem (Bau-Modus), Placement (gemeinsame Regeln für Host & Client)
-  adventure/          Abenteuermodus: Rules (Werte), AdventureHost (Monster, Kampf, Beute), AdventureClient, AdventureUI, MobView, MonsterModels,
+  adventure/          Abenteuermodus: Rules (Werte), AdventureHost (Monster, Kampf, Beute), AdventureClient, AdventureUI (Anzeige, Inventar), MobView, MonsterModels,
                       Quests (Aufträge, Bewohner, Handel), TownHost/TownClient/TownUI, world/ (Siedlungen, Burgen, Dungeons)
   multiplayer/        MultiplayerManager (Fassade/Loopback), SignalingClient, PeerManager (WebRTC + Relay + Fragmentierung),
                       HostManager (autoritativ), SyncManager, SnapshotManager, WorldVersionManager, Protocol

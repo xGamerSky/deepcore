@@ -13,6 +13,8 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Drei Fähigkeiten je Waffe:** Neben der ersten auf Rechtsklick gibt es ab Level 3 eine zweite (F) und ab Level 6 einen Meisterschlag (R), zum Beispiel Klingensturm, Meteorschlag oder Pfeilhagel
 - **Gegner aus dem Takt bringen:** Anführer und Endgegner taumeln, wenn ihr sie lange genug bearbeitet. Dann bricht ihr Angriff ab und sie nehmen mehr Schaden
 - **Schlanke Anzeige im Abenteuer:** Leben, Ausdauer, Erfahrung und Fähigkeiten stehen in einer kleinen Tafel, alles andere bleibt ausgeblendet
+- **Inventar zum Anziehen (Tab, I oder K):** Eure Figur steht drehbar in der Rüstkammer. Zieht Helm, Rüstung, Handschuhe, Hose, Stiefel und Waffe aus der Tasche auf sie – alles ist sofort an der Figur zu sehen, auch bei Mitspielern. Beim Überfahren vergleicht ein Fenster das Stück mit dem angelegten
+- **Keine Slots mehr im Bild:** Mit 1–9 oder dem Mausrad wechselt ihr weiter Waffe, Werkzeug und Blöcke, dabei erscheint nur kurz der Name. Belegt werden die Tasten im Inventar unter „Rucksack“
 - **Ausrüstung in acht Seltenheiten:** Fünf Waffenarten mit eigener Fähigkeit und Eigenheit (Gift, Feuer, Kopftreffer, Schlagfolge, Unterbrechen), sieben Rüstungs- und Schmuckteile und drei Sets
 - **Schmied:** Zerlegt alte Stücke und stellt aus Eisen, Stahl und Titan neue her. Abgebaute Erze geben ebenfalls Material
 - **Gegenstände in der Hand überarbeitet:** Alle Werkzeuge, Bohrer, Eimer, Fackeln und Waffen haben jetzt glatte Kanten, echte Tiefe und keine schwarzen Ränder mehr

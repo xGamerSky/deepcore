@@ -161,7 +161,7 @@ export class HUD {
     );
 
     // Unten Mitte: Hotbar (Minecraft-Stil: Symbole, Name des aktiven Slots darüber)
-    this.set('hotbar', this.hotbarHtml(stats));
+    this.set('hotbar', adv ? this.handHtml() : this.hotbarHtml(stats));
     this.set('compass', this.compassHtml());
 
     // Unten rechts: Maschinen, Energie, Speichern, Netzwerk
@@ -195,6 +195,23 @@ export class HUD {
     this.set('prompt', g.app.pad?.hint(prompt) ?? prompt);
   }
 
+  /** Abenteuer: keine Slots, nur beim Wechseln kurz Bild und Name dessen, was man in die Hand nimmt */
+  handHtml() {
+    const ps = this.game.playerState,
+      e = ps.hotbar?.[ps.hotSel],
+      have = slotHas(ps, e),
+      v = hotSlotVisual(ps, e),
+      n = slotCount(ps, e),
+      key = `${ps.hotSel}|${v.name}|${n}|${have}`;
+    if (this.handKey !== key) {
+      this.handAt = this.handKey === undefined ? -1e9 : performance.now();
+      this.handKey = key;
+    }
+    if (performance.now() - this.handAt > 1800) return '';
+    // eigener Schlüssel je Wechsel, damit die Einblendung neu beginnt
+    return `<div class="hb-hand" data-k="${escapeHtml(key)}"><kbd>${ps.hotSel + 1}</kbd>${have ? `<img src="${v.icon}" alt=""><b>${escapeHtml(v.name)}</b>${n !== null ? `<span>× ${fmt(n)}</span>` : ''}` : '<span>Leere Hand</span>'}</div>`;
+  }
+
   hotbarHtml(stats) {
     const g = this.game;
     const ps = g.playerState;
@@ -206,13 +223,12 @@ export class HUD {
       const have = slotHas(ps, e);
       const vis = hotSlotVisual(ps, e);
       if (act) label = hotSlotLabel(ps, e, stats);
-      if (!e && g.adventure && !act) return '';
       if (!e) return `<div class="slot empty ${act ? 'active' : ''}" title="Leerer Slot – im Inventar [I] belegen"><span class="n">${i + 1}</span></div>`;
       const cnt = slotCount(ps, e);
       return `<div class="slot ${act ? 'active' : ''} ${have ? '' : 'gone'}" title="${escapeHtml(vis.name)}"><span class="n">${i + 1}</span><img src="${vis.icon}" alt="">${cnt !== null ? `<span class="c">${fmt(cnt)}</span>` : ''}</div>`;
     });
     if (build.active) label = `<b>Bau-Modus</b> <span class="muted">· ${escapeHtml(build.typeName())} (Mausrad wechselt)</span>`;
-    if (!g.adventure) slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits ? `<span class="c">${kits}</span>` : ''}</div>`);
+    slots.push(`<div class="slot build ${build.active ? 'active' : ''}" title="Bau-Modus"><span class="n">B</span><span class="bi">⚙</span>${kits ? `<span class="c">${kits}</span>` : ''}</div>`);
     return `<div class="hb-label">${label}</div><div class="hb-row"><div class="hb-slots">${slots.join('')}</div>${this.areaHtml(stats)}</div>`;
   }
 

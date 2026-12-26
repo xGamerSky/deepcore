@@ -16,6 +16,7 @@ class Avatar {
     const parts = [];
     this.look = info.look;
     this.color = info.color;
+    this.worn = info.worn;
     this.build();
     // Namensschild
     const tag = MeshBuilder.CreatePlane('nametag', { width: 1.6, height: 0.4, sideOrientation: Mesh.DOUBLESIDE }, scene);
@@ -57,7 +58,7 @@ class Avatar {
   /** Figur (neu) aufbauen – beim Start und wenn sich Look oder Farbe ändern */
   build() {
     this.av?.dispose();
-    this.av = buildAvatar(this.scene, this.look, this.color, 'avatar_' + this.id + '_m');
+    this.av = buildAvatar(this.scene, this.look, this.color, 'avatar_' + this.id + '_m', { worn: this.worn });
     this.av.root.parent = this.root;
     this.head = this.av.head;
     this.armR = this.av.armR;
@@ -69,6 +70,18 @@ class Avatar {
     if (look) this.look = look;
     if (color) this.color = color;
     this.build();
+  }
+
+  /** andere Rüstung oder Waffe (Abenteuermodus) */
+  setWorn(worn) {
+    if (JSON.stringify(worn) === JSON.stringify(this.worn)) return;
+    this.worn = worn;
+    this.build();
+  }
+
+  /** Schlag mit der Waffe (Abenteuermodus) */
+  strike() {
+    this.hitT = 1;
   }
 
   setTool(tier) {
@@ -127,7 +140,14 @@ class Avatar {
     const sw = Math.min(speed / 5, 1) * 0.6;
     if (this.mining) this.swing += dt * 14;
     else this.swing *= 0.85;
-    animateAvatar(this.av, this.walk, sw, -0.6 + (this.mining ? Math.sin(this.swing) * 0.7 : 0) + t.pitch * 0.5, t.pitch * 0.8);
+    // Waffe in der Hand; zum Abbauen kommt kurz das Werkzeug
+    this.dig = this.mining ? 1.2 : (this.dig || 0) - dt;
+    if (this.worn) this.av.setArmed(this.dig <= 0);
+    this.hitT = Math.max(0, (this.hitT || 0) - dt * 3.6);
+    // ausholen und durchziehen; mit Waffe hängt der Arm sonst lockerer
+    const hit = this.hitT ? -Math.sin(this.hitT * Math.PI) * 1.5 : 0,
+      rest = this.worn && this.dig <= 0 ? -0.3 : -0.6;
+    animateAvatar(this.av, this.walk, sw, rest + hit + (this.mining ? Math.sin(this.swing) * 0.7 : 0) + t.pitch * 0.5, t.pitch * 0.8);
     if (floor && c[4]) this.av.legL.rotation.x = this.av.legR.rotation.x = -1.5; // sitzt
   }
 
@@ -200,6 +220,12 @@ export class RemotePlayers {
     const inf = this.info.get(id);
     if (inf) inf.look = look;
     this.avatars.get(id)?.setLook(look);
+  }
+
+  setWorn(id, worn) {
+    const inf = this.info.get(id);
+    if (inf) inf.worn = worn;
+    this.avatars.get(id)?.setWorn(worn);
   }
 
   /** day: 0 (Nacht) bis 1 (Tag) – Grundhelle der Figuren an der Oberfläche, wie bei den Tieren */

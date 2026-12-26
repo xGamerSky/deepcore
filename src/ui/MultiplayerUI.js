@@ -64,9 +64,10 @@ const ADV_CONTROLS = [
   ['R', 'Meisterschlag der Waffe, lädt etwa 45 Sekunden (ab Level 6)'],
   ['Q', 'Ausweichen in Laufrichtung: dabei trifft dich nichts'],
   ['C', 'Heiltrank trinken'],
-  ['K', 'Held, Ausrüstung und Schmied'],
+  ['Tab / I / K', 'Held: Ausrüstung anlegen, Rucksack und Aufträge'],
+  ['1–9 / Mausrad', 'Waffe, Werkzeug oder Block in die Hand nehmen'],
 ];
-const NOT_IN_ADV = ['E', 'J', 'N', 'B', 'X', 'C', 'V', 'F', 'G', 'R', 'Linksklick (halten)', 'Rechtsklick', 'Tab / I'];
+const NOT_IN_ADV = ['1 – 9 · Mausrad', 'E', 'J', 'N', 'B', 'X', 'C', 'V', 'F', 'G', 'R', 'Linksklick (halten)', 'Rechtsklick', 'Tab / I'];
 
 export function controlsHtml(game = null) {
   // Eigene Tastenbelegung in der Übersicht anzeigen (Standard-Beschriftung -> neue Taste)
@@ -76,7 +77,7 @@ export function controlsHtml(game = null) {
   const relabel = (x) => x.split(' ').map((t) => swap[t] || t).join(' ');
   const keys = (k, own = relabel) => k.split(/ (·|\/) /).filter((x) => x !== '·' && x !== '/').map((x) => `<span class="key">${own(x)}</span>`).join('');
   const grid = (list, own) => `<div class="kbd-grid">${list.map(([k, d]) => `<div class="kk">${keys(k, own)}</div><div>${d}</div>`).join('')}</div>`;
-  const list = game?.adventure ? [...CONTROLS.slice(0, 4), ...ADV_CONTROLS, ...CONTROLS.slice(4).filter(([k]) => !NOT_IN_ADV.includes(k)), ['Tab / I', 'Inventar']] : CONTROLS;
+  const list = game?.adventure ? [...CONTROLS.slice(0, 4), ...ADV_CONTROLS, ...CONTROLS.slice(4).filter(([k]) => !NOT_IN_ADV.includes(k))] : CONTROLS;
   return `${grid(list)}<div class="section-title" style="margin-top:18px">Controller</div>${grid(PAD_CONTROLS, (x) => x)}`;
 }
 

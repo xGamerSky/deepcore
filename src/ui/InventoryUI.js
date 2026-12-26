@@ -40,7 +40,7 @@ function petRow(game) {
 }
 
 /** Schnellleiste im Inventar: 9 Ablageflächen */
-function hotRow(ps) {
+export function hotRow(ps) {
   return `<div class="hotrow">${ps.hotbar
     .map((e, i) => {
       const v = hotSlotVisual(ps, e);
@@ -57,7 +57,7 @@ function hotRow(ps) {
  * Ziehen mit der Maus (Pointer-Events): Quelle [data-drag] -> Ziel [data-hot].
  * Ein Slot der Schnellleiste, der ins Leere gezogen wird, wird geleert.
  */
-function startDrag(game, ev, el) {
+export function startDrag(game, ev, el) {
   if (ev.button !== 0) return;
   const ps = game.playerState;
   const src = el.dataset.drag;
@@ -140,7 +140,7 @@ function whereFound(key) {
 }
 
 /** Slot-Raster (Minecraft-Stil) */
-function slotGrid(items, { min = 27, selected = null, act = 'pick', drag = false, hide = null } = {}) {
+export function slotGrid(items, { min = 27, selected = null, act = 'pick', drag = false, hide = null, value = true } = {}) {
   const entries = Object.entries(items || {})
     .filter(([k, n]) => n > 0 && !hide?.has(k))
     // Rohstoffe zuerst (nach Wert), Ausrüstungs-Items (Fackeln, Leitern, Dynamit) ans Ende
@@ -151,7 +151,7 @@ function slotGrid(items, { min = 27, selected = null, act = 'pick', drag = false
     return `<button class="islot ${selected === k ? 'sel' : ''}" data-act="${act}" data-arg="${k}" ${dk ? `data-drag="${dk}"` : ''}>
       ${icon ? `<img src="${icon}" alt="">` : `<i class="dot big" style="background:${resourceColor(k)}"></i>`}
       <span class="c">${n >= 1000 ? fmt(n) : n}</span>
-      <span class="tip"><b>${escapeHtml(resourceName(k))}</b><br>${fmt(n)} × ${fmt(resourceValue(k))} ¢ = <b>${fmt(resourceValue(k) * n)} ¢</b></span>
+      <span class="tip"><b>${escapeHtml(resourceName(k))}</b>${value ? `<br>${fmt(n)} × ${fmt(resourceValue(k))} ¢ = <b>${fmt(resourceValue(k) * n)} ¢</b>` : ''}</span>
     </button>`;
   });
   const total = Math.max(min, Math.ceil(cells.length / 9) * 9);
@@ -373,7 +373,7 @@ function pickupFilterHtml(ps) {
 }
 
 /** Items vor dem Spieler ablegen (bleiben als aufsammelbare Items liegen) */
-function dropItems(game, key, n) {
+export function dropItems(game, key, n) {
   if (!key || !(n > 0)) return;
   const have = game.playerState.inventory[key] || 0;
   n = Math.min(n, have);
