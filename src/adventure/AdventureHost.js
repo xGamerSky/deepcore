@@ -173,7 +173,7 @@ export class AdventureHost {
       dy = yb - ya,
       dz = b.z - a.z,
       d = Math.hypot(dx, dy, dz);
-    return d < 0.5 || !raycastVoxel(this.state.world, a.x, ya, a.z, dx / d, dy / d, dz / d, d - 0.3);
+    return d < 0.5 || !raycastVoxel(this.state.world, a.x, ya, a.z, dx / d, dy / d, dz / d, d - 0.3, { pastPlants: true });
   }
 
   // ------------------------------------------------------------------ Monster

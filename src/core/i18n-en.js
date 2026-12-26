@@ -70,7 +70,11 @@ Pilz|Mushroom
 Pilze|Mushrooms
 Heilkraut|Healing herb
 Heilkräuter|Healing herbs
-Zu finden in der Natur zwischen den Orten. Laufe einfach darüber.|Found in the wild between settlements. Simply walk over them.
+Zu finden in der Natur zwischen den Orten. Gehe hin und hebe sie mit E auf.|Found in the wild between settlements. Walk up and press E to pick them up.
+Äpfel aufheben|Pick up apples
+Waldbeeren aufheben|Pick up wild berries
+Pilze aufheben|Pick up mushrooms
+Heilkräuter aufheben|Pick up healing herbs
 Futter für die Tiere. Danach darf eines mit dir kommen.|Food for the animals. Afterwards one of them may come with you.
 Zu finden außerhalb der Siedlungen, einzeln oder in kleinen Gruppen.|Found outside the settlements, alone or in small groups.
 Verteidige die Burg|Defend the castle

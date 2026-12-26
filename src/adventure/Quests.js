@@ -14,6 +14,8 @@ export const FORAGE = {
 };
 export const FORAGE_KEYS = Object.keys(FORAGE);
 export const FORAGE_CELL = 24;
+/** so nah muss man stehen, um etwas mit E aufzuheben (m) */
+export const FORAGE_REACH = 2.8;
 export const forageGold = (k, level) => FORAGE[k].gold + Math.floor(level / 6);
 
 /** Fundstelle einer Zelle { k, x, y, z, n } oder null; in Siedlungen, Wasser und Dungeons wächst nichts */
@@ -125,7 +127,7 @@ export function questTitle(q) {
   return 'Verteidige die Burg';
 }
 export function questText(q) {
-  if (q.type === 'gather') return 'Zu finden in der Natur zwischen den Orten. Laufe einfach darüber.';
+  if (q.type === 'gather') return 'Zu finden in der Natur zwischen den Orten. Gehe hin und hebe sie mit E auf.';
   if (q.type === 'pet') return 'Futter für die Tiere. Danach darf eines mit dir kommen.';
   if (q.type === 'kill') return 'Zu finden außerhalb der Siedlungen, einzeln oder in kleinen Gruppen.';
   if (q.type === 'dungeon') return `Er haust in: ${q.place.n}. Nimm Heiltränke mit.`;

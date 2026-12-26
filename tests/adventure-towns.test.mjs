@@ -147,8 +147,16 @@ test('Sammelauftrag: annehmen, Früchte einsammeln, abgeben, Gold bekommen', () 
       const f = Q.forageAt(s.state.world.gen, i, j);
       if (f?.k !== q.what) continue;
       n++;
+      const id = `${i},${j}`,
+        had = s.h.food[f.k];
+      s.pl.p = [f.x + 6, f.y, f.z];
+      s.send({ t: 'hForage', id });
       s.pl.p = [f.x, f.y, f.z];
       s.run(0.3);
+      assert.equal(s.h.food[f.k], had, 'Hingehen allein oder aus der Ferne reicht nicht');
+      s.send({ t: 'hForage', id });
+      s.send({ t: 'hForage', id });
+      assert.equal(s.h.food[f.k], had + f.n, 'einmal je Fundstelle');
     }
   assert.ok(n && s.h.food[q.what] >= q.need, `${n} Fundstellen`);
   s.send({ t: 'hQuest', op: 'turn', npc: key });

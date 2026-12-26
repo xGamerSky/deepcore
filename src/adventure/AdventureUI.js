@@ -193,7 +193,7 @@ export class AdventureUI {
       const p = this.g.player.pos;
       for (const x of c.mobs.values()) if (x.e && !x.dead && x.s !== 'idle' && Math.hypot(x.x - p.x, x.z - p.z) < 22) m = x;
     }
-    this.set('adv-focus', !m || m.dead ? '' : `<div class="af ${['', 'elite', 'elite boss'][m.e]}">${m.def.temper ? `<span class="af-paw" style="color:${TEMPERS[m.def.temper].color}">🐾</span>` : `<img src="${mobUrl(m.k, m.e)}" alt="">`}<div class="grow"><div class="af-n"><b>${escapeHtml(mobName(m.k, m.e))}</b><span>${m.def.temper ? `<em style="color:${TEMPERS[m.def.temper].color}">${TEMPERS[m.def.temper].name}</em> · ` : ''}Level ${m.l}</span></div><div class="af-b"><i style="width:${m.hp}%"></i></div>${m.e ? `<div class="af-p ${m.poise < 0 ? 'broken' : ''}"><i style="width:${Math.max(0, m.poise)}%"></i>${m.poise < 0 ? '<span>Taumelt: mehr Schaden!</span>' : ''}</div>` : ''}</div></div>`);
+    this.set('adv-focus', !m || m.dead ? '' : `<div class="af ${['', 'elite', 'elite boss'][m.e]} ${m.def.temper || ''}">${m.def.temper ? `<span class="af-paw" style="color:${TEMPERS[m.def.temper].color}">🐾</span>` : `<img src="${mobUrl(m.k, m.e)}" alt="">`}<div class="grow"><div class="af-n"><b>${escapeHtml(mobName(m.k, m.e))}</b><span>${m.def.temper ? `<em style="color:${TEMPERS[m.def.temper].color}">${TEMPERS[m.def.temper].name}</em> · ` : ''}Level ${m.l}</span></div><div class="af-b"><i style="width:${m.hp}%"></i></div>${m.e ? `<div class="af-p ${m.poise < 0 ? 'broken' : ''}"><i style="width:${Math.max(0, m.poise)}%"></i>${m.poise < 0 ? '<span>Taumelt: mehr Schaden!</span>' : ''}</div>` : ''}</div></div>`);
   }
 
   /** oben links: Leben der Mitspieler; allein bleibt die Ecke leer */

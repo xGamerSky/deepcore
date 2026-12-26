@@ -8,9 +8,9 @@
  * shy: Abstand, ab dem ein friedliches Tier vor Spielern zurückweicht (0: erst nach einem Treffer)
  */
 export const TEMPERS = {
-  calm: { name: 'Friedlich', color: '#8fe07a', xp: 0.45, gold: 0.35, w: 1 },
-  neutral: { name: 'Ausgeglichen', color: '#ffd76a', xp: 0.9, gold: 0.6, w: 1 },
-  wild: { name: 'Aggressiv', color: '#ff7a68', xp: 1, gold: 0.7, w: 0.7 },
+  calm: { name: 'Friedlich', color: '#7fe05f', xp: 0.45, gold: 0.35, w: 1 },
+  neutral: { name: 'Ausgeglichen', color: '#ffd23f', xp: 0.9, gold: 0.6, w: 1 },
+  wild: { name: 'Aggressiv', color: '#ff5545', xp: 1, gold: 0.7, w: 0.7 },
 };
 /** Friedliche Tiere wehren sich unter diesem Anteil ihres Lebens */
 export const TURN_AT = 0.35;

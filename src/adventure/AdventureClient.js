@@ -766,7 +766,7 @@ export class AdventureClient {
     if (this.time < (m.lookAt || 0)) return m.inSight;
     m.lookAt = this.time + 0.2 + Math.random() * 0.1;
     const y = m.y + m.height * 0.8 - c.y;
-    return (m.inSight = d < 1.5 || !raycastVoxel(this.g.state.world, c.x, c.y, c.z, (m.x - c.x) / d, y / d, (m.z - c.z) / d, d - 0.8));
+    return (m.inSight = d < 1.5 || !raycastVoxel(this.g.state.world, c.x, c.y, c.z, (m.x - c.x) / d, y / d, (m.z - c.z) / d, d - 0.8, { pastPlants: true }));
   }
 
   project(dt) {
@@ -801,7 +801,7 @@ export class AdventureClient {
     const list = [...this.mobs.values()]
       .filter((m) => !m.dead)
       .map((m) => [Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z), m])
-      .filter(([d, m]) => (d < (m.def.temper ? (m.hp < 100 || m.def.temper === 'wild' ? 22 : 11) : 26) || (m.e && d < 40)) && this.visible(m, c, d))
+      .filter(([d, m]) => (d < (m.def.temper ? (m.hp < 100 || m.def.temper === 'wild' ? 24 : 16) : 26) || (m.e && d < 40)) && this.visible(m, c, d))
       .sort((a, b) => a[0] - b[0])
       .slice(0, BARS);
     while (this.bars.length < list.length) {
@@ -821,10 +821,8 @@ export class AdventureClient {
       if (b.key !== key) {
         b.key = key;
         const over = m.l - this.hero.level;
-        // bei Tieren zeigt der Name das Gemüt, das Level die Stärke
-        if (m.def.temper) b.name.innerHTML = `<em>${m.def.name}</em><s> · ${m.l}</s>`;
-        else b.name.textContent = `${mobName(m.k, m.e)} · ${m.l}`;
-        b.el.className = `adv-bar ${['', 'elite', 'elite boss'][m.e]} ${over >= 3 ? 'hard' : over <= -4 ? 'easy' : ''} ${m.def.temper || ''}`;
+        b.name.textContent = `${mobName(m.k, m.e)} · ${m.l}`;
+        b.el.className = `adv-bar ${['', 'elite', 'elite boss'][m.e]} ${m.def.temper || (over >= 3 ? 'hard' : over <= -4 ? 'easy' : '')}`; // Tiere: Farbe des Gemüts
       }
       if (b.hp !== m.hp) b.fill.style.width = (b.hp = m.hp) + '%';
       if (m.e) {

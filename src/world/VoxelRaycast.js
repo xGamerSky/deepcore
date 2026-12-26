@@ -3,14 +3,15 @@
  * Exakter und deutlich schneller als Mesh-Picking: läuft Block für Block
  * entlang des Strahls und liefert den ersten festen Block samt getroffener Fläche.
  */
-import { SOLID, FLUID, FLUID_LEVEL } from './BlockRegistry.js';
+import { SOLID, FLUID, FLUID_LEVEL, SOFT } from './BlockRegistry.js';
 
 /**
  * Liefert den ersten festen Block. Flüssigkeiten werden durchquert –
  * mit opts.fluids = true trifft der Strahl auch Flüssigkeitsquellen (Eimer).
  */
 export function raycastVoxel(world, ox, oy, oz, dx, dy, dz, maxDist, opts = null) {
-  const hitFluid = !!opts?.fluids;
+  const hitFluid = !!opts?.fluids,
+    leafy = !!opts?.pastPlants; // Gras, Blumen und Setzlinge halten den Strahl nicht auf
   let x = Math.floor(ox),
     y = Math.floor(oy),
     z = Math.floor(oz);
@@ -30,7 +31,7 @@ export function raycastVoxel(world, ox, oy, oz, dx, dy, dz, maxDist, opts = null
 
   for (let i = 0; i < 256 && t <= maxDist; i++) {
     const id = world.getBlock(x, y, z);
-    if (id !== 0 && (SOLID[id] || (hitFluid && FLUID[id] && FLUID_LEVEL[id] === 0))) return { x, y, z, nx, ny, nz, dist: t, id };
+    if (id !== 0 && ((SOLID[id] && !(leafy && SOFT[id])) || (hitFluid && FLUID[id] && FLUID_LEVEL[id] === 0))) return { x, y, z, nx, ny, nz, dist: t, id };
     if (tMaxX < tMaxY && tMaxX < tMaxZ) {
       x += stepX;
       t = tMaxX;

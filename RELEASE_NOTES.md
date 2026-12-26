@@ -4,13 +4,13 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 - **Neuer Spielmodus Abenteuer:** Wählt beim Erstellen einer Welt „Abenteuer“ statt „Bergbau“. Ohne Maschinen und Rakete, dafür mit Monstern, Leveln und Ausrüstung, allein oder zusammen
 - **Dörfer, Vorstädte und Burgen:** Ihr startet in einem Dorf mit Schmied, Händler und Bewohnern. Draußen warten ländliche Vorstädte und Burgen in drei Größen, bis hin zur riesigen Königsburg
-- **Aufträge:** Sammelt Früchte, jagt Monster und verdient Gold. Rote Aufträge führen in Dungeons
+- **Aufträge:** Sammelt Früchte und Pilze mit E, jagt Monster und verdient Gold. Rote Aufträge führen in Dungeons
 - **Dungeons mit Endgegnern:** Sechs Arten, auch ohne Auftrag zu finden. Weicht den roten Flächen aus und holt euch Rüstung und Material aus der Truhe
 - **Überfälle auf Burgen:** Monster greifen in Wellen an. Helft den Wachen, das Banner zu halten
 - **Begleiter verdienen:** Ab Level 8 schließen sich euch Hund, Katze, Fuchs oder Pinguin an
 - **Zehn Monsterarten mit Anführern:** Schleime, Goblins, Wölfe, Spinnen, Trolle, Orks, Golems und mehr. Nachts kommen Phantome dazu
 - **Regionen mit festem Level:** Jede Region hat einen Namen und eine eigene Levelspanne, vom Birkental (1–3) bis Level 60 ganz draußen. Gegner werden nicht mit euch stärker: Wer mehr will, zieht weiter. Die Karte zeigt alle Regionen in zwei neuen Übersichten
-- **Tiere mit eigenem Gemüt:** Friedliche laufen weg, ausgeglichene schlagen zurück, aggressive greifen euch an. Die Farbe des Namens verrät es vorher
+- **Tiere mit eigenem Gemüt:** Friedliche laufen weg, ausgeglichene schlagen zurück, aggressive greifen euch an. Name und Lebensbalken verraten es vorher: grün, gelb oder rot
 - **Held mit Level bis 60:** Leben, Ausdauer, Ausweichen und Heiltränke. Wer besiegt wird, verliert nur etwas Gold
 - **Drei Fähigkeiten je Waffe:** Neben der ersten auf Rechtsklick gibt es ab Level 3 eine zweite (F) und ab Level 6 einen Meisterschlag (R), zum Beispiel Klingensturm, Meteorschlag oder Pfeilhagel
 - **Gegner aus dem Takt bringen:** Anführer und Endgegner taumeln, wenn ihr sie lange genug bearbeitet. Dann bricht ihr Angriff ab und sie nehmen mehr Schaden

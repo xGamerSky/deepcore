@@ -6,7 +6,7 @@ import { MeshBuilder, Mesh, StandardMaterial, Color3 } from '../core/babylon.js'
 import { buildAvatar, animateAvatar } from '../player/AvatarModel.js';
 import { hash3 } from '../world/Noise.js';
 import { escapeHtml } from '../core/util.js';
-import { FORAGE, FORAGE_CELL, forageAt, npcInfo, npcKey, npcMark, questDone, QUEST_COLOR } from './Quests.js';
+import { FORAGE, FORAGE_CELL, FORAGE_REACH, forageAt, npcInfo, npcKey, npcMark, questDone, QUEST_COLOR } from './Quests.js';
 import { itemName } from './Rules.js';
 import { TownUI } from './TownUI.js';
 
@@ -308,6 +308,18 @@ export class TownClient {
       if (s < bs) [best, bs] = [o, s];
     }
     if (best) return { kind: 'site', label: `<span class="key">E</span>${escapeHtml(best.npc.name)} ansprechen`, act: () => this.ui.talk(best) };
+    // Früchte, Pilze und Kräuter: aufheben, was vor einem liegt
+    let find = null,
+      fs = 99;
+    for (const [id, { f, mesh }] of this.finds) {
+      if (!mesh) continue;
+      const d = Math.hypot(f.x - p.x, f.z - p.z);
+      if (d > FORAGE_REACH || Math.abs(f.y - p.y) > 2.2) continue;
+      const front = Math.cos(Math.atan2(f.x - p.x, f.z - p.z) - yaw);
+      if (d > 0.9 && front < 0.35) continue;
+      if (d - front < fs) [find, fs] = [{ id, f }, d - front];
+    }
+    if (find) return { kind: 'site', label: `<span class="key">E</span>${FORAGE[find.f.k].name} aufheben`, act: () => this.g.net.sendToHost({ t: 'hForage', id: find.id }) };
     const s = this.sites.dungeonAt(p.x, p.y, p.z),
       d = s?.dungeon;
     if (d && Math.hypot(d.chest.x - p.x, d.chest.z - p.z) < 3.6 && Math.abs(d.chest.y - p.y) < 3) {

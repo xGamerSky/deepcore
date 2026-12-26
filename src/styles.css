@@ -3404,10 +3404,12 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .adv-num.open { color: #ffb84a; font-size: 26px; }
 .adv-num.crit.open { font-size: 34px; }
 .adv-num.broke { color: #ffe27a; font-size: 28px; }
-.adv-bar em, .adv-bar s { font-style: normal; text-decoration: none; }
-.adv-bar.calm em { color: #8fe07a; }
-.adv-bar.neutral em { color: #ffd76a; }
-.adv-bar.wild em { color: #ff9a86; }
+/* Tiere: Name und Lebensbalken in der Farbe des Gemüts */
+.adv-bar.calm, .af.calm { --mood: #7fe05f; --mood2: #3f9a35; }
+.adv-bar.neutral, .af.neutral { --mood: #ffd23f; --mood2: #c08c12; }
+.adv-bar.wild, .af.wild { --mood: #ff5545; --mood2: #b3201c; }
+.adv-bar:is(.calm, .neutral, .wild) { font-size: 12.5px; color: var(--mood); }
+.adv-bar:is(.calm, .neutral, .wild) i b, .af:is(.calm, .neutral, .wild) .af-b i { background: linear-gradient(180deg, var(--mood), var(--mood2)); }
 .adv-bar.hard span { color: #ff7a68; }
 .adv-bar.easy span { color: #aab3c0; }
 #hud.adventure #hud-quest:empty { display: none; }

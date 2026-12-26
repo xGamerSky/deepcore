@@ -6,7 +6,7 @@ import {
   MOBS, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, itemGold, potionPrice, xpFor,
 } from './Rules.js';
 import {
-  FORAGE, FORAGE_CELL, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
+  FORAGE, FORAGE_CELL, FORAGE_REACH, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
 const TALK = 6, // so nah muss man einem Bewohner sein (m)
@@ -222,25 +222,25 @@ export class TownHost {
 
   // ------------------------------------------------------------------ Fundstellen
 
-  forage(pl) {
-    const [x, y, z] = pl.p,
-      gx = Math.floor(x / FORAGE_CELL),
-      gz = Math.floor(z / FORAGE_CELL);
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++) {
-        const id = `${gx + i},${gz + j}`,
-          at = this.picked.get(id);
-        if (at !== undefined && this.a.time - at < REGROW) continue;
-        const f = forageAt(this.state.world.gen, gx + i, gz + j);
-        if (!f || Math.hypot(f.x - x, f.z - z) > 1.7 || Math.abs(f.y - y) > 2.2) continue;
-        this.picked.set(id, this.a.time);
-        const h = this.a.hero(pl);
-        h.food[f.k] += f.n;
-        // zuerst der neue Stand, dann die Meldungen dazu
-        this.a.send(pl);
-        this.host.net.broadcast({ t: 'picked', id, left: REGROW, by: pl.id, k: f.k, n: f.n }, { includeLocal: true });
-        for (const q of h.quests) if ((q.type === 'gather' || q.type === 'pet') && q.what === f.k) this.a.say(pl, { t: 'quest', op: 'step', q });
-      }
+  /** Ein Spieler hebt eine Fundstelle auf (Taste E); id: Zelle „gx,gz“ */
+  onForage(pl, msg) {
+    const c = /^(-?\d{1,6}),(-?\d{1,6})$/.exec(String(msg.id));
+    if (!c) return;
+    const id = c[0],
+      at = this.picked.get(id),
+      [x, y, z] = pl.p;
+    if (at !== undefined && this.a.time - at < REGROW) return;
+    // erst der Abstand, dann die Rechnung
+    if (Math.hypot((+c[1] + 0.5) * FORAGE_CELL - x, (+c[2] + 0.5) * FORAGE_CELL - z) > FORAGE_CELL) return;
+    const f = forageAt(this.state.world.gen, +c[1], +c[2]);
+    if (!f || Math.hypot(f.x - x, f.z - z) > FORAGE_REACH + 1 || Math.abs(f.y - y) > 3.2) return;
+    this.picked.set(id, this.a.time);
+    const h = this.a.hero(pl);
+    h.food[f.k] += f.n;
+    // zuerst der neue Stand, dann die Meldungen dazu
+    this.a.send(pl);
+    this.host.net.broadcast({ t: 'picked', id, left: REGROW, by: pl.id, k: f.k, n: f.n }, { includeLocal: true });
+    for (const q of h.quests) if ((q.type === 'gather' || q.type === 'pet') && q.what === f.k) this.a.say(pl, { t: 'quest', op: 'step', q });
   }
 
   // ------------------------------------------------------------------ Dungeons
@@ -541,10 +541,7 @@ export class TownHost {
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.25;
-    for (const pl of players) {
-      this.visit(pl);
-      this.forage(pl);
-    }
+    for (const pl of players) this.visit(pl);
     this.dungeons(players);
     this.unrest(players, 0.25);
   }
@@ -572,6 +569,9 @@ export class TownHost {
         return true;
       case 'hPet':
         this.onPickPet(pl, msg);
+        return true;
+      case 'hForage':
+        this.onForage(pl, msg);
         return true;
       case 'hChest':
         this.onChest(pl);

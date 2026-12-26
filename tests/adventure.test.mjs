@@ -113,6 +113,26 @@ test('Schläge zählen nur nach vorn, in Reichweite und im Takt', () => {
   assert.equal(hit(NaN), 0);
 });
 
+test('Gras und Blumen halten weder Blick noch Schlag auf, eine Wand schon', async () => {
+  const { BLOCKS, SOFT, SOLID } = await import('../src/world/BlockRegistry.js');
+  const s = setup(),
+    at = arena(s),
+    w = s.state.world,
+    plant = BLOCKS.find((b) => b && SOFT[b.id] && SOLID[b.id]).id,
+    m = s.adv.spawn('a_boar', at.x, at.y, at.z + 2.5, 1);
+  m.hp = m.max = 1e6;
+  m.stun = 1e6;
+  const row = (id) => {
+    for (let x = -2; x <= 2; x++) for (let h = 0; h < 3; h++) w.setBlock(Math.floor(at.x) + x, at.y + h, Math.floor(at.z) + 1, id);
+    Object.assign(m, { x: at.x, z: at.z + 2.5, vx: 0, vz: 0, hp: 1e6 });
+    s.run(1);
+    s.adv.handle(s.pl, { t: 'hAttack', yaw: 0, pitch: 0 });
+    return m.hp < 1e6;
+  };
+  assert.equal(row(plant), true);
+  assert.equal(row(w.getBlock(200, at.y - 1, 200)), false);
+});
+
 test('Ausweichen schützt, sonst trifft das Monster; Niederlage kostet nur Gold', () => {
   const s = setup(),
     at = arena(s),
