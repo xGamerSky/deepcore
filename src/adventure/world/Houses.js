@@ -89,7 +89,7 @@ function gable(p, hw, hd, y0, mat, wall) {
 
 /**
  * Fachwerkhaus. w/d: ungerade Außenmaße, floors: Stockwerke, stone: gemauertes Erdgeschoss,
- * use: Einrichtung ('home', 'inn', 'hall', 'barn'), roof: Dachmaterial
+ * use: Einrichtung ('home', 'inn', 'hall', 'barn', 'own': zu kaufen), roof: Dachmaterial
  */
 export function house(b, cx, cz, k, { w = 7, d = 7, floors = 1, stone = false, roof = 'planks_dark', use = 'home', chimney = true } = {}) {
   const p = new Plot(b, cx, cz, k),
@@ -142,6 +142,24 @@ export function house(b, cx, cz, k, { w = 7, d = 7, floors = 1, stone = false, r
     for (const [x, y, z] of [[-1, 1, 1], [-2, 1, 1], [-1, 1, 2], [-2, 2, 1], [2, 1, 2]]) if (abs(x) < hw && z < hd) p.set(x, y, z, 'hay');
   }
   if (!barn) p.lamp(0, 4 * 1 - 1, 0, 9);
+  if (use === 'own') {
+    // das Haus, das man kaufen kann (HomeHost.js): Bett, Truhe, Teppich, davor Schild und Beet
+    for (let z = -hd + 2; z <= hd - 2; z++) p.set(0, 0, z, 'cloth_red');
+    p.set(-hw + 1, 1, hd - 1, 'cloth_white');
+    p.set(-hw + 1, 1, hd - 2, 'cloth_red');
+    p.set(-hw + 1, 1, hd - 3, 'cloth_red');
+    p.set(0, 1, hd - 1, 'chest');
+    p.set(hw - 1, 1, -hd + 2, 'table');
+    p.face(hw - 1, 1, -hd + 1, 'chair', 0, 1);
+    p.face(-hw + 1, 1, -hd + 1, 'shelf', 0, 1);
+    p.set(-2, 1, -hd - 1, 'fence_planks_dark');
+    p.face(-2, 2, -hd - 1, 'sign', 0, -1);
+    for (let x = 2; x <= hw; x++) {
+      p.set(x, 0, -hd - 2, 'dirt');
+      p.set(x, 1, -hd - 2, x & 1 ? 'pumpkin_3' : 'carrot_3');
+    }
+    b.site.house = { sign: p.spot(-2, 1, -hd - 2), chest: p.spot(0, 1, hd - 2), bed: p.spot(-hw + 2, 1, hd - 2), garden: p.spot(2, 1, -hd - 3) };
+  }
   return p;
 }
 

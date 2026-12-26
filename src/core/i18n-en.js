@@ -122,6 +122,40 @@ Dein Zuhause|Your home
 Hier stehst du nach einer Niederlage wieder auf|This is where you get back up after a defeat
 Dungeon bezwungen|Dungeon conquered
 Truhe des Endgegners|Boss chest
+Fremder|Stranger
+Bekannter|Acquaintance
+Ehrenbürger|Honorary citizen
+Freund|Friend
+Ausgeruht|Rested
++10 % Erfahrung, +15 % Ausdauer|+10% experience, +15% stamina
+Bett und eine Truhe mit 20 Plätzen|A bed and a chest with 20 slots
+Truhe mit 40 Plätzen und ein Garten, der Früchte und Kräuter trägt|Chest with 40 slots and a garden that bears fruit and herbs
+Truhe mit 60 Plätzen und doppelte Ernte im Garten|Chest with 60 slots and double harvest in the garden
+Haus zu verkaufen|House for sale
+Schlafen|Sleep
+Garten ernten|Harvest garden
+Dein Haus|Your house
+Ansehen wächst mit jedem Auftrag für diese Siedlung|Reputation grows with every quest for this settlement
+Ausbauten gelten sofort. Alle deine Häuser teilen sich eine Truhe.|Upgrades take effect immediately. All your houses share one chest.
+Schlafen, Ausrüstung lagern und später im eigenen Garten ernten.|Sleep, store equipment and later harvest your own garden.
+Haus|House
+Garten und größere Truhe|Garden and bigger chest
+Großer Garten und Schatzkammer|Large garden and treasury
+✓ Fertig|✓ Done
+In der Truhe|In the chest
+In der Tasche|In your bag
+Einlagern|Store
+Nehmen|Take
+Die Truhe ist noch leer.|The chest is still empty.
+Die Truhe ist voll.|The chest is full.
+Mitten im Kampf kannst du nicht schlafen.|You cannot sleep in the middle of a fight.
+Haus ausgebaut|House upgraded
+Willkommen zu Hause|Welcome home
+Aus deinem Garten|From your garden
+🛏️ Du hast bis zum Morgen geschlafen: +10 % Erfahrung, +15 % Ausdauer|🛏️ You slept until morning: +10% experience, +15% stamina
+🛏️ Gut ausgeruht: +10 % Erfahrung, +15 % Ausdauer|🛏️ Well rested: +10% experience, +15% stamina
+Truhe|Chest
+Ausbauen|Upgrade
 Der erste Schatten|The First Shadow
 Das brennende Auge|The Burning Eye
 Die Späher des Fürsten|The Prince's Scouts
@@ -3225,6 +3259,16 @@ export const EN_PATTERNS = [
   [/^Beschütze (.+)$/, 'Protect $1'],
   [/^(.+) hat die Flucht ergriffen$/, '$1 has fled'],
   [/^👑 (.+) hat den Fürsten der Glut besiegt und die Geschichte von Birkenhain vollendet!$/, '👑 $1 has defeated the Prince of Embers and completed the story of Birkenhain!'],
+  [/^Dafür musst du in (.+) mindestens „(.+)“ sein\.$/, (a, b) => `You need to be at least "${t(b)}" in ${a} for that.`],
+  [/^🏡 (.+) hat ein Haus in (.+) gekauft\.$/, '🏡 $1 bought a house in $2.'],
+  [/^Der Garten braucht noch (\d+) min\.$/, 'The garden needs $1 more min.'],
+  [/^Garten · reif in (\d+) min$/, 'Garden · ripe in $1 min'],
+  [/^Dein Haus in (.+)$/, 'Your house in $1'],
+  [/^Haus in (.+)$/, 'House in $1'],
+  [/^Truhe (\d+) \/ (\d+) · Tasche (\d+) \/ (\d+)$/, 'Chest $1 / $2 · Bag $3 / $4'],
+  [/^Du bist hier jetzt (.+): (\d+) % Nachlass$/, (a, n) => `You are now ${t(a)} here: ${n}% discount`],
+  [/^Du bist hier jetzt (.+)$/, (a) => `You are now ${t(a)} here`],
+  [/^Ein Haus verkauft man nur Freunden\. Erledige Aufträge für die Bewohner, bis du hier mindestens „(.+)“ bist\.$/, (a) => `Houses are only sold to friends. Complete quests for the residents until you are at least "${t(a)}" here.`],
   [/^🏆 (.+): (.+) ist besiegt!$/, (a, b) => `🏆 ${t(a)}: ${t(b)} is defeated!`],
   [/^🔥 (.+) wird angegriffen! Helft den Wachen am Tor\.$/, (a) => `🔥 ${t(a)} is under attack! Help the guards at the gate.`],
   [/^🏴 (.+) ist gefallen! Vertreibt die Besatzer, um die Burg zu befreien\.$/, (a) => `🏴 ${t(a)} has fallen! Drive out the occupiers to free the castle.`],

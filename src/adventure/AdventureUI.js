@@ -19,6 +19,7 @@ import {
 
 import { skillIcon } from './SkillIcons.js';
 import { FOOD, FOOD_KEYS } from './Quests.js';
+import { RESTED } from './Home.js';
 import { BLESSINGS, MEALS, GEMS, GEM_MAX, gemText, gemCost, gemOutCost, gemsIn } from './Extras.js';
 import { TEMPERS } from './Beasts.js';
 
@@ -212,9 +213,9 @@ export class AdventureUI {
       })
       .join('');
   }
-  /** gegessenes Gericht und Segen mit Restzeit */
+  /** gegessenes Gericht, Segen und gute Nacht mit Restzeit */
   mealHtml(h) {
-    return this.lasting(h.meal, MEALS) + this.lasting(h.bless, BLESSINGS);
+    return this.lasting(h.meal, MEALS) + this.lasting(h.bless, BLESSINGS) + this.lasting(h.rest, RESTED);
   }
   lasting(q, list) {
     const m = q?.left > 0 && list[q.k],

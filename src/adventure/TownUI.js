@@ -2,6 +2,7 @@
 import { escapeHtml, fmt } from '../core/util.js';
 import { FOOD, FOOD_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, questColor, questWith, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
 import { RARITIES, SLOTS, BAG_SIZE, MAX_POTIONS, EPIC, farePrice, itemName, itemGold, itemPower, dismantle, potionPrice } from './Rules.js';
+import { fairPrice } from './Home.js';
 import { STORY } from './Story.js';
 import { MEALS, GEMS, canCook } from './Extras.js';
 import { itemUrl } from './AdventureUI.js';
@@ -84,6 +85,7 @@ export class TownUI {
       icon: `<span>${npc.icon}</span>`,
       title: () => `${npc.name} · ${npc.title}`,
       render: () => this.talkHtml(o),
+      footer: () => `<div class="hero-foot"><span class="muted">${escapeHtml(o.site.name)}</span>${this.w.homes.fameHtml(o.site)}</div>`,
       actions: {
         take: () => this.send({ t: 'hQuest', op: 'take', npc: o.key }),
         turn: () => this.send({ t: 'hQuest', op: 'turn', npc: o.key }),
@@ -150,7 +152,7 @@ export class TownUI {
       ],
       tab,
       render: (t) => (t === 'sell' ? this.sellHtml() : this.buyHtml(o)),
-      footer: () => `<div class="hero-foot"><span class="credits">🪙 ${fmt(h().gold)}</span><span class="grow"></span><span class="muted">Tasche ${h().bag.length} / ${BAG_SIZE}</span></div>`,
+      footer: () => `<div class="hero-foot"><span class="credits">🪙 ${fmt(h().gold)}</span>${this.w.homes.fameHtml(o.site)}<span class="grow"></span><span class="muted">Tasche ${h().bag.length} / ${BAG_SIZE}</span></div>`,
       actions: {
         buy: (i) => this.send({ t: 'hBuy', npc: o.key, i: +i, key: stockOf(o.site, h()).key }),
         potion: (n) => this.send({ t: 'hBuy', npc: o.key, potion: +n }),
@@ -170,10 +172,11 @@ export class TownUI {
   buyHtml(o) {
     const h = this.c.hero,
       stock = stockOf(o.site, h),
-      p = potionPrice(h.level),
+      p = fairPrice(potionPrice(h.level), h, o.site.key),
+      price = (it) => fairPrice(shopPrice(it), h, o.site.key),
       left = STOCK_KILLS - (h.kills % STOCK_KILLS);
     return `<div class="srow potion"><em class="big">🧪</em><div class="grow"><b>Heiltrank</b><small>Heilt 45 % deines Lebens · du hast ${h.potions} von ${MAX_POTIONS}</small></div>${[1, 5].map((n) => `<button data-act="potion" data-arg="${n}" ${h.gold < p * n || h.potions + n > MAX_POTIONS ? 'disabled' : ''}>${n}× <span class="credits">🪙 ${fmt(p * n)}</span></button>`).join('')}</div>
-      <div class="sgrid">${stock.items.map((it, i) => (it ? this.itemRow(it, `<button class="primary" data-act="buy" data-arg="${i}" ${h.gold < shopPrice(it) || h.bag.length >= BAG_SIZE ? 'disabled' : ''}><span class="credits">🪙 ${fmt(shopPrice(it))}</span></button>`) : '')).join('')}</div>
+      <div class="sgrid">${stock.items.map((it, i) => (it ? this.itemRow(it, `<button class="primary" data-act="buy" data-arg="${i}" ${h.gold < price(it) || h.bag.length >= BAG_SIZE ? 'disabled' : ''}><span class="credits">🪙 ${fmt(price(it))}</span></button>`) : '')).join('')}</div>
       <p class="muted hd-tip">Die Ware passt zu deinem Level. Neue Ware gibt es nach ${left} weiteren Siegen oder beim nächsten Level. Größere Siedlungen führen bessere Stücke.</p>`;
   }
   /** Schwächeres als das Angelegte (ohne Seltenes); gleiche Regel wie beim Host */
@@ -230,7 +233,7 @@ export class TownUI {
       icon: '<span>🐴</span>',
       title: () => `${o.npc.name} · ${o.npc.title}`,
       render: () => this.coachHtml(o),
-      footer: () => `<div class="hero-foot"><span class="credits">🪙 ${fmt(this.c.hero.gold)}</span></div>`,
+      footer: () => `<div class="hero-foot"><span class="credits">🪙 ${fmt(this.c.hero.gold)}</span>${this.w.homes.fameHtml(o.site)}</div>`,
       actions: { ride: (to) => this.send({ t: 'hTravel', npc: o.key, to }) },
     });
   }
@@ -249,7 +252,7 @@ export class TownUI {
     if (!list.length) return `${say}<p class="muted" style="padding:10px 0">Du kennst noch keine andere Siedlung. Folge den Wegen: Wo du einmal warst, dorthin fährt ab dann die Kutsche.</p>`;
     return `${say}<div class="sgrid">${list
       .map(({ s, d }) => {
-        const p = farePrice(d, h.level),
+        const p = fairPrice(farePrice(d, h.level), h, o.site.key),
           R = this.w.sites.regions.at(s.x, s.z);
         return `<div class="srow"><em class="big">${s.stage ? '🏰' : s.kind === 'suburb' ? '🏘️' : '🛖'}</em><div class="grow"><b>${escapeHtml(s.name)}</b><small>${escapeHtml(R.name)} · Level ${R.lo}–${R.hi}</small><small>${fmt(Math.round(d / 10) * 10)} m</small></div><button class="primary" data-act="ride" data-arg="${s.key}" ${h.gold < p ? 'disabled' : ''}><span class="credits">🪙 ${fmt(p)}</span> Fahren</button></div>`;
       })

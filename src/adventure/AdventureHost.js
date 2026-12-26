@@ -900,7 +900,7 @@ export class AdventureHost {
         s.left -= speed * k;
         if (s.left <= 0 || this.solid(Math.floor(s.x), Math.floor(s.y), Math.floor(s.z))) gone = true;
         else if (s.mob) {
-          const p = (s.mob.raid ? this.towns.foesOf(s.mob, players) : players).find((q) => Math.hypot(q.p[0] - s.x, q.p[2] - s.z) < 0.55 && s.y > q.p[1] - 0.1 && s.y < q.p[1] + 1.9);
+          const p = (s.mob.raid ? this.towns.foesOf(s.mob, players) : s.mob.ambush ? this.towns.escorts.foes(players) : players).find((q) => Math.hypot(q.p[0] - s.x, q.p[2] - s.z) < 0.55 && s.y > q.p[1] - 0.1 && s.y < q.p[1] + 1.9);
           if (p) {
             this.hurt(p, s.dmg, s.l, { x: s.mob.x, z: s.mob.z, name: s.name, dot: s.dot });
             gone = true;
@@ -1296,10 +1296,11 @@ export class AdventureHost {
         h.meal = null;
         a.dirty = true;
       }
-      if (h.bless && h.hp > 0 && (h.bless.left -= dt) <= 0) {
-        h.bless = null;
-        a.dirty = true;
-      }
+      for (const k of ['bless', 'rest'])
+        if (h[k] && h.hp > 0 && (h[k].left -= dt) <= 0) {
+          h[k] = null;
+          a.dirty = true;
+        }
       const st = heroStats(h);
       a.stamina = Math.min(STAMINA.max, a.stamina + STAMINA.regen * st.stam * dt);
       if (h.hp > st.maxHp) h.hp = st.maxHp;

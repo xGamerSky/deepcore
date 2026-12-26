@@ -14,6 +14,7 @@ import { TownUI } from './TownUI.js';
 import { Coach } from './Coach.js';
 import { MEALS } from './Extras.js';
 import { Fire } from './Fire.js';
+import { HomeClient } from './HomeClient.js';
 import { EscortClient } from './EscortClient.js';
 import { SpotClient } from './SpotClient.js';
 import { DeepClient } from './DeepClient.js';
@@ -53,6 +54,7 @@ export class TownClient {
     this.deep = new DeepClient(this);
     this.spots = new SpotClient(this);
     this.escorts = new EscortClient(this);
+    this.homes = new HomeClient(this);
     this.raid = null;
     this.t = 0;
     this.time = 0;
@@ -408,7 +410,7 @@ export class TownClient {
       if (s < bs) [best, bs] = [o, s];
     }
     if (best) return { kind: 'site', label: `<span class="key">E</span>${escapeHtml(best.npc.name)} ansprechen`, act: () => this.ui.talk(best) };
-    const deep = this.deep.interaction(p) || this.spots.interaction(p);
+    const deep = this.deep.interaction(p) || this.spots.interaction(p) || this.homes.interaction(p);
     if (deep) return deep;
     const fire = this.sites.fireAt(p.x, p.y, p.z);
     if (fire && Math.cos(Math.atan2(fire.x - p.x, fire.z - p.z) - yaw) > 0.3) return { kind: 'site', label: '<span class="key">E</span>Kochen am Lagerfeuer', act: () => this.ui.cook() };
@@ -513,6 +515,9 @@ export class TownClient {
           g.sound.play('fanfare');
         } else if (msg.op === 'chest') this.ui.reward('Truhe des Endgegners', msg);
         else this.deep.handle(msg);
+        return true;
+      case 'home':
+        this.homes.handle(msg);
         return true;
       case 'escort':
         ui.banner('Überfall!', `Beschütze ${msg.n}`, 'bad');

@@ -9,6 +9,7 @@
  */
 
 import { BEASTS, TEMPERS } from './Beasts.js';
+import { HOUSE, loadRest } from './Home.js';
 import { STORY } from './Story.js';
 import { GEMS, goodGem, loadBless, loadMeal, mealAdd } from './Extras.js';
 
@@ -208,6 +209,11 @@ export function newHero() {
     /** gegessenes Gericht { k, left: Sekunden } */
     meal: null,
     bless: null,
+    rest: null,
+    fame: {}, // Ansehen je Siedlung
+    houses: {}, // eigene Häuser: Siedlung -> Ausbaustufe
+    stash: [], // Truhe im Haus
+    garden: {}, // zuletzt geerntet (ms)
     quests: [],
     /** erledigte Aufträge je Bewohner: Davon hängt sein nächstes Angebot ab */
     rounds: {},
@@ -238,7 +244,8 @@ export function loadHero(h) {
   const mat = Object.fromEntries(Object.keys(MATS).map((k) => [k, Math.floor(n(h.mat?.[k], 0, 1e9, 0))]));
   const int = (v, hi = 1e9) => Math.floor(n(v, 0, hi, 0)),
     obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}),
-    fresh = newHero();
+    fresh = newHero(),
+    perTown = (o, hi) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^-?\d{1,6},-?\d{1,6}$/.test(k) && v > 0 && v <= hi).slice(0, 400));
   const quests = (Array.isArray(h.quests) ? h.quests : [])
     .filter((q) => q && typeof q.id === 'string' && typeof q.npc === 'string' && ['gather', 'kill', 'hunt', 'bounty', 'courier', 'escort', 'dungeon', 'raid', 'pet'].includes(q.type) && typeof q.what === 'string' && q.need >= 1 && Number.isFinite(q.gold + q.xp) && (!['kill', 'hunt'].includes(q.type) || Object.hasOwn(MOBS, q.what)) && (q.type !== 'courier' || typeof q.to === 'string') && (q.story === undefined || (Number.isInteger(q.story) && q.story >= 0 && q.story < STORY.length)) && (!['gather', 'pet'].includes(q.type) || Object.hasOwn(fresh.food, q.what)) && (!['dungeon', 'raid', 'bounty', 'courier', 'escort'].includes(q.type) || Number.isFinite(q.place?.x + q.place?.z)))
     .slice(0, 5)
@@ -250,6 +257,11 @@ export function loadHero(h) {
     gems: Object.fromEntries(Object.keys(GEMS).map((k) => [k, int(h.gems?.[k])])),
     meal: loadMeal(h.meal),
     bless: loadBless(h.bless),
+    rest: loadRest(h.rest),
+    fame: perTown(h.fame, 1e6),
+    houses: perTown(h.houses, HOUSE.length),
+    garden: perTown(h.garden, 1e14),
+    stash: (Array.isArray(h.stash) ? h.stash : []).filter(good).slice(0, HOUSE.at(-1).stash),
     quests,
     rounds: Object.fromEntries(Object.entries(obj(h.rounds)).filter(([, v]) => Number.isInteger(v) && v > 0).slice(0, 2000)),
     story: int(h.story, STORY.length), done: int(h.done), dungeons: int(h.dungeons), raids: int(h.raids),

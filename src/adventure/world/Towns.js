@@ -29,7 +29,7 @@ export function village(b, r, g) {
     shop = stall(b, 13, -9, 3, 'cloth_red'),
     inn = house(b, 0, 18, 0, { w: 13, d: 9, floors: 2, stone: true, use: 'inn' });
   const elder = house(b, -17, 9, 1, { w: 9, d: 7, floors: 2, roof: pickOf(r(1), roofs) });
-  house(b, 17, 8, 3, { w: 7, d: 7, roof: pickOf(r(2), roofs) });
+  house(b, 17, 8, 3, { w: 7, d: 7, roof: pickOf(r(2), roofs), use: 'own' });
   house(b, -9, -26, 1, { w: 7, d: 7, roof: pickOf(r(3), roofs) });
   house(b, 9, -26, 3, { w: 7, d: 7, roof: pickOf(r(4), roofs) });
   field(b, -21, 23, 0, 6, 5, pickOf(r(5), ['wheat', 'carrot']));
@@ -70,7 +70,7 @@ export function suburb(b, r, g) {
   const smith = smithy(b, -15, -12, 1),
     shop = stall(b, 13, -9, 3, 'cloth_white');
   house(b, -33, -13, 2, { w: 9, d: 7, roof: pickOf(r(1), roofs) });
-  house(b, -35, 15, 0, { w: 7, d: 7, roof: pickOf(r(2), roofs) });
+  house(b, -35, 15, 0, { w: 7, d: 7, roof: pickOf(r(2), roofs), use: 'own' });
   house(b, 34, -11, 2, { w: 9, d: 7, floors: 2, roof: pickOf(r(3), roofs) });
   house(b, 18, 17, 0, { w: 9, d: 9, use: 'barn', roof: 'planks_dark' });
   const lodge = house(b, -12, 16, 0, { w: 9, d: 7, roof: pickOf(r(4), roofs) });
@@ -277,7 +277,7 @@ export function castle(b, r, g, stage) {
     smith = smithy(b, -16, mz, 1);
     shop = stall(b, 15, mz, 3);
     inn = H(-17, 9, 1, { w: 9, d: 7, stone: true });
-    H(18, 9, 3, { w: 9, d: 7, stone: true });
+    H(18, 9, 3, { w: 9, d: 7, stone: true, use: 'own' });
   } else if (stage === 2) {
     smith = smithy(b, -15, mz - 9, 2);
     shop = stall(b, 14, mz - 8, 2);
@@ -285,7 +285,7 @@ export function castle(b, r, g, stage) {
     H(19, mz + 9, 0, { w: 9, d: 9, floors: 2, stone: true });
     H(32, mz - 8, 2, { w: 9, d: 7, floors: 2 });
     H(-32, mz - 8, 2, { w: 9, d: 7 });
-    H(34, mz + 8, 0, { w: 7, d: 7 });
+    H(34, mz + 8, 0, { w: 7, d: 7, use: 'own' });
     H(-34, mz + 9, 0, { w: 7, d: 7, floors: 2 });
     chapel(b, -29, 20, 1);
     H(29, 14, 3, { w: 9, d: 9, floors: 2, stone: true });
@@ -305,7 +305,7 @@ export function castle(b, r, g, stage) {
       }
     }
     for (const x of [-46, -32, -18, 18, 32, 46]) H(x, 65, 0, { w: 9, d: 9, floors: 2 });
-    for (const x of [-30, -16, 16, 30]) H(x, 47, 2, { w: 9, d: 9, floors: x & 4 ? 1 : 2 });
+    for (const x of [-30, -16, 16, 30]) H(x, 47, 2, { w: 9, d: 9, floors: x & 4 ? 1 : 2, use: x === 16 ? 'own' : 'home' });
     chapel(b, 0, 48, 2);
     for (const x of [-22, 22]) for (const z of [-22, 24]) tree(b, x, z, 'leaves_cherry', 5);
   }

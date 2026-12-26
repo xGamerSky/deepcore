@@ -3638,6 +3638,13 @@ body:has(#tutorial:not(.hidden)) #toasts { top: 196px; }
 .adv-tag b { display: block; font-size: 38px; line-height: 0.95; font-weight: 900; -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.65); }
 .adv-tag b:empty { display: none; }
 .adv-tag.far span { display: none; }
+.fame { display: inline-flex; align-items: center; gap: 7px; margin-left: 14px; font-size: 13px; color: var(--muted); }
+.fame b { color: #2fdccf; }
+.fame em { font-style: normal; color: #7ee08a; }
+.fame u { width: 70px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.fame i { display: block; height: 100%; background: #2fdccf; }
+.hs { margin: 10px 4px 6px; }
+.sgrid.one { grid-template-columns: 1fr; }
 .esc-hp { display: block; width: 74px; height: 6px; margin: 2px auto 0; border-radius: 3px; background: rgba(0, 0, 0, 0.6); overflow: hidden; }
 .esc-hp i { display: block; height: 100%; background: #7ee08a; }
 .aq { margin-top: 7px; padding-left: 9px; border-left: 3px solid var(--qc); }

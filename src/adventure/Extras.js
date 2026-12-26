@@ -1,4 +1,5 @@
 /** Kochen am Lagerfeuer und Edelsteine für Waffen: reine Daten und Rechnung für Host, Anzeige und Tests. */
+import { RESTED } from './Home.js';
 
 // ------------------------------------------------------------------ Kochen
 
@@ -19,13 +20,13 @@ export const MEALS = {
   feast: { name: 'Festmahl', icon: '🍽️', need: { meat: 3, apple: 2, shroom: 2, herb: 1 }, add: { hp: 10, dmg: 8, stam: 20, xp: 10 }, time: 900, text: '+10 % Leben, +8 % Schaden, +20 % Ausdauer, +10 % Erfahrung', color: '#ffd76b' },
 };
 export const canCook = (food, k) => Object.entries(MEALS[k].need).every(([f, n]) => (food[f] || 0) >= n);
-/** Wirkung des Gerichts, das ein Held im Magen hat, und des Segens, der auf ihm liegt */
+/** Wirkung des Gerichts, das ein Held im Magen hat, und des Segens, der auf ihm liegt, und einer guten Nacht */
 export function mealAdd(h) {
   const a = (h.meal?.left > 0 && MEALS[h.meal.k]?.add) || {},
-    b = h.bless?.left > 0 && BLESSINGS[h.bless.k]?.add;
-  if (!b) return a;
+    more = [h.bless?.left > 0 && BLESSINGS[h.bless.k]?.add, h.rest?.left > 0 && RESTED.rest.add].filter(Boolean);
+  if (!more.length) return a;
   const out = { ...a };
-  for (const k of Object.keys(b)) out[k] = (out[k] || 0) + b[k];
+  for (const b of more) for (const k of Object.keys(b)) out[k] = (out[k] || 0) + b[k];
   return out;
 }
 /** gespeichertes Gericht prüfen */

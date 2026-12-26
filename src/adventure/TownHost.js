@@ -10,6 +10,8 @@ import {
   FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
+import { HomeHost } from './HomeHost.js';
+import { FAME, FAME_RAID, FAME_STORY, fairPrice } from './Home.js';
 import { STORY } from './Story.js';
 import { EscortHost } from './EscortHost.js';
 import { SpotHost } from './SpotHost.js';
@@ -46,6 +48,7 @@ export class TownHost {
     this.deep = new DeepHost(this);
     this.spots = new SpotHost(this);
     this.escorts = new EscortHost(this);
+    this.homes = new HomeHost(this);
   }
 
   // ------------------------------------------------------------------ Siedlungen
@@ -146,6 +149,11 @@ export class TownHost {
       if (h.story === STORY.length) this.host.notice(`👑 ${pl.name} hat den Fürsten der Glut besiegt und die Geschichte von Birkenhain vollendet!`);
     }
     this.a.say(pl, got);
+    const fame = FAME[q.type] + (q.story !== undefined ? FAME_STORY : 0);
+    this.homes.gain(pl, q.npc.split(':')[0], fame);
+    // auch der Empfänger einer Lieferung und das Ziel eines Reisenden merken sich das
+    if (q.type === 'courier') this.homes.gain(pl, q.to.split(':')[0], fame);
+    if (q.type === 'escort') this.homes.gain(pl, q.what, fame >> 1);
     this.a.gainXp(pl, q.xp);
     this.a.send(pl);
   }
@@ -222,7 +230,7 @@ export class TownHost {
     if (!f) return;
     if (msg.potion) {
       const n = Math.max(1, Math.min(5, msg.potion | 0)),
-        cost = potionPrice(h.level) * n;
+        cost = fairPrice(potionPrice(h.level), h, f.site.key) * n;
       if (h.potions + n > MAX_POTIONS) return this.host.fail(pl.id, 'Mehr Heiltränke kannst du nicht tragen.');
       if (h.gold < cost) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
       h.gold -= cost;
@@ -232,9 +240,10 @@ export class TownHost {
         i = msg.i | 0,
         it = stock.items[i];
       if (!it || stock.key !== msg.key) return;
-      if (h.gold < shopPrice(it)) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
+      const cost = fairPrice(shopPrice(it), h, f.site.key);
+      if (h.gold < cost) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
       if (h.bag.length >= BAG_SIZE) return this.host.fail(pl.id, 'Deine Tasche ist voll.');
-      h.gold -= shopPrice(it);
+      h.gold -= cost;
       h.shop = { key: stock.key, sold: [...(h.shop?.key === stock.key ? h.shop.sold : []), i] };
       const own = { ...it, id: `b${Date.now().toString(36)}${Math.floor(this.a.rnd() * 1e6).toString(36)}` };
       h.bag.push(own);
@@ -302,7 +311,7 @@ export class TownHost {
     if (this.raids.has(f.site.key) || this.a.time - pl.adv.hitAt < COACH_CALM) return this.host.fail(pl.id, 'Mitten im Kampf fährt niemand los.');
     if (this.raids.has(to.key)) return this.host.fail(pl.id, `${to.name} wird angegriffen. Dorthin fährt gerade niemand.`);
     if (this.escorts.on.has(pl.profileId)) return this.host.fail(pl.id, 'Du hast jemandem Geleit versprochen: Ihr müsst zu Fuß gehen.');
-    const cost = farePrice(Math.hypot(to.x - f.site.x, to.z - f.site.z), h.level);
+    const cost = fairPrice(farePrice(Math.hypot(to.x - f.site.x, to.z - f.site.z), h.level), h, f.site.key);
     if (h.gold < cost) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
     h.gold -= cost;
     const c = to.ready().npcs.find((n) => n.role === 'coachman');
@@ -567,6 +576,7 @@ export class TownHost {
           q.have++;
           this.a.say(pl, { t: 'quest', op: 'step', q });
         }
+      if (won) this.homes.gain(pl, s.key, FAME_RAID);
       this.a.say(pl, { t: 'raidEnd', won: !!won, gold, mat, items, xp: Math.round(xpFor(h.level) * 0.35 * k) });
       this.a.gainXp(pl, Math.round(xpFor(h.level) * 0.35 * k));
       this.a.send(pl);
@@ -674,7 +684,7 @@ export class TownHost {
   }
 
   handle(pl, msg) {
-    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook', 'hRune', 'hHoard', 'hHard', 'hSpot'].includes(msg.t);
+    if (this.a.hero(pl).hp <= 0) return ['hQuest', 'hBuy', 'hSellFood', 'hPet', 'hChest', 'hTravel', 'hForage', 'hRescue', 'hCook', 'hRune', 'hHoard', 'hHard', 'hSpot', 'hHouse'].includes(msg.t);
     switch (msg.t) {
       case 'hQuest':
         this.onQuest(pl, msg);
@@ -696,6 +706,9 @@ export class TownHost {
         return true;
       case 'hCook':
         this.onCook(pl, msg);
+        return true;
+      case 'hHouse':
+        this.homes.handle(pl, msg);
         return true;
       case 'hSpot':
         this.spots.onUse(pl);

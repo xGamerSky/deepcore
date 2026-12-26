@@ -98,6 +98,15 @@ export class EscortHost {
       return;
     }
   }
+  /** Kommt man von hier zu Fuß geradewegs hin? */
+  clear(x, y, z, b) {
+    const d = Math.hypot(b.x - x, b.z - z);
+    for (let i = 1; i < d * 2; i++) {
+      y = this.a.floor(x + ((b.x - x) * i) / (d * 2), z + ((b.z - z) * i) / (d * 2), y, 1.8, 1, 3);
+      if (y === null) return false;
+    }
+    return Math.abs(y - b.y) < 1.5;
+  }
   ambush(e, pl, players) {
     const zone = this.w.sites.regions.at(e.b.x, e.b.z),
       l = Math.max(1, Math.min(this.a.hero(pl).level + 1, regionLevel(zone, this.a.rnd()))),
@@ -105,14 +114,15 @@ export class EscortHost {
       near = players.filter((p) => Math.hypot(p.p[0] - e.b.x, p.p[2] - e.b.z) < 50).length,
       n = 1 + near + Math.min(2, Math.floor(l / 7));
     let k = 0;
-    for (let i = 0; i < 40 && k < n; i++) {
+    for (let i = 0; i < 70 && k < n; i++) {
       const a = this.a.rnd() * 6.283,
         d = 12 + this.a.rnd() * 5,
         x = e.b.x + Math.sin(a) * d,
         z = e.b.z + Math.cos(a) * d,
         kind = gang[k % gang.length],
         y = this.a.place(kind, 0, l, x, z, e.b.y, 4, 6);
-      if (y === null) continue;
+      // freie Bahn zum Reisenden, sonst bleiben sie an Hängen und Mauern hängen; notfalls geht es auch ohne
+      if (y === null || (i < 50 && !this.clear(x, y, z, e.b))) continue;
       Object.assign(this.a.spawn(kind, x, y, z, l), { ambush: true, target: k & 1 ? pl.id : e.id });
       k++;
     }

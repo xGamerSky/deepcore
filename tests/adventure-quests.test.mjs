@@ -45,7 +45,7 @@ const town = (s) => s.sites.town(0, 53).ready();
 /** Bewohner eines Berufs, der gerade einen Auftrag dieser Art hat; stellt den Spieler daneben */
 function giver(s, type, level, site = town(s)) {
   s.h.level = level;
-  s.sites.campsNear(site, 1e4);
+  s.sites.campsNear(site, Infinity);
   for (let r = 0; r < 12; r++)
     for (let i = 0; i < site.npcs.length; i++) {
       const key = `${site.key}:${i}`;
@@ -180,7 +180,7 @@ test('Geschichte: neun Kapitel der Reihe nach, jedes mit erreichbarem Ziel und L
     i = town(s).npcs.findIndex((n) => n.role === 'elder'),
     key = `${town(s).key}:${i}`,
     n = town(s).npcs[i];
-  s.sites.campsNear(town(s), 1e4);
+  s.sites.campsNear(town(s), Infinity);
   for (let c = 0; c < STORY.length; c++) {
     s.h.level = Math.max(1, STORY[c].level - 1);
     if (c) assert.equal(Q.offerOf(s.sites, key, s.h).story, undefined, 'erst ab dem Level');
