@@ -122,6 +122,46 @@ Dein Zuhause|Your home
 Hier stehst du nach einer Niederlage wieder auf|This is where you get back up after a defeat
 Dungeon bezwungen|Dungeon conquered
 Truhe des Endgegners|Boss chest
+Der erste Schatten|The First Shadow
+Das brennende Auge|The Burning Eye
+Die Späher des Fürsten|The Prince's Scouts
+Spuren unter der Erde|Traces Below
+Die Burg ohne Schlaf|The Sleepless Castle
+Das Siegel im Labyrinth|The Seal in the Labyrinth
+Das Siegel im Eis|The Seal in the Ice
+Das Siegel der Schatten|The Seal of Shadows
+Der Fürst der Glut|The Prince of Embers
+Nachts kriechen Dinge aus dem alten Gewölbe im Norden. Steig hinab und besiege, was dort haust.|At night, things crawl out of the old vault in the north. Go down and defeat whatever lives there.
+Es trug ein Zeichen auf der Haut? Ein brennendes Auge? Das habe ich seit meiner Kindheit nicht mehr gesehen.|It bore a mark on its skin? A burning eye? I have not seen that since I was a child.
+Ich habe das Zeichen aufgemalt. Bring die Zeichnung in die Nachbarschaft, dort kennt man die alten Geschichten.|I have drawn the mark. Take the drawing to our neighbours, they know the old stories.
+Dieses Zeichen gehört dem Fürsten der Glut. Er schläft tief unter der Erde, aber seine Diener sammeln sich. Sag das eurer Dorfältesten!|This mark belongs to the Prince of Embers. He sleeps deep below the earth, but his servants are gathering. Tell your village elder!
+In einem Lager tragen sie dasselbe Zeichen. Räume es, bevor sie weiterziehen und noch mehr von ihnen kommen.|In one camp they wear the same mark. Clear it before they move on and more of them come.
+Sie hatten eine Karte bei sich, mit vier Kreuzen. Vier Orte, an denen etwas verschlossen liegt.|They carried a map with four crosses. Four places where something lies sealed away.
+Die Diener des Fürsten graben. Sieh nach, was sie dort unten suchen, und halte sie auf.|The prince's servants are digging. Find out what they are looking for down there and stop them.
+Runen aus vier Farben … So hat man früher Türen versiegelt, die niemand öffnen sollte.|Runes in four colours … That is how doors were once sealed that nobody should open.
+Der Fürst schickt sein Heer gegen eine Burg. Sprich dort mit dem Hauptmann und hilf ihm, das Banner zu halten.|The prince is sending his army against a castle. Talk to the captain there and help him hold the banner.
+Ihr habt standgehalten! Jetzt wissen sie, dass sich jemand wehrt. Und wir wissen, wo das erste Siegel liegt.|You held out! Now they know that someone is fighting back. And we know where the first seal lies.
+Das erste Siegel bewacht ein Wesen mit Hörnern, das nie schläft. Finde es im Labyrinth und nimm ihm das Siegel ab.|The first seal is guarded by a horned creature that never sleeps. Find it in the labyrinth and take the seal from it.
+Das erste Siegel! Es ist warm, als würde darunter ein Herz schlagen.|The first seal! It is warm, as if a heart were beating beneath it.
+Das zweite Siegel liegt in einer Krypta, die nie auftaut. Zieh dich warm an und nimm Freunde mit.|The second seal lies in a crypt that never thaws. Dress warmly and bring friends.
+Zwei Siegel. Der Boden bebt jetzt jede Nacht. Er spürt, dass du kommst.|Two seals. The ground now shakes every night. He can feel you coming.
+Das dritte Siegel gehört dem ersten Ritter des Fürsten. Er wartet in der Schattenfestung auf dich.|The third seal belongs to the prince's first knight. He awaits you in the Shadow Fortress.
+Drei Siegel. Jetzt ist nur noch die Tür zu ihm selbst übrig.|Three seals. Now only the door to him remains.
+Die Schmiede tief im Berg glüht wieder. Dort schmiedet er seine Krone. Beende es!|The forge deep in the mountain is glowing again. There he forges his crown. End it!
+Es ist vorbei. Seit Generationen haben wir auf jemanden wie dich gewartet. Birkenhain vergisst dich nie!|It is over. For generations we have waited for someone like you. Birkenhain will never forget you!
+Ich höre mich gerade noch um. Frag mich gleich noch einmal.|I am still asking around. Ask me again in a moment.
+Diese Tiere leben draußen in der Umgebung. Friedliche laufen weg, andere wehren sich.|These animals live out in the surrounding area. Peaceful ones run away, others fight back.
+Haust mit seiner Bande in einem Monsterlager. Räume das ganze Lager.|Lives with his gang in a monster camp. Clear the whole camp.
+einen Brief|a letter
+einen Beutel Saatgut|a bag of seeds
+eine Kiste Medizin|a crate of medicine
+neues Werkzeug|new tools
+Du begleitest schon jemanden.|You are already escorting someone.
+Du hast jemandem Geleit versprochen: Ihr müsst zu Fuß gehen.|You promised to escort someone: you have to go on foot.
+Überfall!|Ambush!
+Auftrag gescheitert|Quest failed
+Für mich? Darauf habe ich schon gewartet!|For me? I have been waiting for this!
+Übergeben|Hand over
 Monsterlager|Monster camp
 Überfallener Händler|Ambushed merchant
 Fahrender Händler|Travelling merchant
@@ -3174,6 +3214,17 @@ export const EN_PATTERNS = [
   [/^Der Schrein schöpft neue Kraft: noch (\d+) min\.$/, (n) => `The shrine is gathering strength: ${n} min left.`],
   [/^(.+) · schöpft neue Kraft \((\d+) min\)$/, (a, n) => `${t(a)} · gathering strength (${n} min)`],
   [/^Segen empfangen: (.+)$/, (a) => `Receive blessing: ${t(a)}`],
+  [/^Kapitel (\d+): (.+)$/, (n, a) => `Chapter ${n}: ${t(a)}`],
+  [/^Kopfgeld: (.+)$/, 'Bounty: $1'],
+  [/^Botengang zu (.+)$/, 'Delivery to $1'],
+  [/^Geleit für (.+)$/, 'Escort for $1'],
+  [/^(.+) jagen$/, (a) => `Hunt: ${t(a)}`],
+  [/^Bringe (.+) nach (.+)\. Den Lohn bekommst du dort\.$/, (a, b) => `Take ${t(a)} to ${b}. You will be paid there.`],
+  [/^Muss sicher nach (.+)\. Ihr geht zu Fuß, und unterwegs lauern Räuber\.$/, (a) => `Has to reach ${a} safely. You go on foot, and robbers lie in wait along the way.`],
+  [/^(.+) ist sicher angekommen$/, '$1 has arrived safely'],
+  [/^Beschütze (.+)$/, 'Protect $1'],
+  [/^(.+) hat die Flucht ergriffen$/, '$1 has fled'],
+  [/^👑 (.+) hat den Fürsten der Glut besiegt und die Geschichte von Birkenhain vollendet!$/, '👑 $1 has defeated the Prince of Embers and completed the story of Birkenhain!'],
   [/^🏆 (.+): (.+) ist besiegt!$/, (a, b) => `🏆 ${t(a)}: ${t(b)} is defeated!`],
   [/^🔥 (.+) wird angegriffen! Helft den Wachen am Tor\.$/, (a) => `🔥 ${t(a)} is under attack! Help the guards at the gate.`],
   [/^🏴 (.+) ist gefallen! Vertreibt die Besatzer, um die Burg zu befreien\.$/, (a) => `🏴 ${t(a)} has fallen! Drive out the occupiers to free the castle.`],

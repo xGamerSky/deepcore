@@ -9,6 +9,7 @@
  */
 
 import { BEASTS, TEMPERS } from './Beasts.js';
+import { STORY } from './Story.js';
 import { GEMS, goodGem, loadBless, loadMeal, mealAdd } from './Extras.js';
 
 export const isAdventure = (state) => state?.meta?.mode === 'adventure';
@@ -210,6 +211,7 @@ export function newHero() {
     quests: [],
     /** erledigte Aufträge je Bewohner: Davon hängt sein nächstes Angebot ab */
     rounds: {},
+    story: 0, // nächstes Kapitel der Geschichte
     done: 0,
     dungeons: 0,
     raids: 0,
@@ -238,7 +240,7 @@ export function loadHero(h) {
     obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}),
     fresh = newHero();
   const quests = (Array.isArray(h.quests) ? h.quests : [])
-    .filter((q) => q && typeof q.id === 'string' && typeof q.npc === 'string' && ['gather', 'kill', 'dungeon', 'raid', 'pet'].includes(q.type) && typeof q.what === 'string' && q.need >= 1 && Number.isFinite(q.gold + q.xp) && (q.type !== 'kill' || Object.hasOwn(MOBS, q.what)) && (!['gather', 'pet'].includes(q.type) || Object.hasOwn(fresh.food, q.what)) && (!['dungeon', 'raid'].includes(q.type) || Number.isFinite(q.place?.x + q.place?.z)))
+    .filter((q) => q && typeof q.id === 'string' && typeof q.npc === 'string' && ['gather', 'kill', 'hunt', 'bounty', 'courier', 'escort', 'dungeon', 'raid', 'pet'].includes(q.type) && typeof q.what === 'string' && q.need >= 1 && Number.isFinite(q.gold + q.xp) && (!['kill', 'hunt'].includes(q.type) || Object.hasOwn(MOBS, q.what)) && (q.type !== 'courier' || typeof q.to === 'string') && (q.story === undefined || (Number.isInteger(q.story) && q.story >= 0 && q.story < STORY.length)) && (!['gather', 'pet'].includes(q.type) || Object.hasOwn(fresh.food, q.what)) && (!['dungeon', 'raid', 'bounty', 'courier', 'escort'].includes(q.type) || Number.isFinite(q.place?.x + q.place?.z)))
     .slice(0, 5)
     .map((q) => ({ ...q, have: int(q.have) }));
   const pets = (Array.isArray(h.pets) ? h.pets : []).filter((k) => typeof k === 'string' && /^[a-z]{2,12}$/.test(k)).slice(0, 12);
@@ -250,7 +252,7 @@ export function loadHero(h) {
     bless: loadBless(h.bless),
     quests,
     rounds: Object.fromEntries(Object.entries(obj(h.rounds)).filter(([, v]) => Number.isInteger(v) && v > 0).slice(0, 2000)),
-    done: int(h.done), dungeons: int(h.dungeons), raids: int(h.raids),
+    story: int(h.story, STORY.length), done: int(h.done), dungeons: int(h.dungeons), raids: int(h.raids),
     pets, pet: pets.includes(h.pet) ? h.pet : null, pick: int(h.pick, 4),
     shop: typeof h.shop?.key === 'string' && Array.isArray(h.shop.sold) ? { key: h.shop.key, sold: h.shop.sold.filter(Number.isInteger) } : null,
     home: Number.isFinite(h.home?.x + h.home?.y + h.home?.z + h.home?.yaw) ? { x: h.home.x, y: h.home.y, z: h.home.z, yaw: h.home.yaw, n: String(h.home.n || '') } : null,

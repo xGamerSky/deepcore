@@ -9,7 +9,7 @@ import { hash3 } from '../../world/Noise.js';
 import { chunkKey } from '../../world/Chunk.js';
 import { Regions, regionLevel } from '../Regions.js';
 import { village, suburb, castle, castleR, CASTLE_NAMES, VILLAGE_R, SUBURB_R } from './Towns.js';
-import { dungeon, DUNGEON_R } from './Dungeons.js';
+import { dungeon, themeFor, DUNGEON_R } from './Dungeons.js';
 import { Roads } from './Roads.js';
 import { SPOTS } from './Spots.js';
 import { FIRE_REACH } from '../Extras.js';
@@ -37,6 +37,7 @@ for (const s of [1, 2, 3]) DEFS['castle' + s] = { kind: 'castle' + s, r: castleR
 /** kleine Orte der Reihe nach: Was man entdecken kann, liegt zwischen Brunnen, Feuerstellen und Wegweisern */
 const [WELL, CAMPFIRE, SIGNPOST] = TERRA_SITES.small,
   SMALL = [WELL, SPOTS.camp, SIGNPOST, SPOTS.shrine, CAMPFIRE, SPOTS.wagon];
+const CAMP_SEEK = 1000;
 const ROUND = ['village', 'dungeon', 'suburb', 'dungeon'];
 
 export class AdventureSites extends Sites {
@@ -115,6 +116,8 @@ export class AdventureSites extends Sites {
       name = key === 'dungeon' ? 'Dungeon' : size === 'start' ? 'Birkenhain' : def.stage ? `${CASTLE_NAMES[def.stage]} ${pick(A, r(5))}${pick(C, r(6))}` : pick(A, r(5)) + pick(V, r(6));
     const b = new Builder({ kind: def.kind, key: `${x},${z}`, name, size, r: def.r, clear: def.clear ?? def.r + 1, high: def.high, safe: def.safe || 0, tier: def.tier || 0, stage: def.stage || 0, square: !!def.square, level, resident: null, smoke: null, vent: null });
     b.at(x, spot.top, z);
+    // dieselbe Zufallszahl wie beim Bau: So ist die Art bekannt, bevor er gebaut ist
+    if (key === 'dungeon') b.site.theme = themeFor(level, r(101)).key;
     b.ground = (dx, dz) => g.surfaceTop(x + dx, z + dz) - spot.top;
     b.site.plan = () => {
       def.build(b, (n) => r(100 + n), g);
@@ -222,6 +225,27 @@ export class AdventureSites extends Sites {
         return true;
       }
     return false;
+  }
+
+  /**
+   * Monsterlager in der Umgebung einer Siedlung, nächstes zuerst. Weil kleine Orte den Wegen ausweichen, dauert die erste Suche
+   * lange: Sie läuft in Häppchen von ms Millisekunden. @returns {Array|null} null: noch nicht fertig
+   */
+  campsNear(site, ms = 0) {
+    if (site.camps) return site.camps;
+    const end = performance.now() + ms;
+    // zuerst die Wege, sie sind der teure Teil
+    site.survey ??= this.roads.planAround(site.x, site.z, CAMP_SEEK + 120);
+    while (performance.now() < end) if (site.survey.next().done && !this.scout('small', site.x, site.z, CAMP_SEEK)) return (site.camps = this.around('small', site.x, site.z, CAMP_SEEK).map((q) => q.site).filter((s) => s.kind === 'camp'));
+    return null;
+  }
+  /** Nachbarn einer Siedlung, nächster zuerst: [{ d, site }] */
+  townsNear(site) {
+    return (site.towns ??= ['start', 'medium', 'large'].flatMap((size) => this.around(size, site.x, site.z, 2400)).filter(({ site: s }) => s.safe && s !== site && s.key !== site.key).sort((a, b) => a.d - b.d).slice(0, 5));
+  }
+  /** nächster Dungeon einer Art vom Startdorf aus */
+  themed(theme) {
+    return ((this.byTheme ??= {})[theme] ??= this.around('medium', START.x, START.z, 9000).find(({ site: s }) => s.theme === theme)?.site || null);
   }
 
   /** nächster Ort einer Art: filter(site) */

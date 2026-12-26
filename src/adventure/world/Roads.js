@@ -171,6 +171,11 @@ export class Roads {
     for (const size of ['large', 'medium']) while (this.sites.scout(size, x, z, dist)) yield;
   }
 
+  /** Generator: alle Wege im Umkreis in kleinen Schritten berechnen */
+  planAround(x, z, dist) {
+    return this.region(floor(x / TILE), floor(z / TILE), ceil(dist / TILE));
+  }
+
   /** Wege der Umgebung im Voraus berechnen, höchstens etwa ms Millisekunden je Aufruf – so ruckelt es beim Laufen nicht */
   prepare(x, z, ms = 2, dist = 420) {
     const now = performance.now(),

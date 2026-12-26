@@ -73,6 +73,11 @@ export class SpotHost {
     if (c.mobs.size) this.on.set(s.key, c);
   }
 
+  /** ein Auftrag führt hierher: Die Bande ist wieder da */
+  reset(key) {
+    if (this.done[key]) delete this.done[key];
+    this.sync();
+  }
   /** ein Gegner des Orts ist besiegt: War es der letzte, gehört die Beute allen, die mitgekämpft haben oder dabei stehen */
   slain(m, players) {
     const c = this.on.get(m.spot);
@@ -84,7 +89,11 @@ export class SpotHost {
     this.on.delete(s.key);
     for (const p of this.host.players.values()) if (p.adv && Math.hypot(p.p[0] - s.x, p.p[2] - s.z) < 40) c.team.add(p.profileId);
     this.done[s.key] = { at: Date.now(), by: [...c.team] };
-    for (const p of this.host.players.values()) if (c.team.has(p.profileId)) this.a.say(p, { t: 'spot', op: 'won', kind: s.kind });
+    for (const p of this.host.players.values())
+      if (c.team.has(p.profileId)) {
+        this.a.say(p, { t: 'spot', op: 'won', kind: s.kind });
+        this.w.progress(p, (q) => q.type === 'bounty' && q.what === s.key);
+      }
     this.sync();
   }
 

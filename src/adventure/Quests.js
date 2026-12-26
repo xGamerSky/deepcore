@@ -3,6 +3,9 @@
  * Host und Anzeige kommen unabhängig voneinander zum selben Ergebnis, nur der Host schreibt es fest.
  */
 import { hash3 } from '../world/Noise.js';
+import { BEASTS } from './Beasts.js';
+import { SPECIES } from '../world/Animals.js';
+import { STORY, STORY_PAY } from './Story.js';
 import { MOBS, MAX_LEVEL, RARITIES, SLOT_KEYS, WEAPON_KEYS, makeItem, xpFor } from './Rules.js';
 
 /** Sammelbares in der Natur; gold: Wert je Stück beim Händler (wächst leicht mit dem Level) */
@@ -80,9 +83,47 @@ export const raidFrom = (site) => Math.max(RAID_LEVEL, site.level - 4);
 const PREY = ['slime', 'goblin', 'wolf', 'archer', 'shaman', 'orc'];
 const NEED = { slime: 6, goblin: 6, wolf: 5, archer: 4, shaman: 3, orc: 5 };
 
+/** Reihenfolge der Auftragsarten je Beruf (quest in ROLES); findet sich für eine gerade kein Ziel, kommt die erste dran */
+const TURNS = {
+  gather: ['gather', 'gather', 'courier'],
+  kill: ['kill', 'hunt', 'bounty'],
+  dungeon: ['dungeon', 'escort', 'dungeon', 'courier'],
+  raid: ['raid', 'bounty'],
+};
+/** ab diesem Level: Geleit, Kopfgeld */
+export const ESCORT_LEVEL = 3;
+const BOUNTY_LEVEL = 3;
+const OUTLAWS = ['Grimzahn', 'Blutauge', 'Narbenfaust', 'Eisenkiefer', 'Rabenklaue', 'Schwarzbart'];
+const TRAVELLERS = ['Elin', 'Matthis', 'Greta', 'Jonte', 'Swantje', 'Oskar'];
+export const PARCELS = { letter: 'einen Brief', seeds: 'einen Beutel Saatgut', medicine: 'eine Kiste Medizin', tools: 'neues Werkzeug' };
+/** Wer eine Lieferung annimmt */
+const MAIL_ROLES = ['elder', 'scout', 'farmer', 'hunter'];
+
+/** Tiere, die rund um eine Siedlung leben und in dieser Region vorkommen */
+function game(sites, site, zone) {
+  return (site.game ??= (() => {
+    const at = [[0, 0], [150, 0], [-150, 0], [0, 150], [0, -150]].map(([x, z]) => sites.gen.biomes.at(site.x + x, site.z + z).id);
+    return Object.entries(BEASTS)
+      .filter(([, b]) => zone.hi >= b.from && !SPECIES[b.sp].planetOnly && at.filter((id) => SPECIES[b.sp].biomes.includes(id)).length > 1)
+      .map(([k]) => k);
+  })());
+}
+const spot = (s, n = s.name) => ({ x: s.x, y: s.y, z: s.z, n });
+
+/** Empfänger einer Lieferung in der Nachbarschaft: { site, key, npc } oder null */
+function mailTo(sites, site, n) {
+  const near = sites.townsNear(site);
+  for (let i = 0; i < near.length; i++) {
+    const s = near[(n + i) % Math.min(3, near.length)]?.site.ready(),
+      j = s ? s.npcs.findIndex((q) => MAIL_ROLES.includes(q.role)) : -1;
+    if (j >= 0) return { site: s, key: npcKey(s, j), npc: npcInfo(s, j) };
+  }
+  return null;
+}
+
 /**
  * Das nächste Angebot eines Bewohners an diesen Helden oder { wait: Grund }.
- * type: gather | kill | dungeon (rot) | raid | pet
+ * type: gather | kill | hunt (Tiere) | bounty (Monsterlager) | courier | escort | dungeon (rot) | raid | pet; story: Kapitel der Geschichte
  */
 export function offerOf(sites, key, hero) {
   const f = findNpc(sites, key);
@@ -94,7 +135,44 @@ export function offerOf(sites, key, hero) {
     l = Math.min(hero.level, zone.hi + 2),
     r = (n) => roll(site, i, 10 + n, round),
     base = { id: `${key}#${round}`, npc: key, by: npc.name, from: site.name, type: npc.quest, lvl: l, have: 0 };
+  const plan = TURNS[npc.quest] || [npc.quest],
+    // die Geschichte erzählt nur die Älteste des Startdorfs
+    chapter = npc.role === 'elder' && site.size === 'start' ? STORY[hero.story] : null;
+  if (chapter && hero.level >= chapter.level) {
+    const q = tale(sites, site, hero, chapter);
+    if (q?.wait) return q;
+    if (q) {
+      const at = Math.min(hero.level, chapter.level + 6),
+        last = hero.story === STORY.length - 1;
+      return { ...base, ...q, need: 1, story: hero.story, gold: Math.round((90 + at * 34) * STORY_PAY), xp: Math.round(xpFor(at) * 0.8 * STORY_PAY), item: last ? 5 : hero.level >= 20 ? 4 : hero.level >= 8 ? 3 : 2, potion: 3, gems: last ? 6 : 1 + (hero.story >> 2) };
+    }
+  }
   const pay = (gold, xp, at = l) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpFor(at) * xp) });
+  switch (plan[round % plan.length]) {
+    case 'hunt': {
+      const pool = game(sites, site, zone);
+      if (!pool.length) break;
+      return { ...base, type: 'hunt', what: pick(pool, r(1)), need: 3 + Math.floor(r(2) * 2), ...pay(36 + l * 12, 0.4), potion: r(3) < 0.4 ? 1 : 0 };
+    }
+    case 'bounty': {
+      const s = hero.level >= BOUNTY_LEVEL && outlaw(sites, site, hero, round);
+      if (s === undefined) return { wait: ASKING };
+      if (!s) break;
+      return { ...base, type: 'bounty', what: s.key, need: 1, lvl: s.level, place: spot(s), boss: pick(OUTLAWS, r(1)), ...pay(70 + l * 24, 0.6), item: 1, potion: 1 };
+    }
+    case 'courier': {
+      const t = mailTo(sites, site, Math.floor(r(1) * 3));
+      if (!t) break;
+      const far = Math.hypot(t.site.x - site.x, t.site.z - site.z) / 1000;
+      return { ...base, type: 'courier', what: pick(Object.keys(PARCELS), r(2)), need: 1, to: t.key, who: t.npc.name, place: spot(t.site), ...pay((20 + l * 7) * (0.7 + far * 0.6), 0.22 + far * 0.08) };
+    }
+    case 'escort': {
+      const t = hero.level >= ESCORT_LEVEL && sites.townsNear(site).find((q) => q.d < 1500)?.site;
+      if (!t) break;
+      const far = Math.hypot(t.x - site.x, t.z - site.z) / 1000;
+      return { ...base, type: 'escort', what: t.key, need: 1, who: pick(TRAVELLERS, r(1)), place: spot(t), ...pay((60 + l * 20) * (0.7 + far * 0.6), 0.55), item: 2, potion: 1 };
+    }
+  }
   switch (npc.quest) {
     case 'gather': {
       const what = pick(FORAGE_KEYS, r(1));
@@ -127,13 +205,51 @@ export function offerOf(sites, key, hero) {
   return null;
 }
 
+const ASKING = 'Ich höre mich gerade noch um. Frag mich gleich noch einmal.';
+/** passendes Monsterlager für ein Kopfgeld, null: keines, undefined: die Suche läuft noch */
+function outlaw(sites, site, hero, n) {
+  const all = sites.campsNear(site);
+  if (!all) return undefined;
+  const l = all.filter((s) => s.level <= hero.level + 3 && s.level >= hero.level - 8).slice(0, 3);
+  return l[n % l.length] || null;
+}
+
+/** Ziel eines Kapitels oder null, wenn es gerade keines gibt */
+function tale(sites, site, hero, c) {
+  if (c.type === 'dungeon') {
+    const s = c.theme ? sites.themed(c.theme) : hero.story === 0 ? sites.cell('start', 0, -1) : sites.around('medium', site.x, site.z, 2600).map((q) => q.site).find((q) => q.kind === 'dungeon' && q.level >= c.level - 4 && q.level <= hero.level + 3);
+    return s && { type: 'dungeon', what: s.key, lvl: s.level, place: spot(s, s.ready().name), boss: s.dungeon.boss.name };
+  }
+  if (c.type === 'courier') {
+    const t = mailTo(sites, site, 0);
+    return t && { type: 'courier', what: 'letter', to: t.key, who: t.npc.name, place: spot(t.site) };
+  }
+  if (c.type === 'bounty') {
+    const s = outlaw(sites, site, hero, 0);
+    if (s === undefined) return { wait: ASKING };
+    return s && { type: 'bounty', what: s.key, lvl: s.level, place: spot(s), boss: OUTLAWS[5] };
+  }
+  const s = sites.around('large', site.x, site.z, 4500).map((q) => q.site).find((q) => q.stage && raidFrom(q) <= hero.level);
+  return s && { type: 'raid', what: s.key, place: spot(s) };
+}
+
 export function questTitle(q) {
+  if (q.story !== undefined) return `Kapitel ${q.story + 1}: ${STORY[q.story].title}`;
+  if (q.type === 'hunt') return `${MOBS[q.what].name} jagen`;
+  if (q.type === 'bounty') return `Kopfgeld: ${q.boss}`;
+  if (q.type === 'courier') return `Botengang zu ${q.who}`;
+  if (q.type === 'escort') return `Geleit für ${q.who}`;
   if (q.type === 'gather' || q.type === 'pet') return `${FORAGE[q.what].name} sammeln`;
   if (q.type === 'kill') return `${MOBS[q.what].name} besiegen`;
   if (q.type === 'dungeon') return `${q.boss} besiegen`;
   return 'Verteidige die Burg';
 }
 export function questText(q) {
+  if (q.story !== undefined) return STORY[q.story].text;
+  if (q.type === 'hunt') return 'Diese Tiere leben draußen in der Umgebung. Friedliche laufen weg, andere wehren sich.';
+  if (q.type === 'bounty') return 'Haust mit seiner Bande in einem Monsterlager. Räume das ganze Lager.';
+  if (q.type === 'courier') return `Bringe ${PARCELS[q.what]} nach ${q.place.n}. Den Lohn bekommst du dort.`;
+  if (q.type === 'escort') return `Muss sicher nach ${q.place.n}. Ihr geht zu Fuß, und unterwegs lauern Räuber.`;
   if (q.type === 'gather') return 'Zu finden in der Natur zwischen den Orten. Gehe hin und hebe sie mit E auf.';
   if (q.type === 'pet') return 'Futter für die Tiere. Danach darf eines mit dir kommen.';
   if (q.type === 'kill') return 'Zu finden außerhalb der Siedlungen, einzeln oder in kleinen Gruppen.';
@@ -143,15 +259,18 @@ export function questText(q) {
 /** Fortschritt; Gesammeltes zählt aus dem Beutel, alles andere im Auftrag */
 export const questHave = (q, hero) => Math.min(q.need, q.type === 'gather' || q.type === 'pet' ? hero.food[q.what] || 0 : q.have);
 export const questDone = (q, hero) => questHave(q, hero) >= q.need;
-/** Rot sind Dungeons, orange die Verteidigung einer Burg */
-export const QUEST_COLOR = { gather: '#ffd23f', kill: '#ffd23f', pet: '#7ee08a', dungeon: '#ff4d4d', raid: '#ff9a3d' };
+/** Rot sind Dungeons, orange Burgen und Kopfgelder, blau alles unterwegs, violett die Geschichte */
+export const QUEST_COLOR = { gather: '#ffd23f', kill: '#ffd23f', hunt: '#ffd23f', pet: '#7ee08a', dungeon: '#ff4d4d', raid: '#ff9a3d', bounty: '#ff9a3d', courier: '#6fc8ff', escort: '#6fc8ff' };
+export const questColor = (q) => (q.story !== undefined && q.type !== 'dungeon' ? '#c69bff' : QUEST_COLOR[q.type]);
+/** Auftrag, der mit diesem Bewohner zu tun hat: von ihm selbst oder eine Lieferung an ihn */
+export const questWith = (hero, key) => hero.quests.find((q) => q.to === key) || hero.quests.find((q) => q.npc === key);
 
 /** Zeichen über einem Bewohner: { t: '!' oder '?', c: Farbe } oder null */
 export function npcMark(sites, key, hero) {
-  const mine = hero.quests.find((q) => q.npc === key);
-  if (mine) return questDone(mine, hero) ? { t: '?', c: QUEST_COLOR[mine.type] } : { t: '…', c: '#b8c0cc' };
+  const mine = questWith(hero, key);
+  if (mine) return mine.to === key || questDone(mine, hero) ? { t: '?', c: questColor(mine) } : { t: '…', c: '#b8c0cc' };
   const o = offerOf(sites, key, hero);
-  return o && !o.wait ? { t: '!', c: QUEST_COLOR[o.type] } : null;
+  return o && !o.wait ? { t: '!', c: questColor(o) } : null;
 }
 
 // ------------------------------------------------------------------ Begleiter

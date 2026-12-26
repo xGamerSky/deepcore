@@ -143,6 +143,7 @@ export class AdventureClient {
 
   onMobs(msg) {
     this.town.onRaid(msg.raid || null);
+    this.town.escorts.set(msg.esc);
     const seen = new Set();
     for (const m of msg.l) {
       seen.add(m[0]);

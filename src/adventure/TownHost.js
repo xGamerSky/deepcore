@@ -10,6 +10,8 @@ import {
   FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
+import { STORY } from './Story.js';
+import { EscortHost } from './EscortHost.js';
 import { SpotHost } from './SpotHost.js';
 import { DeepHost, HARD } from './DeepHost.js';
 import { MEALS, FIRE_SHARE, canCook, rollGem } from './Extras.js';
@@ -43,6 +45,7 @@ export class TownHost {
     this.cleared = this.state.meta.dungeons = Object.fromEntries(Object.entries(this.state.meta.dungeons || {}).filter(([, v]) => Number.isFinite(v?.at) && Array.isArray(v.by)));
     this.deep = new DeepHost(this);
     this.spots = new SpotHost(this);
+    this.escorts = new EscortHost(this);
   }
 
   // ------------------------------------------------------------------ Siedlungen
@@ -103,12 +106,15 @@ export class TownHost {
       open = h.quests.find((q) => q.npc === key);
     if (msg.op === 'take') {
       // Überfall abgebrochen (alle waren weg): Der Hauptmann schlägt erneut Alarm
-      if (open?.type === 'raid' && !questDone(open, h) && !this.raids.has(f.site.key)) return void this.startRaid(f.site, 12);
+      if (open?.type === 'raid' && open.what === f.site.key && !questDone(open, h) && !this.raids.has(f.site.key)) return void this.startRaid(f.site, 12);
       if (open) return;
+      this.sites.campsNear(f.site, 5000);
       const q = offerOf(this.sites, key, h);
       if (!q || q.wait) return;
       if (h.quests.length >= MAX_QUESTS) return this.host.fail(pl.id, `Mehr als ${MAX_QUESTS} Aufträge gleichzeitig gehen nicht.`);
-      if (q.type === 'raid') {
+      if (q.type === 'escort' && h.quests.some((o) => o.type === 'escort')) return this.host.fail(pl.id, 'Du begleitest schon jemanden.');
+      if (q.type === 'bounty') this.spots.reset(q.what);
+      if (q.type === 'raid' && q.what === f.site.key) {
         if (this.raids.has(f.site.key)) return this.host.fail(pl.id, 'Die Burg wird bereits angegriffen!');
         this.startRaid(f.site, 12);
       }
@@ -117,19 +123,51 @@ export class TownHost {
       this.a.say(pl, { t: 'quest', op: 'new', q });
       return;
     }
-    if (msg.op !== 'turn' || !open || !questDone(open, h)) return;
-    if (open.type === 'gather' || open.type === 'pet') h.food[open.what] -= open.need;
-    h.quests = h.quests.filter((q) => q !== open);
-    h.rounds[key] = (h.rounds[key] || 0) + 1;
+    const mail = h.quests.find((q) => q.to === key);
+    if (msg.op !== 'turn') return;
+    if (mail) return this.finish(pl, mail);
+    if (open && open.type !== 'courier' && questDone(open, h)) this.finish(pl, open);
+  }
+  /** Auftrag erledigt: Lohn auszahlen, der Auftraggeber hat danach etwas Neues */
+  finish(pl, q) {
+    const h = this.a.hero(pl);
+    if (q.type === 'gather' || q.type === 'pet') h.food[q.what] -= q.need;
+    h.quests = h.quests.filter((o) => o !== q);
+    h.rounds[q.npc] = (h.rounds[q.npc] || 0) + 1;
     h.done++;
-    h.gold += open.gold;
-    h.potions = Math.min(MAX_POTIONS, h.potions + (open.potion || 0));
-    const got = { t: 'quest', op: 'done', q: open };
-    if (open.item !== undefined) got.item = this.give(pl, makeItem(this.a.rnd, h.level, { rarity: Math.max(open.item, this.luckyRarity(open.item)) }));
-    if (open.pet) h.pick++;
+    h.gold += q.gold;
+    h.potions = Math.min(MAX_POTIONS, h.potions + (q.potion || 0));
+    const got = { t: 'quest', op: 'done', q };
+    if (q.item !== undefined) got.item = this.give(pl, makeItem(this.a.rnd, h.level, { rarity: Math.max(q.item, this.luckyRarity(q.item)) }));
+    if (q.gems) h.gems[(got.gem = rollGem(this.a.rnd))] += q.gems;
+    if (q.pet) h.pick++;
+    if (q.story !== undefined && q.story === h.story) {
+      h.story++;
+      if (h.story === STORY.length) this.host.notice(`👑 ${pl.name} hat den Fürsten der Glut besiegt und die Geschichte von Birkenhain vollendet!`);
+    }
     this.a.say(pl, got);
-    this.a.gainXp(pl, open.xp);
+    this.a.gainXp(pl, q.xp);
     this.a.send(pl);
+  }
+  /** Auftrag gescheitert */
+  failQuest(pl, q) {
+    const h = this.a.hero(pl);
+    h.quests = h.quests.filter((o) => o !== q);
+    h.rounds[q.npc] = (h.rounds[q.npc] || 0) + 1;
+    this.a.say(pl, { t: 'quest', op: 'fail', q });
+    this.a.send(pl);
+  }
+  /** Ziel eines Auftrags erreicht */
+  progress(pl, test) {
+    const h = this.a.hero(pl);
+    let hit = false;
+    for (const q of h.quests)
+      if (q.have < q.need && test(q)) {
+        q.have++;
+        hit = true;
+        this.a.say(pl, { t: 'quest', op: 'step', q });
+      }
+    if (hit) pl.adv.dirty = true;
   }
   /** kleine Aussicht auf eine Stufe mehr */
   luckyRarity(r) {
@@ -149,17 +187,7 @@ export class TownHost {
 
   /** ein Monster wurde besiegt: Aufträge aller Beteiligten zählen weiter */
   slain(m, players) {
-    for (const pl of players) {
-      const h = this.a.hero(pl);
-      let hit = false;
-      for (const q of h.quests)
-        if (q.type === 'kill' && q.what === m.k && q.have < q.need) {
-          q.have++;
-          hit = true;
-          this.a.say(pl, { t: 'quest', op: 'step', q });
-        }
-      if (hit) pl.adv.dirty = true;
-    }
+    for (const pl of players) this.progress(pl, (q) => (q.type === 'kill' || q.type === 'hunt') && q.what === m.k);
     const c = m.crypt && this.crypts.get(m.crypt);
     if (c) {
       c.mobs.delete(m.id);
@@ -273,6 +301,7 @@ export class TownHost {
     if (to?.key !== msg.to) return;
     if (this.raids.has(f.site.key) || this.a.time - pl.adv.hitAt < COACH_CALM) return this.host.fail(pl.id, 'Mitten im Kampf fährt niemand los.');
     if (this.raids.has(to.key)) return this.host.fail(pl.id, `${to.name} wird angegriffen. Dorthin fährt gerade niemand.`);
+    if (this.escorts.on.has(pl.profileId)) return this.host.fail(pl.id, 'Du hast jemandem Geleit versprochen: Ihr müsst zu Fuß gehen.');
     const cost = farePrice(Math.hypot(to.x - f.site.x, to.z - f.site.z), h.level);
     if (h.gold < cost) return this.host.fail(pl.id, 'Dafür fehlt dir Gold.');
     h.gold -= cost;
@@ -585,6 +614,7 @@ export class TownHost {
   /** ein Angreifer trifft eine Wache oder das Banner */
   hurtAlly(p, dmg) {
     const r = p.ally;
+    if (p.escort) return this.escorts.hurt(p, dmg);
     if (p.heart) r.hp = Math.max(0, r.hp - dmg);
     else p.hp -= dmg;
   }
@@ -621,10 +651,14 @@ export class TownHost {
   update(dt, players) {
     for (const r of [...this.raids.values()]) this.raidStep(r, dt, players);
     this.deep.update(dt, players);
+    this.escorts.update(dt, players);
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.25;
-    for (const pl of players) this.visit(pl);
+    for (const pl of players) {
+      this.visit(pl);
+      if (pl.adv.town) this.sites.campsNear(pl.adv.town, 6);
+    }
     this.dungeons(players);
     this.spots.update(players);
     this.unrest(players, 0.25);

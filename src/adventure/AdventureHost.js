@@ -374,6 +374,7 @@ export class AdventureHost {
     const def = MOBS[m.k],
       B = bodyOf(m);
     if (m.raid) players = this.towns.foesOf(m, players);
+    else if (m.ambush) players = this.towns.escorts.foes(players);
     // Rückstoß
     if (Math.abs(m.vx) + Math.abs(m.vz) > 0.3) {
       this.step(m, m.vx, m.vz, Math.min(0.45, Math.hypot(m.vx, m.vz) * dt));
@@ -1343,7 +1344,7 @@ export class AdventureHost {
     for (const pl of all) {
       const l = [];
       for (const m of this.mobs.values()) if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) < (MOBS[m.k].temper ? 115 : 80)) l.push([m.id, m.k, m.l, m.e, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw), Math.ceil((m.hp / m.max) * 100), m.s, m.e ? (m.broken > this.time ? -1 : Math.ceil((m.poise / POISE.max[m.e]) * 100)) : 0]);
-      this.host.net.sendTo(pl.id, { t: 'mobs', l, party, raid: this.towns.view(pl) }, true);
+      this.host.net.sendTo(pl.id, { t: 'mobs', l, party, raid: this.towns.view(pl), esc: this.towns.escorts.view(pl) }, true);
     }
     if (this.fx.length) this.host.net.broadcast({ t: 'advFx', l: this.fx.splice(0) }, { includeLocal: true });
   }

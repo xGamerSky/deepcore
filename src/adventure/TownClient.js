@@ -8,12 +8,13 @@ import { hash3 } from '../world/Noise.js';
 import { BLOCKS } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { escapeHtml } from '../core/util.js';
-import { FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, npcInfo, npcKey, npcMark, questDone, QUEST_COLOR } from './Quests.js';
+import { FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, npcInfo, npcKey, npcMark, questColor, questDone } from './Quests.js';
 import { itemName, RESCUE } from './Rules.js';
 import { TownUI } from './TownUI.js';
 import { Coach } from './Coach.js';
 import { MEALS } from './Extras.js';
 import { Fire } from './Fire.js';
+import { EscortClient } from './EscortClient.js';
 import { SpotClient } from './SpotClient.js';
 import { DeepClient } from './DeepClient.js';
 
@@ -51,6 +52,7 @@ export class TownClient {
     this.coaches = new Map(); // Siedlung -> Gespann
     this.deep = new DeepClient(this);
     this.spots = new SpotClient(this);
+    this.escorts = new EscortClient(this);
     this.raid = null;
     this.t = 0;
     this.time = 0;
@@ -115,6 +117,8 @@ export class TownClient {
         });
       }
     }
+    const town = !this.g.net.isHost && this.sites.town(p.x, p.z);
+    if (town) this.sites.campsNear(town, 4);
     want.sort((a, b) => a[0] - b[0]);
     want.length = Math.min(want.length, FIGURES);
     const keep = new Set(want.map(([, s, i]) => npcKey(s, i)));
@@ -454,7 +458,7 @@ export class TownClient {
       const done = questDone(q, h),
         [x, z] = done || !q.place ? q.npc.split(':')[0].split(',').map(Number) : crypt && crypt.key === q.what ? [crypt.dungeon.boss.x, crypt.dungeon.boss.z] : [q.place.x, q.place.z];
       if (!done && !q.place) continue;
-      out.push({ x, z, c: QUEST_COLOR[q.type], icon: done ? '?' : q.type === 'dungeon' ? '☠' : '⚔', n: done ? `${q.by} (${q.from})` : q.place.n, id: q.id });
+      out.push({ x, z, c: questColor(q), icon: done ? '?' : q.type === 'dungeon' ? '☠' : q.type === 'courier' ? '✉' : q.type === 'escort' ? '⚑' : '⚔', n: done ? `${q.by} (${q.from})` : q.place.n, id: q.id });
     }
     return out;
   }
@@ -509,6 +513,10 @@ export class TownClient {
           g.sound.play('fanfare');
         } else if (msg.op === 'chest') this.ui.reward('Truhe des Endgegners', msg);
         else this.deep.handle(msg);
+        return true;
+      case 'escort':
+        ui.banner('Überfall!', `Beschütze ${msg.n}`, 'bad');
+        this.c.sfx('horn');
         return true;
       case 'spot':
         this.spots.handle(msg);
@@ -573,6 +581,7 @@ export class TownClient {
     this.burn(false);
     this.deep.update(dt);
     this.spots.update(dt);
+    this.escorts.update(dt, at);
     this.movePeople(dt, at);
     this.marksOn = this.marksOn.filter((m) => {
       m.t += dt;
@@ -591,6 +600,7 @@ export class TownClient {
     this.fire?.dispose();
     this.deep.dispose();
     this.spots.dispose();
+    this.escorts.dispose();
     document.getElementById('adv-ride')?.remove();
     for (const o of this.finds.values()) o.mesh?.dispose();
     for (const m of this.marksOn) for (const x of m.all) x.dispose();

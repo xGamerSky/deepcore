@@ -1,7 +1,8 @@
 /** Fenster und Anzeigen für Siedlungen: Gespräche, Aufträge, Händler, Schmied, Begleiter, Überfall und Belohnungen. */
 import { escapeHtml, fmt } from '../core/util.js';
-import { FOOD, FOOD_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, QUEST_COLOR, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
+import { FOOD, FOOD_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, questColor, questWith, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
 import { RARITIES, SLOTS, BAG_SIZE, MAX_POTIONS, EPIC, farePrice, itemName, itemGold, itemPower, dismantle, potionPrice } from './Rules.js';
+import { STORY } from './Story.js';
 import { MEALS, GEMS, canCook } from './Extras.js';
 import { itemUrl } from './AdventureUI.js';
 
@@ -34,13 +35,13 @@ export class TownUI {
         const done = questDone(q, h),
           m = goals.get(q.id),
           d = m && Math.round(Math.hypot(m.x - p.x, m.z - p.z));
-        return `<div class="aq ${done ? 'done' : ''}" style="--qc:${QUEST_COLOR[q.type]}"><b>${escapeHtml(questTitle(q))}</b><span>${done ? `Zurück zu ${escapeHtml(q.by)}` : q.need > 1 ? `${questHave(q, h)} / ${q.need}` : escapeHtml(q.place?.n || '')}${d !== undefined && d > 6 ? ` · ${fmt(d)}\u00a0m` : ''}</span></div>`;
+        return `<div class="aq ${done ? 'done' : ''}" style="--qc:${questColor(q)}"><b>${escapeHtml(questTitle(q))}</b><span>${done ? `Zurück zu ${escapeHtml(q.by)}` : q.need > 1 ? `${questHave(q, h)} / ${q.need}` : escapeHtml(q.place?.n || '')}${d !== undefined && d > 6 ? ` · ${fmt(d)}\u00a0m` : ''}</span></div>`;
       })
       .join('')}`;
   }
 
   /** Meldungen zu Aufträgen */
-  quest({ op, q, item }) {
+  quest({ op, q, item, gem }) {
     const h = this.c.hero;
     if (op === 'new') {
       this.c.sfx('coin');
@@ -50,10 +51,13 @@ export class TownUI {
       const have = q.type === 'gather' || q.type === 'pet' ? questHave(q, h) : q.have;
       this.c.ui.feed(`<em>${have >= q.need ? '✅' : '📜'}</em><div><b>${escapeHtml(questTitle(q))}</b><small>${have >= q.need ? `Erledigt! Zurück zu ${escapeHtml(q.by)}` : `${have} / ${q.need}`}</small></div>`);
       if (have >= q.need) this.g.sound.play('coin');
+    } else if (op === 'fail') {
+      this.c.ui.banner('Auftrag gescheitert', `${q.who} hat die Flucht ergriffen`, 'bad');
     } else if (op === 'done') {
       this.g.ui.closePanel();
-      this.reward('Auftrag erledigt', { gold: q.gold, xp: q.xp, potion: q.potion, items: item ? [item] : [] });
+      this.reward(q.story !== undefined ? questTitle(q) : q.type === 'escort' ? `${q.who} ist sicher angekommen` : 'Auftrag erledigt', { gold: q.gold, xp: q.xp, potion: q.potion, gem, gems: q.gems, items: item ? [item] : [] });
       this.g.sound.play('fanfare');
+      if (q.story !== undefined) this.g.ui.toast(`„${STORY[q.story].end}“`, 'info', 12000);
       if (q.pet) setTimeout(() => this.c.ui.open('pets'), 900);
     }
   }
@@ -91,25 +95,26 @@ export class TownUI {
     });
   }
   payHtml(q) {
-    return `<div class="rew-row"><span class="credits">🪙 ${fmt(q.gold)}</span><span>⭐ ${fmt(q.xp)} EP</span>${q.potion ? `<span>🧪 ${q.potion}</span>` : ''}${q.item !== undefined ? `<span style="color:${RARITIES[q.item].color}">🛡️ Ausrüstung ab ${RARITIES[q.item].name}</span>` : ''}${q.pet ? '<span>🐾 Begleiter deiner Wahl</span>' : ''}</div>`;
+    return `<div class="rew-row"><span class="credits">🪙 ${fmt(q.gold)}</span><span>⭐ ${fmt(q.xp)} EP</span>${q.potion ? `<span>🧪 ${q.potion}</span>` : ''}${q.gems ? `<span>💎 ${q.gems}</span>` : ''}${q.item !== undefined ? `<span style="color:${RARITIES[q.item].color}">🛡️ Ausrüstung ab ${RARITIES[q.item].name}</span>` : ''}${q.pet ? '<span>🐾 Begleiter deiner Wahl</span>' : ''}</div>`;
   }
   questCard(q, act) {
     const h = this.c.hero,
       have = questHave(q, h);
-    return `<div class="qcard" style="--qc:${QUEST_COLOR[q.type]}"><h3>${escapeHtml(questTitle(q))}${q.need > 1 ? ` <small>${have} / ${q.need}</small>` : ''}</h3><p>${escapeHtml(questText(q))}${q.type === 'dungeon' ? ` <b class="${q.lvl > h.level + 2 ? 'bad' : ''}">Level ${q.lvl}</b>` : ''}</p>${this.payHtml(q)}${act}</div>`;
+    return `<div class="qcard" style="--qc:${questColor(q)}"><h3>${escapeHtml(questTitle(q))}${q.need > 1 ? ` <small>${have} / ${q.need}</small>` : ''}</h3><p>${escapeHtml(questText(q))}${q.type === 'dungeon' || q.type === 'bounty' ? ` <b class="${q.lvl > h.level + 2 ? 'bad' : ''}">Level ${q.lvl}</b>` : ''}</p>${this.payHtml(q)}${act}</div>`;
   }
   talkHtml(o) {
     const h = this.c.hero,
-      mine = h.quests.find((q) => q.npc === o.key),
+      mine = questWith(h, o.key),
       say = (t) => `<p class="say">„${escapeHtml(t)}“</p>`;
+    if (mine?.to === o.key) return say('Für mich? Darauf habe ich schon gewartet!') + this.questCard(mine, '<div class="hd-act"><button class="primary" data-act="turn">Übergeben</button></div>');
     if (mine) {
       const done = questDone(mine, h);
-      return say(done ? 'Du hast es geschafft! Hier, das hast du dir verdient.' : 'Wie steht es um meine Bitte?') + this.questCard(mine, `<div class="hd-act">${done ? '<button class="primary" data-act="turn">Abschließen</button>' : mine.type === 'raid' && !this.w.raid ? '<button class="primary" data-act="take">Erneut Alarm schlagen</button>' : ''}<button data-act="drop" data-arg="${escapeHtml(mine.id)}">Auftrag aufgeben</button></div>`);
+      return say(done ? 'Du hast es geschafft! Hier, das hast du dir verdient.' : 'Wie steht es um meine Bitte?') + this.questCard(mine, `<div class="hd-act">${done ? '<button class="primary" data-act="turn">Abschließen</button>' : mine.type === 'raid' && mine.what === o.site.key && !this.w.raid ? '<button class="primary" data-act="take">Erneut Alarm schlagen</button>' : ''}<button data-act="drop" data-arg="${escapeHtml(mine.id)}">Auftrag aufgeben</button></div>`);
     }
     const q = offerOf(this.w.sites, o.key, h);
     if (!q || q.wait) return say(q?.wait || o.npc.talk);
     const full = h.quests.length >= MAX_QUESTS;
-    return say(o.npc.talk) + this.questCard(q, `<div class="hd-act"><button class="primary" data-act="take" ${full ? 'disabled' : ''}>${full ? 'Zu viele Aufträge' : q.type === 'raid' ? 'Annehmen – der Angriff beginnt gleich' : 'Annehmen'}</button></div>`);
+    return say(o.npc.talk) + this.questCard(q, `<div class="hd-act"><button class="primary" data-act="take" ${full ? 'disabled' : ''}>${full ? 'Zu viele Aufträge' : q.type === 'raid' && q.what === o.site.key ? 'Annehmen – der Angriff beginnt gleich' : 'Annehmen'}</button></div>`);
   }
 
   /** Auftragsliste im Heldenfenster */
