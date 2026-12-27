@@ -15,7 +15,7 @@ const wallDepth = (k) => (k === 6 ? 0.66 : k === 2 ? 0.12 : 0.24);
 const SEAT_BLOCK = 0.5;
 
 /** Plätze gleich hinter der Luke, je Crewmitglied einer */
-const ENTRY = [[0, 2.1], [-0.7, 1.7], [0.7, 1.7], [0, 0.9]];
+const ENTRY = [[0, 2.1], [-0.7, 1.7], [0.7, 1.7], [0, 0.9], [-0.75, 0.3], [0.75, 0.3]];
 
 export const seatSpot = (i) => [Math.cos(seatAngle(i)) * SEAT_R, Math.sin(seatAngle(i)) * SEAT_R];
 /** Gierwinkel, der aus Sitz i durch dessen Fenster schaut */

@@ -510,7 +510,7 @@ Kein Erzscanner – im Shop [E] unter „Ausrüstung“ (180 ¢ + 5 Quarz).|No o
 Keine Leitern mehr – im Shop [E] kaufen.|No ladders left – buy more in the shop [E].
 Leitern nur an Wände setzen (seitlich auf einen Block zielen).|Place ladders on walls only (aim at the side of a block).
 Kein Enterhaken – im Shop [E] unter „Ausrüstung“ kaufen.|No grappling hook – buy one in the shop [E] under “Gear”.
-Die Welt läuft gerade nur lokal. Öffne eine Lobby, damit bis zu 3 Freunde beitreten können.|The world is only running locally right now. Open a lobby so up to 3 friends can join.
+Die Welt läuft gerade nur lokal. Öffne eine Lobby, damit bis zu 5 Freunde beitreten können.|The world is only running locally right now. Open a lobby so up to 5 friends can join.
 Du (Blickrichtung)|You (view direction)
 Mitspieler|Teammates
 Zuhause|Home
@@ -1730,7 +1730,7 @@ In einem Bernstein steckte eine uralte Mücke.|An ancient mosquito was stuck in 
 💡 Ein voller Rucksack ist kein Problem: Blöcke fallen als Items auf den Boden.|💡 A full backpack is no problem: blocks drop as items on the ground.
 💡 Maschinen arbeiten nur, solange jemand aktiv spielt – wer 3 Minuten nichts tut, pausiert sie.|💡 Machines only work while someone is actively playing – 3 minutes of inactivity pauses them.
 💡 Auf Höhlenböden liegt manchmal etwas Wertvolles.|💡 Sometimes something valuable lies on cave floors.
-bis 4 Spieler|up to 4 players
+bis 6 Spieler|up to 6 players
 zufällig|random
 Name|Name
 Backups|Backups
@@ -2104,7 +2104,7 @@ Steuerpult: Ziel, Tank und Start|Control console: destination, tank and launch
 Die Rakete ist schon gestartet.|The rocket has already launched.
 Reisen geht nur noch mit einer Rakete: Startrampe im Shop → Maschinen → Raumfahrt.|Travel now only works by rocket: launch pad in Shop → Machines → Space travel.
 Verflüssigt Kohle zu Raketentreibstoff (4 Kohle → 1 Treibstoff). Läuft mit Strom. Eine volle Tankfüllung der Rakete reicht für Hin- und Rückflug.|Liquefies coal into rocket fuel (4 coal → 1 fuel). Runs on power. A full rocket tank lasts for the outbound and return flight.
-Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu vier Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.|Launch tower with gantry for a rocket. Build the rocket here in three stages (engine, tank, capsule), fill it with rocket fuel and board – up to four players fly along. Several launch pads = several rockets.
+Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu sechs Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.|Launch tower with gantry for a rocket. Build the rocket here in three stages (engine, tank, capsule), fill it with rocket fuel and board – up to six players fly along. Several launch pads = several rockets.
 Plattform, auf der ankommende Raketen landen. Fehlt auf dem Zielplanet ein freier Landeplatz, baut die Raketen-Crew bei der Ankunft automatisch einen neben der Basis.|Platform where arriving rockets land. If the destination planet has no free landing pad, the rocket crew automatically builds one next to the base on arrival.
 Schaf|Sheep
 Wisent|Bison

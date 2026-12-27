@@ -2,7 +2,7 @@
  * DEEPCORE – Lobby- & Signalisierungsserver
  *
  * Aufgaben:
- *  - Räume (Lobbys) mit Einladungscode verwalten (max. 4 Spieler pro Raum).
+ *  - Räume (Lobbys) mit Einladungscode verwalten (max. 6 Spieler pro Raum).
  *  - WebRTC-Signalisierung (Offer/Answer/ICE) zwischen Host und Clients weiterleiten.
  *  - Relay-Fallback: Falls keine direkte WebRTC-Verbindung zustande kommt,
  *    werden Spielnachrichten über diesen Server weitergeleitet.
@@ -18,7 +18,8 @@ import { WebSocketServer } from 'ws';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const MAX_PLAYERS = 4;
+/** wie GameConfig.net.maxPlayers im Spiel (die Desktop-App enthält src/ nicht, daher hier noch einmal) */
+export const MAX_PLAYERS = 6;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne 0/O/1/I
 
 export function createSignaling({ dataDir } = {}) {

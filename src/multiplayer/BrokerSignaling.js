@@ -19,10 +19,11 @@
  */
 import mqtt from 'mqtt';
 import { Emitter } from '../core/util.js';
+import { GameConfig } from '../core/GameConfig.js';
 
 export const PUBLIC_BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const PREFIX = 'deepcore/v1/';
-const MAX_PLAYERS = 4;
+const MAX_PLAYERS = GameConfig.net.maxPlayers;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // ohne 0/O/1/I
 const enc = new TextEncoder(),
   dec = new TextDecoder();

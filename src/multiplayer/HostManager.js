@@ -1224,7 +1224,7 @@ export class HostManager {
           pl.pitch = +msg.pitch || 0;
           pl.m = msg.m ? 1 : 0;
           // in einer Rakete: Platz in der Kabine [Rampe, x, y, z, Sitz], damit die Figur auch beim Flug genau dort steht
-          pl.c = Array.isArray(msg.c) && typeof msg.c[0] === 'string' && msg.c.length === 5 && msg.c.slice(1).every((v) => Number.isFinite(v) && Math.abs(v) < 5) ? msg.c : undefined;
+          pl.c = Array.isArray(msg.c) && typeof msg.c[0] === 'string' && msg.c.length === 5 && msg.c.slice(1, 4).every((v) => Number.isFinite(v) && Math.abs(v) < 5) && Number.isInteger(msg.c[4]) && msg.c[4] >= 0 && msg.c[4] <= SEATS ? msg.c : undefined;
           break;
         case 'loadout':
           // Werkzeug-Stufen bestimmt der Host (Käufe); vom Client übernommen werden nur Auswahl & Upgrades

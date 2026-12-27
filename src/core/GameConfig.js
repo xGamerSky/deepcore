@@ -81,7 +81,8 @@ export const GameConfig = {
   },
 
   net: {
-    maxPlayers: 4,
+    /** gilt auch für den Lobby-Server: dort MAX_PLAYERS in server/signaling.js mit ändern */
+    maxPlayers: 6,
     /** Positionsupdates pro Sekunde */
     posRate: 15,
     /** Nach dieser Zeit ohne offenen DataChannel wird der Server-Relay genutzt */

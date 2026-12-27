@@ -1,4 +1,4 @@
-/** Vier Spieler an einem echten Host (ohne Bild und Netzwerk): beitreten, graben, bauen, Rechte, Markierungen, Handel, voll */
+/** Sechs Spieler an einem echten Host (ohne Bild und Netzwerk): beitreten, graben, bauen, Rechte, Markierungen, Handel, voll */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HostManager } from '../src/multiplayer/HostManager.js';
@@ -8,6 +8,9 @@ import { BLOCKS, SOLID, BLOCK_BY_KEY, RESOURCES } from '../src/world/BlockRegist
 import { RESEARCH, setResearch } from '../src/progression/Research.js';
 import { powerNetworks } from '../src/machines/Power.js';
 import { Emitter } from '../src/core/util.js';
+import { GameConfig } from '../src/core/GameConfig.js';
+import { SEATS } from '../src/machines/Rocket.js';
+import { MAX_PLAYERS } from '../server/signaling.js';
 
 class Net extends Emitter {
   constructor() {
@@ -78,17 +81,24 @@ function field(state, x0) {
   throw new Error('keine Wiese gefunden');
 }
 
-test('Vier Spieler spielen zusammen, ein fünfter kommt nicht hinein', () => {
+test('Spielerlimit ist überall gleich: Spiel, Lobby-Server und Plätze in der Rakete', () => {
+  assert.equal(GameConfig.net.maxPlayers, 6);
+  assert.equal(MAX_PLAYERS, GameConfig.net.maxPlayers);
+  assert.equal(SEATS, GameConfig.net.maxPlayers);
+});
+
+test('Sechs Spieler spielen zusammen, ein siebter kommt nicht hinein', () => {
   const s = setup();
-  const guests = [1, 2, 3].map((n) => s.join(n));
+  const guests = [1, 2, 3, 4, 5].map((n) => s.join(n));
   for (const g of guests) assert.ok(g.welcome, 'Beitritt');
-  assert.equal(s.host.players.size, 4);
-  assert.equal(new Set([...s.host.players.values()].map((p) => p.color)).size, 4, 'jeder hat eine eigene Farbe');
-  assert.match(s.join(4).error?.msg || '', /voll/);
-  s.net.peers.delete('g4');
+  assert.equal(s.host.players.size, 6);
+  assert.equal(new Set([...s.host.players.values()].map((p) => p.color)).size, 6, 'jeder hat eine eigene Farbe');
+  assert.match(s.join(6).error?.msg || '', /voll/);
+  s.net.peers.delete('g6');
 
   // jeder Gast gräbt an seiner Stelle
-  const spots = guests.map((g, i) => field(s.state, 60 + i * 70));
+  const spots = guests.map((g, i) => field(s.state, 60 + i * 40));
+  assert.equal(new Set(spots.map(([x]) => x)).size, guests.length, 'jeder hat seine eigene Stelle');
   guests.forEach((g, i) => {
     const [x, y, z] = spots[i];
     g.send({ t: 'pos', p: [x + 0.5, y + 1, z + 0.5], yaw: 0, pitch: 1, m: 1 });
@@ -108,6 +118,24 @@ test('Vier Spieler spielen zusammen, ein fünfter kommt nicht hinein', () => {
   for (const g of guests) g.sync();
   for (const g of guests) assert.ok(g.seen.some((m) => m.t === 'ping' && m.n === 'Erz' && m.from === 'Gast1'));
   assert.ok(s.net.local.some((m) => m.t === 'ping'));
+});
+
+test('Rakete: sechs steigen ein, und jeder Sitz kommt bei den anderen an', () => {
+  const s = setup();
+  const ids = ['host', ...[1, 2, 3, 4, 5].map((n) => s.join(n).id)];
+  const pad = { id: 'pad', type: 'launchpad', x: 100, y: 30, z: 100, baseY: 30, stage: 3, fuel: 20, seats: [] };
+  s.state.machines.set(pad.id, pad);
+  for (const [i, id] of ids.entries()) {
+    s.host.players.get(id).p = [102, 31, 102];
+    s.net.emit('peerMessage', id, { t: 'rseat', id: pad.id, on: true });
+    s.net.emit('peerMessage', id, { t: 'pos', p: [102, 43, 102], yaw: 0, pitch: 0, c: [pad.id, 1, 0, 1, i + 1] });
+    assert.deepEqual(s.host.players.get(id).c, [pad.id, 1, 0, 1, i + 1], `Sitz ${i + 1}`);
+  }
+  assert.deepEqual(pad.seats, ids);
+  for (const bad of [7, -1, 1.5, null]) {
+    s.net.emit('peerMessage', 'host', { t: 'pos', p: [102, 43, 102], yaw: 0, pitch: 0, c: [pad.id, 1, 0, 1, bad] });
+    assert.equal(s.host.players.get('host').c, undefined, `Sitz ${bad} gibt es nicht`);
+  }
 });
 
 test('Rechte: Verbot wirkt sofort, nur der Host darf es ändern', () => {

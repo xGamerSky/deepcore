@@ -74,6 +74,22 @@ test('Kabine: geräumig, passt in die Hülle, und man kommt überall hin', () =>
     standUp(c);
     walk(c, 1.1 * i, 1);
   }
-  // Mitte und beide Seitenfenster frei erreichbar
-  for (const yaw of [Math.PI / 2, -Math.PI / 2]) assert.ok(Math.abs(walk({ ...enterCabin(0), z: 0 }, yaw).x) > 2.4);
+  // von der Mitte aus kommt man an jeden Sitz so nah heran, dass man sich hinsetzen kann
+  for (let i = 0; i < SEATS; i++) {
+    const [x, z] = seatSpot(i),
+      c = walk({ ...enterCabin(0), x: 0, z: 0 }, Math.atan2(x, z));
+    assert.ok(Math.hypot(c.x - x, c.z - z) < 0.7, `Sitz ${i} erreichbar`);
+  }
+});
+
+test('Kabine: sechs Sitze an sechs Fenstern, niemand steht beim Einsteigen im anderen', () => {
+  const near = (list, min) => list.every((a, i) => list.every((b, k) => i === k || Math.hypot(a[0] - b[0], a[1] - b[1]) >= min));
+  const seats = Array.from({ length: SEATS }, (_, i) => seatSpot(i)),
+    entry = Array.from({ length: SEATS }, (_, i) => [enterCabin(i).x, enterCabin(i).z]);
+  assert.ok(near(seats, 1.2) && near(entry, 0.6));
+  // Wand 2 ist die Luke, Wand 6 das Steuerpult: davor steht kein Sitz
+  for (let i = 0; i < SEATS; i++) {
+    const wall = (((Math.round((Math.atan2(seats[i][1], seats[i][0]) / Math.PI) * 4) % 8) + 8) % 8);
+    assert.ok(wall !== 2 && wall !== 6, `Sitz ${i} steht vor Wand ${wall}`);
+  }
 });

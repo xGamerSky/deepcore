@@ -120,7 +120,7 @@ export const MACHINES = {
     kind: 'rocket',
     pad: 'launch',
     name: 'Startrampe',
-    desc: 'Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu vier Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.',
+    desc: 'Startturm mit Gerüst für eine Rakete. Die Rakete baut ihr hier in drei Etappen (Triebwerk, Tank, Kapsel), tankt sie mit Raketentreibstoff und steigt ein – bis zu sechs Spieler fliegen mit. Mehrere Startrampen = mehrere Raketen.',
     size: 5,
     cost: { credits: 50000, iron_bar: 20, stonebrick: 20 },
     upgradeBase: 0,

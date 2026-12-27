@@ -16,7 +16,8 @@ export const ROCKET_STAGES = [
 /** volle Tankfüllung = Hin- und Rückflug */
 export const FUEL_CAP = 20;
 export const FUEL_TRIP = FUEL_CAP / 2;
-export const SEATS = 4;
+/** Plätze für die ganze Gruppe (GameConfig.net.maxPlayers), je Fenster einer */
+export const SEATS = 6;
 /** Countdown und Flug (Sekunden): nach ASCENT Sekunden ist die Crew am Ziel */
 export const COUNTDOWN = 10;
 export const ASCENT = 16;
@@ -39,8 +40,8 @@ export const rocketBase = (pad) => (pad === 'landing' ? -0.5 : 0);
 
 export const rocketReady = (m) => (m?.stage || 0) >= ROCKET_STAGES.length;
 
-/** Winkel von Sitz i: jeder Sitz schaut nach außen durch ein Eckfenster */
-export const seatAngle = (i) => (i / SEATS) * Math.PI * 2 + Math.PI / 4;
+/** Winkel von Sitz i, jeder schaut durch sein Fenster nach außen: 0–3 an den Eckfenstern, 4 und 5 an den Seitenfenstern */
+export const seatAngle = (i) => (i < 4 ? (i / 2 + 1 / 4) * Math.PI : (i - 4) * Math.PI);
 export const SEAT_R = 2.05;
 
 /**
