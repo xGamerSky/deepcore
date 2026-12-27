@@ -1,5 +1,14 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.13.1 – Zu sechst spielen**
+
+- **Bis zu 6 Spieler:** Ladet jetzt fünf Freunde in eure Welt ein statt drei. Dafür braucht der Host diese Version
+- **Sechs Plätze in der Rakete:** Zwei neue Sitze an den Seitenfenstern, damit die ganze Gruppe zusammen fliegt
+- **Aufnahme-Filter funktioniert wieder:** Der Reiter im Inventar und die Fenster von Bagger und Bohrern ließen sich nicht mehr öffnen. Schuld war ein fehlendes Bild: Lag ein Strohballen im Rucksack oder Lager, blieb das Spiel auch bei Inventar, Verkauf und Lager hängen
+- **Zurück ins Spiel nach Shop und Einstellungen:** Der Mauszeiger verschwindet nicht mehr, wenn sich nach einem Kauf oder dem Charakter-Editor gleich das nächste Fenster öffnet. Nach Esc genügt wieder ein Klick, um weiterzuspielen
+- **Esc schließt Fenster zuverlässig:** Auch nachdem ihr einen Regler oder ein Häkchen angeklickt oder im Lager gesucht habt
+- **Kein eingefrorenes Bild mehr:** Tritt beim Spielen ein einzelner Fehler auf, läuft das Spiel weiter und sagt euch Bescheid
+
 **Neu in 0.13.0 – Abenteuermodus**
 
 - **Neuer Spielmodus Abenteuer:** Wählt beim Erstellen einer Welt „Abenteuer“ statt „Bergbau“. Ohne Maschinen und Rakete, dafür mit Monstern, Leveln und Ausrüstung, allein oder zusammen
