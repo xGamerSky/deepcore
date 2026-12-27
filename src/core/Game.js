@@ -248,7 +248,14 @@ export class Game extends Emitter {
     this.refreshT = 0;
     this.recallT = -1;
     this.pneumaticT = 0;
-    this.engine.runRenderLoop(() => this.frame());
+    this.engine.runRenderLoop(() => {
+      // Ein Fehler, der hier hinausläuft, beendet die Bildschleife von Babylon für immer: Das Spiel stünde still
+      try {
+        this.frame();
+      } catch (e) {
+        this.onFrameError(e);
+      }
+    });
     window.__deepcore = this; // Debug-Zugriff in der Konsole
 
     // Sofort einen konsistenten Stand speichern (Weltliste, lokale Kopie)
@@ -504,6 +511,21 @@ export class Game extends Emitter {
   }
 
   // ------------------------------------------------------------------ Frame
+
+  /** Fehler in einem Bild: melden (jeden nur einmal), das Bild trotzdem zeichnen und weiterspielen */
+  onFrameError(e) {
+    const key = String(e?.stack || e).slice(0, 400);
+    this._frameErrors ||= new Set();
+    if (!this._frameErrors.has(key) && this._frameErrors.size < 50) {
+      this._frameErrors.add(key);
+      console.error('[game] Fehler im Bild:', e);
+      if (this._frameErrors.size === 1 && this.running && !this.exiting) this.ui.toast('Im Spiel ist ein Fehler aufgetreten. Es läuft weiter, speichere zur Sicherheit mit F5.', 'warn', 8000);
+    }
+    this.input.endFrame(); // sonst löst derselbe Tastendruck im nächsten Bild wieder aus
+    try {
+      this.scene.render();
+    } catch {}
+  }
 
   frame() {
     if (!this.running) return;

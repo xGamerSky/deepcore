@@ -8,7 +8,7 @@
  * Alle Fenster haben dasselbe Design (Entwurf D, Klasse .panel.d in styles.css). Neue Fenster immer über
  * openPanel() bauen; das Symbol kommt aus opts.icon oder steht am Anfang des Titels.
  */
-import { escapeHtml } from '../core/util.js';
+import { escapeHtml, isTextField } from '../core/util.js';
 
 /** Symbol am Anfang eines Titels (gemaltes Icon oder Emoji) abtrennen: es sitzt in der Kuppel über dem Fensterrand */
 function splitIcon(title) {
@@ -28,8 +28,15 @@ export class UI {
     // Während die Maus gedrückt ist, nicht live neu zeichnen (sonst reißt z. B. ein Schieberegler ab)
     this.pointerDown = false;
     this.root.addEventListener('pointerdown', () => (this.pointerDown = true));
-    window.addEventListener('pointerup', () => (this.pointerDown = false));
-    window.addEventListener('blur', () => (this.pointerDown = false));
+    window.addEventListener('pointerup', () => {
+      this.pointerDown = false;
+      // Regler nach dem Loslassen freigeben: Er hielte sonst das Neuzeichnen auf, auch wenn sich nichts geändert hat
+      setTimeout(() => {
+        const el = document.activeElement;
+        if (el?.type === 'range' && !this.pointerDown && this.root.contains(el)) el.blur();
+      }, 0);
+    });
+    for (const t of ['pointercancel', 'blur']) window.addEventListener(t, () => (this.pointerDown = false));
   }
 
   toast(text, kind = 'info', ms = 3600) {
@@ -55,8 +62,19 @@ export class UI {
     if (this.current) this._close(false);
     this.current = { ...opts, tab: opts.tab || opts.tabs?.[0]?.key };
     this.root.classList.add('open');
-    this._render();
+    try {
+      this._render();
+    } catch (e) {
+      return this._broken(e);
+    }
     this.onOpenChange?.(true);
+  }
+
+  /** Fenster lässt sich nicht zeichnen: schließen, statt unsichtbar über dem Spiel zu liegen und alles zu blockieren */
+  _broken(e) {
+    console.error('[ui] Fenster geschlossen:', this.current?.key || '', e);
+    this.closePanel();
+    this.toast('Dieses Fenster konnte nicht angezeigt werden.', 'bad');
   }
 
   _render(isRefresh = false, animate = !isRefresh) {
@@ -119,10 +137,15 @@ export class UI {
     if (!this.current) return;
     if (onlyLive && !this.current.live) return;
     // Nicht neu rendern, während der Nutzer in einem Eingabefeld tippt
-    if (document.activeElement && this.root.contains(document.activeElement) && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    const el = document.activeElement;
+    if (el && this.root.contains(el) && (isTextField(el) || el.tagName === 'SELECT' || el.type === 'range')) return;
     // …und nicht, während die Maus gedrückt ist (Schieberegler ziehen, Klick auf Schalter)
     if (this.pointerDown) return;
-    this._render(true);
+    try {
+      this._render(true);
+    } catch (e) {
+      this._broken(e);
+    }
   }
 
   _close(notify = true) {

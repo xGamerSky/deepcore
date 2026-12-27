@@ -2,7 +2,14 @@
  * Tastatur, Maus & Pointer-Lock.
  * Spiel-Eingaben sind nur aktiv, wenn der Mauszeiger gesperrt ist (kein Menü offen).
  */
-import { Emitter } from './util.js';
+import { Emitter, isTextField } from './util.js';
+
+/**
+ * Hat der Spieler die Maus selbst mit Esc befreit, lehnt der Browser das Einfangen gut eine Sekunde lang ab.
+ * So lange (ms) wird es nach einem Klick weiter versucht, sonst wäre dieser Klick wirkungslos.
+ */
+const LOCK_FOR = 2500;
+const LOCK_EVERY = 150;
 
 export class InputManager extends Emitter {
   constructor(canvas) {
@@ -12,6 +19,9 @@ export class InputManager extends Emitter {
     this.pressed = new Set(); // nur in diesem Frame gedrückt
     this.mouse = { left: false, right: false, dx: 0, dy: 0, wheel: 0, leftPressed: false, rightPressed: false };
     this.locked = false;
+    /** Soll die Maus gefangen sein? Das Einfangen dauert einen Moment: Ist inzwischen ein Fenster offen, gilt es nicht mehr */
+    this.wantLock = false;
+    this._leaving = false; // Freigabe läuft, die Bestätigung des Browsers steht noch aus
     /** Controller: Spiel ist aktiv, ohne dass der Mauszeiger gefangen ist */
     this.virtual = false;
     /** Analoger Stick { x: rechts, y: vorwärts }, sonst null */
@@ -21,7 +31,7 @@ export class InputManager extends Emitter {
     this.remap = {};
 
     this._onKeyDown = (e) => {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (isTextField(e.target) && (e.code !== 'Escape' || e.isComposing)) return; // Esc schließt das Fenster auch aus einem Textfeld
       if (e.code === 'Tab' || (this.locked && (e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'F5'))) e.preventDefault();
       const code = this.map(e.code);
       if (!code) return;
@@ -57,6 +67,14 @@ export class InputManager extends Emitter {
     this._onLockChange = () => {
       const was = this.locked,
         real = document.pointerLockElement === canvas;
+      // Zu spät gefangen: Inzwischen ist ein Fenster offen (z. B. Rückfrage → Shop). Ohne Freigabe wäre der Zeiger weg
+      if (real && !this.wantLock) return this._unlock();
+      if (!real) {
+        const own = this._leaving;
+        this._leaving = false;
+        if (own && this.wantLock) return this._tryLock(); // Fenster während der Freigabe schon wieder zu
+        if (!own) this._giveUp(); // Esc oder Fensterwechsel: nicht von selbst wieder einfangen
+      }
       if (real) this.virtual = false;
       this.locked = real || this.virtual;
       if (!this.locked) {
@@ -110,21 +128,50 @@ export class InputManager extends Emitter {
 
   requestLock() {
     if (this.locked && !this.virtual) return;
+    this.wantLock = true;
+    this._until = performance.now() + LOCK_FOR;
+    if (this._leaving && document.pointerLockElement) return; // erst die Freigabe abwarten (_onLockChange)
+    // Muss synchron in einer Nutzergeste (Klick/Taste) aufgerufen werden
+    this._tryLock();
+  }
+
+  _tryLock() {
+    clearTimeout(this._retry);
+    const failed = (e) => {
+      if (!this.wantLock || document.pointerLockElement) return;
+      clearTimeout(this._retry);
+      if (performance.now() < this._until) {
+        this._retry = setTimeout(() => this.wantLock && !this.virtual && this._tryLock(), LOCK_EVERY);
+        return;
+      }
+      this._giveUp();
+      console.info('[input] Pointer-Lock abgelehnt:', e?.message);
+    };
     try {
-      // Muss synchron in einer Nutzergeste (Klick/Taste) aufgerufen werden
-      const p = this.canvas.requestPointerLock();
-      if (p && p.catch) p.catch((e) => console.info('[input] Pointer-Lock abgelehnt:', e?.message));
-    } catch {}
+      this.canvas.requestPointerLock()?.catch?.(failed);
+    } catch (e) {
+      failed(e);
+    }
+  }
+
+  _giveUp() {
+    this.wantLock = false;
+    clearTimeout(this._retry);
+  }
+
+  _unlock() {
+    this._leaving = true;
+    document.exitPointerLock();
   }
 
   releaseLock() {
-    if (this.virtual) {
-      this.virtual = this.locked = false;
-      this.move = null;
-      this.keys.clear();
-      this.mouse.left = this.mouse.right = false;
-    }
-    if (document.pointerLockElement) document.exitPointerLock();
+    this._giveUp();
+    // sofort keine Spiel-Eingaben mehr, auch wenn der Browser die Maus erst gleich freigibt
+    this.virtual = this.locked = false;
+    this.move = null;
+    this.keys.clear();
+    this.mouse.left = this.mouse.right = false;
+    if (document.pointerLockElement) this._unlock();
   }
 
   isDown(code) {
@@ -149,6 +196,7 @@ export class InputManager extends Emitter {
   }
 
   dispose() {
+    this._giveUp();
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
     window.removeEventListener('mousemove', this._onMouseMove);

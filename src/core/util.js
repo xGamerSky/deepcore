@@ -71,5 +71,8 @@ export function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
 
+/** Feld, in das man tippt? Regler, Häkchen und Knöpfe zählen nicht: dort gehören die Tasten weiter dem Spiel */
+export const isTextField = (el) => el?.tagName === 'TEXTAREA' || (el?.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'submit', 'color', 'file'].includes(el.type));
+
 /** Objekt tief kopieren (nur JSON-Daten) */
 export const clone = (o) => JSON.parse(JSON.stringify(o));

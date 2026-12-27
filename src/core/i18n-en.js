@@ -476,6 +476,8 @@ Hier ist keine Quelle – nur Quellblöcke lassen sich schöpfen.|There is no so
 Hier lässt sich nichts ausgießen.|You can't pour anything out here.
 Unterschiedliche Spielversionen – bitte beide Spieler aktualisieren.|Different game versions – both players please update.
 Die Welt ist voll.|The world is full.
+Dieses Fenster konnte nicht angezeigt werden.|This window could not be displayed.
+Im Spiel ist ein Fehler aufgetreten. Es läuft weiter, speichere zur Sicherheit mit F5.|Something went wrong in the game. It keeps running, but save with F5 to be safe.
 Diesen Auftrag gibt es nicht mehr.|This contract no longer exists.
 Rohrpost-Upgrade benötigt.|Tube mail upgrade required.
 Dieses Werkzeug besitzt du bereits.|You already own this tool.

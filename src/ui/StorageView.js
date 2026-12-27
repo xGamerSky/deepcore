@@ -347,6 +347,8 @@ export function storeControls(game, { items, put, take }) {
       });
       input?.addEventListener('keydown', (e) => {
         if (e.code !== 'Escape' && e.code !== 'Enter') return;
+        // Esc leert erst die Suche, ohne Suchtext schließt es das Fenster
+        if (e.code === 'Escape' && query) e.stopPropagation();
         if (e.code === 'Escape') query = input.value = '';
         input.blur();
         filter(root);
