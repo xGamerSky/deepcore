@@ -13,6 +13,8 @@ import { RESEARCH } from '../src/progression/Research.js';
 import { PLANETS } from '../src/progression/PlanetManager.js';
 import { QUESTS, ACHIEVEMENTS } from '../src/progression/Achievements.js';
 import { ACTIONS } from '../src/core/KeyBindings.js';
+import { iconTiles } from '../src/world/TextureAtlas.js';
+import SHEET from '../src/world/blockTiles.json' with { type: 'json' };
 
 const known = (k) => k === 'credits' || k === 'energyCores' || !!RESOURCES[k];
 
@@ -36,6 +38,14 @@ test('Rezepte nennen nur bekannte Rohstoffe', () => {
 test('Jede Maschine hat ein Bild', () => {
   const sheet = readFileSync(new URL('../src/ui/iconSheet.json', import.meta.url), 'utf8');
   for (const [key, m] of Object.entries(MACHINES)) if (m.available) assert.ok(sheet.includes(`"m_${key}"`), m.name);
+});
+
+test('Jeder Block im Rucksack hat ein Inventarbild', () => {
+  // fehlt eine Kachel, stürzt jedes Fenster ab, das den Block zeigt: Rucksack, Lager, Aufnahme-Filter, Maschinen
+  for (const b of BLOCKS) {
+    if (!b?.solid || !RESOURCES[b.key] || b.boxes || b.shape) continue; // Bauteile und Pflanzen haben eigene Bilder
+    for (const [name] of iconTiles(b)) assert.ok(SHEET.tiles[name], `${b.name}: Kachel „${name}“`);
+  }
 });
 
 test('Aufträge, Erfolge, Upgrades und Tasten sind eindeutig', () => {

@@ -220,34 +220,40 @@ export function blockSwatch(id, px, side = false) {
   return out;
 }
 
+/** Kacheln fürs Inventar-Icon eines ganzen Blocks: [oben, links, rechts] als [Name, Farbe]; fehlt eine Seite, gilt die davor */
+export function iconTiles(b) {
+  const decor = (name) => LEAF[name] || [DECOR_ALIAS[name] || name];
+  if (b.pattern === 'grass') return [['grass', b.color], ['side:' + b.key]];
+  if (b.decor) {
+    const tex = DECOR[DECOR_ID[b.decor]].tex;
+    return [decor(tex.top), decor(tex.side)];
+  }
+  if (b.key in CHEST_FRONT) {
+    const n = b.key === 'treasure' ? 'treasure' : 'chest';
+    return [[n + '_top'], [n], [n + '_side']];
+  }
+  if (b.pattern === 'belt') return [['belt', BELT_TINT[b.drop]], ['belt_side', BELT_TINT[b.drop]]];
+  const tile = b.tiles?.[0];
+  if (typeof tile === 'string') return [[tile]];
+  if (Array.isArray(tile)) return [[tile[0]], [tile[1]]]; // [oben, Seite, unten], z. B. Strohballen
+  if (tile?.t) {
+    // helle Tönung abdunkeln, sonst schneidet die Zeichenfläche sie ab und der Farbton geht verloren
+    const rgb = hexToRgb(tile.c),
+      k = Math.min(1, NEUTRAL / Math.max(...rgb));
+    return [[tile.t, '#' + rgb.map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('')]];
+  }
+  return [[b.key === 'border' ? 'stonebrick' : b.key]];
+}
+
 /** Isometrisches Inventar-Icon eines Blocks (Data-URL) */
 export function blockIconUrl(key) {
   const b = BLOCK_BY_KEY[key] || PART_BLOCK[key];
   if (!b || !image || !b.solid) return null;
   if (b.boxes) return shapeIcon(key, b);
-  // Erze zeigen im Inventar die gemalte Originalkachel mit klar erkennbaren Brocken
-  const one = (name, color) => () => cut(SHEET.tiles['icon:' + name] ? 'icon:' + name : name, 1, 1, 64, color);
-  const decor = (name) => (LEAF[name] ? one(...LEAF[name]) : one(DECOR_ALIAS[name] || name));
-  if (b.pattern === 'grass') return isoBlockIcon(key, one('grass', b.color), one('side:' + b.key));
   if (b.shape === 'plant') return plantIcon(key);
-  if (b.decor) {
-    const tex = DECOR[DECOR_ID[b.decor]].tex;
-    return isoBlockIcon(key, decor(tex.top), decor(tex.side));
-  }
-  if (b.key in CHEST_FRONT) {
-    const n = b.key === 'treasure' ? 'treasure' : 'chest';
-    return isoBlockIcon(key, one(n + '_top'), one(n), one(n + '_side'));
-  }
-  if (b.pattern === 'belt') return isoBlockIcon(key, one('belt', BELT_TINT[b.drop]), one('belt_side', BELT_TINT[b.drop]));
-  const tile = b.tiles?.[0];
-  if (typeof tile === 'string') return isoBlockIcon(key, one(tile));
-  if (tile?.t) {
-    // helle Tönung abdunkeln, sonst schneidet die Zeichenfläche sie ab und der Farbton geht verloren
-    const rgb = hexToRgb(tile.c),
-      k = Math.min(1, NEUTRAL / Math.max(...rgb));
-    return isoBlockIcon(key, one(tile.t, '#' + rgb.map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('')));
-  }
-  return isoBlockIcon(key, one(b.key === 'border' ? 'stonebrick' : b.key));
+  // Erze zeigen im Inventar die gemalte Originalkachel mit klar erkennbaren Brocken
+  const one = ([name, color]) => () => cut(SHEET.tiles['icon:' + name] ? 'icon:' + name : name, 1, 1, 64, color);
+  return isoBlockIcon(key, ...iconTiles(b).map(one));
 }
 
 /** Bauteile, deren Gegenstand kein eigener Block ist (Stuhl, Fenster …): schönste Ansicht fürs Bild */
