@@ -66,29 +66,29 @@ const DIVINE_SET = { base: 25, per: 3.75, max: 8 };
  * special: Rechtsklick, cost: Ausdauer, cd: Abklingzeit (s)
  * step: Tempo kurz nach dem Schlag, wenn es von FOOTWORK.swing abweicht
  * cleave: so viele weitere Gegner (n) streift ein normaler Schlag mit diesem Anteil des Schadens (k)
- * Bogen und Stab treffen gefahrlos aus der Ferne und machen dafür deutlich weniger Schaden als alles im Nahkampf
- * (gemessen in tests/adventure-weapons.test.mjs).
+ * Bogen und Stab haben freie Schüsse, bis der Gegner heran ist, und machen dafür weniger Schaden als alles im Nahkampf
+ * (gemessen in tests/adventure-weapons.test.mjs). Sie reichen kaum weiter, als Monster sehen (MOBS.see).
  */
 export const WEAPONS = {
-  sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 3.3, arc: 0.75, push: 3, cleave: { n: 1, k: 0.3 }, perk: 'Jeder dritte Schlag trifft weiter und 60 % härter', special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 4, arc: Math.PI, push: 5 },
+  sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 2.9, arc: 0.75, push: 3, cleave: { n: 1, k: 0.3 }, perk: 'Jeder dritte Schlag trifft 60 % härter und unterbricht Gegner beim Ausholen', special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 3.6, arc: Math.PI, push: 5 },
     stagger: 16,
-    skill: { name: 'Klingenwoge', desc: 'Eine Welle, die alle Gegner vor dir durchschneidet', cost: 30, cd: 6, dmg: 1.6, wave: { range: 16, speed: 21 } },
-    ult: { name: 'Klingensturm', desc: 'Drei Sekunden lang trifft dein Schwert alles um dich herum', cd: 45, storm: { n: 10, every: 0.3, range: 4.6, dmg: 0.95 } } },
-  heavy: { name: 'Schwere Klinge', set: 'v', dmg: 2.2, every: 0.95, range: 3.6, arc: 0.6, push: 7, breaks: true, cleave: { n: 2, k: 0.5 }, perk: 'Unterbricht Gegner beim Ausholen', special: { name: 'Erdstoß', desc: 'Schleudert Gegner im Umkreis weg und betäubt sie', cost: 45, cd: 7, dmg: 2.6, range: 5.5, arc: Math.PI, push: 9, stun: 1.8 },
+    skill: { name: 'Klingenwoge', desc: 'Eine Welle, die alle Gegner vor dir durchschneidet', cost: 30, cd: 6, dmg: 1.6, wave: { range: 10, speed: 21 } },
+    ult: { name: 'Klingensturm', desc: 'Drei Sekunden lang trifft dein Schwert alles um dich herum', cd: 45, storm: { n: 10, every: 0.3, range: 4, dmg: 0.95 } } },
+  heavy: { name: 'Schwere Klinge', set: 'v', dmg: 2.2, every: 0.95, range: 3.1, arc: 0.6, push: 5, breaks: true, cleave: { n: 2, k: 0.5 }, perk: 'Unterbricht Gegner beim Ausholen', special: { name: 'Erdstoß', desc: 'Schleudert Gegner im Umkreis weg und betäubt sie', cost: 45, cd: 7, dmg: 2.6, range: 4.5, arc: Math.PI, push: 9, stun: 1.2 },
     stagger: 30,
     skill: { name: 'Kriegsschrei', desc: 'Acht Sekunden lang 40 % weniger Schaden; Gegner in der Nähe greifen dich an statt deine Mitspieler', cost: 25, cd: 16, cry: 12 },
-    ult: { name: 'Weltenbrecher', desc: 'Ein gewaltiger Hieb, der alle im weiten Umkreis trifft und betäubt', cd: 45, quake: { range: 8.5, dmg: 6.5, push: 12, stun: 3 } } },
-  dagger: { name: 'Dolch', set: 's', dmg: 0.66, step: 0.85, every: 0.27, range: 2.7, arc: 0.6, push: 1, dot: { k: 'poison', chance: 0.3, dmg: 0.35, n: 4 }, perk: 'Vergiftet Gegner; von hinten doppelter Schaden', special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 },
+    ult: { name: 'Weltenbrecher', desc: 'Ein gewaltiger Hieb, der alle im weiten Umkreis trifft und betäubt', cd: 45, quake: { range: 7, dmg: 6.5, push: 12, stun: 3 } } },
+  dagger: { name: 'Dolch', set: 's', dmg: 0.62, step: 0.85, every: 0.27, range: 2.4, arc: 0.6, push: 1, dot: { k: 'poison', chance: 0.3, dmg: 0.35, n: 4 }, perk: 'Vergiftet Gegner; von hinten doppelter Schaden', special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 },
     stagger: 12,
-    skill: { name: 'Klingenfächer', desc: 'Sieben Wurfdolche fliegen im Fächer und vergiften', cost: 30, cd: 6, dmg: 0.9, knives: 7 },
+    skill: { name: 'Klingenfächer', desc: 'Sieben Wurfdolche fliegen im Fächer und vergiften', cost: 30, cd: 6, dmg: 0.9, knives: 7, range: 10 },
     ult: { name: 'Schattentanz', desc: 'Sechs Sekunden lang trifft jeder Schlag kritisch und heilt dich', cd: 40, dance: 0.12 } },
-  bow: { name: 'Bogen', set: 's', dmg: 0.85, step: 0.82, every: 0.7, range: 34, shot: 34, push: 2, head: 1.5, perk: 'Kopftreffer: 50 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 5, dmg: 0.7, shots: [-0.12, 0, 0.12] },
+  bow: { name: 'Bogen', set: 's', dmg: 0.93, step: 0.82, every: 0.7, range: 20, shot: 34, push: 2, head: 1.5, perk: 'Kopftreffer: 50 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 5, dmg: 0.7, shots: [-0.12, 0, 0.12] },
     stagger: 12,
     skill: { name: 'Pfeilhagel', desc: 'Pfeile regnen dorthin, wohin du zielst', cost: 35, cd: 9, dmg: 0.5, hail: { r: 3.2, n: 5, every: 0.35, wait: 0.6 } },
     ult: { name: 'Pfeilsturm', desc: 'Sechs Salven aus je fünf Pfeilen in Blickrichtung', cd: 40, volley: { n: 6, every: 0.25, dmg: 0.4, turns: [-0.16, -0.08, 0, 0.08, 0.16] } } },
-  staff: { name: 'Zauberstab', set: 'w', dmg: 0.75, step: 0.82, every: 0.6, range: 27, shot: 22, magic: true, push: 1, dot: { k: 'burn', chance: 0.3, dmg: 0.3, n: 3 }, perk: 'Setzt Gegner in Brand', special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 14, heal: 0.22, range: 9 },
+  staff: { name: 'Zauberstab', set: 'w', dmg: 0.92, step: 0.82, every: 0.6, range: 16, shot: 22, magic: true, push: 1, dot: { k: 'burn', chance: 0.3, dmg: 0.3, n: 3 }, perk: 'Setzt Gegner in Brand', special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 14, heal: 0.22, range: 9 },
     stagger: 12,
-    skill: { name: 'Feuerkugel', desc: 'Explodiert beim Einschlag und setzt alle im Umkreis in Brand', cost: 30, cd: 8, dmg: 1.5, ball: { r: 3.1, speed: 18 } },
+    skill: { name: 'Feuerkugel', desc: 'Explodiert beim Einschlag und setzt alle im Umkreis in Brand', cost: 30, cd: 8, dmg: 1.7, ball: { r: 3.1, speed: 18 } },
     ult: { name: 'Meteorschlag', desc: 'Ein Meteor schlägt dort ein, wohin du zielst', cd: 50, meteor: { r: 5, wait: 1.1, dmg: 5.5 } } },
 };
 export const WEAPON_KEYS = Object.keys(WEAPONS);
@@ -478,9 +478,11 @@ export const CLEAVE = 0.6;
  * Angriff der Monster. Beim Ausholen drehen sie mit und rücken nach (creep: Anteil des Tempos); im letzten Teil (lock, in s
  * zwischen min und max) steht die Richtung fest und sie springen vor (leap, m). team: so viele Nahkämpfer holen höchstens
  * gleichzeitig gegen einen Helden aus, gap: Abstand zwischen ihnen (s). dash: Spurt, wenn jemand davonläuft (Mindesttempo m/s,
- * Dauer, Pause), lead: so weit zielen Schützen vor
+ * Dauer, Pause), storm: Dauer und Pause, sobald ein Schuss aus mehr als from Metern trifft; alarm: so weit ruft ein getroffenes Monster
+ * die übrigen herbei (m), lead: so weit zielen Schützen vor
  */
-export const ASSAULT = { creep: 0.6, lock: 0.4, min: 0.16, max: 0.45, leap: 1.5, off: 0.8, team: 2, gap: 0.35, dash: { speed: 6, time: 1.3, every: 4.5 }, lead: 0.92 };/** Nahkampf-Folge: Jeder dritte Schlag in schneller Folge ist stärker (window: Vielfaches des Schlagabstands) */
+export const ASSAULT = { creep: 0.6, lock: 0.4, min: 0.16, max: 0.45, leap: 1.5, off: 0.8, team: 2, gap: 0.35, dash: { speed: 6, time: 1.3, every: 4.5 }, storm: { from: 6, time: 2.2, every: 5 }, alarm: 11, lead: 0.92 };
+/** Nahkampf-Folge: Jeder dritte Schlag in schneller Folge ist stärker (window: Vielfaches des Schlagabstands) */
 export const COMBO = { n: 3, dmg: 1.6, push: 1.8, arc: 0.3, range: 0.5, window: 2.4, cleave: { n: 2, k: 0.4 } };
 /** Wer genau im Moment des Treffers ausweicht, kontert: Der nächste Schlag trifft kritisch und stärker */
 export const COUNTER = { dmg: 1.6, time: 4 };

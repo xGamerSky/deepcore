@@ -61,7 +61,7 @@ Gesammelt in der Natur|Gathered in the wild
 Deine Tasche ist leer.|Your bag is empty.
 Verkaufen kannst du beim Händler, zerlegen beim Schmied.|You can sell to a merchant and dismantle at a blacksmith.
 Eigenheit|Trait
-Jeder dritte Schlag trifft weiter und 60 % härter|Every third hit reaches further and hits 60 % harder
+Jeder dritte Schlag trifft 60 % härter und unterbricht Gegner beim Ausholen|Every third hit lands 60 % harder and interrupts enemies winding up
 Unterbricht Gegner beim Ausholen|Interrupts enemies as they wind up
 Vergiftet Gegner; von hinten doppelter Schaden|Poisons enemies; double damage from behind
 Kopftreffer: 50 % mehr Schaden|Headshots: 50 % more damage

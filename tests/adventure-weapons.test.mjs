@@ -48,9 +48,9 @@ function measure(weapon, { dist, head = false, n = 1 }) {
 test('Bogen und Zauberstab machen weniger Schaden als das Schwert, sind aber brauchbar', () => {
   const sword = measure('sword', { dist: 2.6 }).dps,
     part = (w, o) => measure(w, o).dps / sword;
-  const head = part('bow', { dist: 20, head: true }),
-    body = part('bow', { dist: 20 }),
-    staff = part('staff', { dist: 20 });
+  const head = part('bow', { dist: 14, head: true }),
+    body = part('bow', { dist: 14 }),
+    staff = part('staff', { dist: 14 });
   assert.ok(head > 0.65 && head < 0.9, `Bogen mit Kopftreffern: ${head.toFixed(2)}`);
   assert.ok(body > 0.4 && body < 0.7, `Bogen: ${body.toFixed(2)}`);
   assert.ok(staff > 0.4 && staff < 0.65, `Stab: ${staff.toFixed(2)}`);
@@ -62,7 +62,7 @@ test('Gegen Gruppen bleiben beide hinter dem Schwert, und der Stab heilt nicht n
     staff = measure('staff', { dist: 12, n: 5 });
   assert.ok(bow < sword * 0.5 && staff.dps < sword * 0.5, `Schwert ${sword.toFixed(1)}, Bogen ${bow.toFixed(1)}, Stab ${staff.dps.toFixed(1)}`);
   assert.ok(staff.heal > 0.01 && staff.heal < 0.02, `Heilung ${staff.heal.toFixed(3)}`);
-  assert.ok(staff.dps > measure('staff', { dist: 12 }).dps * 1.8, 'seine Stärke sind Gruppen');
+  assert.ok(staff.dps > measure('staff', { dist: 12 }).dps * 1.65, 'seine Stärke sind Gruppen');
 });
 
 test('Beschreibung und Wert des Bogens passen zusammen', () => {

@@ -669,14 +669,15 @@ export class AdventureHost {
   /** Wer davonläuft, wird mit einem kurzen Spurt eingeholt. @returns {number} Vielfaches des Tempos */
   hurry(m, dt, def, d, reach) {
     if (m.rush > this.time) return 2.6;
-    if (def.shot || m.e === 2) return 1;
-    const k = ASSAULT.dash;
+    const k = ASSAULT.dash,
+      go = m.dashTo > this.time ? Math.max(1.4, k.speed / def.speed) : 1;
+    if (def.shot || m.e === 2) return go;
     if (d < reach + 0.6 || d > 16) m.behind = 0;
     else if ((m.behind = (m.behind || 0) + dt) > 0.5 && !(this.time < m.dashAt)) {
       m.dashAt = this.time + k.every + this.rnd();
       m.dashTo = this.time + k.time;
     }
-    return m.dashTo > this.time ? Math.max(1.4, k.speed / def.speed) : 1;
+    return go;
   }
   /** Schützen zielen dorthin, wo der Held gleich ist */
   ahead(pl, d, speed) {
@@ -910,6 +911,7 @@ export class AdventureHost {
     // wer am meisten Schaden macht, zieht das Monster auf sich
     if (MOBS[m.k].temper && MOBS[m.k].temper !== 'wild') this.provoke(m, pl, m.hp - n);
     else if (!m.target || (m.hate[pl.id] || 0) > (m.hate[m.target] || 0) * 1.25) m.target = pl.id;
+    if (!MOBS[m.k].temper) this.alarm(m, pl);
     // wer schon ausholt, lässt sich nur von schweren Waffen beirren
     if (dir && push && (m.s !== 'wind' || breaks || stun)) {
       const k = m.e === 2 ? 0 : push / (m.e ? 2.2 : 1) / (MOBS[m.k].hp > 2 ? 2 : 1);
@@ -942,6 +944,22 @@ export class AdventureHost {
     this.fx.push(['hit', m.id, n, c ? 1 : 0, pl.id, open ? 1 : 0]);
     this.wound(m, n, null);
     if (m.e && !open && this.mobs.has(m.id)) this.shake(m, st.every * st.weapon.stagger * poise + (ctr ? POISE.counter : 0));
+  }
+  /** Getroffen: Es ruft die übrigen in Sichtweite herbei und stürmt auf Schützen los, sonst ließe sich eine Gruppe gefahrlos einzeln abschießen */
+  alarm(m, pl) {
+    const k = ASSAULT.storm;
+    if (!MOBS[m.k].shot && !(this.time < m.dashAt) && Math.hypot(pl.p[0] - m.x, pl.p[2] - m.z) > k.from + bodyOf(m).r) {
+      m.dashAt = this.time + k.every;
+      m.dashTo = this.time + k.time;
+    }
+    if (this.time < m.cried || m.raid || m.ambush) return;
+    m.cried = this.time + 1;
+    for (const o of this.mobs.values()) {
+      if (o === m || o.target || o.den || o.raid || o.ambush || o.crypt !== m.crypt || MOBS[o.k].temper || Math.hypot(o.x - m.x, o.z - m.z) > ASSAULT.alarm || Math.abs(o.y - m.y) > 5) continue;
+      if (!this.sees(o, o.y + Math.min(EYE, bodyOf(o).h * 0.8), { x: m.x, z: m.z }, m.y + 1)) continue;
+      Object.assign(o, { target: pl.id, home: false });
+      this.fx.push(['see', o.id]);
+    }
   }
   /** Standfestigkeit abziehen; ist sie weg, taumelt der Gegner und sein angekündigter Angriff fällt aus */
   shake(m, n) {
@@ -1064,7 +1082,7 @@ export class AdventureHost {
     found.forEach(({ m, dir }, i) => this.strike(pl, m, dmg * (i ? CLEAVE : 1), { ...o, dir }));
   }
   /** Stelle am Boden, auf die ein Held zielt: der erste Gegner oder Block in Blickrichtung, höchstens range Meter weit */
-  spot(pl, f, range = 30) {
+  spot(pl, f, range) {
     const [px, py, pz] = pl.p,
       s = { x: px, y: py + 1.5, z: pz };
     for (let d = 0; d < range; d += 0.4) {
@@ -1183,7 +1201,7 @@ export class AdventureHost {
     const end = st.weapon === WEAPONS.sword && a.combo === COMBO.n;
     this.fx.push(['swing', pl.id, end ? 1 : 0]);
     if (st.weapon.shot) this.fire(pl, f, 0, st.weapon.dmg, st.weapon);
-    else this.melee(pl, f.yaw, st.weapon.range + (end ? COMBO.range : 0), st.weapon.arc + (end ? COMBO.arc : 0), st.weapon.dmg * (end ? COMBO.dmg : 1), { push: st.weapon.push * (end ? COMBO.push : 1), breaks: st.weapon.breaks, dot: st.weapon.dot, back: st.weapon === WEAPONS.dagger, cleave: end ? COMBO.cleave : st.weapon.cleave || { n: 0 } });
+    else this.melee(pl, f.yaw, st.weapon.range + (end ? COMBO.range : 0), st.weapon.arc + (end ? COMBO.arc : 0), st.weapon.dmg * (end ? COMBO.dmg : 1), { push: st.weapon.push * (end ? COMBO.push : 1), breaks: st.weapon.breaks || end, dot: st.weapon.dot, back: st.weapon === WEAPONS.dagger, cleave: end ? COMBO.cleave : st.weapon.cleave || { n: 0 } });
   }
 
   onSpecial(pl, msg) {
@@ -1228,13 +1246,13 @@ export class AdventureHost {
         m.target = pl.id;
         m.home = false;
       }
-    } else if (sk.knives) for (let i = 0; i < sk.knives; i++) this.fire(pl, f, (i - (sk.knives - 1) / 2) * 0.13, sk.dmg, w, { kind: 'knife', range: 15, dot: { ...w.dot, chance: 1 }, poise: 1.2, fast: 26 });
+    } else if (sk.knives) for (let i = 0; i < sk.knives; i++) this.fire(pl, f, (i - (sk.knives - 1) / 2) * 0.13, sk.dmg, w, { kind: 'knife', range: sk.range, dot: { ...w.dot, chance: 1 }, poise: 1.2, fast: 26 });
     else if (sk.hail) {
-      const s = this.spot(pl, f),
+      const s = this.spot(pl, f, w.range),
         k = sk.hail;
       this.fx.push(['area', r2(s.x), r2(s.y), r2(s.z), k.r, k.wait + k.n * k.every, 'hail']);
       this.task(pl, k, () => this.blast(pl, s.x, s.y + 0.4, s.z, k.r, sk.dmg, { poise: 0.8 }, 'hail'));
-    } else if (sk.ball) this.fire(pl, f, 0, sk.dmg, w, { kind: 'ball', range: 32, boom: sk.ball.r, dot: { ...w.dot, chance: 1 }, poise: 3, fast: sk.ball.speed });
+    } else if (sk.ball) this.fire(pl, f, 0, sk.dmg, w, { kind: 'ball', boom: sk.ball.r, dot: { ...w.dot, chance: 1 }, poise: 3, fast: sk.ball.speed });
   }
 
   /** Meisterschlag: stark, lädt aber lange (ab Level 6) */
@@ -1261,7 +1279,7 @@ export class AdventureHost {
       for (const t of u.volley.turns) this.fire(pl, g, t, u.volley.dmg, w, { poise: 0.6 });
     });
     else {
-      const s = this.spot(pl, f),
+      const s = this.spot(pl, f, w.range),
         k = u.meteor;
       this.fx.push(['area', r2(s.x), r2(s.y), r2(s.z), k.r, k.wait, 'meteor']);
       this.task(pl, k, () => this.blast(pl, s.x, s.y + 0.4, s.z, k.r, k.dmg, { push: 9, stun: 1.5, poise: 8, dot: { ...w.dot, chance: 1 } }, 'meteor'));

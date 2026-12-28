@@ -5,6 +5,9 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Gegner setzen nach:** Wer beim Ausholen nur rückwärts geht, wird jetzt getroffen. Rollt mit Q im letzten Moment weg, dann trifft euch nichts, und euer nächster Schlag wird ein Konter
 - **Gruppen sind gefährlich:** Sie kreisen euch ein und schlagen abwechselnd zu. Schützen zielen dorthin, wo ihr hinlauft
 - **Ein Schlag, ein Gegner:** Normale Schläge treffen einen Gegner voll und streifen höchstens ein oder zwei weitere. Für ganze Gruppen habt ihr eure Fähigkeiten
+- **Kürzere Reichweite:** Der Bogen trifft bis 20 Meter (vorher 34), der Zauberstab bis 16 (vorher 27), ihre Fähigkeiten genauso weit. Auch Schwert, Schwere Klinge und Dolch reichen etwas weniger weit
+- **Schüsse alarmieren die Gruppe:** Wird ein Gegner getroffen, greifen auch die anderen in seiner Nähe an. Wer aus der Ferne getroffen wird, stürmt auf euch los, Endgegner ebenfalls
+- **Waffen angeglichen:** Bogen und Zauberstab machen weiterhin deutlich weniger Schaden als der Nahkampf, weil sie freie Schüsse haben, bis der Gegner da ist. Der dritte Schwertschlag in Folge unterbricht jetzt Gegner beim Ausholen, die Schwere Klinge betäubt kürzer
 - **Mehr Bewegung:** Rückwärts und beim Zuschlagen seid ihr im Kampf langsamer, mit Dolch, Bogen und Zauberstab weniger. Sprinten hilft weiterhin beim Weglaufen
 - **Kleinere Gegner halten mehr aus:** Dafür trifft euch ein einzelner Schlag weniger hart, vor allem auf hohen Leveln
 - **Die Geschichte geht weiter:** Nach dem Fürsten der Glut folgen sieben neue Kapitel, bis zum Weltenfresser. Die Dorfälteste in Birkenhain erzählt sie euch ab Level 47

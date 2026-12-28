@@ -12,7 +12,7 @@ import { PLAN, LEAD, hoursTo, minutesFor } from '../src/adventure/Leveling.js';
 import { STORY } from '../src/adventure/Story.js';
 
 /** Schaden je Sekunde als Vielfaches des Heldenschadens gegen einen und gegen fünf Gegner (wie in adventure-weapons.test.mjs) */
-const MULT = { sword: [3.38, 7.6], heavy: [2.91, 7], dagger: [5.13, 7.6], bow: [2.64, 3.4], staff: [1.72, 3.2] };
+const MULT = { sword: [3.38, 7.6], heavy: [2.91, 7], dagger: [4.97, 7.4], bow: [2.42, 3.6], staff: [2.06, 3.6] };
 /** Anteil der Zeit, in der man im Kampf wirklich trifft */
 const FOCUS = 0.6;
 

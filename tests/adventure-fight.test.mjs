@@ -198,3 +198,82 @@ test('Wer ausholt, lässt sich nicht wegstoßen; die Schwere Klinge unterbricht 
   adv.strike(pl, m, 0.01, { push: 7, dir: [0, 1], breaks: true });
   assert.notEqual(m.s, 'wind');
 });
+
+/** Held mit dieser Waffe am Rand des Feldes, die Monster stehen still */
+function range(weapon, still = true) {
+  const f = field(),
+    h = f.adv.hero(f.pl);
+  if (still) f.adv.think = () => {};
+  h.level = 10;
+  h.gear.weapon = R.makeItem(() => 0.5, 10, { slot: 'weapon', weapon, rarity: 0 });
+  f.pl.p[2] -= 20;
+  const at = (kind, z, x = 0) => Object.assign(f.foe(kind, x, z - 20), { target: null });
+  return { ...f, at };
+}
+
+test('Waffen und ihre Fähigkeiten treffen nur bis zu ihrer Reichweite', () => {
+  for (const weapon of R.WEAPON_KEYS) {
+    const W = R.WEAPONS[weapon],
+      kinds = W.shot ? ['hAttack', 'hSkill', 'hUlt'] : ['hAttack', 'hSpecial'];
+    for (const t of kinds)
+      for (const near of [true, false]) {
+        const { s, adv, pl, at, run } = range(weapon),
+          reach = t === 'hSpecial' ? W.special.range : W.range,
+          // hinter der Reichweite noch der Umkreis von Meteor und Feuerkugel
+          d = near ? reach - 0.5 : reach + (W.shot ? 7 : 1),
+          m = at('goblin', d),
+          aim = { yaw: 0, pitch: Math.atan2(1.5 - R.bodyOf(m).h * 0.5, d) };
+        let hits = 0;
+        adv.strike = () => hits++;
+        Object.assign(pl, aim);
+        Object.assign(pl.adv, { stamina: 100, skillAt: -99, ultAt: -99, specAt: -99, atkAt: -99 });
+        s.send({ t, ...aim });
+        run(3);
+        assert.equal(hits > 0, near, `${weapon} ${t} auf ${d.toFixed(1)} m: ${hits} Treffer`);
+      }
+  }
+});
+
+test('Ein Treffer aus der Ferne ruft die ganze Gruppe herbei, aber niemanden hinter einer Mauer', () => {
+  const { s, adv, pl, at, Y } = range('bow'),
+    hit = at('goblin', 18),
+    mates = [at('goblin', 20, -4), at('archer', 21, 4)],
+    away = at('goblin', 18, 16),
+    calm = at(R.MONSTERS.find((k) => R.MOBS[k].temper === 'calm') || 'goblin', 18, 20),
+    hidden = at('goblin', 26);
+  for (let x = -26; x <= 26; x++) for (let h = 0; h < 5; h++) s.state.world.setBlock(X + x, Y + h, Z + 4, s.state.world.getBlock(X, Y - 1, Z));
+  adv.strike(pl, hit, 0.01, { dir: [0, 1] });
+  for (const m of [hit, ...mates]) assert.equal(m.target, pl.id, m.k);
+  for (const m of [away, calm, hidden]) assert.equal(m.target, null, 'zu weit weg oder hinter der Mauer');
+});
+
+test('Wer aus der Ferne getroffen wird, stürmt los und ist schneller da; Endgegner auch', () => {
+  for (const e of [0, 2]) {
+    const time = (shot) => {
+      const { adv, pl, run } = range('bow', false),
+        m = Object.assign(adv.spawn('orc', pl.p[0], pl.p[1], pl.p[2] + 18, 10, e), { target: pl.id });
+      if (e) adv.bossMove = () => false;
+      adv.hurt = () => {};
+      if (shot) adv.strike(pl, m, 0.0001, { dir: [0, 1] });
+      let t = 0;
+      while (m.s !== 'wind' && t < 12) run(DT, undefined, () => ((t += DT), false));
+      return t;
+    };
+    const calm = time(false),
+      fast = time(true);
+    assert.ok(fast < calm - 0.3, `Rang ${e}: ${fast.toFixed(1)} s statt ${calm.toFixed(1)} s`);
+  }
+});
+
+test('Der dritte Schwertschlag in Folge unterbricht Gegner beim Ausholen', () => {
+  const { s, adv, pl, at, run } = range('sword'),
+    m = at('orc', 2);
+  m.max = m.hp = 1e9;
+  const every = R.heroStats(adv.hero(pl)).every;
+  for (let i = 1; i <= 3; i++) {
+    Object.assign(m, { s: 'wind', wait: 0.5, x: pl.p[0], z: pl.p[2] + 2, vx: 0, vz: 0 });
+    s.send({ t: 'hAttack', yaw: 0, pitch: 0 });
+    assert.equal(m.s === 'wind', i < 3, `Schlag ${i}`);
+    run(every);
+  }
+});
