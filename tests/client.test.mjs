@@ -9,6 +9,8 @@ import { COMMANDS, runCommand, suggest } from '../src/ui/Commands.js';
 import { MultiplayerManager } from '../src/multiplayer/MultiplayerManager.js';
 import { tradeable } from '../src/resources/Economy.js';
 import { powerNetworks } from '../src/machines/Power.js';
+import { RESOURCES } from '../src/world/BlockRegistry.js';
+import { createPlayerState, Inventory } from '../src/player/PlayerState.js';
 import { setLanguage, tr } from '../src/core/i18n.js';
 
 const key = (k) => `<span class="key">${k}</span>`;
@@ -106,6 +108,51 @@ test('Abenteuer: Planeten und Ereignisse gibt es dort nicht, im Bergbau schon', 
   }
   assert.ok(suggest(game({}), '/').length > 0);
   assert.ok(suggest(game(null), '/').some((q) => q.text === '/planet'));
+});
+
+test('Material per Befehl: /gib füllt den Rucksack, der Rest und /lager gehen ins gemeinsame Lager', () => {
+  const s = hostWorld(),
+    ps = createPlayerState('w', { profileId: 'p', name: 'Host' }),
+    said = [],
+    chat = { note: (...a) => said.push(a.join(' ')) },
+    store = s.state.economy.storage;
+  const game = { state: s.state, host: s.host, inventory: new Inventory(ps), playerState: ps, net: { isHost: true } };
+  const run = (t) => (said.length = 0, runCommand(game, t, chat), said.join(' | '));
+  const cap = game.inventory.capacity,
+    had = (k) => store[k] || 0;
+
+  assert.match(run('/gib Eisenbarren 20'), /20× Eisenbarren/);
+  assert.equal(ps.inventory.iron_bar, 20);
+  // Rucksack voll: nichts geht verloren
+  let before = had('stonebrick');
+  run('/gib steinziegel 1.000');
+  assert.equal(game.inventory.count, cap);
+  assert.equal(ps.inventory.stonebrick + had('stonebrick') - before, 1000);
+  // ohne Menge, Menge vorn, englischer Name, genauer Name vor längerem
+  for (const [t, k, n] of [['/lager gold', 'gold', 100], ['/lager 30 goldbarren', 'gold_bar', 30], ['/storage iron_bar 7', 'iron_bar', 7], ['/lager Eisen 5', 'iron', 5], ['/lager kohle 99999999', 'coal', 100000]]) {
+    before = had(k);
+    run(t);
+    assert.equal(had(k) - before, n, t);
+  }
+  // Ausrüstung belegt keinen Platz und gehört nicht ins Lager
+  run('/gib fackel 10');
+  assert.equal(ps.inventory.torch, 10);
+  assert.match(run('/lager fackel 10'), /\/gib fackel 10/);
+  assert.equal(had('torch'), 0);
+  // nichts Unsinniges
+  const all = JSON.stringify([store, ps.inventory]);
+  for (const t of ['/gib', '/gib gibtesnicht 5', '/gib constructor', '/lager __proto__ 3', '/gib 50']) assert.ok(run(t), t);
+  game.net.isHost = false;
+  assert.match(run('/gib gold 5'), /Nur der Host/);
+  assert.match(run('/lager gold 5'), /Nur der Host/);
+  assert.equal(JSON.stringify([store, ps.inventory]), all);
+  // Vorschläge führen genau das aus, was dasteht
+  game.net.isHost = true;
+  const list = suggest(game, '/lager eisen 50');
+  assert.equal(list[0].text, '/lager Eisen 50');
+  assert.ok(list.some((q) => q.text === '/lager Eisenbarren 50') && list.length <= 8);
+  assert.ok(suggest(game, '/gi')[0].more);
+  for (const r of Object.values(RESOURCES)) assert.equal(suggest(game, `/gib ${r.name} 3`)[0]?.label, r.name);
 });
 
 test('Der Lobby-Server meldet den Host ab: Solange er sich direkt meldet, geht das Spiel weiter', () => {

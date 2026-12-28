@@ -121,6 +121,8 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 | `/tp <Spieler>` | Zu einem Mitspieler auf demselben Planeten teleportieren (für alle, der Anfang des Namens genügt) |
 | `/lava` (auch `/lava an`, `/lava aus`) | Lava-Schutz: Lava schickt dich nicht mehr zur Basis zurück. Gilt nur für dich und bleibt gespeichert |
 | `/ereignis meteorit`, `erdbeben` oder `haendler` (`/event`) | Ein Weltereignis auslösen (nur Host) |
+| `/gib <Material> <Menge>` (`/give`) | Material in den eigenen Rucksack legen, was nicht passt kommt ins gemeinsame Lager. Ohne Menge 100 Stück, höchstens 100.000. Nur der Host, nur im Bergbau |
+| `/lager <Material> <Menge>` (`/storage`) | Material direkt ins gemeinsame Lager legen (für Rakete, Maschinen, Forschung und Mitspieler). Nur der Host, nur im Bergbau |
 | `/home` | Zurück zum Startpunkt |
 | `/speichern` (`/save`) | Spiel speichern |
 | `/hilfe` (`/help`) | Alle Befehle anzeigen |

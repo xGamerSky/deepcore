@@ -766,6 +766,16 @@ Lava-Schutz ist an: Lava macht dir nichts mehr aus.|Lava protection is on: lava 
 Lava-Schutz ist aus: Lava ist wieder heiß.|Lava protection is off: lava is hot again.
 Nur der Host kann den Planeten per Befehl wechseln.|Only the host can switch planets with a command.
 Es startet gerade eine Rakete – warte, bis sie weg ist.|A rocket is launching right now – wait until it is gone.
+<Material> <Menge>|<material> <amount>
+Material in deinen Rucksack legen (nur Host)|Put material into your backpack (host only)
+Material ins gemeinsame Lager legen, etwa für Rakete und Maschinen (nur Host)|Put material into the shared storage, e.g. for the rocket and machines (host only)
+Nur der Host kann sich Material geben.|Only the host can spawn material.
+Welches Material und wie viel? Zum Beispiel:|Which material and how much? For example:
+Ausrüstung passt nicht ins Lager, nimm dafür|Equipment does not go into the storage, use this instead:
+Dieses Material gibt es nicht:|This material does not exist:
+In deinem Rucksack:|In your backpack:
+Im gemeinsamen Lager:|In the shared storage:
+Der Rucksack ist voll, im gemeinsamen Lager:|Your backpack is full, in the shared storage:
 Diesen Planeten gibt es nicht. Zur Auswahl stehen:|This planet does not exist. You can choose from:
 Welcher Planet? Zur Auswahl stehen:|Which planet? You can choose from:
 Diesen Befehl gibt es nicht. Alle Befehle zeigt|This command does not exist. For all commands type
@@ -3032,6 +3042,7 @@ export const EN_PATTERNS = [
   [/^(\d+) Minuten$/, '$1 minutes'],
   [/^Aufträge \((\d+)\)$/, 'Contracts ($1)'],
   [/^Erfüllte Aufträge insgesamt: (\d+)$/, 'Contracts completed in total: $1'],
+  [/^(\d+) Stück$/, '$1 pieces'],
   [/^(\d+)× möglich$/, '$1× possible'],
   [/^Lobby konnte nicht geöffnet werden: (.+)$/, (m) => 'Could not open the lobby: ' + t(m)],
   [/^Verbindung zum Host verloren \((.+)\)\.?$/, (m) => `Connection to the host lost (${t(m)}).`],

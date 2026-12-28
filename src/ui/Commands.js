@@ -3,10 +3,12 @@
  *
  * Neuer Befehl: Eintrag in COMMANDS ergänzen (`en`: Name in der englischen Oberfläche, `alias`: weitere Namen; alle gelten immer). `run(game, arg, chat)` führt ihn aus und meldet sich mit
  * chat.note(...). Mit `args(game)` schlägt die Liste Werte für den Teil hinter dem Leerzeichen vor.
+ * `find(game, q)` statt `args`: sucht selbst und liefert fertige Vorschläge, `value` ist dann der ganze Teil hinter dem Leerzeichen.
  * `mining`: gibt es nur im Bergbau-Modus (im Abenteuer weder vorgeschlagen noch ausgeführt).
  */
-import { language } from '../core/i18n.js';
+import { language, tr } from '../core/i18n.js';
 import { PLANETS, planetByKey } from '../progression/PlanetManager.js';
+import { RESOURCES } from '../world/BlockRegistry.js';
 
 const norm = (s) => String(s || '').trim().toLowerCase();
 const currentPlanet = (game) => game.state.meta.planet || 'terra';
@@ -57,6 +59,62 @@ function gotoPlanet(game, p, chat) {
   if (game.host.rocketLaunch) return chat.note('Es startet gerade eine Rakete – warte, bis sie weg ist.', 'bad');
   game.travelTo(p.key, { everyone: true });
 }
+
+/** Material-Befehle: so viel ohne Mengenangabe, höchstens so viel auf einmal, so viele Vorschläge */
+const GIVE_N = 100,
+  GIVE_MAX = 100000,
+  GIVE_LIST = 8;
+
+/** „eisen 1.000“ oder „1000 eisen“ → { q: 'eisen', n: 1000 }, ohne Menge n: null */
+function parseGive(arg) {
+  const s = norm(arg),
+    m = /^(?<q>.*\S)\s+(?<n>\d[\d.]*)$/.exec(s) || /^(?<n>\d[\d.]*)\s+(?<q>.+)$/.exec(s);
+  return m ? { q: m.groups.q, n: Math.max(1, Math.min(GIVE_MAX, +m.groups.n.replaceAll('.', '') || 1)) } : { q: s, n: null };
+}
+
+/** Passende Materialien (Name auf Deutsch oder Englisch, Schlüssel): genaue Treffer zuerst, dann Anfänge, dann der Rest */
+function findStuff(q, store) {
+  if (!q) return [];
+  const rank = (r) => {
+    const names = [norm(r.name), norm(tr(r.name)), r.key];
+    return names.includes(q) ? 0 : names.some((x) => x.startsWith(q)) ? 1 : names.some((x) => x.includes(q)) ? 2 : 9;
+  };
+  return Object.values(RESOURCES)
+    .filter((r) => !store || !r.item) // Ausrüstung (Fackeln, Leitern …) gehört nicht ins gemeinsame Lager
+    .map((r) => [rank(r), r])
+    .filter(([k]) => k < 9)
+    .sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length)
+    .map(([, r]) => r);
+}
+
+const giveArgs = (store) => (game, arg) => {
+  const { q, n } = parseGive(arg);
+  return findStuff(q, store)
+    .slice(0, GIVE_LIST)
+    .map((r) => ({ value: `${tr(r.name)}${n ? ' ' + n : ''}`, label: r.name, desc: `${n || GIVE_N} Stück` }));
+};
+
+/** /gib: in den eigenen Rucksack, was nicht passt ins Lager. /lager: gleich ins gemeinsame Lager */
+const give = (store) => (game, arg, chat) => {
+  if (!game.net.isHost) return chat.note('Nur der Host kann sich Material geben.', 'bad');
+  const { q, n } = parseGive(arg);
+  if (!q) return chat.note('Welches Material und wie viel? Zum Beispiel:', 'warn', store ? '/lager Eisenbarren 50' : '/gib Steinziegel 200');
+  const hit = findStuff(q, store);
+  if (!hit.length) return chat.note(store && findStuff(q).length ? 'Ausrüstung passt nicht ins Lager, nimm dafür' : 'Dieses Material gibt es nicht:', 'bad', store && findStuff(q).length ? `/gib ${arg}` : arg);
+  const r = hit[0],
+    all = n || GIVE_N;
+  const rest = store ? all : game.inventory.add({ [r.key]: all })[r.key] || 0;
+  if (all > rest) {
+    chat.note('In deinem Rucksack:', 'good', `${all - rest}× ${tr(r.name)}`);
+    game.hud?.flashItems({ [r.key]: all - rest });
+    game.snapshots?.savePlayer();
+  }
+  if (rest) {
+    game.host.toStorage({ [r.key]: rest });
+    chat.note(store ? 'Im gemeinsamen Lager:' : 'Der Rucksack ist voll, im gemeinsamen Lager:', 'good', `${rest}× ${tr(r.name)}`);
+  }
+  game.ui?.refresh();
+};
 
 /** [Name, Beschreibung, Art] */
 const EVENTS = [
@@ -129,6 +187,8 @@ export const COMMANDS = [
       if (!game.host.withPlanet(game.state.meta.planet, () => game.host.worldEvents.start(kind))) chat.note('Das geht hier gerade nicht.', 'warn');
     },
   },
+  { name: 'gib', en: 'give', mining: true, icon: '🎁', usage: '<Material> <Menge>', desc: 'Material in deinen Rucksack legen (nur Host)', find: giveArgs(false), run: give(false) },
+  { name: 'lager', en: 'storage', mining: true, icon: '📦', usage: '<Material> <Menge>', desc: 'Material ins gemeinsame Lager legen, etwa für Rakete und Maschinen (nur Host)', find: giveArgs(true), run: give(true) },
   { name: 'home', desc: 'Zurück zum Startpunkt', run: (game) => game.startRecall() },
   { name: 'speichern', en: 'save', desc: 'Spiel speichern', run: (game) => game.manualSave() },
   {
@@ -160,6 +220,7 @@ export function suggest(game, text) {
     const c = byName(name);
     if (!c || !allowed(game, c)) return [];
     const q = norm(m[3]);
+    if (c.find) return c.find(game, q).map((a) => ({ text: `/${shown(c)} ${a.value}`, label: a.label, desc: a.desc }));
     return (c.args?.(game) || []).filter((a) => norm(a.value).startsWith(q)).map((a) => ({ text: `/${c.name} ${a.value}`, label: a.label, icon: a.icon, desc: a.desc }));
   }
   return COMMANDS.filter((c) => allowed(game, c) && (c.name.startsWith(name) || c.en?.startsWith(name)) && (!c.short || name)).map((c) => ({
@@ -168,7 +229,7 @@ export function suggest(game, text) {
     icon: c.icon,
     usage: c.usage,
     desc: c.desc,
-    more: !!c.args,
+    more: !!(c.args || c.find),
   }));
 }
 

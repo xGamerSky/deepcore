@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.14.2 – Material per Befehl**
+
+- **`/gib Steinziegel 200`:** Legt dem Host Material in den Rucksack. Was nicht hineinpasst, kommt ins gemeinsame Lager
+- **`/lager Eisenbarren 50`:** Legt Material direkt ins gemeinsame Lager, zum Beispiel für Rakete, Maschinen und Forschung oder für Mitspieler
+- **So geht es:** Chat öffnen, den Befehl und die ersten Buchstaben tippen und einen Vorschlag wählen. Ohne Menge gibt es 100 Stück. Die Befehle gelten im Bergbau und nur für den Host
+
 **Neu in 0.14.1 – Früher zu anderen Planeten**
 
 - **Rakete:** Ihr könnt nach Ignis fliegen, sobald die Rakete fertig und getankt ist und ihr den Erstflug bezahlen könnt. Den Xeno-Kern von Terra müsst ihr dafür nicht mehr erreichen. Glacius und Nexaris folgen wie bisher nacheinander
