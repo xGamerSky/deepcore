@@ -11,7 +11,6 @@
  * sky     – Farbton für Himmel & Nebel, weather – Niederschlag ('rain' | 'snow' | 'ash')
  */
 import { TERRA_LAYERS, TERRA_LAYERS_LEGACY, CORE_DEPTH } from '../world/BlockRegistry.js';
-import { COAT_BASE, coatingFor } from './Coatings.js';
 
 // prettier-ignore
 const IGNIS_TOP = [
@@ -141,15 +140,15 @@ export const PLANETS = [
 export const PLANET_BY_KEY = Object.fromEntries(PLANETS.map((p) => [p.key, p]));
 export const planetByKey = (k) => PLANET_BY_KEY[k] || PLANETS[0];
 
-/** Darf die Welt zu diesem Planeten reisen? -> null oder Grund */
+/**
+ * Darf die Welt zu diesem Planeten reisen? -> null oder Grund.
+ * Die Härte zählt nicht: Hinfliegen darf man auch, bevor die Bohrer das Gestein dort schaffen.
+ */
 export function travelBlocker(p, state) {
   const unlocked = state.planets?.unlocked || ['terra'];
   if (state.meta.planet === p.key) return 'Ihr seid bereits hier.';
   if (unlocked.includes(p.key)) return null;
   if (p.research && !state.research?.[p.research]) return 'Benötigt die Forschung „Raumfahrt“.';
   if (p.needs && !unlocked.includes(p.needs)) return `Erst ${planetByKey(p.needs).name} erreichen.`;
-  // Ohne passende Beschichtung ließe sich dort kein einziger Block abbauen
-  const hard = p.layers[0].hard;
-  if (hard > COAT_BASE + (state.research?.coating | 0)) return `Benötigt Härte ${hard}: Beschichtung „${coatingFor(hard).name}“ (Shop → Werkzeuge).`;
   return null;
 }

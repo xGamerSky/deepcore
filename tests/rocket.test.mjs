@@ -2,14 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hostWorld, pad, rich, build } from './host-suite.mjs';
-import { PLANET_BY_KEY } from '../src/progression/PlanetManager.js';
+import { PLANETS, PLANET_BY_KEY, travelBlocker } from '../src/progression/PlanetManager.js';
 
 const [X, Y, Z] = [200, 12, 200];
 /** Welt mit fertiger, vollgetankter Rakete */
 function launchSite(guests = []) {
   const s = hostWorld();
   rich(s);
-  s.state.research.coating = 2;
   pad(s, X - 8, Y, Z - 8, 40);
   const m = build(s, 'launchpad', X, Y, Z);
   s.at(X + 2, Y + 1, Z + 2);
@@ -44,6 +43,18 @@ test('Erstflug abgebrochen: Geld und Material kommen zurück, auch wenn die Welt
   assert.deepEqual(purse(s), before);
   // im Countdown gespeichert und neu geladen
   assert.deepEqual(purse(hostWorld(saved)), before);
+});
+
+test('Fliegen geht ohne Beschichtung: Es zählen Forschung, Reihenfolge und Kosten, nicht die Härte', () => {
+  const { s, m } = launchSite();
+  assert.equal(s.state.research.coating | 0, 0);
+  s.go();
+  assert.ok(m.launchAt, s.fails().at(-1));
+  const free = (unlocked, research = { rocketry: 1 }) => PLANETS.filter((p) => !travelBlocker(p, { meta: { planet: 'terra' }, planets: { unlocked }, research })).map((p) => p.key);
+  assert.deepEqual(free(['terra'], {}), [], 'ohne Raumfahrt');
+  assert.deepEqual(free(['terra']), ['ignis']);
+  assert.deepEqual(free(['terra', 'ignis']), ['ignis', 'glacius']);
+  assert.deepEqual(free(['terra', 'ignis', 'glacius']), ['ignis', 'glacius', 'nexaris']);
 });
 
 test('Wer in eine andere Rakete umsteigt, lässt die leere nicht allein starten', () => {

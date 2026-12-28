@@ -3058,7 +3058,6 @@ export const EN_PATTERNS = [
   [/^Härtet alle (.+) der Welt und voll ausgebaute Abbaumaschinen auf Stufe (\d+)\.$/, (d, n) => `Hardens every ${t(d)} in this world and fully upgraded mining machines to tier ${n}.`],
   [/^Erst den (.+) kaufen$/, (d) => `Buy the ${t(d)} first`],
   [/^Erst den (.+) kaufen – nur er trägt Beschichtungen\.$/, (d) => `Buy the ${t(d)} first – only it takes coatings.`],
-  [/^Benötigt Härte (\d+): Beschichtung „(.+)“ \(Shop → Werkzeuge\)\.$/, (n, c) => `Requires hardness ${n}: coating “${t(c)}” (Shop → Tools).`],
   [/^Beschichtung „(.+)“ aufgetragen – ihr schafft jetzt Härte (\d+)\.$/, (c, n) => `Coating “${t(c)}” applied – you can now handle hardness ${n}.`],
   [/^(.+) hat die Beschichtung „(.+)“ aufgetragen: Härte (\d+) für alle\.$/, (p, c, n) => `${p} applied the coating “${t(c)}”: hardness ${n} for everyone.`],
   [/^(.+) braucht mindestens: Beschichtung „(.+)“\.(.*)$/, (b, c, r) => `${t(b)} needs at least the coating “${t(c)}”.${r ? ' ' + t(r.trim()) : ''}`],

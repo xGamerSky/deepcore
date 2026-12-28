@@ -1,5 +1,10 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.14.1 – Früher zu anderen Planeten**
+
+- **Rakete:** Ihr könnt nach Ignis fliegen, sobald die Rakete fertig und getankt ist und ihr den Erstflug bezahlen könnt. Den Xeno-Kern von Terra müsst ihr dafür nicht mehr erreichen. Glacius und Nexaris folgen wie bisher nacheinander
+- **Abbauen wie bisher:** Das Gestein auf den Planeten bleibt genauso hart. Zum Abbauen braucht ihr weiterhin die passende Beschichtung, umsehen und mit den Bewohnern tauschen könnt ihr sofort
+
 **Neu in 0.14.0 – Das Abenteuer geht weiter, bis Level 80, und Kämpfe sind wieder spannend**
 
 - **Gegner setzen nach:** Wer beim Ausholen nur rückwärts geht, wird jetzt getroffen. Rollt mit Q im letzten Moment weg, dann trifft euch nichts, und euer nächster Schlag wird ein Konter
