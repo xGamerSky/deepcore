@@ -137,8 +137,8 @@ linke Maustaste|left mouse button
 greift an, die|attacks, the
 rechte|right one
 ist dein Spezialangriff.|is your special attack.
-Rote Flächen am Boden kündigen schwere Treffer an. Mit|Red areas on the ground announce heavy hits. With
-springst du zur Seite.|you leap aside.
+Holt ein Gegner aus, setzt er dir nach. Mit|When an enemy winds up, it comes after you. Press
+rollst du im letzten Moment weg, auch aus roten Flächen am Boden.|to roll away at the last moment, also out of red areas on the ground.
 Gesund bleiben|Staying healthy
 trinkt einen Heiltrank. Früchte, Pilze und Fleisch hebst du mit|drinks a healing potion. Pick up fruit, mushrooms and meat with
 auf und kochst sie am Lagerfeuer.|and cook them at a campfire.

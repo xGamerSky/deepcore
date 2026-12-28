@@ -239,7 +239,8 @@ export class Player {
     const sprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     // slow: von außen gebremst (Kälte im Abenteuermodus)
     const fluidSlow = (this.inFluid === 2 ? 0.4 : this.inFluid === 1 ? 0.6 : 1) * (this.slow || 1);
-    const speed = (sprint ? cfg.sprintSpeed : cfg.walkSpeed) * fluidSlow;
+    // back, steady: im Kampf rückwärts langsamer und beim Zuschlagen kein Sprint (Abenteuermodus)
+    const speed = (sprint && !this.steady ? cfg.sprintSpeed : cfg.walkSpeed) * fluidSlow * (1 + ((this.back || 1) - 1) * Math.max(0, -fz));
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
     let wx = (fz * sin + fx * cos) * speed;

@@ -1,4 +1,4 @@
-/** Abenteuermodus: die neun tiefen Dungeons mit Fallen, Runentor und Geheimkammer, dazu der schwere Modus */
+/** Abenteuermodus: die tiefen Dungeons mit Fallen, Runentor und Geheimkammer, dazu der schwere Modus */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HostManager } from '../src/multiplayer/HostManager.js';
@@ -91,7 +91,7 @@ const solve = (s, d) => {
 const S = setup(),
   ALL = found(S);
 
-test('Alle neun tiefen Dungeons kommen vor: erst ist nur die Halle erreichbar, nach den Runen auch Endgegner und Truhe', () => {
+test('Alle tiefen Dungeons kommen vor: erst ist nur die Halle erreichbar, nach den Runen auch Endgegner und Truhe', () => {
   assert.deepEqual(Object.keys(ALL).sort(), DEEP.map((t) => t.key).sort());
   for (const [k, site] of Object.entries(ALL)) {
     const q = site.dungeon,

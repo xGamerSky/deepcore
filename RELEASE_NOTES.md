@@ -1,14 +1,19 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in 0.14.0 – Das Abenteuer geht weiter, bis Level 80**
+**Neu in 0.14.0 – Das Abenteuer geht weiter, bis Level 80, und Kämpfe sind wieder spannend**
 
+- **Gegner setzen nach:** Wer beim Ausholen nur rückwärts geht, wird jetzt getroffen. Rollt mit Q im letzten Moment weg, dann trifft euch nichts, und euer nächster Schlag wird ein Konter
+- **Gruppen sind gefährlich:** Sie kreisen euch ein und schlagen abwechselnd zu. Schützen zielen dorthin, wo ihr hinlauft
+- **Ein Schlag, ein Gegner:** Normale Schläge treffen einen Gegner voll und streifen höchstens ein oder zwei weitere. Für ganze Gruppen habt ihr eure Fähigkeiten
+- **Mehr Bewegung:** Rückwärts und beim Zuschlagen seid ihr im Kampf langsamer, mit Dolch, Bogen und Zauberstab weniger. Sprinten hilft weiterhin beim Weglaufen
+- **Kleinere Gegner halten mehr aus:** Dafür trifft euch ein einzelner Schlag weniger hart, vor allem auf hohen Leveln
 - **Die Geschichte geht weiter:** Nach dem Fürsten der Glut folgen sieben neue Kapitel, bis zum Weltenfresser. Die Dorfälteste in Birkenhain erzählt sie euch ab Level 47
 - **Fünf neue tiefe Dungeons:** Grab des Sonnenkönigs, Gruft des Erzlichs, Tempel der Tiefe, Sturmfeste und Thron der Leere, jeder mit eigener Halle, eigenen Fallen und eigenem Endgegner
 - **Neun neue Monster ab Level 50:** Mumien, Knochenkrieger, Knochenmagier, Panzerkrabben, Tiefenwächter, Wasserspeier, Sturmgeister, Leerenjäger und Drachen, alle mit Anführern
 - **Neue Angriffe der Endgegner:** Spalten, die auf euch zulaufen, ein Kreuz aus Einschlägen, Drachenatem und Fächer aus Geschossen. Jeder Angriff kündigt sich an, und es gibt immer eine sichere Stelle
 - **Höchstlevel 80:** Bis Level 60 braucht ihr rund 20 Stunden, bis Level 80 rund 33. Bisher war das Höchstlevel nach zwei bis drei Stunden erreicht. Der Anfang bleibt flott, später dauert ein Level etwa eine halbe bis eine Dreiviertelstunde
 - **Überfälle und Lager:** Ganz draußen greifen jetzt Tote, Wasserspeier und Leerenjäger an
-- **Überfälle enden immer:** Selten schoss ein Angreifer endlos gegen eine Mauer oder an einer Wache vorbei, die dicht an einer Ecke stand
+- **Überfälle enden immer:** In seltenen Fällen schoss ein Angreifer endlos gegen eine Mauer oder an einer Wache vorbei, die dicht an einer Ecke stand
 - **Stärkere Gegner weit draußen:** Ab etwa siebeneinhalb Kilometern vom Startdorf steigen die Level weiter an, auch in euren bestehenden Welten
 - **Keine Abkürzung mehr:** Gegner, die mehr als fünf Level über euch liegen, bringen nicht mehr Erfahrung als solche mit fünf
 - **Seltene Beute hat ihre Zeit:** Legendäres gibt es ab Level 15, Mystisches ab 32 und Einzigartiges ab 48, in Truhen auch etwas früher. Der Schmied braucht mehr Material, dafür sammelt ihr auf dem längeren Weg auch mehr

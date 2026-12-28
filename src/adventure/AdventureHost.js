@@ -9,7 +9,7 @@ import { SOLID, SOFT, FLUID, BLOCKS } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo } from '../core/DayCycle.js';
 import {
-  MOBS, MONSTERS, ELITE, MOVES, BOSS_MOVES, HELPERS, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, RESCUE, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
+  MOBS, MONSTERS, ELITE, MOVES, BOSS_MOVES, HELPERS, COMBO, COUNTER, CLEAVE, ASSAULT, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, RESCUE, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
   newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, mobBody, bodyOf, toBody, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
 } from './Rules.js';
 import { TownHost } from './TownHost.js';
@@ -561,12 +561,12 @@ export class AdventureHost {
     }
     if (m.s === 'wind') {
       m.wait -= dt;
-      // beim Ausholen bleibt die Richtung fest: Wer zur Seite geht, wird verfehlt
+      this.lunge(m, dt, def, dx, dz, d, gap + (reach - gap) * 0.35);
       if (m.wait <= 0) {
         m.s = 'hit';
         m.wait = def.every;
         if (def.shot || m.spit) {
-          this.shoot({ x: m.x, y: from, z: m.z }, { x: pl.p[0], y: pl.p[1] + 1.1, z: pl.p[2] }, def.shot || def.spit, { mob: m, dmg: mobDmg(m.k, m.l, m.e) * (m.spit ? 0.6 : 1), l: m.l, name: mobName(m.k, m.e), magic: def.magic, kind: def.missile, dot: def.dot });
+          this.shoot({ x: m.x, y: from, z: m.z }, this.ahead(pl, d, def.shot || def.spit), def.shot || def.spit, { mob: m, dmg: mobDmg(m.k, m.l, m.e) * (m.spit ? 0.6 : 1), l: m.l, name: mobName(m.k, m.e), magic: def.magic, kind: def.missile, dot: def.dot });
           m.spit = false;
         }
         else
@@ -576,7 +576,7 @@ export class AdventureHost {
               q = Math.hypot(ax, az);
             const off = Math.abs(Math.atan2(Math.sin(Math.atan2(ax, az) - m.yaw), Math.cos(Math.atan2(ax, az) - m.yaw)));
             // ein Schlag auf den Boden trifft rundherum; durch Wände schlägt niemand
-            if (q < reach + 0.35 && this.tall(B, p.p[1] - m.y) && (off < 0.9 || def.quake || q < B.r + 0.25) && (p.heart || this.sees(m, from, { x: p.p[0], z: p.p[2] }, p.p[1] + 1.2))) this.hurt(p, mobDmg(m.k, m.l, m.e), m.l, { x: m.x, z: m.z, name: mobName(m.k, m.e), dot: def.dot });
+            if (q < reach + 0.35 && this.tall(B, p.p[1] - m.y) && (off < ASSAULT.off || def.quake || q < B.r + 0.25) && (p.heart || this.sees(m, from, { x: p.p[0], z: p.p[2] }, p.p[1] + 1.2))) this.hurt(p, mobDmg(m.k, m.l, m.e), m.l, { x: m.x, z: m.z, name: mobName(m.k, m.e), dot: def.dot });
           }
       }
       return;
@@ -599,7 +599,9 @@ export class AdventureHost {
       }
     }
     if (!far && (def.shot ? Math.abs(dy) < 9 : this.tall(B, dy)) && clear) {
-      if (m.wait <= 0) {
+      if (m.wait <= 0 && !this.turnOf(m, pl, def)) this.prowl(m, dt, dx, dz, d, reach);
+      else if (m.wait <= 0) {
+        if (pl.adv && !def.shot) pl.adv.pressed = this.time;
         m.s = 'wind';
         m.wait = def.wind;
         m.spit = false;
@@ -612,9 +614,10 @@ export class AdventureHost {
       m.stuck = 0;
       return;
     }
-    const go = Math.min(this.pace(m) * (m.rush > this.time ? 2.6 : 1) * dt, d - gap);
+    const go = Math.min(this.pace(m) * this.hurry(m, dt, def, d, reach) * dt, d - gap),
+      [ax, az] = this.flank(m, pl, dx, dz, d, gap);
     // unerreichbar über oder unter ihm zählt auch als festgefahren
-    if (go > 0.001 && this.step(m, dx, dz, go)) {
+    if (go > 0.001 && (this.step(m, ax, az, go) || (ax !== dx && this.step(m, dx, dz, go)))) {
       m.s = 'walk';
       m.stuck = 0;
     } else {
@@ -626,6 +629,60 @@ export class AdventureHost {
         m.home = true;
       }
     }
+  }
+
+  /** Ausholen: erst mitdrehen und nachrücken, zuletzt steht die Richtung fest und es springt vor. Eine Rolle oder ein Schritt zur Seite rettet, Rückwärtsgehen nicht */
+  lunge(m, dt, def, dx, dz, d, near) {
+    if (def.shot || m.spit) return void (m.yaw = Math.atan2(dx, dz));
+    const lock = Math.min(ASSAULT.max, Math.max(ASSAULT.min, def.wind * ASSAULT.lock)),
+      late = m.wait < lock;
+    if (!late) m.yaw = Math.atan2(dx, dz);
+    const v = late ? ASSAULT.leap / lock : this.pace(m) * ASSAULT.creep,
+      ahead = dx * Math.sin(m.yaw) + dz * Math.cos(m.yaw),
+      go = Math.min(v * dt, ahead - near);
+    if (go > 0.001 && d > near) this.step(m, Math.sin(m.yaw), Math.cos(m.yaw), go);
+  }
+  /** Darf es jetzt zuschlagen? Gegen einen Helden holen nur wenige Nahkämpfer gleichzeitig aus, und nie im selben Augenblick */
+  turnOf(m, pl, def) {
+    if (def.shot || m.e === 2 || !pl.adv) return true;
+    if (this.time - (pl.adv.pressed ?? -9) < ASSAULT.gap) return false;
+    let n = 0;
+    for (const o of this.mobs.values()) if (o !== m && o.s === 'wind' && o.target === m.target && !MOBS[o.k].shot && ++n >= ASSAULT.team) return false;
+    return true;
+  }
+  /** Warten, bis es dran ist: den Helden umkreisen */
+  prowl(m, dt, dx, dz, d, reach) {
+    const w = m.id & 1 ? 1 : -1,
+      out = d < reach * 0.8 ? -0.5 : 0.15;
+    m.s = this.step(m, dz * w + dx * out, -dx * w + dz * out, this.pace(m) * 0.5 * dt) ? 'walk' : 'idle';
+  }
+  /** Mehrere auf denselben Helden kommen von verschiedenen Seiten. @returns {number[]} Richtung */
+  flank(m, pl, dx, dz, d, gap) {
+    if (!pl.adv || m.e === 2 || MOBS[m.k].shot || d > 12) return [dx, dz];
+    let mates = 0;
+    for (const o of this.mobs.values()) if (o !== m && o.target === m.target && !MOBS[o.k].shot && Math.hypot(o.x - m.x, o.z - m.z) < 14) mates++;
+    if (!mates) return [dx, dz];
+    const side = ((m.id % 5) - 2) * 0.55 * Math.min(1, (d - gap) / 3),
+      at = Math.atan2(-dx, -dz) + side;
+    return [dx + Math.sin(at) * gap, dz + Math.cos(at) * gap];
+  }
+  /** Wer davonläuft, wird mit einem kurzen Spurt eingeholt. @returns {number} Vielfaches des Tempos */
+  hurry(m, dt, def, d, reach) {
+    if (m.rush > this.time) return 2.6;
+    if (def.shot || m.e === 2) return 1;
+    const k = ASSAULT.dash;
+    if (d < reach + 0.6 || d > 16) m.behind = 0;
+    else if ((m.behind = (m.behind || 0) + dt) > 0.5 && !(this.time < m.dashAt)) {
+      m.dashAt = this.time + k.every + this.rnd();
+      m.dashTo = this.time + k.time;
+    }
+    return m.dashTo > this.time ? Math.max(1.4, k.speed / def.speed) : 1;
+  }
+  /** Schützen zielen dorthin, wo der Held gleich ist */
+  ahead(pl, d, speed) {
+    const v = pl.adv?.run || [0, 0],
+      t = (d / speed) * ASSAULT.lead;
+    return { x: pl.p[0] + v[0] * t, y: pl.p[1] + 1.1, z: pl.p[2] + v[1] * t };
   }
 
   /**
@@ -853,14 +910,16 @@ export class AdventureHost {
     // wer am meisten Schaden macht, zieht das Monster auf sich
     if (MOBS[m.k].temper && MOBS[m.k].temper !== 'wild') this.provoke(m, pl, m.hp - n);
     else if (!m.target || (m.hate[pl.id] || 0) > (m.hate[m.target] || 0) * 1.25) m.target = pl.id;
-    if (dir && push) {
+    // wer schon ausholt, lässt sich nur von schweren Waffen beirren
+    if (dir && push && (m.s !== 'wind' || breaks || stun)) {
       const k = m.e === 2 ? 0 : push / (m.e ? 2.2 : 1) / (MOBS[m.k].hp > 2 ? 2 : 1);
       m.vx += dir[0] * k;
       m.vz += dir[1] * k;
     }
     if (stun && m.e < 2) m.stun = Math.max(m.stun, m.e ? stun * 0.5 : stun);
     // schwere Treffer bringen Gegner aus dem Takt
-    if (breaks && m.s === 'wind' && m.e < 2) {
+    if (breaks && m.s === 'wind' && m.e < 2 && !(this.time < m.firm)) {
+      m.firm = this.time + 4;
       m.s = 'idle';
       m.wait = MOBS[m.k].every;
       m.stun = Math.max(m.stun, 0.35);
@@ -950,10 +1009,13 @@ export class AdventureHost {
     }
   }
 
-  /** Nahkampf: alle Monster im Kegel vor dem Spieler */
-  melee(pl, look, range, arc, dmg, o) {
-    const [px, py, pz] = pl.p;
-    let n = 0;
+  /**
+   * Nahkampf im Kegel vor dem Spieler: Der Gegner in der Mitte bekommt den vollen Schlag. cleave { n, k }: so viele weitere mit
+   * diesem Anteil (ohne: alle zu CLEAVE); all: jeder voll
+   */
+  melee(pl, look, range, arc, dmg, { cleave = null, all = false, ...o } = {}) {
+    const [px, py, pz] = pl.p,
+      found = [];
     for (const m of [...this.mobs.values()]) {
       if (!this.mobs.has(m.id)) continue;
       const b = bodyOf(m),
@@ -962,10 +1024,17 @@ export class AdventureHost {
       const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - look), Math.cos(Math.atan2(dx, dz) - look)));
       if (d > Math.max(0.9, b.r) && off > arc + Math.atan2(b.r, d)) continue;
       if (!this.open(px, py + 1.4, pz, m, b)) continue;
-      this.strike(pl, m, dmg, { ...o, dir: d > 0.1 ? [dx / d, dz / d] : [Math.sin(look), Math.cos(look)] });
-      n++;
+      found.push({ m, dir: d > 0.1 ? [dx / d, dz / d] : [Math.sin(look), Math.cos(look)], rank: off * 1.4 + Math.max(0, d - b.r) * 0.35 });
     }
-    return n;
+    found.sort((p, q) => p.rank - q.rank);
+    const hits = cleave ? found.slice(0, 1 + cleave.n) : found;
+    hits.forEach(({ m, dir }, i) => {
+      if (!i || all) return this.strike(pl, m, dmg, { ...o, dir });
+      // gestreift: weniger Schaden, bei normalen Schlägen auch kein Stoß und keine Wirkung
+      const k = cleave ? cleave.k : CLEAVE;
+      this.strike(pl, m, dmg * k, { ...o, ...(cleave && { push: 0, breaks: false, dot: null }), poise: (o.poise ?? 1) * k, dir });
+    });
+    return hits.length;
   }
 
   /** Geschoss von a nach b (oder in Richtung f) */
@@ -979,17 +1048,20 @@ export class AdventureHost {
     this.host.net.broadcast({ t: 'shot', id: s.id, k: o.kind || (o.magic ? 'bolt' : 'arrow'), p: [a.x, a.y, a.z].map(r2), v: [s.vx, s.vy, s.vz].map(r2), d: r2(s.left / speed) }, { includeLocal: true });
   }
 
-  /** Explosion eines Helden: trifft alle Monster im Umkreis */
+  /** Explosion eines Helden: trifft alle Monster im Umkreis, das nächste voll */
   blast(pl, x, y, z, r, dmg, o = {}, kind = 'fire') {
     this.fx.push(['blast', r2(x), r2(y), r2(z), r, kind]);
-    for (const m of [...this.mobs.values()]) {
+    const found = [];
+    for (const m of this.mobs.values()) {
       const b = bodyOf(m),
         { dx, dz, d } = toBody(m, b, x, z);
       if (d > r + b.r || y < m.y - 2.5 || y > m.y + b.h + 2.5) continue;
       // nicht durch Wände
       if (d > 1 && !this.open(x, y + 0.6, z, m, b)) continue;
-      this.strike(pl, m, dmg, { ...o, dir: d > 0.1 ? [dx / d, dz / d] : [0, 1] });
+      found.push({ m, d, dir: d > 0.1 ? [dx / d, dz / d] : [0, 1] });
     }
+    found.sort((p, q) => p.d - q.d);
+    found.forEach(({ m, dir }, i) => this.strike(pl, m, dmg * (i ? CLEAVE : 1), { ...o, dir }));
   }
   /** Stelle am Boden, auf die ein Held zielt: der erste Gegner oder Block in Blickrichtung, höchstens range Meter weit */
   spot(pl, f, range = 30) {
@@ -1060,7 +1132,7 @@ export class AdventureHost {
               // Welle: geht durch alle hindurch, trifft jeden einmal
               if (s.hits.has(m.id)) continue;
               s.hits.add(m.id);
-              this.strike(s.pl, m, s.dmg, { push: s.push, dir: [s.vx / speed, s.vz / speed], poise: s.poise });
+              this.strike(s.pl, m, s.dmg * (s.hits.size > 1 ? CLEAVE : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], poise: s.poise });
               continue;
             }
             if (s.boom) {
@@ -1111,7 +1183,7 @@ export class AdventureHost {
     const end = st.weapon === WEAPONS.sword && a.combo === COMBO.n;
     this.fx.push(['swing', pl.id, end ? 1 : 0]);
     if (st.weapon.shot) this.fire(pl, f, 0, st.weapon.dmg, st.weapon);
-    else this.melee(pl, f.yaw, st.weapon.range + (end ? COMBO.range : 0), st.weapon.arc + (end ? COMBO.arc : 0), st.weapon.dmg * (end ? COMBO.dmg : 1), { push: st.weapon.push * (end ? COMBO.push : 1), breaks: st.weapon.breaks, dot: st.weapon.dot, back: st.weapon === WEAPONS.dagger });
+    else this.melee(pl, f.yaw, st.weapon.range + (end ? COMBO.range : 0), st.weapon.arc + (end ? COMBO.arc : 0), st.weapon.dmg * (end ? COMBO.dmg : 1), { push: st.weapon.push * (end ? COMBO.push : 1), breaks: st.weapon.breaks, dot: st.weapon.dot, back: st.weapon === WEAPONS.dagger, cleave: end ? COMBO.cleave : st.weapon.cleave || { n: 0 } });
   }
 
   onSpecial(pl, msg) {
@@ -1179,9 +1251,9 @@ export class AdventureHost {
       a.storm = this.time + u.storm.n * u.storm.every;
       this.task(pl, u.storm, () => {
         this.fx.push(['storm', pl.id]);
-        this.melee(pl, pl.yaw || 0, u.storm.range, Math.PI, u.storm.dmg, { push: 0.6 });
+        this.melee(pl, pl.yaw || 0, u.storm.range, Math.PI, u.storm.dmg, { push: 0.6, all: true });
       });
-    } else if (u.quake) this.melee(pl, f.yaw, u.quake.range, Math.PI, u.quake.dmg, { push: u.quake.push, stun: u.quake.stun, poise: 4 });
+    } else if (u.quake) this.melee(pl, f.yaw, u.quake.range, Math.PI, u.quake.dmg, { push: u.quake.push, stun: u.quake.stun, poise: 4, all: true });
     else if (u.dance) a.dance = this.time + DANCE.time;
     else if (u.volley) this.task(pl, u.volley, () => {
       // folgt dem Blick des Schützen
@@ -1447,6 +1519,14 @@ export class AdventureHost {
           h[k] = null;
           a.dirty = true;
         }
+      // geglättete Laufrichtung, für Schützen; Sprünge durch Kutsche oder Tod zählen nicht
+      const [x, , z] = pl.p,
+        [lx, lz] = a.last || [x, z],
+        k = Math.min(1, dt * 6),
+        v = [(x - lx) / dt, (z - lz) / dt];
+      a.last = [x, z];
+      if (Math.hypot(...v) > 24) a.run = [0, 0];
+      else a.run = (a.run || [0, 0]).map((q, i) => q + (v[i] - q) * k);
       const st = heroStats(h);
       a.stamina = Math.min(STAMINA.max, a.stamina + STAMINA.regen * st.stam * dt);
       if (h.hp > st.maxHp) h.hp = st.maxHp;

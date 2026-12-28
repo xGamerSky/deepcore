@@ -11,7 +11,7 @@ import { TownClient } from './TownClient.js';
 import { regionMood } from './Regions.js';
 import { GEMS } from './Extras.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
-import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, CHILL, toBody, mobName, MATS, toolLevel, wornOf } from './Rules.js';
+import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, FOOTWORK, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, CHILL, toBody, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
   FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a', soul: '#6dffc8', tide: '#58c8ff' };
@@ -32,6 +32,7 @@ export class AdventureClient {
     this.ultAt = -99;
     this.flying = []; // Druckwellen, Klingenbögen, fallende Meteore
     this.dodgeAt = -9;
+    this.hurtAt = -9;
     this.potionAt = -99;
     this.combo = 0;
     this.swing = null;
@@ -164,7 +165,7 @@ export class AdventureClient {
     if (me) {
       if (!this.g.net.isHost) this.hero.hp = me.hp;
       this.stamina = me.stamina;
-      this.g.player.slow = me.dots.includes('chill') ? CHILL : 1;
+      this.chilled = me.dots.includes('chill');
       // nach dem Beitreten mit einem besiegten Helden: gleich wieder aufstehen
       if (me.hp <= 0 && !this.dead) this.handle({ t: 'heroDown', by: '', lost: 0 });
     }
@@ -378,6 +379,7 @@ export class AdventureClient {
       case 'hurt': {
         if (e[1] === me) {
           this.ui.hurt(e[3], e[4]);
+          this.hurtAt = this.time;
           this.kick = 0.045;
           // im Kampf keine Rückkehr zum Startpunkt
           if (g.recallT >= 0) {
@@ -657,6 +659,7 @@ export class AdventureClient {
     // beim Mitspieler läuft die Zeit des Essens hier mit, bis der Host sie berichtigt
     if (!this.g.net.isHost && this.hero.hp > 0) for (const q of [this.hero.meal, this.hero.bless, this.hero.rest]) if (q) q.left = Math.max(0, q.left - dt);
     for (const v of this.mobs.values()) v.update(dt);
+    this.footwork();
     this.shove(dt);
     this.gone = this.gone.filter((v) => {
       if (v.update(dt)) return true;
@@ -802,6 +805,14 @@ export class AdventureClient {
     const c = this.g.sceneManager.camera.position,
       d = Math.hypot(m.x - c.x, m.z - c.z);
     return Math.min(m.y + (k < 1 ? m.height * k : m.body.top), Math.max(m.y + 1.5, c.y + 0.25 + d * 0.3));
+  }
+  /** Beinarbeit im Kampf: kurz nach dem eigenen Schlag und rückwärts ist man langsamer */
+  footwork() {
+    const pl = this.g.player,
+      busy = this.time - this.atkAt < FOOTWORK.time;
+    pl.slow = (this.chilled ? CHILL : 1) * (busy ? this.stats.weapon.step || FOOTWORK.swing : 1);
+    pl.back = this.time - Math.max(this.atkAt, this.hurtAt) < FOOTWORK.calm ? FOOTWORK.back : 1;
+    pl.steady = busy;
   }
   /** Durch Monster kann man nicht hindurchlaufen: Wer in einem steht, wird sanft hinausgeschoben (nie in eine Wand) */
   shove(dt) {
@@ -977,7 +988,7 @@ export class AdventureClient {
     this.soft?.dispose();
     this.town.dispose();
     heroTools.on = false;
-    this.g.player.slow = 1;
+    Object.assign(this.g.player, { slow: 1, back: 1, steady: false });
     this.g.input.enabled = true;
     this.layer.remove();
     this.ui.dispose();
