@@ -1,12 +1,18 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in 0.13.3 – Neues Levelsystem im Abenteuer**
+**Neu in 0.14.0 – Das Abenteuer geht weiter, bis Level 80**
 
-- **Rund 20 Stunden bis Level 60:** Bisher war das Höchstlevel nach zwei bis drei Stunden erreicht. Der Anfang bleibt flott, später dauert ein Level etwa eine halbe Stunde, und die Geschichte endet nach gut der Hälfte
+- **Die Geschichte geht weiter:** Nach dem Fürsten der Glut folgen sieben neue Kapitel, bis zum Weltenfresser. Die Dorfälteste in Birkenhain erzählt sie euch ab Level 47
+- **Fünf neue tiefe Dungeons:** Grab des Sonnenkönigs, Gruft des Erzlichs, Tempel der Tiefe, Sturmfeste und Thron der Leere, jeder mit eigener Halle, eigenen Fallen und eigenem Endgegner
+- **Neun neue Monster ab Level 50:** Mumien, Knochenkrieger, Knochenmagier, Panzerkrabben, Tiefenwächter, Wasserspeier, Sturmgeister, Leerenjäger und Drachen, alle mit Anführern
+- **Neue Angriffe der Endgegner:** Spalten, die auf euch zulaufen, ein Kreuz aus Einschlägen, Drachenatem und Fächer aus Geschossen. Jeder Angriff kündigt sich an, und es gibt immer eine sichere Stelle
+- **Höchstlevel 80:** Bis Level 60 braucht ihr rund 20 Stunden, bis Level 80 rund 33. Bisher war das Höchstlevel nach zwei bis drei Stunden erreicht. Der Anfang bleibt flott, später dauert ein Level etwa eine halbe bis eine Dreiviertelstunde
+- **Überfälle und Lager:** Ganz draußen greifen jetzt Tote, Wasserspeier und Leerenjäger an
+- **Überfälle enden immer:** Selten schoss ein Angreifer endlos gegen eine Mauer oder an einer Wache vorbei, die dicht an einer Ecke stand
+- **Stärkere Gegner weit draußen:** Ab etwa siebeneinhalb Kilometern vom Startdorf steigen die Level weiter an, auch in euren bestehenden Welten
 - **Keine Abkürzung mehr:** Gegner, die mehr als fünf Level über euch liegen, bringen nicht mehr Erfahrung als solche mit fünf
-- **Seltene Beute hat ihre Zeit:** Legendäres gibt es ab Level 15, Mystisches ab 32 und Einzigartiges ab 48, in Truhen auch etwas früher
-- **Schmied:** Er braucht mehr Material, auf Level 10 doppelt, auf Level 60 siebenmal so viel. Dafür sammelt ihr auf dem längeren Weg auch mehr
-- **Was ihr habt, behaltet ihr:** Level, Ausrüstung und Material bleiben, wie sie sind
+- **Seltene Beute hat ihre Zeit:** Legendäres gibt es ab Level 15, Mystisches ab 32 und Einzigartiges ab 48, in Truhen auch etwas früher. Der Schmied braucht mehr Material, dafür sammelt ihr auf dem längeren Weg auch mehr
+- **Was ihr habt, behaltet ihr:** Level, Ausrüstung, Material und eure Kapitel bleiben, wie sie sind
 - **Alle in der Gruppe brauchen diese Version:** Startet das Spiel dafür einmal neu
 
 **Neu in 0.13.2 – Welt ohne Rand und viele Fehler behoben**
