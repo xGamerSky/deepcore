@@ -12,10 +12,12 @@ import { BEASTS, TEMPERS } from './Beasts.js';
 import { HOUSE, loadRest } from './Home.js';
 import { STORY } from './Story.js';
 import { GEMS, goodGem, loadBless, loadMeal, mealAdd } from './Extras.js';
+import { MAX_LEVEL, smithing, worth } from './Leveling.js';
 
 export const isAdventure = (state) => state?.meta?.mode === 'adventure';
 
-export const MAX_LEVEL = 60;
+/** Der Stufenplan steht in Leveling.js */
+export { MAX_LEVEL, xpFor, xpPay } from './Leveling.js';
 
 /** Seltenheiten. mult: Faktor auf alle Werte, w: Gewicht beim Würfeln (Göttlich gibt es nur beim Schmied) */
 export const RARITIES = [
@@ -125,7 +127,7 @@ let itemSeq = 0;
 const SET_KEYS = Object.keys(SETS);
 /** Ausrüstungsstück erzeugen. Werte = Platz × Level × Seltenheit */
 /** höchste Seltenheit, die Beute dieses Levels haben kann: Am Anfang Einfaches, das Beste erst spät */
-export const rarityCap = (level) => (level < 4 ? 2 : level < 9 ? 3 : level < 16 ? 4 : level < 26 ? 5 : 6);
+export const rarityCap = (level) => (level < 6 ? 2 : level < 15 ? 3 : level < 32 ? 4 : level < 48 ? 5 : 6);
 export function makeItem(rnd, level, { slot = null, weapon = null, rarity = null, set = null, luck = 1, better = 0 } = {}) {
   const s = slot || (rnd() < 0.26 ? 'weapon' : SLOT_KEYS[1 + Math.floor(rnd() * (SLOT_KEYS.length - 1))]),
     def = SLOTS[s],
@@ -160,7 +162,7 @@ export function dismantle(it) {
 }
 /** Herstellen: bis Selten aus Eisen, ab Episch aus Stahl, Göttlich zusätzlich aus Titan */
 export function craftCost(level, r) {
-  const k = level * RARITIES[r].mult;
+  const k = level * RARITIES[r].mult * smithing(level);
   return { e: r < EPIC ? Math.max(1, Math.round(k * 0.8)) : 0, s: r >= EPIC ? Math.max(1, Math.round(k * 0.5)) : 0, t: r === DIVINE ? Math.max(1, Math.round(k * 0.02)) : 0 };
 }
 /** Natürliche Erze geben beim Abbauen sofort Schmiedematerial */
@@ -184,12 +186,6 @@ export const BAG_SIZE = 40;
 export const MAX_POTIONS = 20;
 export const POTION = { heal: 0.45, cd: 8 };
 export const potionPrice = (level) => 10 + level * 4;
-
-/** Erfahrung bis zum nächsten Level: anfangs rund 6 Siege, auf Level 50 rund 60 */
-const xpOf = (level) => 4 + level * 4.5;
-export const xpFor = (level) => Math.round(xpOf(level) * (5 + level * 1.1));
-/** Grundwert für den Lohn von Aufträgen, Burgen und Fundstellen: am Anfang fast ein Level, später gut die Hälfte */
-export const xpPay = (level) => Math.round(xpOf(level) * (5 + level * 0.6));
 
 /** Neuer Held: rostiges Schwert und drei Heiltränke; Rüstung findet oder kauft man, Begleiter verdient man sich */
 export function newHero() {
@@ -446,11 +442,7 @@ const tough = (level, e, k) => (e === 2 ? 1 : 1 + (k * (level - 1)) / (level + 1
 export const mobHp = (kind, level, elite = 0) => Math.round((10 + 14 * Math.pow(level, 1.12)) * MOBS[kind].hp ** (elite === 2 ? 0.5 : 1) * RANK[+elite].hp * bossHp(level, +elite) * tough(level, +elite, 0.75));
 export const mobDmg = (kind, level, elite = 0) => (5 + 4.6 * Math.pow(level, 1.07)) * MOBS[kind].dmg ** (elite === 2 ? 0.6 : 1) * RANK[+elite].dmg * tough(level, +elite, 0.85);
 /** Erfahrung für einen Sieg; viel schwächere Monster lohnen sich kaum noch */
-export const mobXp = (kind, level, elite, heroLevel) => {
-  const diff = level - heroLevel;
-  const k = diff >= 0 ? Math.min(1.5, 1 + diff * 0.1) : Math.max(0.05, 1 + diff * 0.16);
-  return Math.max(1, Math.round(xpOf(level) * (0.6 + MOBS[kind].hp * 0.4) * RANK[+elite].xp * k * (TEMPERS[MOBS[kind].temper]?.xp ?? 1)));
-};
+export const mobXp = (kind, level, elite, heroLevel) => Math.max(1, Math.round(worth(level, heroLevel) * (0.6 + MOBS[kind].hp * 0.4) * RANK[+elite].xp * (TEMPERS[MOBS[kind].temper]?.xp ?? 1)));
 /** Beute höchstens zwei Level über dem Helden, damit er sie bald tragen kann */
 export const lootLevel = (mobLevel, heroLevel) => Math.max(1, Math.min(mobLevel, heroLevel + 2));
 

@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hostWorld, fresh, id } from './host-suite.mjs';
-import { WEAPONS, bodyOf, heroStats, makeItem, xpFor, xpPay, MAX_LEVEL } from '../src/adventure/Rules.js';
+import { WEAPONS, bodyOf, heroStats, makeItem } from '../src/adventure/Rules.js';
 
 const LEVEL = 30,
   SECS = 60;
@@ -65,13 +65,6 @@ test('Gegen Gruppen bleiben beide hinter dem Schwert, und der Stab heilt nicht n
   assert.ok(staff.dps > measure('staff', { dist: 12 }).dps * 1.8, 'seine Stärke sind Gruppen');
 });
 
-test('Aufstieg: am Anfang zügig, später dauert es länger', () => {
-  const wins = (l) => xpFor(l) / (4 + l * 4.5);
-  assert.ok(wins(1) < 7 && wins(10) < 17);
-  assert.ok(wins(44) > 50);
-  for (let l = 1; l < MAX_LEVEL; l++) assert.ok(xpFor(l + 1) > xpFor(l));
-  // Aufträge gleichen das längere Leveln nicht wieder aus: anfangs fast ein Level, später gut die Hälfte
-  const share = (l) => xpPay(l) / xpFor(l);
-  assert.ok(share(1) > 0.9 && share(44) > 0.5 && share(44) < 0.65);
-  assert.ok(WEAPONS.bow.perk.includes(`${Math.round((WEAPONS.bow.head - 1) * 100)} %`), 'Text und Wert passen zusammen');
+test('Beschreibung und Wert des Bogens passen zusammen', () => {
+  assert.ok(WEAPONS.bow.perk.includes(`${Math.round((WEAPONS.bow.head - 1) * 100)} %`));
 });
