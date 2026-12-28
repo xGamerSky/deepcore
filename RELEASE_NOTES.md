@@ -1,5 +1,14 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.13.3 – Neues Levelsystem im Abenteuer**
+
+- **Rund 20 Stunden bis Level 60:** Bisher war das Höchstlevel nach zwei bis drei Stunden erreicht. Der Anfang bleibt flott, später dauert ein Level etwa eine halbe Stunde, und die Geschichte endet nach gut der Hälfte
+- **Keine Abkürzung mehr:** Gegner, die mehr als fünf Level über euch liegen, bringen nicht mehr Erfahrung als solche mit fünf
+- **Seltene Beute hat ihre Zeit:** Legendäres gibt es ab Level 15, Mystisches ab 32 und Einzigartiges ab 48, in Truhen auch etwas früher
+- **Schmied:** Er braucht mehr Material, auf Level 10 doppelt, auf Level 60 siebenmal so viel. Dafür sammelt ihr auf dem längeren Weg auch mehr
+- **Was ihr habt, behaltet ihr:** Level, Ausrüstung und Material bleiben, wie sie sind
+- **Alle in der Gruppe brauchen diese Version:** Startet das Spiel dafür einmal neu
+
 **Neu in 0.13.2 – Welt ohne Rand und viele Fehler behoben**
 
 - **Kein Weltrand mehr:** Die Welt entsteht weiter, so weit ihr lauft, mit neuen Siedlungen, Wegen und Dungeons. Das gilt auch für eure bestehenden Welten, dort bleibt alles an seinem Platz
