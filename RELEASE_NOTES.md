@@ -1,5 +1,23 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.13.2 – Welt ohne Rand und viele Fehler behoben**
+
+- **Kein Weltrand mehr:** Die Welt entsteht weiter, so weit ihr lauft, mit neuen Siedlungen, Wegen und Dungeons. Das gilt auch für eure bestehenden Welten, dort bleibt alles an seinem Platz
+- **Bogen und Magierstab schwächer:** Beide machen weniger Schaden und reichen nicht mehr so weit. Mehrfachschuss, Pfeilhagel, Feuerball, Meteor und Heilung sind ebenfalls abgeschwächt, dafür seid ihr aus der Ferne weiter sicherer als mit dem Schwert
+- **Längeres Abenteuer:** Ihr braucht mehr Erfahrung für jedes Level. Euer jetziges Level behaltet ihr
+- **Alle in der Gruppe brauchen diese Version:** Startet das Spiel dafür einmal neu. Passen die Versionen nicht zusammen, sagt es euch das beim Beitreten
+- **Backups und Import:** Ein zurückgeholtes Backup wird nicht mehr vom letzten Stand überschrieben. Enthält eine importierte Welt den Rucksack eines Freundes, fragt das Spiel, ob ihr euren eigenen behalten wollt
+- **Verbindung kurz weg:** Ihr kommt wieder zum selben Host zurück, auch wenn die Welt voll ist. Bisher konntet ihr danach getrennt in derselben Welt weiterspielen
+- **Selbst gesetzte Blöcke gehören euch:** Sie kommen auch nach einer Sprengung zurück, Stück für Stück
+- **Förderbänder:** Auf vollen Bändern verschwindet nichts mehr, und eine verstopfte Sorte hält die anderen nicht mehr auf
+- **Rakete:** Brecht ihr den ersten Flug zu einem Planeten vor dem Start ab, bekommt ihr Geld und Material zurück
+- **Maschinen:** Verbesserungen, die nichts bringen, lassen sich nicht mehr kaufen. Bevor ihr eine ausgebaute Maschine abbaut, fragt das Spiel nach
+- **Türen:** Sie gehen jetzt auch mit E auf. Wer im Türrahmen steht, landet beim Schließen nicht mehr auf dem Dach
+- **Höher bauen:** Bis 160 Meter statt 60
+- **Abenteuer:** Im ersten Dungeon sind Endgegner und Truhe jetzt in jeder Welt erreichbar. Die Befehle für den Planetenwechsel gibt es nur noch im Bergbau, denn im Abenteuer ging es dort nicht weiter
+- **Eigene Tasten:** Hinweise und Tutorial zeigen eure Belegung. Ein Klick ins Bild schließt den Chat, danach reagiert das Spiel wieder auf alle Tasten
+- **Nach einem Absturz:** Das Spiel lädt sich von selbst neu, euer letzter Speicherstand bleibt da
+
 **Neu in 0.13.1 – Zu sechst spielen**
 
 - **Bis zu 6 Spieler:** Ladet jetzt fünf Freunde in eure Welt ein statt drei. Dafür braucht der Host diese Version
