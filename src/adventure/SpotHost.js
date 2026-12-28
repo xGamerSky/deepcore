@@ -2,7 +2,7 @@
  * Kleine Entdeckungen beim Host (world/Spots.js): Wer ein Monsterlager räumt, darf an die Truhe; wer den Händler rettet, bekommt
  * ein Dankeschön; ein Schrein segnet jeden für eine Weile.
  */
-import { MOBS, MATS, MAX_POTIONS, makeItem, xpFor } from './Rules.js';
+import { MOBS, MATS, MAX_POTIONS, makeItem, xpPay } from './Rules.js';
 import { BLESSINGS, BLESS_TIME, SPOT_BACK, SHRINE_REST, rollGem } from './Extras.js';
 
 const SEE = 80, // ab hier stehen die Gegner da (m)
@@ -115,7 +115,7 @@ export class SpotHost {
       mat = camp ? { e: 3 + Math.round(l * 0.8), s: 1 + Math.round(l * 0.45), t: l >= 12 ? 1 : 0 } : null,
       gem = rnd() < (camp ? 0.35 : 0.2) ? rollGem(rnd) : null,
       items = [this.w.give(pl, makeItem(rnd, l, { luck: camp ? 1.7 : 1.4, better: 1 }))],
-      xp = Math.round(xpFor(l) * 0.12);
+      xp = Math.round(xpPay(l) * 0.12);
     h.gold += gold;
     if (mat) for (const k of Object.keys(MATS)) h.mat[k] += mat[k];
     if (gem) h.gems[gem]++;

@@ -29,7 +29,9 @@ const mix = (v, ...l) => {
 };
 /** Rang einer Spalte: Fahrbahn vor Laterne vor Geländer vor Böschung */
 const RANK = { road: 0, lamp: 2, rail: 3, side: 4 };
-const colKey = (cx, cz) => (cx + 4096) * 8192 + cz + 4096;
+const colKey = (cx, cz) => (cx + 32768) * 65536 + cz + 32768;
+/** Schlüssel einer Spalte in der ganzen Welt */
+const cellKey = (x, z) => (x + 1048576) * 2097152 + z + 1048576;
 
 /** Merkt sich Ergebnisse und wirft das älteste weg */
 class Memo extends Map {
@@ -86,7 +88,9 @@ export class Roads {
   /** Verbindungen einer Siedlung: [{ key, stone, a, b }] */
   links(s) {
     return this.linked.of(key(s), () => {
-      const near = this.towns(s.x, s.z, s.tier === 1 ? LANE : REACH).filter((e) => e.site.x !== s.x || e.site.z !== s.z);
+      // über den früheren Weltrand hinweg führt kein Weg: Sonst liefen die Straßen bestehender Welten plötzlich anders
+      const side = this.gen.beyond(s.x, s.z),
+        near = this.towns(s.x, s.z, s.tier === 1 ? LANE : REACH).filter((e) => (e.site.x !== s.x || e.site.z !== s.z) && this.gen.beyond(e.site.x, e.site.z) === side);
       if (s.tier === 1) return near.length ? [{ key: `${key(s)}>${key(near[0].site)}`, stone: false, a: s, b: near[0].site }] : [];
       return near
         .filter(({ d, site }) => !near.some((c) => c.d < d && hypot(c.site.x - site.x, c.site.z - site.z) < d))
@@ -240,7 +244,7 @@ export class Roads {
       const x = (gx0 + (i % nx)) * GRID,
         z = (gz0 + floor(i / nx)) * GRID;
       if (i !== start && i !== goal) {
-        if (off({ a, b }, x, z) > W || sites.town(x, z, 13) || min(x - g.minX, g.maxX - x, z - g.minZ, g.maxZ - z) < 40) return (extra[i] = -2);
+        if (off({ a, b }, x, z) > W || sites.town(x, z, 13) || g.rim(x, z) < 40) return (extra[i] = -2);
         const d = sites.near('medium', x, z),
           e = sites.near('start', x, z);
         for (const s of [d, e]) if (s?.kind === 'dungeon' && hypot(s.x - x, s.z - z) < 38) return (extra[i] = -2);
@@ -367,7 +371,7 @@ export class Roads {
     const half = stone ? 2.5 : 1.5,
       cells = new Map(),
       put = (x, z, e) => {
-        const k = (x + 32768) * 65536 + z + 32768,
+        const k = cellKey(x, z),
           o = cells.get(k);
         if (!o || RANK[e.t] < RANK[o.t] || (e.t === o.t && e.d < o.d)) cells.set(k, { x, z, ...e });
       };
@@ -407,7 +411,7 @@ export class Roads {
       if (e.t === 'rail' && !stone) {
         const here = {
           getBlock: (x, y2, z) => {
-            const o = cells.get((x + 32768) * 65536 + z + 32768);
+            const o = cells.get(cellKey(x, z));
             return o?.t === 'rail' && o.y + 1 === y2 ? FENCE : 0;
           },
         };

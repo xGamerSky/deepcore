@@ -73,7 +73,7 @@ export const ACHIEVEMENTS = [
   { id: 'fossil', icon: '🦴', name: 'Paläontologe', desc: 'Grabe ein Fossil aus.', reward: 50, hidden: true, hint: 'Lehm und Kalk bewahren uralte Geheimnisse.' },
   { id: 'konami', icon: '🎮', name: 'Alte Schule', desc: '↑ ↑ ↓ ↓ ← → ← → B A', reward: 99, hidden: true, hint: 'Ein Code aus alten Konsolen-Zeiten.' },
   { id: 'answer', icon: '🌌', name: 'Die Antwort', desc: '42 – die Antwort auf die Frage nach dem Leben, dem Universum und dem ganzen Rest.', reward: 42, hidden: true, hint: 'Was ist die Antwort auf alles? Sag es im Chat.' },
-  { id: 'world_end', icon: '🌍', name: 'Am Ende der Welt', desc: 'Du bist bis an den Rand der Welt gelaufen.', reward: 25, hidden: true, hint: 'Wie weit kann man eigentlich laufen?' },
+  { id: 'world_end', icon: '🌍', name: 'Weit gereist', desc: 'Du hast dich 12 km vom Startpunkt entfernt.', reward: 25, hidden: true, hint: 'Wie weit kann man eigentlich laufen?' },
   { id: 'roof', icon: '🏠', name: 'Dachdecker', desc: 'Du standest auf dem Dach des Shops.', reward: 30, hidden: true, hint: 'Von oben sieht der Shop ganz anders aus.' },
   { id: 'treetop', icon: '🌳', name: 'Baumkrone', desc: 'Du standest oben auf einem Baum.', reward: 30, hidden: true, hint: 'Klettern geht nicht nur in Schächten.' },
   { id: 'bedrock', icon: '🔥', name: 'Ganz unten', desc: 'Du hast den Planetenkern berührt.', reward: 10000, hidden: true, hint: 'Tiefer geht es wirklich nicht.' },
@@ -333,8 +333,7 @@ export class AchievementTracker {
     // Maschine aufgestellt
     for (const m of g.state.machines.values()) if (m.placedBy === g.profile.name) this.unlock('machine');
     // Orte
-    const R = GameConfig.world.roam;
-    u(pl.pos.x <= R.minX + 1 || pl.pos.x >= R.maxX - 1 || pl.pos.z <= R.minZ + 1 || pl.pos.z >= R.maxZ - 1, 'world_end');
+    u(Math.hypot(pl.pos.x, pl.pos.z) >= 11998, 'world_end'); // dort war bis 0.13.1 der Rand der Welt
     const shop = g.env.stationRects.shop;
     u(shop && pl.onGround && pl.pos.y >= shop.y0 + 5 && pl.pos.x >= shop.x0 && pl.pos.x <= shop.x1 && pl.pos.z >= shop.z0 && pl.pos.z <= shop.z1, 'roof');
     // Baumkrone: auf Laub eines Baums der Voxel-Welt stehen (Deko-Bäume hinter der Basis gibt es seit 0.6.13 nicht mehr)

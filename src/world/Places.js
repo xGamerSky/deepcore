@@ -50,7 +50,7 @@ export class Places {
     const x = gx * cell + 30 + Math.floor(r(1) * (cell - 60)),
       z = gz * cell + 30 + Math.floor(r(2) * (cell - 60));
     // Abstand zur Basis und zum Weltrand
-    if (Math.min(x - g.minX, g.maxX - x, z - g.minZ, g.maxZ - z) < 70 || g.baseEdge(x, z) < 45) return null;
+    if (g.rim(x, z) < 70 || g.baseEdge(x, z) < 45) return null;
     const b = new Builder(kind, x, z);
     return this[kind](b, x, z, r) ? b.done() : null;
   }

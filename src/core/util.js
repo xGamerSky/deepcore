@@ -25,6 +25,9 @@ export function fmt(n) {
   return (neg ? '-' : '') + n.toLocaleString('de-DE', { maximumFractionDigits: n < 100 ? 1 : 0 }) + ' ' + UNITS[u];
 }
 
+/** Entfernung: bis 10 km in Metern, darüber in Kilometern */
+export const fmtDist = (m) => (m < 10000 ? fmt(Math.round(m)) + ' m' : (m / 1000).toLocaleString('de-DE', { maximumFractionDigits: m < 100000 ? 1 : 0 }) + ' km');
+
 /** Werte wie Werkzeugkraft: unter 100 mit einer Nachkommastelle (0,6 statt 0) */
 export function fmtDec(n) {
   if (!isFinite(n)) return '∞';

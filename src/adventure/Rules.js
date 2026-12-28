@@ -62,6 +62,8 @@ const DIVINE_SET = { base: 25, per: 3.75, max: 8 };
  * Waffen. dmg: Schaden je Schlag (Faktor), every: Abstand der Schläge (s), range: Reichweite (m),
  * arc: halber Trefferwinkel (Bogenmaß), shot: Fernkampf mit Geschossgeschwindigkeit (m/s), set: Set ab Episch
  * special: Rechtsklick, cost: Ausdauer, cd: Abklingzeit (s)
+ * Bogen und Stab treffen gefahrlos aus der Ferne und machen dafür deutlich weniger Schaden als alles im Nahkampf
+ * (gemessen in tests/adventure-weapons.test.mjs).
  */
 export const WEAPONS = {
   sword: { name: 'Schwert', set: 'w', dmg: 1, every: 0.45, range: 3.3, arc: 0.75, push: 3, perk: 'Jeder dritte Schlag trifft weiter und 60 % härter', special: { name: 'Wirbel', desc: 'Trifft alle Gegner rundum', cost: 35, cd: 4, dmg: 1.7, range: 4, arc: Math.PI, push: 5 },
@@ -76,14 +78,14 @@ export const WEAPONS = {
     stagger: 12,
     skill: { name: 'Klingenfächer', desc: 'Sieben Wurfdolche fliegen im Fächer und vergiften', cost: 30, cd: 6, dmg: 0.9, knives: 7 },
     ult: { name: 'Schattentanz', desc: 'Sechs Sekunden lang trifft jeder Schlag kritisch und heilt dich', cd: 40, dance: 0.12 } },
-  bow: { name: 'Bogen', set: 's', dmg: 1.2, every: 0.7, range: 45, shot: 34, push: 2, head: 1.6, perk: 'Kopftreffer: 60 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 4, dmg: 1.1, shots: [-0.12, 0, 0.12] },
+  bow: { name: 'Bogen', set: 's', dmg: 0.85, every: 0.7, range: 34, shot: 34, push: 2, head: 1.5, perk: 'Kopftreffer: 50 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 5, dmg: 0.7, shots: [-0.12, 0, 0.12] },
     stagger: 12,
-    skill: { name: 'Pfeilhagel', desc: 'Pfeile regnen dorthin, wohin du zielst', cost: 35, cd: 9, dmg: 0.75, hail: { r: 3.2, n: 5, every: 0.35, wait: 0.6 } },
-    ult: { name: 'Pfeilsturm', desc: 'Sechs Salven aus je fünf Pfeilen in Blickrichtung', cd: 40, volley: { n: 6, every: 0.25, dmg: 0.75, turns: [-0.16, -0.08, 0, 0.08, 0.16] } } },
-  staff: { name: 'Zauberstab', set: 'w', dmg: 0.95, every: 0.6, range: 32, shot: 22, magic: true, push: 1, dot: { k: 'burn', chance: 0.35, dmg: 0.3, n: 3 }, perk: 'Setzt Gegner in Brand', special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 10, heal: 0.35, range: 9 },
+    skill: { name: 'Pfeilhagel', desc: 'Pfeile regnen dorthin, wohin du zielst', cost: 35, cd: 9, dmg: 0.5, hail: { r: 3.2, n: 5, every: 0.35, wait: 0.6 } },
+    ult: { name: 'Pfeilsturm', desc: 'Sechs Salven aus je fünf Pfeilen in Blickrichtung', cd: 40, volley: { n: 6, every: 0.25, dmg: 0.4, turns: [-0.16, -0.08, 0, 0.08, 0.16] } } },
+  staff: { name: 'Zauberstab', set: 'w', dmg: 0.75, every: 0.6, range: 27, shot: 22, magic: true, push: 1, dot: { k: 'burn', chance: 0.3, dmg: 0.3, n: 3 }, perk: 'Setzt Gegner in Brand', special: { name: 'Lichtwelle', desc: 'Heilt dich und Mitspieler in der Nähe', cost: 50, cd: 14, heal: 0.22, range: 9 },
     stagger: 12,
-    skill: { name: 'Feuerkugel', desc: 'Explodiert beim Einschlag und setzt alle im Umkreis in Brand', cost: 30, cd: 6, dmg: 2, ball: { r: 3.4, speed: 18 } },
-    ult: { name: 'Meteorschlag', desc: 'Ein Meteor schlägt dort ein, wohin du zielst', cd: 45, meteor: { r: 5.5, wait: 1.1, dmg: 8 } } },
+    skill: { name: 'Feuerkugel', desc: 'Explodiert beim Einschlag und setzt alle im Umkreis in Brand', cost: 30, cd: 8, dmg: 1.5, ball: { r: 3.1, speed: 18 } },
+    ult: { name: 'Meteorschlag', desc: 'Ein Meteor schlägt dort ein, wohin du zielst', cd: 50, meteor: { r: 5, wait: 1.1, dmg: 5.5 } } },
 };
 export const WEAPON_KEYS = Object.keys(WEAPONS);
 
@@ -183,9 +185,11 @@ export const MAX_POTIONS = 20;
 export const POTION = { heal: 0.45, cd: 8 };
 export const potionPrice = (level) => 10 + level * 4;
 
-/** Erfahrung bis zum nächsten Level: anfangs rund 6 Siege, auf Level 50 rund 35 */
+/** Erfahrung bis zum nächsten Level: anfangs rund 6 Siege, auf Level 50 rund 60 */
 const xpOf = (level) => 4 + level * 4.5;
-export const xpFor = (level) => Math.round(xpOf(level) * (5 + level * 0.6));
+export const xpFor = (level) => Math.round(xpOf(level) * (5 + level * 1.1));
+/** Grundwert für den Lohn von Aufträgen, Burgen und Fundstellen: am Anfang fast ein Level, später gut die Hälfte */
+export const xpPay = (level) => Math.round(xpOf(level) * (5 + level * 0.6));
 
 /** Neuer Held: rostiges Schwert und drei Heiltränke; Rüstung findet oder kauft man, Begleiter verdient man sich */
 export function newHero() {

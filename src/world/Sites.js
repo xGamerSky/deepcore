@@ -77,7 +77,7 @@ export class Sites {
     for (let i = 0; i < S.tries; i++) {
       const x = gx * S.cell + S.edge + Math.floor(r(10 + i * 2) * room),
         z = gz * S.cell + S.edge + Math.floor(r(11 + i * 2) * room);
-      if (Math.min(x - g.minX, g.maxX - x, z - g.minZ, g.maxZ - z) < 80 || g.baseEdge(x, z) < S.base) continue;
+      if (g.rim(x, z) < 80 || g.strays(x, z, gx * S.cell, gz * S.cell, S.cell) || g.baseEdge(x, z) < S.base) continue;
       if (def.on && !def.on(g.biomes.at(x, z))) continue;
       const spot = def.spot ? def.spot(g, x, z) : this.flat(x, z, def);
       if (!spot || this.taken(size, spot.x ?? x, spot.z ?? z, def.r)) continue;

@@ -96,7 +96,7 @@ export class AdventureSites extends Sites {
     for (let i = 0; i < S.tries; i++) {
       const x = gx * S.cell + S.edge + Math.floor(r(10 + i * 2) * room),
         z = gz * S.cell + S.edge + Math.floor(r(11 + i * 2) * room);
-      if (Math.min(x - g.minX, g.maxX - x, z - g.minZ, g.maxZ - z) < 160 || g.baseEdge(x, z) < S.base) continue;
+      if (g.rim(x, z) < 160 || g.strays(x, z, gx * S.cell, gz * S.cell, S.cell) || g.baseEdge(x, z) < S.base) continue;
       if (size === 'large') {
         const d = this.distHome(x, z);
         // findet eine große Burg keinen Platz, wird es eine kleinere

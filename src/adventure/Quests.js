@@ -6,7 +6,7 @@ import { hash3 } from '../world/Noise.js';
 import { BEASTS } from './Beasts.js';
 import { SPECIES } from '../world/Animals.js';
 import { STORY, STORY_PAY } from './Story.js';
-import { MOBS, MAX_LEVEL, RARITIES, SLOT_KEYS, WEAPON_KEYS, makeItem, xpFor } from './Rules.js';
+import { MOBS, MAX_LEVEL, RARITIES, SLOT_KEYS, WEAPON_KEYS, makeItem, xpPay } from './Rules.js';
 
 /** Sammelbares in der Natur; gold: Wert je Stück beim Händler (wächst leicht mit dem Level) */
 export const FORAGE = {
@@ -144,10 +144,10 @@ export function offerOf(sites, key, hero) {
     if (q) {
       const at = Math.min(hero.level, chapter.level + 6),
         last = hero.story === STORY.length - 1;
-      return { ...base, ...q, need: 1, story: hero.story, gold: Math.round((90 + at * 34) * STORY_PAY), xp: Math.round(xpFor(at) * 0.8 * STORY_PAY), item: last ? 5 : hero.level >= 20 ? 4 : hero.level >= 8 ? 3 : 2, potion: 3, gems: last ? 6 : 1 + (hero.story >> 2) };
+      return { ...base, ...q, need: 1, story: hero.story, gold: Math.round((90 + at * 34) * STORY_PAY), xp: Math.round(xpPay(at) * 0.8 * STORY_PAY), item: last ? 5 : hero.level >= 20 ? 4 : hero.level >= 8 ? 3 : 2, potion: 3, gems: last ? 6 : 1 + (hero.story >> 2) };
     }
   }
-  const pay = (gold, xp, at = l) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpFor(at) * xp) });
+  const pay = (gold, xp, at = l) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpPay(at) * xp) });
   switch (plan[round % plan.length]) {
     case 'hunt': {
       const pool = game(sites, site, zone);

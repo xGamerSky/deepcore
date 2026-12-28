@@ -6,7 +6,7 @@ import { Vector3, Matrix } from '../core/babylon.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { BLOCKS } from '../world/BlockRegistry.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
-import { escapeHtml, fmt } from '../core/util.js';
+import { escapeHtml, fmtDist } from '../core/util.js';
 
 export const PING_S = 15;
 const RANGE = 90;
@@ -86,7 +86,7 @@ export class Pings {
       p.el.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
       p.el.classList.toggle('edge', edge);
       p.el.style.opacity = Math.min(1, p.ttl / 1.5);
-      const d = fmt(Math.round(Vector3.Distance(pos, cam.position))) + ' m';
+      const d = fmtDist(Vector3.Distance(pos, cam.position));
       if (p.d !== d) p.el.lastChild.textContent = p.d = d;
       return true;
     });

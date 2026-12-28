@@ -25,15 +25,18 @@ export const GameConfig = {
    */
   world: {
     /**
-     * Abbaubare Voxel-Welt (seit 0.6) mit Biomen und Bäumen – 24 × 24 km, praktisch endlos:
+     * Abbaubare Voxel-Welt (seit 0.6) mit Biomen und Bäumen, seit 0.13.2 ohne spürbaren Rand (500 km in jede
+     * Richtung, mehr geben die Schlüssel der Chunks nicht her, siehe Chunk.js):
      * Chunks entstehen erst beim Erkunden aus dem Seed (wie in Minecraft), gespeichert werden nur Änderungen.
      * Seit 0.6.13 geht die Welt auch hinter der Basis weiter (keine unsichtbare Wand mehr);
      * die Basis selbst schützt eine Schutzzone (BaseZone.js). Landgrenzen gibt es seit 0.6.22 nicht mehr.
      */
-    minX: -12000,
-    maxX: 11999,
-    minZ: -24000,
-    maxZ: 11999,
+    minX: -500000,
+    maxX: 499999,
+    minZ: -500000,
+    maxZ: 499999,
+    /** Weltrand bis 0.13.1: Welten von damals (meta.gen < 10) behalten davor ihr Gelände, dahinter geht es weiter */
+    oldRim: { minX: -12000, maxX: 11999, minZ: -24000, maxZ: 11999 },
     /** Alte Weltkante (bis 0.6.12) – Bezug für Basis, Tor und den flachen Streifen davor */
     baseZ: 31,
     /** Das alte, feste Grundstück (320 × 320 m) – Gelände alter Welten */
@@ -43,7 +46,7 @@ export const GameConfig = {
     /** Bis zu dieser Höhe lässt sich bauen (die höchsten Berge reichen bis gut 100 m) */
     buildTop: 160,
     /** Bewegungsgrenzen = Weltrand */
-    roam: { minX: -12000, maxX: 11999, minZ: -24000, maxZ: 11999 },
+    roam: { minX: -500000, maxX: 499999, minZ: -500000, maxZ: 499999 },
     spawn: { x: 0.5, y: 0.05, z: 37.5, yaw: Math.PI },
   },
 

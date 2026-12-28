@@ -194,7 +194,7 @@ export class WorldState {
          *  4 = tiefe Schichten bis 25.000 m, 5 = viermal so große Biome (beides seit 0.10),
          *  6 = klar getrennte Biome (seit 0.10.9), 7 = verlassene Minen, Kristallhöhlen und Ruinen (seit 0.11),
          *  8 = Bauwerke und Spuren an der Oberfläche (seit 0.12), 9 = auch auf Terra (seit 0.13),
-         *  10 = im Abenteuer ragt nichts mehr in den ersten Dungeon hinein (seit 0.13.2) */
+         *  10 = kein Weltrand mehr, und im Abenteuer ragt nichts in den ersten Dungeon hinein (seit 0.13.2) */
         gen: 10,
         createdAt: now,
         rev: 0,

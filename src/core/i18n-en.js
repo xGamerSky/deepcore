@@ -64,7 +64,7 @@ Eigenheit|Trait
 Jeder dritte Schlag trifft weiter und 60 % härter|Every third hit reaches further and hits 60 % harder
 Unterbricht Gegner beim Ausholen|Interrupts enemies as they wind up
 Vergiftet Gegner; von hinten doppelter Schaden|Poisons enemies; double damage from behind
-Kopftreffer: 60 % mehr Schaden|Headshots: 60 % more damage
+Kopftreffer: 50 % mehr Schaden|Headshots: 50 % more damage
 Setzt Gegner in Brand|Sets enemies on fire
 Vergiftet|Poisoned
 ☠️ Vergiftet|☠️ Poisoned
@@ -1129,6 +1129,7 @@ Gekaufte Bausätze liegen im gemeinsamen Lager. Platzieren mit|Purchased kits ar
 . Maschinen brauchen|. Machines need
 – stellt ein Windrad oder einen Kohlegenerator dazu. Förderbänder und Erzsortierer gibt es unter „Ausrüstung“.|– put up a wind turbine or coal generator. Conveyors and ore sorters are under “Gear”.
 ✓ Gespeichert|✓ Saved
+✓ Lokale Weltkopie aktuell|✓ Local world copy up to date
 Noch nicht gespeichert|Not saved yet
 gerade eben|just now
 Einzelspieler (Lobby geschlossen)|Single player (lobby closed)
@@ -1711,8 +1712,8 @@ Grabe ein Fossil aus.|Dig up a fossil.
 Alte Schule|Old school
 Die Antwort|The answer
 42 – die Antwort auf die Frage nach dem Leben, dem Universum und dem ganzen Rest.|42 – the answer to life, the universe and everything.
-Am Ende der Welt|At the end of the world
-Du bist bis an den Rand der Welt gelaufen.|You walked to the edge of the world.
+Weit gereist|Well travelled
+Du hast dich 12 km vom Startpunkt entfernt.|You travelled 12 km from the starting point.
 Dachdecker|Roofer
 Du standest auf dem Dach des Shops.|You stood on the shop's roof.
 Baumkrone|Treetop
@@ -3170,6 +3171,11 @@ export const EN_PATTERNS = [
   [/^(\d+) h (\d+) min$/, '$1 h $2 min'],
   [/^Gespeichert vor (.+) · rev (\d+)$/, 'Saved $1 ago · rev $2'],
   [/^gerade eben · rev (\d+)$/, 'just now · rev $1'],
+  [/^vor (\d+) (s|min|h)$/, '$1 $2 ago'],
+  [/^vor (\d+) (s|min|h) · rev (\d+)$/, '$1 $2 ago · rev $3'],
+  [/^gespeichert (.+) · zuletzt gehostet von (.+) · rev (\d+)$/, (at, who, rev) => `saved ${t(at)} · last hosted by ${who} · rev ${rev}`],
+  [/^Kopien bei Mitspielern: (.+)$/, 'Copies with other players: $1'],
+  [/^⚠ Wiederherstellungspunkt mit neuerem Stand \(rev (\d+), (.+)\) – evtl\. nach Absturz\.$/, (rev, at) => `⚠ Recovery point with a newer state (rev ${rev}, ${t(at).replace(/^vor (.+)/, '$1 ago')}) – possibly after a crash.`],
   [/^(\d+) m entfernt$/, '$1 m away'],
   [/^(.+) m Höhe$/, '$1 m height'],
   [/^von (.+)$/, 'by $1'],

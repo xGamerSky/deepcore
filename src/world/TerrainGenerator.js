@@ -123,6 +123,8 @@ export class TerrainGenerator {
     this.maxX = w.maxX;
     this.minZ = w.minZ;
     this.maxZ = w.maxZ;
+    /** gen 10: Die Welt geht überall weiter; ältere hatten bei 12 bzw. 24 km einen Rand */
+    this.oldRim = this.genVersion < 10 ? w.oldRim : null;
     /** alte Weltkante (bis 0.6.12): davor bleibt das Gelände wie bisher, dahinter liegt die Basis */
     this.baseZ = w.baseZ;
     this.coreDepth = planet.coreDepth || w.coreDepth;
@@ -139,6 +141,32 @@ export class TerrainGenerator {
     this.places = this.genVersion >= 7 ? new Places(this) : null;
     /** gen 8: Bauwerke und Spuren an der Oberfläche */
     this.sites = opt.adventure && this.terra ? new AdventureSites(this) : hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
+  }
+
+  /**
+   * Abstand zum Weltrand. In älteren Welten zählt auch ihr früherer Rand, von innen wie von außen: Davor bleibt das
+   * Gelände genau, wie es war, dahinter steigt es sanft wieder an.
+   */
+  rim(x, z) {
+    const far = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z),
+      R = this.oldRim;
+    if (!R) return far;
+    const d = Math.min(x - R.minX, R.maxX - x, z - R.minZ, R.maxZ - z);
+    return Math.min(far, d >= 0 ? d : -1 - d);
+  }
+
+  /** Liegt (x, z) jenseits des früheren Weltrands? (nur ältere Welten) */
+  beyond(x, z) {
+    const R = this.oldRim;
+    return !!R && (x < R.minX || x > R.maxX || z < R.minZ || z > R.maxZ);
+  }
+
+  /**
+   * Orte: Eine Rasterzelle (Ecke x0, z0), durch die der frühere Rand läuft, sucht ihren Platz weiter nur davor.
+   * Sonst rückten Dörfer und Burgen bestehender Welten an eine andere Stelle.
+   */
+  strays(x, z, x0, z0, cell) {
+    return this.beyond(x, z) && !this.beyond(Math.max(x0, Math.min(x0 + cell - 1, 0)), Math.max(z0, Math.min(z0 + cell - 1, 0)));
   }
 
   /** Liegt (x,z) im alten Grundstück einer Welt von vor 0.6? Dort bleibt das alte Gelände. */
@@ -246,7 +274,7 @@ export class TerrainGenerator {
    */
   pondDepth(x, z) {
     if (!this.inBounds(x, z)) return 0;
-    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 4);
+    const edge = Math.min(this.rim(x, z), this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 4);
     if (edge < 8) return 0;
     if (Math.abs(x) < 16 && z > 6 && z < 90) return 0;
     const n = noise2(x / 26, z / 26, this.seed + 33);
@@ -339,7 +367,7 @@ export class TerrainGenerator {
 
   /** Höhe des obersten festen Blocks einer Spalte */
   surfaceTop(x, z) {
-    const edge = Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.relief ? 1e9 : this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 3);
+    const edge = Math.min(this.rim(x, z), this.relief ? 1e9 : this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 3);
     if (edge < 4) return -1; // zum Rand hin flach (Anschluss an die Umgebung)
     const n = fbm2(x / 15, z / 15, this.seed + 1);
     let h = Math.floor((n - 0.36) * 10); // 0..2
@@ -699,7 +727,7 @@ export class TerrainGenerator {
     if (this.places?.clears(x, z) || this.sites?.clears(x, z)) return true;
     if (this.legacyAt(x, z)) return true;
     if (x > -44 && x < 43 && z > -44 && z < 80) return true; // Start-Grundstück (−32…31) mit Rand und die Basis dahinter
-    return Math.min(x - this.minX, this.maxX - x, z - this.minZ, this.maxZ - z, this.bandEdge(z)) < 4;
+    return Math.min(this.rim(x, z), this.bandEdge(z)) < 4;
   }
 
   /** Baumarten eines Bioms (ab gen 5 mit den neuen Arten) */
@@ -781,7 +809,7 @@ export class TerrainGenerator {
 
   /** Blöcke eines Baums als flache Liste [x,y,z,id, …] (zwischengespeichert) */
   treeBlocks(cx, cz) {
-    const k = cx * 100000 + cz;
+    const k = cx * 1048576 + cz;
     let list = this.treeCache.get(k);
     if (list) return list;
     list = [];

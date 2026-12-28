@@ -4,7 +4,7 @@
  */
 import { BLOCKS } from '../world/BlockRegistry.js';
 import {
-  COACH_CALM, farePrice, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpFor,
+  COACH_CALM, farePrice, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpPay,
 } from './Rules.js';
 import {
   FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
@@ -611,8 +611,8 @@ export class TownHost {
           this.a.say(pl, { t: 'quest', op: 'step', q });
         }
       if (won) this.homes.gain(pl, s.key, FAME_RAID);
-      this.a.say(pl, { t: 'raidEnd', won: !!won, gold, mat, items, xp: Math.round(xpFor(h.level) * 0.35 * k) });
-      this.a.gainXp(pl, Math.round(xpFor(h.level) * 0.35 * k));
+      this.a.say(pl, { t: 'raidEnd', won: !!won, gold, mat, items, xp: Math.round(xpPay(h.level) * 0.35 * k) });
+      this.a.gainXp(pl, Math.round(xpPay(h.level) * 0.35 * k));
       this.a.send(pl);
     }
   }

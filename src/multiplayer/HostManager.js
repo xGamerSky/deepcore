@@ -2574,8 +2574,8 @@ export class HostManager {
       if (st.waypoints.length === before) return;
     } else if (msg.op === 'add') {
       const x = Math.floor(+msg.x), y = Math.floor(+msg.y), z = Math.floor(+msg.z);
-      // ganze Welt (24 × 36 km, bis zum Kern) und etwas Umland
-      if (![x, y, z].every(Number.isFinite) || Math.abs(x) > 30000 || Math.abs(z) > 30000 || y < -26000 || y > 500) return;
+      // ganze Welt bis zum Kern und etwas Umland
+      if (![x, y, z].every(Number.isFinite) || Math.abs(x) > 510000 || Math.abs(z) > 510000 || y < -26000 || y > 500) return;
       if (st.waypoints.length >= 40) return this.fail(pl.id, 'Höchstens 40 Wegpunkte – lösche erst einen alten.');
       const n = String(msg.n || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24) || 'Wegpunkt';
       st.waypoints.push({ id: uid('w').slice(0, 9), n, x, y, z, c: WP_COLORS[st.waypoints.length % WP_COLORS.length], by: pl.name });

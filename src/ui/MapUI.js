@@ -290,15 +290,18 @@ function draw(game, canvas) {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // Weltgrenze (Ende der abbaubaren Welt)
-  const B = GameConfig.world;
-  const [bx0, bz0] = at(B.minX, B.minZ);
-  const [bx1, bz1] = at(B.maxX + 1, B.maxZ + 1);
-  ctx.strokeStyle = 'rgba(255,210,63,0.8)';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 5]);
-  ctx.strokeRect(bx0, bz0, bx1 - bx0, bz1 - bz0);
-  ctx.setLineDash([]);
+  // Weltgrenze (Ende der abbaubaren Welt); nur der sichtbare Teil, denn sie ist viele hundert Kilometer lang
+  const B = GameConfig.world,
+    clip = (v, m) => Math.max(-40, Math.min(m + 40, v));
+  const [bx0, bz0] = at(B.minX, B.minZ).map((v, i) => clip(v, i ? H : W));
+  const [bx1, bz1] = at(B.maxX + 1, B.maxZ + 1).map((v, i) => clip(v, i ? H : W));
+  if (bx0 > -40 || bz0 > -40 || bx1 < W + 40 || bz1 < H + 40) {
+    ctx.strokeStyle = 'rgba(255,210,63,0.8)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 5]);
+    ctx.strokeRect(bx0, bz0, bx1 - bx0, bz1 - bz0);
+    ctx.setLineDash([]);
+  }
 
   // Stromkabel
   const machines = game.state.machines;

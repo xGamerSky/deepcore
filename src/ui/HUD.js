@@ -8,7 +8,7 @@
 import { activeWaypoint } from './MapUI.js';
 import { regionMood } from '../adventure/Regions.js';
 import { weatherDef, windSpeed, WIND_CUT_IN } from '../world/WeatherState.js';
-import { fmt, fmtDec, fmtAgo, escapeHtml } from '../core/util.js';
+import { fmt, fmtDec, fmtDist, fmtAgo, escapeHtml } from '../core/util.js';
 import { layerAtDepth, resourceName, resourceColor, resourceValue } from '../world/BlockRegistry.js';
 import { netWorth, itemsValue, tradeable } from '../resources/Economy.js';
 import { playerStats, GEAR } from '../progression/UpgradeManager.js';
@@ -289,11 +289,11 @@ export class HUD {
     for (const m of g.adventure?.town.marks() || []) put(deg(Math.atan2(m.x - pl.pos.x, -(m.z - pl.pos.z))), `<b style="color:${m.c}">${m.icon}</b>`, 'wp active');
     // Markierungen der Spieler, Meteoriten
     for (const p of g.pings.list) put(deg(Math.atan2(p.x - pl.pos.x, -(p.z - pl.pos.z))), `<b style="color:${escapeHtml(p.c)}">◆</b>`, 'wp');
-    let target = `${g.adventure ? escapeHtml(g.adventure.hero.home?.n || 'Startdorf') : 'Basis'} ${dist > 3 ? fmt(Math.round(dist)) + ' m' : 'hier'}`;
+    let target = `${g.adventure ? escapeHtml(g.adventure.hero.home?.n || 'Startdorf') : 'Basis'} ${dist > 3 ? fmtDist(dist) : 'hier'}`;
     if (act) {
       const dd = Math.round(Math.hypot(act.x + 0.5 - pl.pos.x, act.z + 0.5 - pl.pos.z));
       const dy = Math.round(act.y - pl.pos.y);
-      target = `<span style="color:${act.c}">📍 ${escapeHtml(act.n)} ${dd > 1 ? fmt(dd) + ' m' : 'hier'}${Math.abs(dy) > 1 ? ` (${dy > 0 ? '↑' : '↓'}${Math.abs(dy)} m)` : ''}</span>`;
+      target = `<span style="color:${act.c}">📍 ${escapeHtml(act.n)} ${dd > 1 ? fmtDist(dd) : 'hier'}${Math.abs(dy) > 1 ? ` (${dy > 0 ? '↑' : '↓'}${Math.abs(dy)} m)` : ''}</span>`;
     }
     return `<div class="cstrip">${marks.join('')}<i class="cneedle"></i></div>
       <div class="cinfo">${names[Math.round(f / 45) % 8]} ${Math.round(f)}° · ${target}${pl.depth > 0 ? ` · ${pl.depth} m tief` : ''}</div>`;
