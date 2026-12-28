@@ -97,13 +97,15 @@ function reach(a, b) {
   return pa && pb ? REACH.pole : pa || pb ? REACH.poleOther : REACH.direct;
 }
 
-let _topo = { sig: '', nets: [], netOf: new Map(), edges: [] };
+/** Netze je Maschinenliste: der Host wechselt in jedem Bild zwischen den Planeten seiner Mitspieler */
+const _topos = new WeakMap();
 
 /** Topologie (wer hängt an welchem Netz, Kabel) – nur neu berechnen, wenn sich Maschinen ändern */
 function topology(machines) {
   let sig = '';
   for (const m of machines.values()) sig += `${m.id}:${m.x}:${m.z}:${m.baseY}:${m.ug ? 1 : 0}|`;
-  if (sig === _topo.sig) return _topo;
+  const old = _topos.get(machines);
+  if (old?.sig === sig) return old;
   const nodes = [...machines.values()].filter((m) => MACHINES[m.type] && !m.ug);
   const parent = nodes.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
@@ -134,8 +136,9 @@ function topology(machines) {
     net.ids.push(m.id);
     netOf.set(m.id, net);
   });
-  _topo = { sig, nets: [...byRoot.values()], netOf, edges };
-  return _topo;
+  const topo = { sig, nets: [...byRoot.values()], netOf, edges };
+  _topos.set(machines, topo);
+  return topo;
 }
 
 /** Leistung eines Generators (kW) gerade jetzt */

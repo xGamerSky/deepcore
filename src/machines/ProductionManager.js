@@ -159,7 +159,7 @@ export class ProductionManager {
     if (!(sl.akku > 0)) return false;
     sl.akku--;
     if (sl.akku <= 0) delete sl.akku;
-    if (m.bat !== undefined) {
+    if (Number.isFinite(m.bat)) {
       m.out = m.out || {};
       m.out.akku_leer = (m.out.akku_leer || 0) + 1; // der alte, leere Akku
     }
@@ -321,13 +321,14 @@ export class ProductionManager {
     m.progress = (m.progress || 0) + dt;
     while (made < maxBars) {
       if (!m.cur) {
-        if (storeUsed(m) >= storeCap(m)) {
+        const { recipe, reason } = pickRecipe(m.recipe || 'auto', sl, recipesFor(m.type));
+        // Speicher voll: weiter geht es nur, wenn das Erzeugnis auf ein freies Band kann
+        if (storeUsed(m) >= storeCap(m) && this.hooks.outputBlocked?.(m, recipe?.key) !== null) {
           m.status = 'blocked';
           m.reason = `Speicher voll (${storeCap(m)} Stück) – entnehmen, per Band ableiten oder Speicher ausbauen`;
           m.progress = 0;
           break;
         }
-        const { recipe, reason } = pickRecipe(m.recipe || 'auto', sl, recipesFor(m.type));
         if (!recipe) {
           m.status = 'blocked';
           m.reason = reason;

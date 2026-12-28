@@ -3525,10 +3525,10 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 .ah { position: absolute; left: 50%; top: 50%; width: 460px; height: 460px; margin: -230px; transform: rotate(var(--a)); background: radial-gradient(ellipse 120px 26px at 50% 12px, rgba(255, 50, 35, 0.95), transparent 72%); animation: ahout 0.7s forwards; }
 @keyframes ahout { to { opacity: 0; } }
 #adv-msg { position: absolute; left: 50%; top: calc(50% + 60px); transform: translateX(-50%); font-size: 18px; font-weight: 800; text-shadow: 0 2px 3px #000; }
-.am { animation: amup 0.9s forwards; }
-.am.dodge { color: #cfe8ff; }
-.am.heal { color: #6dffb0; }
-.am.warn { color: #ffb0a6; }
+#adv-msg .am { animation: amup 0.9s forwards; }
+#adv-msg .am.dodge { color: #cfe8ff; }
+#adv-msg .am.heal { color: #6dffb0; }
+#adv-msg .am.warn { color: #ffb0a6; }
 @keyframes amup { 60% { opacity: 1; } to { opacity: 0; transform: translateY(-16px); } }
 #adv-loot { position: absolute; right: 14px; top: 42%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .al { display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 6px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); animation: alin 0.25s; transition: opacity 0.4s; }
@@ -3635,7 +3635,7 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 .adv-bar.boss { width: 170px; font-size: 14.5px; }
 .af.boss { width: 460px; border-color: #ff5a3d; box-shadow: 0 0 22px rgba(255, 70, 40, 0.35); }
 .af.boss .af-b { height: 15px; }
-.am.counter { color: #ffe27a; }
+#adv-msg .am.counter { color: #ffe27a; }
 .adv-tag { position: absolute; left: 0; top: 0; text-align: center; font-weight: 700; font-size: 13px; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; }
 .adv-tag b { display: block; font-size: 38px; line-height: 0.95; font-weight: 900; -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.65); }
 .adv-tag b:empty { display: none; }
@@ -3661,12 +3661,12 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 .abn.good b { color: #ffe27a; }
 .abn.warn b { color: #ff9a6a; }
 .abn.bad b { color: #ff7a5c; }
-.ar { width: 340px; padding: 8px 14px 10px; text-align: center; border-radius: 12px; background: var(--bg); border: 1px solid #ff9a3d; }
+#adv-raid .ar { width: 340px; padding: 8px 14px 10px; text-align: center; border-radius: 12px; background: var(--bg); border: 1px solid #ff9a3d; }
 .ar-t { font-weight: 800; font-size: 16px; }
 .ar-s { font-size: 13.5px; color: #ffc79a; }
 .ar-b { height: 11px; margin-top: 6px; border-radius: 6px; overflow: hidden; background: rgba(0, 0, 0, 0.6); }
 .ar-b i { display: block; height: 100%; background: linear-gradient(180deg, #ffc061, #e07a20); transition: width 0.3s; }
-.ar.lost { border-color: #ff4a3d; }
+#adv-raid .ar.lost { border-color: #ff4a3d; }
 .rew { display: inline-block; min-width: 330px; padding: 16px 26px; border-radius: 16px; background: var(--bg); border: 1px solid #c8913a; animation: rewin 5.2s forwards; }
 .rew h2 { margin: 0 0 8px; color: #ffe27a; }
 @keyframes rewin { 0% { opacity: 0; transform: translateY(24px); } 6%, 90% { opacity: 1; transform: none; } 100% { opacity: 0; } }

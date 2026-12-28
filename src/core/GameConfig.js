@@ -40,6 +40,8 @@ export const GameConfig = {
     plot: { minX: -160, maxX: 159, minZ: -288, maxZ: 31 },
     /** Tiefe des unzerstörbaren Planetenkerns (in Metern / Blöcken) */
     coreDepth: 3000,
+    /** Bis zu dieser Höhe lässt sich bauen (die höchsten Berge reichen bis gut 100 m) */
+    buildTop: 160,
     /** Bewegungsgrenzen = Weltrand */
     roam: { minX: -12000, maxX: 11999, minZ: -24000, maxZ: 11999 },
     spawn: { x: 0.5, y: 0.05, z: 37.5, yaw: Math.PI },

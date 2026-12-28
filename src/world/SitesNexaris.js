@@ -99,7 +99,8 @@ function circle(b, r) {
   b.box(-3, -7, -6, 3, -2, 1, (x, y, z) => (abs(x) === 3 || z === -6 || z === 1 || y === -7 || y === -2 ? (b.rnd(x, y, z) < 0.12 ? 'lumenrock' : 'resonite') : null));
   b.box(-2, -7, 0, 2, -1, 6, (x, y, z) => (y === -7 && z < 1 ? undefined : z < 1 && abs(x) < 2 ? null : 'voidstone'));
   for (let i = 0; i <= 5; i++) b.box(-1, i - 6, i, 1, -1, i, (x, y) => (y === i - 6 ? 'resonite' : null));
-  b.box(-1, -6, -1, 1, -3, 0, null);
+  // Durchgang zur Kammer; die unterste Stufe bleibt stehen, sonst kommt man nicht mehr hinauf
+  b.box(-1, -6, -1, 1, -3, 0, (x, y, z) => (y === -6 && z === 0 ? 'resonite' : null));
   for (const [x, z] of [[-2, -5], [2, -5]]) b.set(x, -6, z, 'crystal_teal');
   b.set(0, -6, -5, 'marble');
   b.set(0, -5, -5, 'treasure');

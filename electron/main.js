@@ -11,6 +11,7 @@
  * Updates: Beim Start prüft die App (installierte Windows-Version) auf GitHub-Releases, ob es eine
  * neue Version gibt, lädt sie herunter, installiert sie und startet neu – bevor das Spiel öffnet.
  * Ohne Internet oder bei Fehlern geht es nach kurzer Wartezeit einfach mit der aktuellen Version weiter.
+ * Kommt das Update erst danach an, wird es beim Beenden installiert.
  */
 import { app, BrowserWindow, dialog, shell, ipcMain } from 'electron';
 import path from 'node:path';
@@ -122,6 +123,8 @@ function checkForUpdates() {
     });
     autoUpdater.on('download-progress', (p) => splashStatus(`Update wird geladen … ${Math.round(p.percent)} %`, p.percent));
     autoUpdater.on('update-downloaded', (info) => {
+      // Die Wartezeit war um, das Spiel läuft schon: nicht mittendrin beenden (autoInstallOnAppQuit installiert beim Schließen)
+      if (finished) return log('info', `Update ${info.version} geladen – wird beim Beenden installiert`);
       log('info', `Update ${info.version} geladen – installiere`);
       splashStatus(`Installiere Version ${info.version} …`, 100);
       done(true);
@@ -189,7 +192,17 @@ async function createWindow() {
     const text = e.message ?? '';
     if (lvl === 'warning' || lvl === 'error' || lvl >= 2) log(lvl === 'warning' || lvl === 2 ? 'warn' : 'error', `${text} (${e.sourceId || ''}:${e.lineNumber || ''})`);
   });
-  win.webContents.on('render-process-gone', (_e, d) => log('error', `Spielprozess beendet: ${d.reason} (Code ${d.exitCode})`));
+  // Stürzt der Spielprozess ab (z. B. Arbeitsspeicher voll), bliebe das Fenster leer: neu laden, das Spiel meldet es dann.
+  // Beim zweiten Mal kurz hintereinander fragen, damit daraus keine Endlosschleife wird
+  let lastCrash = -Infinity;
+  win.webContents.on('render-process-gone', (_e, d) => {
+    log('error', `Spielprozess beendet: ${d.reason} (Code ${d.exitCode})`);
+    if (d.reason === 'clean-exit' || !win) return;
+    const again = performance.now() - lastCrash < 60000;
+    lastCrash = performance.now();
+    if (again && dialog.showMessageBoxSync(win, { type: 'error', title: 'DEEPCORE', message: 'Das Spiel ist erneut abgestürzt.', detail: `Dein letzter Speicherstand ist noch da. Was passiert ist, steht in\n${LOG_FILE}`, buttons: ['Neu starten', 'Beenden'], cancelId: 1 }) === 1) return app.quit();
+    setTimeout(() => win?.loadURL(`http://127.0.0.1:${PORT}/#absturz`).catch((e) => log('error', 'Neu laden: ' + e.message)), 500);
+  });
   win.webContents.on('unresponsive', () => log('warn', 'Spiel reagiert nicht'));
 
   // Externe Links im Standardbrowser öffnen

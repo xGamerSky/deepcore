@@ -4,7 +4,7 @@
  * (aus dem Rucksack oder dem Lager) oder per Förderband ein, Barren & Akkus nehmt ihr heraus.
  */
 import { PICKUP_GROUPS, PICKUP_PRESETS, pickupAllowed, pickupKeys, presetSkip } from '../player/PickupFilter.js';
-import { machineStats, MACHINES, machineDemand, MINER_UPGRADE, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, tankCap, upgradable, batteryCap, batteryKw, DRILL_HEADS, HEAD_MIN_LEVEL, HEAD_POWER } from '../machines/MachineRegistry.js';
+import { machineStats, machineSpent, MACHINES, machineDemand, upgradeHelps, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, tankCap, upgradable, batteryCap, batteryKw, DRILL_HEADS, HEAD_MIN_LEVEL, HEAD_POWER } from '../machines/MachineRegistry.js';
 import { windSpeed, solarFactor, WIND_CUT_IN } from '../world/WeatherState.js';
 import { RECIPE_BY_KEY, recipeGain, recipesFor, haveOf, groupKeys } from '../machines/Smelting.js';
 import { FLUID_NAMES, COOL_LPS, COOL_BOOST, coolable, pumpRate } from '../machines/FluidNet.js';
@@ -22,6 +22,29 @@ const fmtSec = (s) => (s >= 60 ? `${+(s / 60).toFixed(1)} min` : `${s} s`);
 /** Restzeit als m:ss */
 const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')} min`;
 const icon = (k) => `<img class="ci" src="${resIcon(k) || itemIcon(k) || ''}" alt="">`;
+
+/**
+ * Maschine abbauen ([X] oder im Fenster). Der Bausatz kommt zurück. Was in Ausbaustufen, Speicher und Bohrköpfen steckt, ist weg:
+ * Dann vorher fragen, bei einer voll ausgebauten Anlage sind das Hunderte Millionen.
+ * @returns {Promise<boolean>} false = doch nicht abbauen
+ */
+export async function removeMachine(game, id) {
+  const m = game.state.machines.get(id);
+  if (!m) return true;
+  const heads = DRILL_HEADS.slice(0, m.head || 0).reduce((n, h) => n + (h.cost.credits || 0), 0);
+  const lost = machineSpent(m).credits - machineSpent({ type: m.type }).credits + heads;
+  if (lost > 0) {
+    const ok = await game.ui.confirm({
+      title: 'Ausgebaute Maschine abbauen?',
+      html: `<p><b>${escapeHtml(MACHINES[m.type].name)}</b></p><p>Der Bausatz kommt zurück ins Lager. Die Verbesserungen für <b>${fmt(lost)} ¢</b> gehen dabei verloren.</p>`,
+      ok: 'Trotzdem abbauen',
+      danger: true,
+    });
+    if (!ok) return false;
+  }
+  game.net.sendToHost({ t: 'removeMachine', id });
+  return true;
+}
 
 export function openMachine(game, machineId) {
   const m0 = game.state.machines.get(machineId);
@@ -57,14 +80,16 @@ export function openMachine(game, machineId) {
       const st = machineStats(m);
       if (kind !== 'rocket' && !upgradable(m)) return '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
       if (kind === 'rocket') return (m.stage || 0) ? '' : '<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>';
-      const can = game.state.economy.credits >= st.upgradeCost && (m.level || 0) < 10;
-      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', battery: '+50 % Speicher', pump: '+40 % Fördermenge', tank: '+50 % Fassungsvermögen' }[kind] || 'Doppelte Kraft';
+      const lvl = m.level || 0,
+        more = lvl < 10 && upgradeHelps(m),
+        can = more && game.state.economy.credits >= st.upgradeCost;
+      const label = { smelter: '+50 % Tempo', generator: '+40 % Leistung', wallbox: '+40 % Ladeleistung', battery: '+50 % Speicher', pump: '+40 % Fördermenge', tank: '+50 % Fassungsvermögen' }[kind] || (more && machineStats({ ...m, level: lvl + 1 }).power < st.power * 1.9 ? 'Mehr Kraft' : 'Doppelte Kraft');
       return `<button class="danger" data-act="remove">Abbauen (Bausatz zurück)</button>
-        <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${label} · ${fmt(st.upgradeCost)} ¢</button>`;
+        <button class="primary" data-act="upgrade" ${can ? '' : 'disabled'}>${more ? `${label} · ${fmt(st.upgradeCost)} ¢` : 'Voll ausgebaut'}</button>`;
     },
     actions: {
       rstage: () => game.net.sendToHost({ t: 'rstage', id: machineId }),
-      rfuel: () => game.net.sendToHost({ t: 'rfuel', id: machineId, have: game.playerState.inventory.rocket_fuel || 0 }),
+      rfuel: () => game.net.sendToHost({ t: 'rfuel', id: machineId, have: game.inventory.claim({ rocket_fuel: game.playerState.inventory.rocket_fuel || 0 }, 'rfueled').rocket_fuel || 0 }),
       rdest: (k) => game.net.sendToHost({ t: 'rdest', id: machineId, planet: k }),
       rseat: (on) => {
         game.net.sendToHost({ t: 'rseat', id: machineId, on: on === '1' });
@@ -89,9 +114,9 @@ export function openMachine(game, machineId) {
         game.net.sendToHost({ t: 'mhead', id: machineId });
         game.sound.play('ui');
       },
-      remove: () => {
-        game.net.sendToHost({ t: 'removeMachine', id: machineId });
-        game.ui.closePanel();
+      remove: async () => {
+        if (await removeMachine(game, machineId)) game.ui.closePanel();
+        else if (game.running) openMachine(game, machineId);
       },
       recipe: (r) => {
         game.net.sendToHost({ t: 'machineRecipe', id: machineId, recipe: r });
@@ -100,9 +125,12 @@ export function openMachine(game, machineId) {
       // arg = key:n:src  (src = inv | storage)
       put: (arg) => {
         const [k, n, src] = String(arg).split(':');
-        const have = src === 'storage' ? game.state.economy.storage[k] || 0 : game.playerState.inventory[k] || 0;
+        const have = src === 'storage' ? game.state.economy.storage[k] || 0 : game.inventory.spare(k);
         const amount = Math.min(n === 'all' ? have : +n, have);
-        if (amount > 0) game.net.sendToHost({ t: 'mslot', id: machineId, op: 'put', key: k, n: amount, src });
+        if (amount > 0) {
+          if (src !== 'storage') game.inventory.claim({ [k]: amount }, 'slotPut');
+          game.net.sendToHost({ t: 'mslot', id: machineId, op: 'put', key: k, n: amount, src });
+        }
         game.sound.playFx(amount > 0 ? 'slotin' : 'click');
       },
       storeUp: () => {
@@ -164,11 +192,13 @@ export function quickTransfer(game, machineId) {
   const spec = slotSpec(m);
   const inv = game.playerState.inventory;
   const put = [];
-  for (const [k, have] of Object.entries(inv)) {
-    const cap = spec.accepts(k);
+  for (const k of Object.keys(inv)) {
+    const cap = spec.accepts(k),
+      have = game.inventory.spare(k);
     if (!cap || !(have > 0)) continue;
     const n = Math.min(have, cap - (m.slots?.[k] || 0));
     if (n > 0) {
+      game.inventory.claim({ [k]: n }, 'slotPut');
       game.net.sendToHost({ t: 'mslot', id: machineId, op: 'put', key: k, n, src: 'inv' });
       put.push(`${n}× ${resourceName(k)}`);
     }
@@ -356,13 +386,14 @@ function batteryHtml(game, m) {
 
 function minerHtml(game, m) {
   const st = machineStats(m);
+  const next = (m.level || 0) < 10 ? machineStats({ ...m, level: (m.level || 0) + 1 }).power : 0;
   return `<h3 style="margin:0 0 6px">${escapeHtml(st.def.name)} <span class="muted" style="font-weight:400">Stufe ${m.level || 0}${m.ug ? ' · unter Tage' : ''}</span></h3>
     <div class="muted" style="font-size:13px;margin-bottom:10px">${escapeHtml(st.def.desc)}</div>
     <table class="list">
       <tr><td>Status</td><td class="num">${statusTxt(game, m)}</td></tr>
       <tr><td>Arbeitstiefe</td><td class="num">${m.baseY - m.headY} m (max. ${st.def.maxDepth} m)</td></tr>
       <tr><td>Abgebaute Blöcke</td><td class="num">${fmt(m.mined || 0)}</td></tr>
-      <tr><td>Abbaukraft</td><td class="num">${fmtDec(st.power)} HP/s${(m.level || 0) < 10 ? ` <span class="muted">→ ${fmtDec(st.power * MINER_UPGRADE)} nach Upgrade</span>` : ''}</td></tr>
+      <tr><td>Abbaukraft</td><td class="num">${fmtDec(st.power)} HP/s${next > st.power ? ` <span class="muted">→ ${fmtDec(next)} nach Upgrade</span>` : ''}</td></tr>
       <tr><td>Härtestufe</td><td class="num">${st.tier}${st.def.heads && st.tier >= st.def.maxTier ? (st.head < DRILL_HEADS.length ? ` <span class="muted">→ ${st.tier + 1} mit Bohrkopf</span>` : ' (max.)') : st.tier >= st.def.maxTier ? ' (max.)' : ` <span class="muted">→ ${st.tier + 1} ab Stufe ${(st.tier + 1 - st.def.tier) * 2}</span>`}</td></tr>
       <tr><td>Stromversorgung</td><td class="num">${powerTxt(game, m)}</td></tr>
       <tr><td>Speicher</td><td class="num">${storeTxt(m)}</td></tr>

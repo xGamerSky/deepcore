@@ -340,7 +340,8 @@ export class SoundScape {
   // ------------------------------------------------------------------ Hauptschleife
 
   update(dt, game) {
-    if (!this.sound.ctx || this.sound.volume <= 0) return;
+    // Auch bei Lautstärke 0 weiterrechnen: Nur so werden Maschinen und Wasser, die schon klingen, stumm
+    if (!this.sound.ctx) return;
     const player = game.player;
     const cam = game.sceneManager.camera.position;
     this.scanT -= dt;

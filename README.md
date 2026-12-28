@@ -360,11 +360,14 @@ scripts/              build-textures.cjs: baut den Texturatlas aus art/textures 
 
 ### Automatische Tests
 
-`npm test` prüft in wenigen Sekunden, ohne Fenster:
+`npm test` führt alle Dateien `tests/*.test.mjs` aus, ohne Fenster (unter Windows ab Node 21):
 
 - **Gelände:** Alle Generationen auf allen Planeten sehen noch genauso aus (`tests/terrain.json`). Für eine neue Generation ergänzt `npm run test:terrain` die fehlenden Fingerabdrücke.
 - **Spielweg:** Von der Holzschaufel bis zur letzten Beschichtung gibt es keine Sackgasse, jede Maschine ist bezahlbar.
 - **Mehrspieler:** Sechs Spieler an einem echten `HostManager` (Graben, Rechte, Markierungen, Händler, Weltereignisse).
+- **Maschinen, Bauen und Rakete:** Förderbänder, Blöcke, Türen und Flüge. Gäste laufen dabei mit dem echten `SyncManager` mit (`tests/host-suite.mjs`).
+- **Abenteuer:** Dörfer, Dungeons, Aufträge, Überfälle und Reisen, allein und zu mehreren.
+- **Speichern und Desktop-App:** Backups, Import und Weitergabe der Welt, kaputte Anfragen an den Server, Updates, Neuladen nach einem Absturz.
 - **Musik:** Melodien bleiben im Tonumfang, schließen richtig und unterscheiden sich; Reihenfolge, Zufall und Favoriten im Player.
 - **Daten und Englisch:** eindeutige Nummern, gültige Rezepte und Kosten, vorhandene Bilder, übersetzte Texte.
 

@@ -931,6 +931,12 @@ Aufträge & Erfolge|Quests & achievements
 Karte|Map
 Bau-Modus|Build mode
 Maschine abbauen|Remove machine
+Tür öffnen|Open door
+Tür schließen|Close door
+Ausgebaute Maschine abbauen?|Dismantle an upgraded machine?
+Der Bausatz kommt zurück ins Lager. Die Verbesserungen für|The kit goes back into storage. The upgrades worth
+gehen dabei verloren.|will be lost.
+Trotzdem abbauen|Dismantle anyway
 Enterhaken|Grappling hook
 Dynamit werfen|Throw dynamite
 Erzscanner|Ore scanner
@@ -2932,6 +2938,34 @@ Wolf|Wolf
 Braunbär|Brown bear
 Krokodil|Crocodile
 Eis-Yeti|Ice yeti
+Importieren|Import
+Meinen Spielstand behalten|Keep my progress
+Meinen Spielstand ersetzen|Replace my progress
+Die Datei enthält auch den Rucksack und die Werkzeuge von|The file also contains the backpack and tools of
+. Du hast in dieser Welt schon einen eigenen Spielstand.|. You already have your own progress in this world.
+Vorhandene Stände werden vorher als Backup gesichert.|Existing versions are backed up first.
+Vorhandene Stände werden vorher als Backup gesichert. Dein Fortschritt (Werkzeuge, Rucksack, Erfolge) wird mit übernommen.|Existing versions are backed up first. Your progress (tools, backpack, achievements) is imported too.
+Die Datei stammt aus einem anderen Profil. In diesen Welten hast du schon einen eigenen Spielstand (Rucksack, Werkzeuge, Erfolge):|The file comes from a different profile. You already have your own progress (backpack, tools, achievements) in these worlds:
+Auf der Rampe steht eine Rakete. Abbauen geht erst, wenn sie abgeflogen ist.|There's a rocket on the pad. You can only dismantle it once it has left.
+Das Spiel ist abgestürzt und wurde neu gestartet. Dein letzter Speicherstand ist noch da.|The game crashed and was restarted. Your last save is still there.
+Schließen [Esc]|Close [Esc]
+keine gebaut|none built
+Engpässe|Bottlenecks
+keine in Reichweite|none within reach
+Gemeinsame Kiste von|Shared chest by
+alle Mitspieler können sie benutzen. Wird sie abgebaut, fällt der Inhalt heraus.|everyone can use it. If it is removed, its contents drop out.
+Gemeinsame Kiste – alle Mitspieler können sie benutzen. Wird sie abgebaut, fällt der Inhalt heraus.|Shared chest – everyone can use it. If it is removed, its contents drop out.
+wegführt – alles andere auf das Band|– everything else goes onto the belt
+geradeaus|straight ahead
+In die Hand|Take in hand
+Mehr Kraft|More power
+Voll ausgebaut|Fully upgraded
+Ein Upgrade bringt hier nichts mehr. Mehr Kraft geben nur weitere Beschichtungen.|Another upgrade has no effect here. Only more coatings add power.
+; Maschinen, Kisten und Wegpunkte bleiben auf ihrem Planeten. Gereist wird mit der|; machines, chests and waypoints stay on their planet. You travel by
+: Startrampe bauen (Shop → Maschinen → Raumfahrt), die Rakete in drei Etappen fertigstellen, mit Treibstoff aus der Raffinerie volltanken und einsteigen. Eine Tankfüllung reicht für Hin- und Rückflug; der erste Flug zu einem Planeten kostet zusätzlich die Erstflug-Ausrüstung.|: build a launch pad (Shop → Machines → Space travel), complete the rocket in three stages, fill it up with fuel from the refinery and get in. A full tank lasts for the flight there and back; the first flight to a planet also costs the first-flight equipment.
+Alle 12 Plätze für Pläne sind belegt. Diesen hier kannst du bauen, gespeichert ist er aber nicht. Lösche dafür erst einen alten.|All 12 blueprint slots are taken. You can build this one, but it is not saved. Delete an old one first.
+Geschützt – hier wird nicht abgebaut|Protected – no mining here
+Diesen Befehl gibt es nur im Bergbau-Modus.|This command is only available in Mining mode.
 `;
 
 export const EN = {};
@@ -2945,6 +2979,8 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^„(.+)“ \(rev (\d+)\) importieren\?$/, 'Import “$1” (rev $2)?'],
+  [/^Ein älterer Stand \(rev (\d+)\) wird ersetzt und als Backup gesichert\.$/, 'An older version (rev $1) is replaced and backed up.'],
   [/^Gegner: Level (\d+) bis (\d+)$/, 'Enemies: level $1 to $2'],
   [/^In dieses Fenster passen höchstens (\d+) %\.$/, 'This window fits at most $1 %.'],
   [/^(\d+) Titel$/, '$1 tracks'],
@@ -2954,6 +2990,9 @@ export const EN_PATTERNS = [
   [/^(\d+)× möglich$/, '$1× possible'],
   [/^Lobby konnte nicht geöffnet werden: (.+)$/, (m) => 'Could not open the lobby: ' + t(m)],
   [/^Verbindung zum Host verloren \((.+)\)\.?$/, (m) => `Connection to the host lost (${t(m)}).`],
+  [/^Verbindung verloren – verbinde neu \(Versuch (\d)\/(\d)\)…$/, 'Connection lost – reconnecting (attempt $1/$2)…'],
+  [/^(.+) übernimmt vermutlich als Host – verbinde \((\d)\/(\d)\)…$/, '$1 is probably taking over as host – connecting ($2/$3)…'],
+  [/^(.+) übernimmt als Host – verbinde \((\d)\/(\d)\)…$/, '$1 is taking over as host – connecting ($2/$3)…'],
   [/^Signalisierungsserver nicht erreichbar: (.+)$/, 'Signaling server not reachable: $1'],
   [/^Für den Erstflug fehlt: (.+)$/, 'Missing for the first flight: $1'],
   [/^Stufe ([IVX]+)$/, 'Level $1'],
@@ -2993,7 +3032,14 @@ export const EN_PATTERNS = [
   [/^(\d+) Stück$/, '$1 pcs'],
   [/^(\d+)× im Lager$/, '$1× in storage'],
   [/^Lädt Akkus mit (\d+) kW$/, 'Charges batteries at $1 kW'],
-  [/^1 Kohle je (.+)$/, '1 coal per $1'],
+  [/^1 Kohle je ([^·]+)$/, '1 coal per $1'],
+  [/^Wert (.+) ¢ pro Stück · zusammen$/, 'Worth $1 ¢ each · total'],
+  [/^Im Lager: (.+)$/, 'In storage: $1'],
+  [/^\(im Lager: (.+)\)$/, '(in storage: $1)'],
+  [/^(\d+ × \d+ × \d+) · (.+) Blöcke$/, '$1 · $2 blocks'],
+  [/^\(ein Flug: (.+)\)$/, '(one flight: $1)'],
+  [/^→ (\d+) mit Bohrkopf$/, '→ $1 with a drill head'],
+  [/^aktuell: (.+)$/, (q) => `current: ${t(q)}`],
   [/^([\d.,]+) s pro Barren$/, '$1 s per bar'],
   [/^([\d.,]+) s pro Durchgang$/, '$1 s per run'],
   [/^Kraft ([\d.,]+) · Härte (\d+)–(\d+)$/, 'Power $1 · hardness $2–$3'],
@@ -3180,7 +3226,7 @@ export const EN_PATTERNS = [
   [/^([\d.,]+ [KMB]) Blöcke$/, '$1 blocks'],
   [/^💧 Wasser per Rohr an eine Seite anschließen: läuft dann (\d+) % schneller \((.+)\)$/, '💧 Connect water to one side by pipe: then runs $1 % faster ($2)'],
   [/^– läuft (\d+) % schneller$/, '– runs $1 % faster'],
-  [/^(\+\d+ % .+) · ([\d.]+ ¢)$/, (a, b) => `${t(a)} · ${b}`],
+  [/^(\+\d+ % .+|Doppelte Kraft|Mehr Kraft) · (.+ ¢)$/, (a, b) => `${t(a)} · ${b}`],
   [/^(.+) · (\d+) m entfernt$/, (a, n) => `${t(a)} · ${n} m away`],
   [/^leuchtet (\d+) m weit$/, 'lights up $1 m'],
   [/^Zurück in die Tiefe \(([\d.]+) m\)$/, 'Back into the depths ($1 m)'],
@@ -3318,6 +3364,10 @@ export const EN_PATTERNS = [
   [/^In der Siedlung aufstehen kostet ([\d.]+) Gold$/, (n) => `Getting up in the settlement costs ${n} gold`],
   [/^\+(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter|Fleisch)$/, (n, a) => `+${n} ${t(a)}`],
   [/^(\d+) (Äpfel|Waldbeeren|Pilze|Heilkräuter|Fleisch)$/, (n, a) => `${n} ${t(a)}`],
+  // „Kompass (nicht gekauft) – Zeigt …“: Hinweis beim Zeigen auf die Ausrüstung
+  [/^(.+?)( \(nicht gekauft\))? – (.+)$/, (a, no, d) => (EN[d] ? `${t(a)}${no ? ' (not bought)' : ''} – ${EN[d]}` : `${a}${no || ''} – ${d}`)],
+  // „Abbaufläche 1“: gekaufte Upgrades mit ihrer Stufe
+  [/^(\D+) (\d+)$/, (a, n) => `${t(a)} ${n}`],
   // Aufzählungen von Rohstoffen: „10 Graphit, 5 Molybdän“ und „2× Nickel + 1× Molybdän“
   [/^(\d[\d.]*×? [^,+·–]+(?:(?:, | \+ )\d[\d.]*×? [^,+·–]+)+)$/, (x) => x.replace(/(\d[\d.]*×? )([^,+]+?)(?=, | \+ |$)/g, (a, n, k) => n + t(k))],
 ];

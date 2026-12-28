@@ -110,6 +110,15 @@ export class Gear {
     this.signs.update(dt);
     this.cooldown -= dt;
     const item = g.playerState.activeItem;
+    // Rechtsklick auf eine Tür öffnet / schließt sie, egal was man in der Hand hält. Ausnahmen: die Waffe (Spezialangriff),
+    // Enterhaken und Bauplaner (zielen weiter) und eine ausgeworfene Angel
+    if (locked && input.mouse.rightPressed && !['weapon', 'hook', 'planner'].includes(item) && !this.fishing.state) {
+      const t = this.aim(6);
+      if (t && BLOCKS[t.id]?.shape === 'door') {
+        this.useDoor(t);
+        input.mouse.rightPressed = false; // derselbe Klick soll nicht noch etwas setzen
+      }
+    }
     if (locked && item === 'ladder') {
       if (input.mouse.rightPressed) this.placeLadder();
       if (input.mouse.leftPressed) this.removeLadder();
@@ -130,11 +139,18 @@ export class Gear {
     this.updateRope();
   }
 
+  /** Tür im Blick öffnen oder schließen ([E] oder Rechtsklick) */
+  useDoor(t) {
+    if ((this.placeCd || 0) > performance.now()) return;
+    this.placeCd = performance.now() + 250;
+    this.game.net.sendToHost({ t: 'door', x: t.x, y: t.y, z: t.z });
+  }
+
   // ------------------------------------------------------------------ Fackeln
 
   placeTorch() {
     const g = this.game;
-    if (!(g.playerState.inventory.torch > 0)) {
+    if (!(g.inventory.spare('torch') > 0)) {
       g.ui.toast('Keine Fackeln mehr – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
       return;
     }
@@ -143,6 +159,7 @@ export class Gear {
       g.ui.toast('Fackeln an eine Wand oder auf den Boden setzen.', 'warn');
       return;
     }
+    g.inventory.claim({ torch: 1 }, 'torchPlaced');
     g.net.sendToHost({ t: 'placeTorch', x: t.x + t.nx, y: t.y + t.ny, z: t.z + t.nz, nx: t.nx, ny: t.ny, nz: t.nz });
   }
 
@@ -164,14 +181,8 @@ export class Gear {
     if (isChest(t.id)) return openChest(g, `${t.x},${t.y},${t.z}`);
     if (t.id === BLOCK_BY_KEY.sorter.id) return openSorter(g, `${t.x},${t.y},${t.z}`);
     if (BLOCKS[t.id]?.shape === 'sign') return openSign(g, `${t.x},${t.y},${t.z}`);
-    // Rechtsklick auf eine Tür öffnet / schließt sie
-    if (BLOCKS[t.id]?.shape === 'door') {
-      if ((this.placeCd || 0) > performance.now()) return;
-      this.placeCd = performance.now() + 250;
-      return g.net.sendToHost({ t: 'door', x: t.x, y: t.y, z: t.z });
-    }
     const key = ps.placeBlock;
-    if (!key || !(ps.inventory[key] > 0)) return;
+    if (!key || !(g.inventory.spare(key) > 0)) return;
     if ((this.placeCd || 0) > performance.now()) return;
     this.placeCd = performance.now() + 120;
     let x = t.x + t.nx,
@@ -189,6 +200,7 @@ export class Gear {
     // Förderbänder laufen in Blickrichtung (vom Spieler weg), Kisten zeigen mit dem Schloss zum Spieler
     const f = g.player.forward;
     const dir = Math.abs(f.x) > Math.abs(f.z) ? (f.x > 0 ? 'e' : 'w') : f.z > 0 ? 'n' : 's';
+    g.inventory.claim({ [key]: 1 }, 'placedBlock');
     g.net.sendToHost({ t: 'placeBlock', x, y, z, key, dir, up });
     g.sound.playBlock(BLOCK_BY_KEY[key] || BLOCK_BY_KEY[key + '_n'] || BLOCK_BY_KEY[key + '_e'] || BLOCK_BY_KEY.belt_n, 'hit', 0.5);
   }
@@ -233,7 +245,7 @@ export class Gear {
 
   throwDynamite() {
     const g = this.game;
-    if (!(g.playerState.inventory.dynamite > 0)) {
+    if (!(g.inventory.spare('dynamite') > 0)) {
       g.ui.toast('Kein Dynamit – im Shop [E] unter „Ausrüstung“ kaufen.', 'warn');
       return;
     }
@@ -245,6 +257,7 @@ export class Gear {
     const v = [f.x * DYNAMITE.speed, f.y * DYNAMITE.speed + 2.5, f.z * DYNAMITE.speed];
     const sp = Math.hypot(...v);
     if (sp > DYNAMITE.speed) for (let i = 0; i < 3; i++) v[i] *= DYNAMITE.speed / sp;
+    g.inventory.claim({ dynamite: 1 }, 'dynamiteThrown');
     g.net.sendToHost({ t: 'dynamite', p, v, room: g.inventory.free });
     g.sound.playFx('click', 1);
   }
@@ -289,7 +302,7 @@ export class Gear {
 
   placeLadder() {
     const g = this.game;
-    if (this.ladders <= 0) {
+    if (!(g.inventory.spare('ladder') > 0)) {
       g.ui.toast('Keine Leitern mehr – im Shop [E] kaufen.', 'warn');
       return;
     }
@@ -301,6 +314,7 @@ export class Gear {
     const x = t.x + t.nx,
       y = t.y,
       z = t.z + t.nz;
+    g.inventory.claim({ ladder: 1 }, 'ladderPlaced');
     g.net.sendToHost({ t: 'placeLadder', x, y, z, nx: t.nx, nz: t.nz });
   }
 

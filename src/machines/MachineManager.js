@@ -26,8 +26,9 @@ function issueOf(m, p) {
   if (m.status !== 'blocked') return null;
   const r = m.reason || '';
   if (r.startsWith('Speicher voll') || r.startsWith('Kisten voll') || r.startsWith('Ausgabe voll')) return 'full';
-  if (r.startsWith('Kohle-Slot leer')) return 'fuel';
-  if (r.startsWith('Keine Kohle') || r.startsWith('Keine passenden') || r.startsWith('In den Slots') || r.startsWith('Keine leeren')) return 'input';
+  if (/^(Kohle|Uran)-Slot leer/.test(r)) return 'fuel';
+  // „Kein Holz …“, „Keine passenden Erze …“, „In den Slots fehlt …“: Es fehlt Material
+  if (/^(Keine? |In den Slots)/.test(r)) return 'input';
   return null;
 }
 

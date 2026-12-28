@@ -35,6 +35,8 @@ const hasAll = (storage, need) => Object.entries(need).every(([k, n]) => haveOf(
 
 /** Wert einer Zutat (Gruppe: billigste Holzart) */
 const valueOf = (k) => Math.min(...groupKeys(k).map((x) => RESOURCES[x]?.value || 0));
+/** Rohstoff für eine Zutat, wenn nicht mehr bekannt ist, welcher drin war (Gruppe: der billigste) */
+export const cheapestOf = (k) => groupKeys(k).reduce((a, b) => ((RESOURCES[b]?.value || 0) < (RESOURCES[a]?.value || 0) ? b : a));
 /** Mehrwert eines Rezepts (Barrenwert − Wert der Zutaten) */
 export function recipeGain(r) {
   const inV = Object.entries(r.in).reduce((s, [k, n]) => s + valueOf(k) * n, 0);

@@ -653,7 +653,7 @@ export class AdventureUI {
         <div class="gem-rows">${Object.entries(GEMS).map(([k, g]) => {
           const mine = it.g?.k === k,
             other = it.g && !mine;
-          return `<div class="srow gemrow ${mine ? 'on' : ''}" style="--gc:${g.color}">${this.gem(k)}<div class="grow"><b>${g.name} <small>× ${h.gems[k]}</small></b>${[1, 2, 3].map((n) => step(k, n)).join('')}</div>${mine && !cost ? '<em class="good">Fertig geschliffen</em>' : `<button class="primary" data-act="gem" data-arg="${k}" ${other || h.gems[k] < cost.gems || h.gold < cost.gold ? 'disabled' : ''}>${mine ? `Auf Stufe ${cost.n}` : 'Einsetzen'}<span>${this.gem(k)} ${cost.gems} <span class="credits">🪙 ${fmt(cost.gold)}</span></span></button>`}</div>`;
+          return `<div class="srow gemrow ${mine ? 'on' : ''}" style="--gc:${g.color}">${this.gem(k)}<div class="grow"><b>${g.name} <small>× ${h.gems[k]}</small></b>${[1, 2, 3].map((n) => step(k, n)).join('')}</div>${!cost ? (mine ? '<em class="good">Fertig geschliffen</em>' : '') : `<button class="primary" data-act="gem" data-arg="${k}" ${other || h.gems[k] < cost.gems || h.gold < cost.gold ? 'disabled' : ''}>${mine ? `Auf Stufe ${cost.n}` : 'Einsetzen'}<span>${this.gem(k)} ${cost.gems} <span class="credits">🪙 ${fmt(cost.gold)}</span></span></button>`}</div>`;
         }).join('')}</div>
         <p class="muted hd-tip">Eine Waffe trägt eine Sorte Edelstein in bis zu ${GEM_MAX} Stufen. Steine findest du in den Truhen der Dungeons und bei Anführern. Verkaufst oder zerlegst du die Waffe, bekommst du sie zurück.</p>
       </div>

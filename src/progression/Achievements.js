@@ -240,7 +240,7 @@ export class AchievementTracker {
       for (const [k, v] of Object.entries(msg.items || {})) st.mined[k] = (st.mined[k] || 0) + v;
       this.unlock('blast');
       if (st.blasted >= 100) this.unlock('blast_100');
-    } else if (msg.block && msg.n) st.mined[msg.block] = (st.mined[msg.block] || 0) + msg.n;
+    } else for (const [k, v] of Object.entries(msg.mined || (msg.block && msg.n ? { [msg.block]: msg.n } : {}))) st.mined[k] = (st.mined[k] || 0) + v;
     for (const k of msg.found || []) this.unlock(k);
     if ((st.mined.amber || 0) >= 10) this.unlock('amber');
     if (st.mined.obsidian) this.unlock('obsidian');

@@ -9,7 +9,7 @@ const KEYS = { [B.A]: 'Space', [B.X]: 'KeyE', [B.Y]: 'KeyI', [B.B]: 'KeyB', [B.B
 /** abweichend im Abenteuermodus: Ausweichen, Meisterschlag, zweite Fähigkeit, Heldenfenster */
 const ADV_KEYS = { [B.B]: 'KeyQ', [B.LEFT]: 'KeyK' };
 /** Beschriftung der Hinweise, solange der Controller benutzt wird */
-const LABEL = { E: 'X', P: 'X', B: 'B', T: 'R3', R: '↑', C: '↓', G: '←', F: '→', Esc: '☰', Leertaste: 'A', Rechtsklick: 'LT', Linksklick: 'RT', I: 'Y', M: '⧉' };
+const LABEL = { E: 'X', P: 'X', B: 'B', T: 'R3', R: '↑', C: '↓', G: '←', F: '→', Esc: '☰', Leertaste: 'A', Rechtsklick: 'LT', Linksklick: 'RT', I: 'Y', M: '⧉', Shift: 'L3' };
 const DEAD = 0.18;
 
 export const PAD_CONTROLS = [
@@ -92,7 +92,12 @@ export class Pad {
 
   /** Tastenhinweise im Text auf den Controller umschreiben */
   hint(html) {
-    return this.active ? html.replace(/(<span class="key">)([^<]+)(<\/span>)/g, (m, a, k, b) => a + (LABEL[k] || k) + b) : html;
+    if (!this.active || !html) return html;
+    // Umschalt-Befehle („Shift+E“): LB halten und die Taste drücken
+    const name = (k) => (k.startsWith('Shift+') ? `LB+${name(k.slice(6))}` : LABEL[k] || k);
+    // Für [X] der Tastatur (abbauen, versetzen) gibt es keine Taste: weglassen, sonst liest es sich wie X des Controllers
+    html = html.split(' · ').filter((x) => !x.includes('<span class="key">X</span>')).join(' · ');
+    return html.replace(/(<span class="key">)([^<]+)(<\/span>)/g, (m, a, k, b) => a + name(k) + b);
   }
 
   update(p, dt) {

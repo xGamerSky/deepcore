@@ -17,6 +17,9 @@ import { ChunkVisibility, chunkLinks, sameLinks, LINKS_OPEN } from './ChunkVisib
 import { B } from './BlockRegistry.js';
 import { blockTexture, blockTiles, repeatTexture } from './TextureAtlas.js';
 
+/** Kleinster Schlüssel eines Chunks ab Ebene 1 (y ≥ 16) */
+const ABOVE = chunkKey(-32768, 1, -32768);
+
 /** Ferne Bodenkacheln bis hierhin (Chunks), ferne Klotz-Bäume bis hierhin – danach Nebel */
 const FAR_RADIUS = 26;
 const FAR_TREE_RADIUS = 20;
@@ -419,6 +422,8 @@ export class ChunkRenderer {
       cz = toChunk(z);
     this.farTreeCache?.delete(cx + ',' + cz);
     this.farCache.delete(cx * 65536 + cz);
+    // Ein Turm wächst über die geladenen Ebenen hinaus: Sichtbereich neu bestimmen
+    if (cy > 0 && !this.wanted.has(chunkKey(cx, cy, cz)) && this.wanted.has(chunkKey(cx, cy - 1, cz))) this.center = null;
     this.markDirty(cx, cy, cz, true);
     // Nachbarchunks bei Randblöcken (Flächen + AO)
     const lx = toLocal(x),
@@ -454,6 +459,14 @@ export class ChunkRenderer {
     const under = g.surfaceTop(Math.floor(playerPos.x), Math.floor(playerPos.z)) - playerPos.y;
     const surfR = under < 24 ? R.surfaceRadius : R.deepRadius + 1;
     const next = new Set();
+    // Höchste Ebene je Spalte, in der jemand gebaut hat: Türme sieht man auch von Weitem ganz
+    const built = new Map(),
+      mods = this.world.mods;
+    for (const k of mods.keys()) {
+      if (k < ABOVE) continue; // unter Tage: in großen Welten fast alle
+      const [cx, cy, cz] = keyToChunk(k);
+      if (Math.abs(cx - pcx) <= surfR && Math.abs(cz - pcz) <= surfR) built.set(cx * 65536 + cz, Math.max(cy, built.get(cx * 65536 + cz) || 0));
+    }
     for (let cx = Math.max(this.cxMin, pcx - surfR); cx <= Math.min(this.cxMax, pcx + surfR); cx++)
       for (let cz = Math.max(this.czMin, pcz - surfR); cz <= Math.min(this.czMax, pcz + surfR); cz++) {
         const d2 = (cx - pcx) ** 2 + (cz - pcz) ** 2;
@@ -461,7 +474,9 @@ export class ChunkRenderer {
         // Oberfläche der Spalte (bei Bergen mehrere Chunk-Ebenen, inkl. Baumkronen) immer …
         const [lo, hi] = g.columnRange(cx, cz),
           top = Math.max(hi + 24, g.sites?.roof(cx, cz) ?? -1e9); // hohe Bauwerke, schwebende Inseln
-        for (let cy = Math.min(-1, toChunk(lo - 2)); cy <= Math.max(0, toChunk(top)); cy++) next.add(chunkKey(cx, cy, cz));
+        const upTo = Math.max(0, toChunk(top));
+        for (let cy = Math.min(-1, toChunk(lo - 2)); cy <= upTo; cy++) next.add(chunkKey(cx, cy, cz));
+        for (let cy = built.get(cx * 65536 + cz) || 0; cy > upTo; cy--) if (mods.has(chunkKey(cx, cy, cz))) next.add(chunkKey(cx, cy, cz));
         // … und rund um den Spieler auch darunter/darüber (Höhlen, Schächte)
         if (d2 <= R.deepRadius * R.deepRadius) for (let cy = pcy - R.chunksBelow; cy <= pcy + R.chunksAbove; cy++) next.add(chunkKey(cx, cy, cz));
       }

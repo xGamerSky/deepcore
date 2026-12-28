@@ -3,12 +3,15 @@
  *
  * Neuer Befehl: Eintrag in COMMANDS ergänzen (`en`: Name in der englischen Oberfläche, `alias`: weitere Namen; alle gelten immer). `run(game, arg, chat)` führt ihn aus und meldet sich mit
  * chat.note(...). Mit `args(game)` schlägt die Liste Werte für den Teil hinter dem Leerzeichen vor.
+ * `mining`: gibt es nur im Bergbau-Modus (im Abenteuer weder vorgeschlagen noch ausgeführt).
  */
 import { language } from '../core/i18n.js';
 import { PLANETS, planetByKey } from '../progression/PlanetManager.js';
 
 const norm = (s) => String(s || '').trim().toLowerCase();
 const currentPlanet = (game) => game.state.meta.planet || 'terra';
+/** Gibt es den Befehl in dieser Welt? */
+const allowed = (game, c) => !c.mining || !game.adventure;
 
 /** Planet nach Name oder eindeutigem Anfang („ig“ → Ignis) */
 function findPlanet(arg) {
@@ -65,6 +68,7 @@ const EVENTS = [
 export const COMMANDS = [
   {
     name: 'planet',
+    mining: true,
     usage: '<Name>',
     desc: 'Zu einem anderen Planeten wechseln (nur Host)',
     args: (game) => PLANETS.map((p) => ({ value: p.key, icon: p.icon, label: p.name, desc: p.key === currentPlanet(game) ? 'Ihr seid hier' : p.desc })),
@@ -76,6 +80,7 @@ export const COMMANDS = [
   },
   {
     name: 'planeten',
+    mining: true,
     en: 'planets',
     desc: 'Alle Planeten auflisten',
     run: (game, arg, chat) => {
@@ -109,6 +114,7 @@ export const COMMANDS = [
   },
   {
     name: 'ereignis',
+    mining: true,
     en: 'event',
     icon: '☄',
     usage: '<Name>',
@@ -130,11 +136,11 @@ export const COMMANDS = [
     en: 'help',
     desc: 'Alle Befehle anzeigen',
     run: (game, arg, chat) => {
-      for (const c of COMMANDS) if (!c.short) chat.note(c.desc, 'info', `/${shown(c)}`, true);
+      for (const c of COMMANDS) if (!c.short && allowed(game, c)) chat.note(c.desc, 'info', `/${shown(c)}`, true);
     },
   },
   // Kurzformen: /terra, /ignis, …
-  ...PLANETS.map((p) => ({ name: p.key, short: true, icon: p.icon, desc: `Reise nach ${p.name}`, run: (game, arg, chat) => gotoPlanet(game, p, chat) })),
+  ...PLANETS.map((p) => ({ name: p.key, short: true, mining: true, icon: p.icon, desc: `Reise nach ${p.name}`, run: (game, arg, chat) => gotoPlanet(game, p, chat) })),
 ];
 
 const byName = (name) => COMMANDS.find((c) => c.name === name || c.en === name || c.alias?.includes(name));
@@ -152,10 +158,11 @@ export function suggest(game, text) {
   const name = norm(m[1]);
   if (m[2] !== undefined) {
     const c = byName(name);
+    if (!c || !allowed(game, c)) return [];
     const q = norm(m[3]);
-    return (c?.args?.(game) || []).filter((a) => norm(a.value).startsWith(q)).map((a) => ({ text: `/${c.name} ${a.value}`, label: a.label, icon: a.icon, desc: a.desc }));
+    return (c.args?.(game) || []).filter((a) => norm(a.value).startsWith(q)).map((a) => ({ text: `/${c.name} ${a.value}`, label: a.label, icon: a.icon, desc: a.desc }));
   }
-  return COMMANDS.filter((c) => (c.name.startsWith(name) || c.en?.startsWith(name)) && (!c.short || name)).map((c) => ({
+  return COMMANDS.filter((c) => allowed(game, c) && (c.name.startsWith(name) || c.en?.startsWith(name)) && (!c.short || name)).map((c) => ({
     text: `/${shown(c)}`,
     label: `/${shown(c)}`,
     icon: c.icon,
@@ -169,5 +176,6 @@ export function runCommand(game, text, chat) {
   const [name, ...rest] = text.slice(1).trim().split(/\s+/);
   const c = byName(norm(name));
   if (!c) return chat.note('Diesen Befehl gibt es nicht. Alle Befehle zeigt', 'bad', `/${shown(byName('hilfe'))}`);
+  if (!allowed(game, c)) return chat.note('Diesen Befehl gibt es nur im Bergbau-Modus.', 'bad', `/${shown(c)}`);
   c.run(game, rest.join(' '), chat);
 }

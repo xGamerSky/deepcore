@@ -14,10 +14,12 @@
 import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { World } from './World.js';
+import { BLOCKS } from './BlockRegistry.js';
+import { CS, CS2, keyToChunk } from './Chunk.js';
 import { loadBase, STATION_KEYS } from './BaseZone.js';
 
 /** Diese Teile des Spielstands hat jeder Planet für sich (lebende Objekte) */
-const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'tame', 'world', 'base'];
+const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'tame', 'flow', 'world', 'base'];
 
 /** Speicherform der Planetenteile (aus lebenden Objekten wie in LIVE_FIELDS) */
 function serializeFields(o) {
@@ -32,6 +34,7 @@ function serializeFields(o) {
     sorters: [...o.sorters].map(([k, f]) => ({ k, f })),
     signs: [...o.signs].map(([k, s]) => ({ k, s })),
     tame: [...o.tame.values()].map((e) => ({ ...e })),
+    flow: [...o.flow.values()].map((c) => [c.x, c.y, c.z]),
     terrain: o.world.serializeMods(),
     base: JSON.parse(JSON.stringify(o.base)),
   };
@@ -59,6 +62,14 @@ export class WorldState {
      */
     this.live = {};
     this.meta.planet = this.meta.planet || 'terra';
+    // Bis 0.13.1 brachte der Befehl „/ignis“ auch ein Abenteuer auf einen anderen Planeten. Dort ging es nicht weiter,
+    // und die Welt ließ sich nicht mehr öffnen: zurück nach Terra
+    if (this.meta.mode === 'adventure' && this.meta.planet !== 'terra') {
+      const { terra } = this.planetData;
+      if (terra) data = { ...data, ...terra };
+      delete this.planetData.terra;
+      this.meta.planet = this.planets.current = 'terra';
+    }
     this._loadPlanet(data);
   }
 
@@ -84,13 +95,30 @@ export class WorldState {
     this.tame = new Map((data.tame || []).filter((e) => Number.isFinite(e.x + e.y + e.z)).map((e) => [e.id, e]));
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */
     this.placed = new Set(data.placed || []);
+    /** Zellen, in denen Wasser oder Lava gerade fließt: "x,y,z" -> { x, y, z, due } (FluidSim) */
+    this.flow = new Map((data.flow || []).map(([x, y, z]) => [`${x},${y},${z}`, { x, y, z, due: 0 }]));
     // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume
     this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure: this.meta.mode === 'adventure' });
     this.world.loadMods(data.terrain || {});
+    this._replant();
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */
     this.base = loadBase(data.base);
     // Abenteuer: Startpunkt ist der Brunnenplatz des Startdorfs
     if (this.world.adventure) Object.assign(this.base, { home: this.world.gen.sites.home(), gate: false });
+  }
+
+  /**
+   * Felder und Setzlinge wachsen nur, wenn sie als gesetzt gelten. Bis 0.13.1 ging das beim Host-Wechsel verloren –
+   * hier wieder nachtragen (von selbst entstehen sie nirgends).
+   */
+  _replant() {
+    for (const [key, map] of this.world.mods)
+      for (const [i, id] of map) {
+        const b = BLOCKS[id];
+        if (!b?.crop && b?.shape !== 'sapling') continue;
+        const [cx, cy, cz] = keyToChunk(key);
+        this.placed.add(`${cx * CS + (i % CS)},${cy * CS + Math.floor(i / CS2)},${cz * CS + (Math.floor(i / CS) % CS)}`);
+      }
   }
 
   /**
@@ -165,8 +193,9 @@ export class WorldState {
         /** Gelände-Generation: 2 = offene Welt mit Biomen und Bäumen (seit 0.6), 3 = mit Bergen und Canyons (seit 0.9),
          *  4 = tiefe Schichten bis 25.000 m, 5 = viermal so große Biome (beides seit 0.10),
          *  6 = klar getrennte Biome (seit 0.10.9), 7 = verlassene Minen, Kristallhöhlen und Ruinen (seit 0.11),
-         *  8 = Bauwerke und Spuren an der Oberfläche (seit 0.12) */
-        gen: 9,
+         *  8 = Bauwerke und Spuren an der Oberfläche (seit 0.12), 9 = auch auf Terra (seit 0.13),
+         *  10 = im Abenteuer ragt nichts mehr in den ersten Dungeon hinein (seit 0.13.2) */
+        gen: 10,
         createdAt: now,
         rev: 0,
         snapshotId: '',

@@ -87,6 +87,17 @@ test('Spielerlimit ist überall gleich: Spiel, Lobby-Server und Plätze in der R
   assert.equal(SEATS, GameConfig.net.maxPlayers);
 });
 
+test('Andere Netzwerkversion: Der Beitritt scheitert mit einer klaren Meldung', () => {
+  const s = setup();
+  for (const protocol of [PROTOCOL_VERSION - 1, PROTOCOL_VERSION + 1, undefined]) {
+    const g = s.join(1, { protocol });
+    assert.match(g.error?.msg || '', /beide Spieler aktualisieren/);
+    assert.ok(!g.welcome);
+  }
+  assert.equal(s.host.players.size, 1);
+  assert.ok(s.join(1).welcome);
+});
+
 test('Sechs Spieler spielen zusammen, ein siebter kommt nicht hinein', () => {
   const s = setup();
   const guests = [1, 2, 3, 4, 5].map((n) => s.join(n));

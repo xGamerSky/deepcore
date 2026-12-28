@@ -80,7 +80,7 @@ export class SnapshotManager {
     const g = this.game;
     this.saving = true;
     try {
-      g.host.flush(); // nur bestätigte, angewendete Änderungen
+      g.host.settle(); // Fallendes landet, dann alle Änderungen verschicken
       const meta = g.state.meta;
       meta.snapshotId = newSnapshotId();
       meta.savedAt = Date.now();
@@ -150,6 +150,7 @@ export class SnapshotManager {
   async saveLocalCopy() {
     const g = this.game;
     try {
+      g.host?.settle();
       await this.save.saveWorld(g.state.serialize());
       await this.savePlayer();
       this.status = { ...this.status, lastSavedAt: Date.now(), rev: g.state.meta.rev, error: null };
@@ -177,6 +178,7 @@ export class SnapshotManager {
     if (!this.dirty && this.isHost) return;
     try {
       g.syncPlayerStateFromController?.();
+      g.host?.settle();
       await this.save.saveRecovery(g.state.serialize(), g.playerState);
     } catch (e) {
       console.warn('[save] Wiederherstellungspunkt', e);

@@ -1,22 +1,24 @@
 import { isAdventure } from '../adventure/Rules.js';
 import { keyFor, keyLabel } from '../core/KeyBindings.js';
+import { escapeHtml } from '../core/util.js';
 /**
  * Kurzes Einsteiger-Tutorial: wenige Schritte, die sich selbst abhaken, sobald der Spieler
  * das Gezeigte tut. Läuft nur für neue Spieler (Profil-Einstellung tutorial !== 'done')
  * und lässt sich in den Einstellungen ausschalten oder neu starten. Der Abenteuermodus hat eigene Schritte
  * und merkt sie sich getrennt (tutorialAdv).
  */
+/** Tasten stehen als {Aktion} im Text und zeigen die eigene Belegung */
 const STEPS = [
   {
     id: 'look',
     title: 'Willkommen bei DEEPCORE!',
-    text: 'Schau dich mit der <b>Maus</b> um und lauf mit <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span>.',
+    text: 'Schau dich mit der <b>Maus</b> um und lauf mit {forward}{left}{back}{right}.',
     done: (t) => t.moved > 5,
   },
   {
     id: 'jump',
     title: 'Springen',
-    text: 'Mit <span class="key">Leertaste</span> springst du – praktisch, um aus flachen Löchern zu kommen.',
+    text: 'Mit {jump} springst du – praktisch, um aus flachen Löchern zu kommen.',
     done: (t, g) => g.playerState.stats.jumps > t.start.jumps,
   },
   {
@@ -28,19 +30,19 @@ const STEPS = [
   {
     id: 'bag',
     title: 'Dein Rucksack',
-    text: 'Abgebautes landet im Rucksack (unten links). <span class="key">I</span> zeigt Inventar & Ausrüstung.',
+    text: 'Abgebautes landet im Rucksack (unten links). {inventory} zeigt Inventar & Ausrüstung.',
     done: (t, g) => t.seen.inventory || t.stepTime > 14,
   },
   {
     id: 'sell',
     title: 'Verkaufen',
-    text: 'Geh zur <b>Verkaufsstation</b> 💰 an der Basis und drück dort <span class="key">E</span>. <span class="key">H</span> bringt dich jederzeit zurück zur Basis.',
+    text: 'Geh zur <b>Verkaufsstation</b> 💰 an der Basis und drück dort {interact}. {home} bringt dich jederzeit zurück zur Basis.',
     done: (t, g) => g.playerState.stats.earned > t.start.earned,
   },
   {
     id: 'shop',
     title: 'Ausrüsten',
-    text: 'Im <b>Shop</b> 🛒 (<span class="key">E</span> am Gebäude) gibt es Spitzhacken, Fackeln, Leitern und Upgrades.',
+    text: 'Im <b>Shop</b> 🛒 ({interact} am Gebäude) gibt es Spitzhacken, Fackeln, Leitern und Upgrades.',
     done: (t) => t.seen.shop || t.stepTime > 25,
   },
   {
@@ -51,7 +53,7 @@ const STEPS = [
   },
 ];
 
-/** Abenteuermodus; Tasten stehen als {Aktion} im Text und zeigen die eigene Belegung */
+/** Abenteuermodus */
 export const ADV_STEPS = [
   {
     id: 'look',
@@ -181,7 +183,7 @@ export class Tutorial {
     this.el.classList.toggle('hidden', !st);
     if (!st) return;
     this.el.innerHTML = `<div class="tut-head"><span class="tut-step">Tutorial ${this.step + 1}/${this.steps.length}</span><b>${st.title}</b></div>
-      <div class="tut-text">${st.text.replace(/\{(\w+)\}/g, (_, id) => `<span class="key">${keyLabel(keyFor(this.game.profile.settings.keys, id))}</span>`)}</div>
+      <div class="tut-text">${st.text.replace(/\{(\w+)\}/g, (_, id) => `<span class="key">${escapeHtml(keyLabel(keyFor(this.game.profile.settings.keys, id)))}</span>`)}</div>
       <div class="tut-dots">${this.steps.map((_, i) => `<i class="${i < this.step ? 'done' : i === this.step ? 'cur' : ''}"></i>`).join('')}</div>`;
   }
 

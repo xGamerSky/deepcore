@@ -37,6 +37,8 @@ class App {
     this.saveManager = new SaveManager(slot.replace(/[^a-z0-9_-]/gi, '').slice(0, 12));
     this.recovery = new RecoveryManager(this.saveManager);
     this.game = null;
+    /** Der letzte Beitritt scheiterte schon am Lobby-Server (nicht: der Host ist weg) */
+    this.offline = false;
     window.addEventListener('resize', () => {
       this.engine.resize();
       // der Seitenzoom ändert die Pixeldichte: Auflösung neu festlegen
@@ -59,6 +61,11 @@ class App {
     // Bilder schon im Menü laden, damit sie beim Weltstart bereitliegen
     this.loadImages().catch(() => {});
     await this.menu.show();
+    // Desktop-App: Der Spielprozess war abgestürzt und wurde neu geladen (electron/main.js)
+    if (location.hash === '#absturz') {
+      history.replaceState(null, '', location.pathname + location.search);
+      this.ui.toast('Das Spiel ist abgestürzt und wurde neu gestartet. Dein letzter Speicherstand ist noch da.', 'warn', 12000);
+    }
   }
 
   loadImages() {
@@ -68,6 +75,16 @@ class App {
   showMenu() {
     this.game = null;
     this.menu.show();
+  }
+
+  /** Ein Spiel, dessen Start gescheitert ist, abbauen: Sein Bild und seine Tasten liefen sonst hinter dem Menü weiter */
+  dropGame() {
+    try {
+      this.game?.dispose();
+    } catch (e) {
+      console.error(e);
+    }
+    this.game = null;
   }
 
   async createWorld({ name, seed, mode = null }) {
@@ -112,6 +129,7 @@ class App {
       return true;
     } catch (e) {
       console.error(e);
+      this.dropGame();
       this.ui.toast('Fehler beim Laden: ' + e.message, 'bad', 6000);
       this.showMenu();
       return false;
@@ -123,11 +141,12 @@ class App {
   /** Einer gehosteten Welt per Einladungscode beitreten */
   /** @returns {Promise<boolean>} true, wenn das Spiel gestartet wurde */
   async joinGame(code, { quiet = false, force = false } = {}) {
+    this.offline = false;
     setLoading('Verbinde mit Lobby-Server…');
     const net = new MultiplayerManager();
     const queue = [];
     let waiter = null;
-    net.on('hostMessage', (m) => {
+    const offQueue = net.on('hostMessage', (m) => {
       queue.push(m);
       waiter?.();
     });
@@ -204,6 +223,9 @@ class App {
       this.menu.hide();
       this.game = new Game(this);
       const pending = queue.splice(0);
+      // Ab hier nimmt das Spiel die Nachrichten selbst entgegen (Game.start meldet sich sofort an). Liefe die Warteschlange
+      // weiter, bliebe jede Nachricht des Hosts bis zum Spielende im Speicher: in großen Welten hunderte MB pro Stunde.
+      offQueue();
       await this.game.start({ state, playerState, net, pending, welcome: msg });
       setLoading(null);
       this.ui.toast(`Beigetreten: „${state.meta.name}“ von ${msg.hostName}. Klicke ins Bild, um zu spielen.`, 'good', 6000);
@@ -211,6 +233,8 @@ class App {
     } catch (e) {
       console.error(e);
       net.shutdown();
+      this.dropGame();
+      this.offline = !!e.offline;
       if (quiet) return false;
       this.ui.toast('Beitritt fehlgeschlagen: ' + e.message, 'bad', 7000);
       this.showMenu();
@@ -232,9 +256,11 @@ class App {
             ? `<div class="notice">Achtung: Du hast bereits einen <b>neueren</b> Stand dieser Welt (rev ${existing.rev}). Er wird vor dem Import als Backup gesichert.</div>`
             : `<div class="notice info">Ein älterer Stand (rev ${existing.rev}) wird ersetzt und als Backup gesichert.</div>`;
       }
-      const ok = await this.ui.confirm({ title: 'Welt importieren', html, ok: 'Importieren' });
+      const foreign = await this.saveManager.foreignPlayer(data, this.profile.profileId);
+      if (foreign) html += `<p>Die Datei enthält auch den Rucksack und die Werkzeuge von <b>${escapeHtml(data.player.name || '?')}</b>. Du hast in dieser Welt schon einen eigenen Spielstand.</p>`;
+      const ok = await this.ui.confirm({ title: 'Welt importieren', html, ok: foreign ? 'Meinen Spielstand behalten' : 'Importieren', alt: foreign ? 'Meinen Spielstand ersetzen' : null });
       if (!ok) return;
-      await this.saveManager.applyImport(data, this.profile.profileId);
+      await this.saveManager.applyImport(foreign && ok !== 'alt' ? { ...data, player: null } : data, this.profile.profileId);
       this.ui.toast('Welt importiert.', 'good');
     } catch (e) {
       this.ui.toast('Import fehlgeschlagen: ' + e.message, 'bad', 6000);
@@ -251,13 +277,16 @@ class App {
       })
       .join('');
     const takeName = data.profile?.name && /^Spieler\d+$/.test(this.profile.name || '');
+    const foreign = new Set();
+    for (const e of data.entries) if (await this.saveManager.foreignPlayer(e, this.profile.profileId)) foreign.add(e);
     const ok = await this.ui.confirm({
       title: `${data.entries.length} Welt${data.entries.length === 1 ? '' : 'en'} übernehmen`,
-      html: `<ul>${rows}</ul><p class="muted">Vorhandene Stände werden vorher als Backup gesichert. Dein Fortschritt (Werkzeuge, Rucksack, Erfolge) wird mit übernommen.${takeName ? ` Spielername „${escapeHtml(data.profile.name)}“ wird übernommen.` : ''}</p>`,
-      ok: 'Übernehmen',
+      html: `<ul>${rows}</ul><p class="muted">Vorhandene Stände werden vorher als Backup gesichert.${foreign.size ? '' : ' Dein Fortschritt (Werkzeuge, Rucksack, Erfolge) wird mit übernommen.'}${takeName ? ` Spielername „${escapeHtml(data.profile.name)}“ wird übernommen.` : ''}</p>${foreign.size ? '<p>Die Datei stammt aus einem anderen Profil. In diesen Welten hast du schon einen eigenen Spielstand (Rucksack, Werkzeuge, Erfolge):</p>' : ''}${foreign.size ? `<ul>${[...foreign].map((e) => `<li>${escapeHtml(e.world.meta.name)}</li>`).join('')}</ul>` : ''}`,
+      ok: foreign.size ? 'Meinen Spielstand behalten' : 'Übernehmen',
+      alt: foreign.size ? 'Meinen Spielstand ersetzen' : null,
     });
     if (!ok) return;
-    for (const e of data.entries) await this.saveManager.applyImport(e, this.profile.profileId);
+    for (const e of data.entries) await this.saveManager.applyImport(foreign.has(e) && ok !== 'alt' ? { ...e, player: null } : e, this.profile.profileId);
     if (takeName) {
       this.profile.name = String(data.profile.name).slice(0, 24);
       if (data.profile.settings) this.profile.settings = { ...this.profile.settings, ...data.profile.settings };

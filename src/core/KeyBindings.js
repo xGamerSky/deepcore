@@ -55,9 +55,17 @@ export function buildRemap(keys = {}) {
     const c = keyFor(keys, a.id);
     if (c !== a.def && !(a.def in remap)) remap[a.def] = '';
   }
-  // Rechte Shift-Taste folgt der linken
-  if ('ShiftLeft' in remap) remap.ShiftRight = remap.ShiftLeft;
+  // Rechte Shift-Taste folgt der linken (außer sie ist selbst belegt)
+  if ('ShiftLeft' in remap && !('ShiftRight' in remap)) remap.ShiftRight = remap.ShiftLeft;
   return remap;
+}
+
+/** Hinweise nennen die Standard-Tasten (<span class="key">E</span>): hier kommt die eigene Belegung hinein */
+export function ownKeys(html, keys) {
+  if (!html || !keys) return html;
+  const swap = {};
+  for (const a of ACTIONS) if (keys[a.id] && keys[a.id] !== a.def) swap[keyLabel(a.def)] = keyLabel(keys[a.id]).replace('<', '&lt;');
+  return html.replace(/(<span class="key">)([^<]+)(<\/span>)/g, (m, a, k, b) => a + k.split('+').map((x) => swap[x] || x).join('+') + b);
 }
 
 /** Aktionen, die sich eine Taste teilen */

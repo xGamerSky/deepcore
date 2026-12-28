@@ -73,7 +73,7 @@ export class InputManager extends Emitter {
         const own = this._leaving;
         this._leaving = false;
         if (own && this.wantLock) return this._tryLock(); // Fenster während der Freigabe schon wieder zu
-        if (!own) this._giveUp(); // Esc oder Fensterwechsel: nicht von selbst wieder einfangen
+        if (!own && was) this._giveUp(); // Esc oder Fensterwechsel: nicht von selbst wieder einfangen
       }
       if (real) this.virtual = false;
       this.locked = real || this.virtual;

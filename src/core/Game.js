@@ -53,7 +53,7 @@ import { HUD } from '../ui/HUD.js';
 import { ChatUI } from '../ui/ChatUI.js';
 import { openShop } from '../ui/ShopUI.js';
 import { openInventory, openSell, openStorage } from '../ui/InventoryUI.js';
-import { openMachine, quickTransfer } from '../ui/MachineUI.js';
+import { openMachine, quickTransfer, removeMachine } from '../ui/MachineUI.js';
 import { FallingBlocks } from '../world/FallingBlocks.js';
 import { Animals } from '../world/Animals.js';
 import { RocketClient } from '../machines/RocketClient.js';
@@ -225,6 +225,8 @@ export class Game extends Emitter {
     // Pause/Rausgehen läuft über Esc (Pausenmenü)
     this._ctpClick = () => {
       this.sound._ensure();
+      // Offener Chat: Der Klick ins Bild schließt ihn (und fängt die Maus). Bliebe er offen, nähme das Spiel keine Taste mehr an
+      if (this.chat.open) return this.chat.close();
       this.input.requestLock();
     };
     this.canvas.addEventListener('click', this._ctpClick);
@@ -481,12 +483,14 @@ export class Game extends Emitter {
       const on = MACHINES[mt.type].kind === 'lamp' ? !mt.off : !mt.dark;
       return { kind: 'machine', toggle: !on, id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)}: ${on ? 'ausschalten' : 'einschalten'} · <span class="key">Shift+E</span>öffnen · <span class="key">X</span>abbauen` };
     }
-    if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)} · <span class="key">X</span>abbauen` };
+    // eine Rampe mit Rakete lässt sich nicht abbauen
+    if (mt) return { kind: 'machine', id: mt.id, label: `<span class="key">E</span>${escapeHtml(MACHINES[mt.type].name)}${mt.stage ? '' : ' · <span class="key">X</span>abbauen'}` };
+    const e = this.player.eye,
+      f = this.player.forward;
+    const hit = raycastVoxel(this.state.world, e.x, e.y, e.z, f.x, f.y, f.z, 5);
+    if (hit && BLOCKS[hit.id]?.shape === 'door') return { kind: 'site', label: `<span class="key">E</span>${BLOCKS[hit.id].open ? 'Tür schließen' : 'Tür öffnen'}`, act: () => this.gear.useDoor(hit) };
     // Kiste im Blick?
     if (this.state.chests.size || this.state.sorters.size || this.state.signs.size) {
-      const e = this.player.eye,
-        f = this.player.forward;
-      const hit = raycastVoxel(this.state.world, e.x, e.y, e.z, f.x, f.y, f.z, 5);
       if (hit && isChest(hit.id)) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
       if (hit && BLOCKS[hit.id]?.shape === 'sign') return { kind: 'sign', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Schild beschriften' };
       if (hit && hit.id === BLOCK_BY_KEY.sorter.id) return { kind: 'sorter', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Sortierer einstellen' };
@@ -594,7 +598,12 @@ export class Game extends Emitter {
 
     this.host?.update(dt);
     // Tageszeit: der Host zählt selbst, Mitspieler laufen lokal mit und werden regelmäßig korrigiert
-    if (!this.host) this.state.meta.dayTime = (this.state.meta.dayTime + dt) % DAY_LEN;
+    if (!this.host) {
+      const meta = this.state.meta,
+        t = meta.dayTime + dt;
+      meta.dayTime = t % DAY_LEN;
+      if (t >= DAY_LEN) meta.day = (meta.day || 0) + 1;
+    }
     this.day = dayInfo(this.state.meta.dayTime);
     this.machines.update(dt);
     this.rocket.place();
@@ -753,7 +762,7 @@ export class Game extends Emitter {
     }
     if (code === 'F5') {
       e.preventDefault();
-      this.manualSave();
+      if (!e.repeat) this.manualSave();
       return;
     }
     if (panel) {
@@ -762,7 +771,7 @@ export class Game extends Emitter {
       if (code === 'Escape') this.ui.closePanel();
       else if (this.ui.current?.onKey) this.ui.current.onKey(code);
       else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
-      else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine', 'trader'].includes(this.ui.current?.key)) this.ui.closePanel();
+      else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine', 'trader', 'chest', 'sorter', 'resident', 'station', 'town'].includes(this.ui.current?.key)) this.ui.closePanel();
       else if (code === 'KeyJ' && this.ui.isPanel('pause') && this.ui.current.tab === 'ach') this.ui.closePanel();
       else if (code === 'KeyN' && this.ui.isPanel('pause') && this.ui.current.tab === 'path') this.ui.closePanel();
       else if (code === 'KeyM' && this.ui.isPanel('map')) this.ui.closePanel();
@@ -875,7 +884,7 @@ export class Game extends Emitter {
         break;
       case 'KeyX': {
         const mt = this.mining.machineTarget;
-        if (mt) this.net.sendToHost({ t: 'removeMachine', id: mt.id });
+        if (mt) removeMachine(this, mt.id);
         else if (this.interaction?.station && this.net.isHost) this.packStation(this.interaction.kind);
         break;
       }
@@ -892,7 +901,9 @@ export class Game extends Emitter {
         else if (this.pneumaticT > 0) this.ui.toast(`Rohrpost lädt noch (${Math.ceil(this.pneumaticT)} s).`, 'warn');
         else if (!itemsCount(tradeable(this.playerState.inventory))) this.ui.toast('Keine Rohstoffe im Rucksack.', 'info');
         else {
-          this.net.sendToHost({ t: 'deposit', items: tradeable(this.playerState.inventory), remote: true });
+          const items = this.inventory.claim(tradeable(this.playerState.inventory), 'deposited');
+          if (!itemsCount(items)) break;
+          this.net.sendToHost({ t: 'deposit', items, remote: true });
           this.pneumaticT = st.pneumaticCooldown;
         }
         break;
@@ -907,13 +918,20 @@ export class Game extends Emitter {
   }
 
   resume() {
-    this.ui.closePanel();
-    this.input.requestLock();
+    // Das Schließen fängt die Maus schon ein. Zweimal hintereinander verlangt, gibt der Browser sie gleich wieder frei
+    if (this.ui.panelOpen) this.ui.closePanel();
+    else this.input.requestLock();
   }
 
   // ------------------------------------------------------------------ Speichern / Multiplayer
 
+  /** Laufendes Speichern abwarten (höchstens 5 s): Ein zweites daneben würde übersprungen */
+  async savingDone() {
+    for (let i = 0; i < 100 && this.snapshots.saving; i++) await new Promise((r) => setTimeout(r, 50));
+  }
+
   async manualSave() {
+    await this.savingDone();
     if (this.net.isHost) {
       const ok = await this.snapshots.snapshot('Manuell', { backup: true });
       this.ui.toast(ok ? `Welt gespeichert (rev ${this.state.meta.rev}) – Mitspieler erhalten den Stand.` : 'Speichern fehlgeschlagen!', ok ? 'good' : 'bad');
@@ -925,6 +943,7 @@ export class Game extends Emitter {
   }
 
   async exportWorld() {
+    await this.savingDone();
     if (this.net.isHost) await this.snapshots.snapshot('Export');
     else await this.snapshots.saveLocalCopy();
     await this.saveManager.exportWorld(this.state.meta.worldId, this.profile.profileId);
@@ -1002,7 +1021,7 @@ export class Game extends Emitter {
     try {
       if (this.net.isHost) {
         // Simulation steht (frame() kehrt sofort zurück). Laufendes Autosave abwarten, sonst würde der Endstand übersprungen.
-        for (let i = 0; i < 100 && this.snapshots.saving; i++) await new Promise((r) => setTimeout(r, 50));
+        await this.savingDone();
         await this.snapshots.snapshot('Sitzungsende', { backup: true });
         if (this.net.peers.size) {
           // Host-Übergabe: der am längsten verbundene Mitspieler übernimmt die Welt mit demselben Code
@@ -1088,22 +1107,28 @@ export class Game extends Emitter {
     if (!final && code) {
       const succ = this.succession;
       const iAmNext = succ?.order?.[0]?.profileId === this.profile.profileId;
+      // Ist gerade der Lobby-Server unerreichbar, liegt es am eigenen Netz und nicht am Host: Dann nichts übernehmen
+      const takeOver = () => {
+        if (!iAmNext || this.app.offline) return false;
+        setLoading(null);
+        this.app.takeOverWorld(meta.worldId, code, 'Der Host ist nicht mehr erreichbar – du übernimmst die Welt als Host.');
+        return true;
+      };
       for (let attempt = 1; attempt <= 3; attempt++) {
         setLoading(`Verbindung verloren – verbinde neu (Versuch ${attempt}/3)…`);
         await new Promise((r) => setTimeout(r, 1500 * attempt));
         if (await this.app.joinGame(code, { quiet: true, force: true })) return;
-        // Host nicht mehr erreichbar und ich bin als Nachfolger dran -> Welt übernehmen
-        if (iAmNext) {
-          setLoading(null);
-          return this.app.takeOverWorld(meta.worldId, code, 'Der Host ist nicht mehr erreichbar – du übernimmst die Welt als Host.');
-        }
       }
+      // Erst nach allen Versuchen ist der Host wohl wirklich weg. Schon nach dem ersten übernommen, spielten nach einem
+      // kurzen Aussetzer beide dieselbe Welt getrennt weiter
+      if (takeOver()) return;
       // Andere warten etwas länger, falls gerade ein Mitspieler die Welt übernimmt
       if (succ?.order?.length) {
         for (let attempt = 1; attempt <= 5; attempt++) {
-          setLoading(`${succ.order[0].name} übernimmt vermutlich als Host – verbinde (${attempt}/5)…`);
+          setLoading(iAmNext ? `Verbindung verloren – verbinde neu (Versuch ${attempt}/5)…` : `${succ.order[0].name} übernimmt vermutlich als Host – verbinde (${attempt}/5)…`);
           await new Promise((r) => setTimeout(r, 3000));
           if (await this.app.joinGame(code, { quiet: true, force: true })) return;
+          if (takeOver()) return;
         }
       }
       setLoading(null);
@@ -1130,8 +1155,11 @@ export class Game extends Emitter {
     this.ui.closePanel();
     setLoading(`🚀 Start! Reise nach ${p.name}…`);
     this.running = false;
+    clearInterval(this._bgTimer);
     this.engine.stopRenderLoop();
-    this.host.flush();
+    // Schreibt gerade noch ein Speichern? Vor dem Wechsel abwarten: Sonst bliebe der Host am alten Ort, und die Rakete stünde doppelt da
+    await this.savingDone();
+    this.host.settle();
     const crew = everyone ? this.host.bringEveryone(key) : rocket?.seats || [];
     this.state.switchPlanet(key);
     // Rakete: auf einem Landeplatz aufsetzen, die Crew steht daneben
@@ -1140,7 +1168,6 @@ export class Game extends Emitter {
     this.player.setPosition(padSpot && rocket.seats.includes(this.net.localId) ? padSpot : { ...this.state.base.home, pitch: 0 });
     this.player.seatPos = null;
     this.state.meta.rev++;
-    while (this.snapshots.saving) await new Promise((r) => setTimeout(r, 50));
     await this.snapshots.snapshot('Reise');
     this.net.broadcast({ t: 'travel', planet: key, pad: everyone ? { ...this.state.base.home, pitch: 0 } : padSpot, seats: crew });
     await new Promise((r) => setTimeout(r, 600));
@@ -1203,50 +1230,31 @@ export class Game extends Emitter {
     };
     return this._musicInfo;
   }
+  /** Alles abbauen. Auch ein Spiel, das schon beim Start scheiterte: Dann fehlen Teile, der Rest muss trotzdem weg */
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
     this.running = false;
     clearInterval(this._bgTimer);
     this.engine.stopRenderLoop();
     for (const off of this._offs || []) off();
     this.host?.dispose();
-    this.net.shutdown();
+    this.net?.shutdown();
     document.removeEventListener('visibilitychange', this._onVis);
     window.removeEventListener('beforeunload', this._onUnload);
     this.canvas.removeEventListener('click', this._ctpClick);
     document.getElementById('recall').classList.add('hidden');
     this.ui.onOpenChange = null;
     this.ui.closePanel();
-    this.input.releaseLock();
-    this.input.dispose();
-    this.chat.dispose();
-    this.tutorial?.dispose();
-    this.hud.show(false);
-    this.build.dispose();
-    this.mining.dispose();
-    this.machines.dispose();
-    this.drops.dispose();
-    this.falling.dispose();
-    this.adventure?.dispose();
-    this.gear.dispose();
-    this.pings.dispose();
-    this.eventsFx.dispose();
-    this.siteFx.dispose();
-    this.portal.dispose();
-    this.worldFx?.dispose();
-    this.ambience?.dispose();
-    this.soundscape?.dispose();
-    this.weather?.dispose();
-    this.music?.dispose();
-    this.achievements.dispose();
-    this.remotePlayers.dispose();
-    this.effects.dispose();
-    this.gfx?.dispose();
-    this.chunks.dispose();
-    this.animals?.dispose();
-    this.rocket?.dispose();
-    this.fish?.dispose();
-    this.env.dispose();
-    this.scene.dispose();
+    this.input?.releaseLock();
+    this.input?.dispose();
+    this.hud?.show(false);
+    for (const part of ['chat', 'tutorial', 'build', 'mining', 'machines', 'drops', 'falling', 'adventure', 'gear', 'pings', 'eventsFx', 'siteFx', 'portal', 'worldFx', 'ambience', 'soundscape', 'weather', 'music', 'achievements', 'remotePlayers', 'effects', 'gfx', 'chunks', 'animals', 'rocket', 'fish', 'env', 'scene'])
+      try {
+        this[part]?.dispose();
+      } catch (e) {
+        console.error('[game] Aufräumen:', part, e);
+      }
     // AudioContext freigeben (Browser erlauben nur wenige gleichzeitig)
     const ctx = this.sound?.ctx;
     if (ctx) setTimeout(() => ctx.close().catch(() => {}), 2500);

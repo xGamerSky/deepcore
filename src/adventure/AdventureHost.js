@@ -79,7 +79,11 @@ export class AdventureHost {
     this.host.net.sendTo(pl.id, msg);
   }
   alive() {
-    return [...this.host.players.values()].filter((pl) => pl.profileId && this.hero(pl).hp > 0);
+    return this.party().filter((pl) => this.hero(pl).hp > 0);
+  }
+  /** alle Helden, auch wer am Boden liegt: Wer mitgekämpft hat, bekommt seinen Anteil */
+  party() {
+    return [...this.host.players.values()].filter((pl) => pl.profileId && this.hero(pl));
   }
 
   maxHp(h) {
@@ -96,7 +100,8 @@ export class AdventureHost {
       up++;
     }
     if (up) {
-      h.hp = heroStats(h).maxHp;
+      // wer am Boden liegt, steht davon nicht auf
+      if (h.hp > 0) h.hp = heroStats(h).maxHp;
       this.fx.push(['lv', pl.id, h.level]);
       this.host.notice(`⭐ ${pl.name} erreicht Level ${h.level}!`, pl.id);
     }
@@ -870,7 +875,7 @@ export class AdventureHost {
   slay(m) {
     this.mobs.delete(m.id);
     this.fx.push(['die', m.id]);
-    const team = this.alive().filter((pl) => m.hate[pl.id] || Math.hypot(pl.p[0] - m.x, pl.p[2] - m.z) < 45);
+    const team = this.party().filter((pl) => m.hate[pl.id] || Math.hypot(pl.p[0] - m.x, pl.p[2] - m.z) < 45);
     this.towns.slain(m, team);
     // herbeigerufene Helfer geben weder Erfahrung noch Beute
     if (m.minion) return;
@@ -907,8 +912,8 @@ export class AdventureHost {
           loot.sold = [itemName(it), g];
         }
       }
-      this.say(pl, loot);
       this.send(pl);
+      this.say(pl, loot);
     }
   }
 
@@ -1421,6 +1426,7 @@ export class AdventureHost {
         for (const p of all) this.send(p);
         this.towns.sync();
         this.towns.spots.sync();
+        this.towns.tellAllPicked(pl);
       }
     for (const pl of all) this.runRescue(pl, dt);
     this.tickDots(dt, all);
@@ -1443,6 +1449,8 @@ export class AdventureHost {
     this.sendT -= dt;
     if (this.sendT > 0) return;
     this.sendT = RATE;
+    // zuerst, was geschehen ist, dann der Stand danach: Sonst sind besiegte Monster schon weg, ehe sie umfallen können
+    if (this.fx.length) this.host.net.broadcast({ t: 'advFx', l: this.fx.splice(0) }, { includeLocal: true });
     const party = all.map((p) => {
       const h = this.hero(p);
       return [p.id, Math.ceil(h.hp), heroStats(h).maxHp, h.level, Math.round(p.adv.stamina), h.pet || 0, [...Object.keys(p.adv.dots), ...['cry', 'dance'].filter((k) => p.adv[k] > this.time)].join(), p.adv.counter > this.time ? 1 : 0, h.hp > 0 ? 0 : Math.max(0, Math.ceil(p.adv.downTo - this.time)) || 0];
@@ -1452,6 +1460,5 @@ export class AdventureHost {
       for (const m of this.mobs.values()) if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) < (MOBS[m.k].temper ? 115 : 80)) l.push([m.id, m.k, m.l, m.e, r2(m.x), r2(m.y), r2(m.z), r2(m.yaw), Math.ceil((m.hp / m.max) * 100), m.s, m.e ? (m.broken > this.time ? -1 : Math.ceil((m.poise / POISE.max[m.e]) * 100)) : 0]);
       this.host.net.sendTo(pl.id, { t: 'mobs', l, party, raid: this.towns.view(pl), esc: this.towns.escorts.view(pl) }, true);
     }
-    if (this.fx.length) this.host.net.broadcast({ t: 'advFx', l: this.fx.splice(0) }, { includeLocal: true });
   }
 }

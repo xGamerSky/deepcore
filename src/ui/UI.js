@@ -119,7 +119,11 @@ export class UI {
         if (own) return own(); // Reiter mit eigenem Fenster
         c.tab = b.dataset.tab;
         this.root.querySelector('.panel .body').scrollTop = 0;
-        this._render(false, false);
+        try {
+          this._render(false, false);
+        } catch (e) {
+          this._broken(e);
+        }
       }),
     );
     this.root.querySelector('[data-close]')?.addEventListener('click', () => this.closePanel());
@@ -165,8 +169,8 @@ export class UI {
     return this.current?.key === key;
   }
 
-  /** Bestätigungsdialog -> Promise<boolean> */
-  confirm({ title, html, ok = 'OK', cancel = 'Abbrechen', danger = false }) {
+  /** Bestätigungsdialog -> Promise<boolean>. Mit `alt` gibt es eine dritte Wahl, das Ergebnis ist dann 'alt'. */
+  confirm({ title, html, ok = 'OK', cancel = 'Abbrechen', alt = null, danger = false }) {
     return new Promise((resolve) => {
       let done = false;
       const finish = (v) => {
@@ -179,10 +183,14 @@ export class UI {
         narrow: true,
         dismissable: false,
         render: () => html,
-        footer: () => `${cancel ? `<button data-act="no">${cancel}</button>` : ''}<button class="${danger ? 'danger' : 'primary'}" data-act="yes">${ok}</button>`,
+        footer: () => `${cancel ? `<button data-act="no">${cancel}</button>` : ''}${alt ? `<button data-act="alt">${alt}</button>` : ''}<button class="${danger ? 'danger' : 'primary'}" data-act="yes">${ok}</button>`,
         actions: {
           yes: () => {
             finish(true);
+            this.closePanel();
+          },
+          alt: () => {
+            finish('alt');
             this.closePanel();
           },
           no: () => {

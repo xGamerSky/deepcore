@@ -41,6 +41,15 @@ export class Site {
     // Eintrag: [Index, Block, nur in Luft oder Flüssigkeit?]
     for (let i = 0; i < l.length; i += 3) if (!l[i + 2] || !data[l[i]] || FLUID[data[l[i]]]) data[l[i]] = l[i + 1];
   }
+  /** Block, den dieser Ort an eine Stelle setzt (0 = Luft), oder undefined */
+  blockAt(x, y, z) {
+    const [bx, by, bz] = [x, y, z].map(Math.floor),
+      [cx, cy, cz] = [bx, by, bz].map((v) => Math.floor(v / CS)),
+      l = this.chunks.get(`${cx},${cy},${cz}`),
+      at = bx - cx * CS + (bz - cz * CS) * CS + (by - cy * CS) * CS * CS;
+    if (l) for (let i = 0; i < l.length; i += 3) if (l[i] === at) return l[i + 1];
+    return undefined;
+  }
 }
 
 export class Builder {

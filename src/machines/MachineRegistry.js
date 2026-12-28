@@ -453,6 +453,16 @@ export function machineStats(m) {
   };
 }
 
+/**
+ * Bringt ein weiteres Upgrade noch etwas? Beschichtete Bagger und Erzbohrer haben schon die Mindestkraft
+ * (COATED_POWER). Aus eigener Kraft kämen sie auch auf Stufe 10 nicht darüber.
+ */
+export function upgradeHelps(m) {
+  const now = machineStats(m);
+  if (now.power === undefined) return true;
+  const top = machineStats({ ...m, level: 10 });
+  return top.power > now.power || top.tier > now.tier;
+}
 
 /**
  * Eigener Speicher (seit 0.6.15): Abbaumaschinen und Schmelzofen brauchen keine Kisten mehr.

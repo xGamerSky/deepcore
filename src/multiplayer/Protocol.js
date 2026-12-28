@@ -38,5 +38,6 @@
  *  6 seit 0.10.0: neue Blöcke und tiefe Schichten (meta.gen 4), große Biome (meta.gen 5), mehrere Planeten gleichzeitig;
  *  7 seit 0.10.9: klar getrennte Biome (meta.gen 6); 8 seit 0.11.0;
  *  9 seit 0.11.2: gefütterte und zahme Tiere im Spielstand; 10 seit 0.12.0: Orte an der Oberfläche (meta.gen 8), Bewohner;
- *  11: Abenteuermodus (meta.mode) */
-export const PROTOCOL_VERSION = 11;
+ *  11: Abenteuermodus (meta.mode);
+ *  12 seit 0.13.2: Gelände um den ersten Dungeon im Abenteuer (meta.gen 10, in älteren Welten dort, wo ihm ein anderer Ort in die Quere kam) */
+export const PROTOCOL_VERSION = 12;

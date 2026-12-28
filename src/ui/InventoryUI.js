@@ -482,6 +482,7 @@ function sellPicker(game, stock, { column, empty, hint, grouped = false }) {
 
 /** Verkaufsstation [E] */
 export function openSell(game, tab = 'sell') {
+  if (!game.running) return; // Spiel ist vorbei: Eine Rückfrage war noch offen, als der Host beendet hat
   // Leitern & andere Ausrüstung werden nicht verkauft
   const inv = () => tradeable(game.playerState.inventory);
   const pick = sellPicker(game, inv, {
@@ -513,16 +514,20 @@ export function openSell(game, tab = 'sell') {
     actions: {
       ...pick.actions,
       sellSel: () => {
-        const items = pick.chosen();
+        const items = game.inventory.claim(pick.chosen(), 'sold');
         if (!itemsCount(items)) return;
         game.net.sendToHost({ t: 'sell', items });
         pick.clear();
       },
-      sellAll: () => game.net.sendToHost({ t: 'sell', items: { ...inv() } }),
+      sellAll: () => {
+        const items = game.inventory.claim(inv(), 'sold');
+        if (itemsCount(items)) game.net.sendToHost({ t: 'sell', items });
+      },
       deliver: async (id) => {
         const c = game.state.economy.contracts?.list.find((x) => x.id === id);
-        if (!c) return;
+        if (!c || c.done) return;
         const have = Math.min(c.n, game.playerState.inventory[c.key] || 0);
+        if (game.inventory.spare(c.key) < have) return; // schon unterwegs
         const fromStore = c.n - have;
         if (fromStore > 0) {
           // Lager gehört allen: nur mit ausdrücklicher Zustimmung dafür verwenden
@@ -537,11 +542,12 @@ export function openSell(game, tab = 'sell') {
           openSell(game, 'contracts');
           if (!ok) return;
         }
+        if (have) game.inventory.claim({ [c.key]: have }, 'delivered');
         game.net.sendToHost({ t: 'deliver', id, have, useStorage: fromStore > 0 });
         game.sound.play('ui');
       },
       deposit: () => {
-        const items = pick.chosen();
+        const items = game.inventory.claim(pick.chosen(), 'deposited');
         if (!itemsCount(items)) return;
         game.net.sendToHost({ t: 'deposit', items });
         pick.clear();
@@ -589,6 +595,7 @@ function renderContracts(game) {
 
 /** Lager [E] – gemeinsame Lagerverwaltung: einlagern, entnehmen und verkaufen */
 export function openStorage(game, tab = 'move') {
+  if (!game.running) return; // Spiel ist vorbei: Eine Rückfrage war noch offen, als der Host beendet hat
   const stock = () => tradeable(game.state.economy.storage);
   const pick = sellPicker(game, stock, {
     column: 'Im Lager',
@@ -599,7 +606,8 @@ export function openStorage(game, tab = 'move') {
   const sell = (items) => {
     if (itemsCount(items)) game.net.sendToHost({ t: 'sellStorage', items });
   };
-  const put = (items) => {
+  const put = (all) => {
+    const items = game.inventory.claim(all, 'deposited');
     if (itemsCount(items)) game.net.sendToHost({ t: 'deposit', items });
   };
   const take = (items) => {

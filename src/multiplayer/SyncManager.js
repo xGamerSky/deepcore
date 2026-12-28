@@ -17,6 +17,9 @@ import { toolFor } from '../progression/ToolRegistry.js';
 import { UPGRADES, GEAR } from '../progression/UpgradeManager.js';
 import { takeInHand, parseSlot } from '../player/Hotbar.js';
 
+/** Antworten auf Anfragen, für die etwas aus dem Rucksack unterwegs war (Inventory.claim) */
+const ARRIVED = new Set(['sold', 'delivered', 'chestPut', 'slotPut', 'deposited', 'rfueled', 'bought', 'planBuilt', 'placedBlock', 'torchPlaced', 'ladderPlaced', 'dynamiteThrown']);
+
 export class SyncManager {
   constructor(game) {
     this.game = game;
@@ -27,8 +30,17 @@ export class SyncManager {
     return this.game.net;
   }
 
+  /** Der Host hat geantwortet: Was dafür aus dem Rucksack unterwegs war, ist es nicht mehr */
+  arrived(msg) {
+    const inv = this.game.inventory;
+    if (msg.t === 'fail') inv.arrived(); // sagt nicht, worauf: die älteste Sendung
+    else if (msg.t === 'placeFail') inv.arrived('placedBlock');
+    else if (ARRIVED.has(msg.t) && !msg.storage && (msg.t !== 'bought' || msg.pack)) inv.arrived(msg.t);
+  }
+
   handle(msg) {
     const g = this.game;
+    this.arrived(msg);
     if (g.adventure?.handle(msg)) return;
     switch (msg.t) {
       case 'ev':
@@ -42,6 +54,7 @@ export class SyncManager {
         break;
       case 'time':
         if (!this.net.isHost && Number.isFinite(msg.v)) g.state.meta.dayTime = msg.v;
+        if (!this.net.isHost && Number.isInteger(msg.d)) g.state.meta.day = msg.d;
         if (!this.net.isHost && WEATHERS[msg.w]) {
           g.state.meta.weather = { k: msg.w, t: 0 };
           setWeatherKind(msg.w);
@@ -282,6 +295,15 @@ export class SyncManager {
         case 'b':
           st.world.setBlock(e[1], e[2], e[3], e[4]);
           break;
+        case 'pl':
+          st.placed.add(e[1]);
+          break;
+        case 'pl-':
+          st.placed.delete(e[1]);
+          break;
+        case 'pn':
+          st.planets = { ...e[1], current: st.planets.current };
+          break;
         case 'ch':
           st.chests.set(e[1], { items: e[2] || {}, by: e[3] || '' });
           break;
@@ -364,6 +386,7 @@ export class SyncManager {
         case 'ms': {
           const m = st.machines.get(e[1]);
           if (m) Object.assign(m, e[2]);
+          if (m?.bat === null) delete m.bat; // kein Akku – 0 wäre ein leerer
           break;
         }
         case 'd+':

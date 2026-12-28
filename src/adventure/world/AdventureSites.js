@@ -126,14 +126,22 @@ export class AdventureSites extends Sites {
     return b.site;
   }
 
-  /** Kleine Orte stehen nicht auf einem Weg */
+  /** Der erste Dungeon. Seine Räume ragen über die Rasterzelle hinaus, near() findet ihn dort nicht mehr */
+  get first() {
+    return this.cell('start', 0, -1);
+  }
+
+  /** Kleine Orte stehen nicht auf einem Weg, die anderen halten (ab meta.gen 10) auch vom ersten Dungeon Abstand */
   taken(size, x, z, r) {
+    if (size !== 'small' && this.gen.genVersion >= 10 && Math.hypot(this.first.x - x, this.first.z - z) < this.first.r + r + 30) return true;
     return super.taken(size, x, z, r) || (size === 'small' && this.roads.within(x, z, r + 3));
   }
 
   /** Wege kommen zuletzt: Sie schließen an die angepassten Ränder der Siedlungen an */
   apply(data, ox, oy, oz) {
     super.apply(data, ox, oy, oz);
+    // der erste Dungeon ganz, auch wo ihm ein anderer in die Quere kommt: Mit ihm beginnt die Geschichte
+    this.first.apply(data, ox, oy, oz);
     this.roads.apply(data, ox, oy, oz);
   }
 
@@ -168,14 +176,17 @@ export class AdventureSites extends Sites {
 
   /** Dungeon unter bzw. an dieser Stelle oder null */
   dungeonAt(x, y, z) {
-    for (const size of ['start', 'medium']) {
-      const s = this.near(size, x, z);
+    let hit = null;
+    for (const s of [this.first, this.near('medium', x, z)]) {
       if (s?.kind !== 'dungeon' || Math.max(Math.abs(s.x - x), Math.abs(s.z - z)) > s.r) continue;
       const d = s.ready().dungeon;
       const stairs = Math.abs(s.x - x) < 8 && z - s.z > -8 && z - s.z < d.neck;
-      if (stairs || Math.hypot(s.x - x, s.z - z) < 14 ? y < s.y + 9 && y > d.floor - 4 : y < d.floor + d.tall && y > d.floor - 4) return s;
+      if (!(stairs || Math.hypot(s.x - x, s.z - z) < 14 ? y < s.y + 9 && y > d.floor - 4 : y < d.floor + d.tall && y > d.floor - 4)) continue;
+      // in älteren Welten kann ein zweiter in den ersten hineinragen: Es zählt, in wessen Räumen man steht
+      if (hit) return hit.blockAt(x, y, z) === undefined && s.blockAt(x, y, z) !== undefined ? s : hit;
+      hit = s;
     }
-    return null;
+    return hit;
   }
 
   /** Nicht graben und nicht bauen: Siedlungen (nicht tief darunter) und Dungeons */

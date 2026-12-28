@@ -8,7 +8,7 @@ import { ACHIEVEMENTS, QUESTS, questsFor } from '../progression/Achievements.js'
 import { researchCount } from '../progression/Research.js';
 import { PLANETS, travelBlocker, planetByKey } from '../progression/PlanetManager.js';
 import { GameConfig } from '../core/GameConfig.js';
-import { ACTIONS, keyLabel } from '../core/KeyBindings.js';
+import { ACTIONS, keyFor, keyLabel } from '../core/KeyBindings.js';
 import { pathHtml } from './PathUI.js';
 import { sourcesHtml } from './SourcesUI.js';
 import { openShop } from './ShopUI.js';
@@ -229,6 +229,7 @@ function rightsHtml(game) {
 const showSettings = (game, tab) => openSettings(game, { back: () => openPauseMenu(game), controls: () => openHelp(game) }, tab);
 
 export function openPauseMenu(game, tab = 'game') {
+  if (!game.running) return; // Spiel ist vorbei: Eine Rückfrage war noch offen, als der Host beendet hat
   if (tab === 'settings') return showSettings(game);
   const net = game.net;
   const elsewhere = elsewhereOf(game);
@@ -269,7 +270,7 @@ export function openPauseMenu(game, tab = 'game') {
           </div>
           <div class="menu-actions">
             <button class="primary big" data-act="resume"><i>▶</i>Weiterspielen</button>
-            <button class="big" data-act="recall"><i>🏠</i>Zurück zum Startpunkt <span class="key">H</span></button>
+            <button class="big" data-act="recall"><i>🏠</i>Zurück zum Startpunkt <span class="key">${escapeHtml(keyLabel(keyFor(game.profile.settings?.keys, 'home')))}</span></button>
             <button class="big" data-act="save"><i>💾</i>${net.isHost ? 'Jetzt speichern' : 'Weltkopie speichern'} <span class="key">F5</span></button>
             <button class="big" data-act="export"><i>📤</i>Welt exportieren</button>
           </div>

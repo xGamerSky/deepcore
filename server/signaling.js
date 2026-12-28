@@ -113,6 +113,7 @@ export function createSignaling({ dataDir } = {}) {
       } catch {
         return;
       }
+      if (!msg || typeof msg !== 'object') return; // „null“ ist gültiges JSON, aber keine Nachricht
       switch (msg.t) {
         case 'checkWorld': {
           send(ws, { t: 'worldInfo', reqId: msg.reqId, worldId: msg.worldId, info: registry[msg.worldId] || null });
@@ -163,6 +164,8 @@ export function createSignaling({ dataDir } = {}) {
       }
     });
 
+    // Ohne diesen Empfänger beendet eine kaputte oder zu große Nachricht den ganzen Server ('close' folgt danach)
+    ws.on('error', () => ws.terminate());
     ws.on('close', () => {
       leaveRoom(ws);
       sockets.delete(ws.id);
@@ -186,6 +189,7 @@ export function createSignaling({ dataDir } = {}) {
 
   /** HTTP-Server anhängen (Upgrade auf Pfad /signal) */
   function attach(httpServer) {
+    httpServer.once('close', () => wss.close());
     httpServer.on('upgrade', (req, socket, head) => {
       const url = req.url || '';
       if (!url.startsWith('/signal')) return; // andere Upgrades (z. B. Vite-HMR) ignorieren

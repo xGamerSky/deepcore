@@ -156,10 +156,10 @@ export class DeepHost {
     if (!c || far(pl, c.site.dungeon.altar)) return;
     if (this.a.hero(pl).dungeons < 1) return this.host.fail(pl.id, 'Bezwinge zuerst einen Dungeon, dann hört der Blutstein auf dich.');
     if (c.done) return this.host.fail(pl.id, 'Der Dungeon ist leer. Komm später wieder.');
-    if ([...this.host.players.values()].some((p) => p.adv?.crypt?.key === c.site.key && p.p[1] < c.site.y - 1)) return this.host.fail(pl.id, 'Das geht nur, solange niemand im Dungeon ist.');
+    if (this.w.inside(c)) return this.host.fail(pl.id, 'Das geht nur, solange niemand im Dungeon ist.');
     c.hard = !c.hard;
-    for (const m of c.mobs) this.a.mobs.delete(m);
-    c.mobs.clear();
+    if (c.hard) this.w.hard.add(c.site.key);
+    else this.w.hard.delete(c.site.key);
     this.w.fill(c);
     this.a.fx.push(['rune', c.site.dungeon.altar.x, c.site.dungeon.altar.y + 1.5, c.site.dungeon.altar.z, '#ff2a4a', c.hard ? 4 : 0]);
     this.host.notice(c.hard ? `💀 ${c.site.name}: schwerer Modus. Gegner sind stärker, die Truhe ist es auch.` : `${c.site.name}: wieder normal schwer.`);

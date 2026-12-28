@@ -28,16 +28,29 @@ const MIME = {
  */
 export function startServer({ root, dataDir, port = 8080, host = '0.0.0.0' }) {
   if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error(`Client fehlt in ${root} – bitte zuerst "npm run build" ausführen.`);
+  const base = path.resolve(root);
   const server = http.createServer((req, res) => {
-    const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-    let file = path.normalize(path.join(root, urlPath));
-    if (!file.startsWith(root)) {
-      res.writeHead(403);
-      return res.end();
+    const refuse = (code) => {
+      if (res.headersSent) return res.destroy();
+      res.writeHead(code);
+      res.end();
+    };
+    let urlPath;
+    try {
+      urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch {
+      return refuse(400); // kaputte Adresse wie „/%“
     }
-    if (urlPath === '/' || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(root, 'index.html');
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
+    if (urlPath.includes('\0')) return refuse(400);
+    let file = path.normalize(path.join(base, urlPath));
+    if (file !== base && !file.startsWith(base + path.sep)) return refuse(403);
+    if (urlPath === '/' || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(base, 'index.html');
+    // Lässt sich die Datei nicht lesen (gesperrt, gerade ersetzt), scheitert nur diese Anfrage und nicht der Server
+    const data = fs.createReadStream(file);
+    data.once('open', () => res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' }));
+    data.once('error', () => refuse(500));
+    res.once('close', () => data.destroy());
+    data.pipe(res);
   });
   createSignaling({ dataDir }).attach(server);
   return new Promise((resolve, reject) => {

@@ -136,6 +136,16 @@ export class MainMenu {
     });
 
     let mode = '';
+    // Ein zweiter Klick oder Enter, während schon geladen wird, startete sonst ein zweites Spiel daneben
+    const once = (start) => async (...a) => {
+      if (this.busy) return;
+      this.busy = true;
+      try {
+        await start(...a);
+      } finally {
+        this.busy = false;
+      }
+    };
     const actions = {
       character: () =>
         openCharacterEditor({
@@ -155,18 +165,18 @@ export class MainMenu {
         setLanguage(k);
         this.render();
       },
-      create: () => app.createWorld({ name: $('newName').value.trim() || $('newName').placeholder, seed: $('newSeed').value.trim(), mode: mode || null }),
+      create: once(() => app.createWorld({ name: $('newName').value.trim() || $('newName').placeholder, seed: $('newSeed').value.trim(), mode: mode || null })),
       mode: (k) => {
         mode = k;
         for (const b of $('modePick').children) b.classList.toggle('on', b.dataset.arg === k);
         $('newName').placeholder = `${k ? 'Abenteuer' : 'Terra-Abbau'} ${worlds.length + 1}`;
       },
-      join: () => {
+      join: once(() => {
         const code = $('joinCode').value.trim().toUpperCase();
         if (!/^[A-Z0-9]{6}$/.test(code)) return app.ui.toast('Bitte einen 6-stelligen Einladungscode eingeben.', 'warn');
-        app.joinGame(code);
-      },
-      play: (id) => app.hostWorld(id),
+        return app.joinGame(code);
+      }),
+      play: once((id) => app.hostWorld(id)),
       export: (id) => app.saveManager.exportWorld(id, app.profile.profileId),
       del: async (id) => {
         const w = worlds.find((x) => x.worldId === id);

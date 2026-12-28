@@ -206,11 +206,11 @@ export function offerOf(sites, key, hero) {
 }
 
 const ASKING = 'Ich höre mich gerade noch um. Frag mich gleich noch einmal.';
-/** passendes Monsterlager für ein Kopfgeld, null: keines, undefined: die Suche läuft noch */
-function outlaw(sites, site, hero, n) {
+/** passendes Monsterlager für ein Kopfgeld, null: keines, undefined: die Suche läuft noch; easy: auch ein viel zu leichtes */
+function outlaw(sites, site, hero, n, easy = false) {
   const all = sites.campsNear(site);
   if (!all) return undefined;
-  const l = all.filter((s) => s.level <= hero.level + 3 && s.level >= hero.level - 8).slice(0, 3);
+  const l = all.filter((s) => s.level <= hero.level + 3 && (easy || s.level >= hero.level - 8)).slice(0, 3);
   return l[n % l.length] || null;
 }
 
@@ -225,7 +225,8 @@ function tale(sites, site, hero, c) {
     return t && { type: 'courier', what: 'letter', to: t.key, who: t.npc.name, place: spot(t.site) };
   }
   if (c.type === 'bounty') {
-    const s = outlaw(sites, site, hero, 0);
+    // die Geschichte geht auch für den weiter, der dem Umland längst entwachsen ist
+    const s = outlaw(sites, site, hero, 0, true);
     if (s === undefined) return { wait: ASKING };
     return s && { type: 'bounty', what: s.key, lvl: s.level, place: spot(s), boss: OUTLAWS[5] };
   }

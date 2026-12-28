@@ -27,7 +27,8 @@ function rows(items, dir) {
 
 export function openChest(game, key) {
   const chest = () => game.state.chests.get(key);
-  const put = (items) => {
+  const put = (all) => {
+    const items = game.inventory.claim(all, 'chestPut');
     if (itemsCount(items)) game.net.sendToHost({ t: 'chestPut', k: key, items });
   };
   const take = (items) => {
@@ -41,8 +42,7 @@ export function openChest(game, key) {
       const c = chest();
       if (!c) return '<p class="muted">Diese Kiste gibt es nicht mehr.</p>';
       const inv = game.playerState.inventory;
-      return `<p class="muted" style="margin-top:0">Gemeinsame Kiste${c.by ? ` von <b>${escapeHtml(c.by)}</b>` : ''} – alle Mitspieler können sie benutzen.
-          Wird sie abgebaut, fällt der Inhalt heraus.</p>
+      return `<p class="muted" style="margin-top:0">Gemeinsame Kiste${c.by ? ` von <b>${escapeHtml(c.by)}</b>` : ''} – alle Mitspieler können sie benutzen. Wird sie abgebaut, fällt der Inhalt heraus.</p>
         <div class="two-col">
           <div><div class="section-title">Dein Rucksack · ${fmt(game.inventory.count)}/${fmt(game.inventory.capacity)}</div>${rows(inv, 'put')}</div>
           <div><div class="section-title">Kiste · ${fmt(itemsCount(c.items))} / ${fmt(CHEST_CAP)} · ${fmt(itemsValue(c.items))} ¢</div>${rows(c.items, 'take')}</div>

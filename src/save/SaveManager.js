@@ -84,6 +84,28 @@ export class SaveManager {
     return data.meta;
   }
 
+  /**
+   * Welt durch einen gewählten Stand ersetzen (Backup, Import). Gesichert wird vorher der neueste eigene Stand – das ist
+   * nach dem Schließen des Fensters oft der Wiederherstellungspunkt. Der wird danach gelöscht: Mit seiner höheren rev
+   * käme sonst beim nächsten Start wieder er zum Zug, und der gewählte Stand ginge verloren.
+   */
+  async _replaceWorld(data, reason) {
+    const worldId = data.meta.worldId;
+    let own = await this.getWorld(worldId);
+    const rec = await this.getRecovery(worldId).catch(() => null);
+    if (rec?.world?.meta && rec.world.meta.rev > (own?.meta.rev ?? -1)) {
+      own = rec.world;
+      const p = rec.player,
+        saved = p?.profileId && (await this.getPlayer(worldId, p.profileId));
+      // Der persönliche Spielstand wird öfter gesichert als die Welt: Es gilt, was zuletzt gespeichert wurde
+      if (p?.profileId && !(saved?.savedAt > rec.at)) await this.savePlayer({ ...p, worldId });
+    }
+    if (own) await this.addBackup(own, reason);
+    await this.db.put('worlds', data);
+    await this.clearRecovery(worldId);
+    return data.meta;
+  }
+
   async deleteWorld(worldId) {
     await this.db.delete('worlds', worldId);
     await this.db.delete('recovery', worldId);
@@ -108,11 +130,7 @@ export class SaveManager {
   async restoreBackup(id) {
     const b = await this.db.get('backups', id);
     if (!b) throw new Error('Backup nicht gefunden');
-    // Aktuellen Stand sichern, dann Backup zurückspielen
-    const cur = await this.getWorld(b.worldId);
-    if (cur) await this.addBackup(cur, 'vor Wiederherstellung');
-    await this.db.put('worlds', b.data);
-    return b.data.meta;
+    return this._replaceWorld(b.data, 'vor Wiederherstellung');
   }
 
   // ------------------------------------------------------------ Persönlicher Spielstand
@@ -195,8 +213,13 @@ export class SaveManager {
     return { data, existing };
   }
 
+  /** Bringt die Datei den Spielstand eines anderen Profils mit, obwohl es in dieser Welt schon einen eigenen gibt? */
+  async foreignPlayer({ world, player }, profileId) {
+    return !!player && player.profileId !== profileId && !!(await this.getPlayer(world.meta.worldId, profileId));
+  }
+
   async applyImport(data, profileId) {
-    await this.saveWorld(data.world, { backup: true, reason: 'vor Import' });
+    await this._replaceWorld(data.world, 'vor Import');
     if (data.player && profileId) await this.savePlayer({ ...data.player, profileId, worldId: data.world.meta.worldId });
     return data.world.meta;
   }

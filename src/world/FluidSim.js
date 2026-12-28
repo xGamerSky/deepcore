@@ -21,7 +21,8 @@ export class FluidSim {
   /** host: HostManager (setBlock, isMachineCell, onFluidEnter) */
   constructor(host) {
     this.host = host;
-    this.queue = new Map();
+    // steht im Spielstand: sonst bliebe Wasser, das beim Speichern noch floss, nach dem Laden mitten im Lauf stehen
+    this.queue = host.state.flow || new Map();
     this.time = 0;
     this.slopeCache = new Map();
   }

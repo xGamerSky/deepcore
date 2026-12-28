@@ -11,6 +11,8 @@ import { clamp } from '../core/util.js';
 import { FLUID, FLUID_LEVEL, SOLID, BELT_DIR, BELT_SPEED, SHAPE, SHAPE_HIT } from '../world/BlockRegistry.js';
 
 const EPS = 0.001;
+/** Richtungen, in die sich ein eingeklemmter Spieler zuerst befreit */
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export class Player {
   constructor(camera, world, getColliders, extraSolid = null) {
@@ -150,10 +152,20 @@ export class Player {
     return false;
   }
 
-  /** Steckt der Spieler in Blöcken fest (alter Spielstand, Teleport, Desync)? -> nach oben befreien */
+  /** Steckt der Spieler in Blöcken fest (Tür geht zu, alter Spielstand, Teleport)? -> ein Stück zur Seite, sonst nach oben befreien */
   unstuck() {
-    if (!this.collides(this.pos.x, this.pos.y, this.pos.z)) return false;
-    const y0 = Math.floor(this.pos.y);
+    const { x, y, z } = this.pos;
+    if (!this.collides(x, y, z)) return false;
+    // zur Seite reicht z. B. im Türrahmen: Nach oben ginge es dort gleich aufs Dach
+    for (let d = 0.05; d < 0.66; d += 0.05)
+      for (const [sx, sz] of SIDES)
+        if (!this.collides(x + sx * d, y, z + sz * d)) {
+          this.pos.x += sx * d;
+          this.pos.z += sz * d;
+          this.vel.x = this.vel.z = 0;
+          return true;
+        }
+    const y0 = Math.floor(y);
     for (let k = 1; k <= 96; k++) {
       if (!this.collides(this.pos.x, y0 + k, this.pos.z)) {
         this.pos.y = y0 + k;

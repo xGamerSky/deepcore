@@ -36,10 +36,15 @@ export function createPlayerState(worldId, profile, adventure = false) {
   };
 }
 
+/** Antwortet der Host so lange (ms) nicht, gilt eine Sendung nicht mehr als unterwegs */
+const ON_WAY_MS = 3000;
+
 /** Rucksack des Spielers */
 export class Inventory {
   constructor(state) {
     this.state = state;
+    /** Zum Host geschickt, aber noch nicht beantwortet: [{ items, reply, at }] */
+    this.way = [];
   }
   get items() {
     return this.state.inventory;
@@ -71,5 +76,33 @@ export class Inventory {
       this.state.inventory[k] = (this.state.inventory[k] || 0) - n;
       if (this.state.inventory[k] <= 0) delete this.state.inventory[k];
     }
+  }
+
+  /** Anzahl, die nicht schon zum Host unterwegs ist */
+  spare(k) {
+    const now = performance.now();
+    this.way = this.way.filter((w) => now - w.at < ON_WAY_MS);
+    return Math.max(0, this.way.reduce((n, w) => n - (w.items[k] || 0), this.state.inventory[k] || 0));
+  }
+
+  /**
+   * Sachen zum Host schicken: gibt zurück, was davon noch frei ist, und merkt es sich bis zu seiner Antwort (`reply` = deren Art).
+   * Der Rucksack wird erst mit der Antwort kleiner. Ein zweiter Klick davor schickte sonst dieselben Sachen noch einmal,
+   * sie wären doppelt verkauft oder eingelagert.
+   */
+  claim(items, reply) {
+    const out = {};
+    for (const [k, n] of Object.entries(items)) {
+      const m = Math.min(n, this.spare(k));
+      if (m > 0) out[k] = m;
+    }
+    if (Object.keys(out).length) this.way.push({ items: out, reply, at: performance.now() });
+    return out;
+  }
+
+  /** Antwort ist da: die älteste Sendung dieser Art (ohne `reply`: überhaupt) ist angekommen */
+  arrived(reply = null) {
+    const i = this.way.findIndex((w) => !reply || w.reply === reply);
+    if (i >= 0) this.way.splice(i, 1);
   }
 }

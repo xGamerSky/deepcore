@@ -4,6 +4,7 @@
  */
 import { BLOCKS, BLOCK_BY_KEY, SOLID, isPlaceable, isChest } from '../world/BlockRegistry.js';
 import { baseProtected } from '../world/BaseZone.js';
+import { GameConfig } from '../core/GameConfig.js';
 
 /** Größe je Achse, höchste Zahl an Blöcken und Entfernung */
 export const PLAN_MAX = 16,
@@ -21,8 +22,8 @@ export function planItem(b) {
   return isPlaceable(b.key) ? b.key : null;
 }
 
-/** Block, der beim Aufbauen gesetzt wird (Zäune und Rohre finden ihre Form selbst, Gras wird Erde) */
-export const planBlock = (b) => (b.pattern === 'grass' ? BLOCK_BY_KEY.dirt : b.join ? BLOCK_BY_KEY[b.drop] || b : b);
+/** Block, der beim Aufbauen gesetzt wird (Zäune und Rohre finden ihre Form selbst, Gras wird Erde, Türen sind zu) */
+export const planBlock = (b) => (b.pattern === 'grass' ? BLOCK_BY_KEY.dirt : b.shape === 'door' ? BLOCK_BY_KEY[`door_${b.dir}`] : b.join ? BLOCK_BY_KEY[b.drop] || b : b);
 
 /** Nachricht { pal: [Schlüssel], c: [x,y,z,Palette, …], pack: {Rucksackanteil} } */
 export function buildPlan(host, pl, msg) {
@@ -50,7 +51,7 @@ export function buildPlan(host, pl, msg) {
       k = `${x},${y},${z}`,
       door = block.shape === 'door';
     const free = (yy) => !SOLID[w.getBlock(x, yy, z)] && !baseProtected(x, yy, z) && !host.isMachineCell(x, yy, z) && !st.torches.has(`${x},${yy},${z}`) && !st.ladders.has(`${x},${yy},${z}`);
-    if (!w.gen.inBounds(x, z) || w.gen.isBorder(x, z) || y > 60 || y < -w.gen.coreDepth || Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - pl.p[1], z + 0.5 - pl.p[2]) > PLAN_RANGE) {
+    if (!w.gen.inBounds(x, z) || w.gen.isBorder(x, z) || y > GameConfig.world.buildTop || y < -w.gen.coreDepth || Math.hypot(x + 0.5 - pl.p[0], y + 0.5 - pl.p[1], z + 0.5 - pl.p[2]) > PLAN_RANGE) {
       blocked++;
       continue;
     }
@@ -75,11 +76,11 @@ export function buildPlan(host, pl, msg) {
       continue;
     }
     host.setBlock(x, y, z, block.id);
-    st.placed.add(k);
+    host.markPlaced(x, y, z);
     host.afterPlace(k, item, block, pl);
     if (door) {
       host.setBlock(x, y + 1, z, BLOCK_BY_KEY[`door_top_${block.dir}`].id);
-      st.placed.add(`${x},${y + 1},${z}`);
+      host.markPlaced(x, y + 1, z);
     }
     if (block.gravity) host.fallChecks.push([x, y, z]);
     n++;

@@ -39,10 +39,11 @@ export class TownHost {
     this.host = adv.host;
     this.state = adv.state;
     this.sites = this.state.world.gen.sites;
-    this.picked = new Map(); // "gx,gz" -> Zeitpunkt
+    this.picked = new Map(); // "gx,gz" -> { at: Zeitpunkt, k: Art }
     this.crypts = new Map(); // Dungeons, in deren Nähe jemand ist: key -> { site, mobs, boss, at }
     this.raids = new Map(); // laufende Überfälle: key -> Überfall
     this.calm = new Map(); // Burg -> Sekunden bis zum nächsten Überfall
+    this.hard = new Set(); // Dungeons im schweren Modus, auch wenn gerade niemand in der Nähe ist
     this.t = 0;
     /** besiegte Endgegner: key -> { at: Zeitpunkt (ms), by: [Profile, die die Truhe noch öffnen dürfen] } */
     this.cleared = this.state.meta.dungeons = Object.fromEntries(Object.entries(this.state.meta.dungeons || {}).filter(([, v]) => Number.isFinite(v?.at) && Array.isArray(v.by)));
@@ -56,6 +57,8 @@ export class TownHost {
 
   /** alle Mitspieler: in welcher Siedlung stehen sie gerade? Sie wird zum neuen Zuhause */
   visit(pl) {
+    // wer noch lädt, steht für den Host am Startpunkt: Das ist kein Besuch, sonst wäre bei jedem Beitritt das Zuhause weg
+    if (pl.loading) return;
     const [x, y, z] = pl.p,
       s = this.sites.town(x, z),
       a = pl.adv;
@@ -69,7 +72,8 @@ export class TownHost {
       h.seen.push(s.key);
       this.a.send(pl);
     }
-    if (this.taken(s)) return;
+    // noch besetzt: nach der Befreiung zählt der Besuch
+    if (this.taken(s)) return void (a.at = null);
     const was = h.home;
     if (was && Math.hypot(was.x - at.x, was.z - at.z) < 1) return;
     h.home = { x: at.x, y: at.y + 0.05, z: at.z, yaw: at.yaw, n: s.name };
@@ -112,8 +116,12 @@ export class TownHost {
       // Überfall abgebrochen (alle waren weg): Der Hauptmann schlägt erneut Alarm
       if (open?.type === 'raid' && open.what === f.site.key && !questDone(open, h) && !this.raids.has(f.site.key)) return void this.startRaid(f.site, 12);
       if (open) return;
-      this.sites.campsNear(f.site, 5000);
-      const q = offerOf(this.sites, key, h);
+      let q = offerOf(this.sites, key, h);
+      // nur ein Kopfgeld wartet auf die Suche nach Lagern: Sie jetzt zu Ende zu führen, hält das Spiel kurz an
+      if (q?.wait && !f.site.camps) {
+        this.sites.campsNear(f.site, 5000);
+        q = offerOf(this.sites, key, h);
+      }
       if (!q || q.wait) return;
       if (h.quests.length >= MAX_QUESTS) return this.host.fail(pl.id, `Mehr als ${MAX_QUESTS} Aufträge gleichzeitig gehen nicht.`);
       if (q.type === 'escort' && h.quests.some((o) => o.type === 'escort')) return this.host.fail(pl.id, 'Du begleitest schon jemanden.');
@@ -294,8 +302,9 @@ export class TownHost {
         o.meal = { k, left: m.time };
         o.hp = Math.min(heroStats(o).maxHp, o.hp + Math.max(0, heroStats(o).maxHp - was));
       }
-      this.a.say(p, { t: 'cooked', k, by: p === pl ? null : pl.name });
+      // zuerst der neue Stand, dann die Meldung dazu
       this.a.send(p);
+      this.a.say(p, { t: 'cooked', k, by: p === pl ? null : pl.name });
     }
   }
 
@@ -331,15 +340,27 @@ export class TownHost {
     const c = /^(-?\d{1,6}),(-?\d{1,6})$/.exec(String(msg.id));
     if (!c) return;
     const id = c[0],
-      at = this.picked.get(id),
       [x, y, z] = pl.p;
-    if (at !== undefined && this.a.time - at < REGROW) return;
+    // schon leer: Wer später dazukam, hat es vielleicht nicht mitbekommen
+    if (this.tellPicked(pl, id)) return;
     // erst der Abstand, dann die Rechnung
     if (Math.hypot((+c[1] + 0.5) * FORAGE_CELL - x, (+c[2] + 0.5) * FORAGE_CELL - z) > FORAGE_CELL) return;
     const f = forageAt(this.state.world.gen, +c[1], +c[2]);
     if (!f || Math.hypot(f.x - x, f.z - z) > FORAGE_REACH + 1 || Math.abs(f.y - y) > 3.2) return;
-    this.picked.set(id, this.a.time);
+    this.picked.set(id, { at: this.a.time, k: f.k });
     this.gather(pl, f.k, f.n, { id, left: REGROW });
+  }
+  /** Diese Fundstelle ist gerade leer: dem Spieler sagen, wie lange noch. @returns {boolean} false: Sie ist voll */
+  tellPicked(pl, id) {
+    const o = this.picked.get(id),
+      left = o ? REGROW - (this.a.time - o.at) : 0;
+    if (left > 0) this.a.say(pl, { t: 'picked', id, left, k: o.k });
+    else this.picked.delete(id);
+    return left > 0;
+  }
+  /** Neuer Mitspieler: Welche Fundstellen sind gerade leer? */
+  tellAllPicked(pl) {
+    for (const id of [...this.picked.keys()]) this.tellPicked(pl, id);
   }
   /** einzelner Pilz, der einfach so in der Landschaft steht */
   pickPlant(pl, at) {
@@ -367,15 +388,18 @@ export class TownHost {
     return !!c && Date.now() - c.at < DUNGEON_BACK * 1000;
   }
 
+  /** Ist jemand unten? Wer nur am Eingang steht, zählt nicht */
+  inside(c) {
+    return [...this.host.players.values()].some((p) => p.adv?.crypt?.key === c.site.key && p.p[1] < c.site.y - 1);
+  }
+
   dungeons(players) {
     const seen = new Map();
-    for (const pl of players) {
-      const s = this.sites.nearest(pl.p[0], pl.p[2], DUNGEON_R + 40, (q) => q.kind === 'dungeon');
-      if (s) seen.set(s.key, s);
-    }
+    // alle in Reichweite, nicht nur der nächste: Zwei können dicht nebeneinander liegen
+    for (const pl of players) for (const size of ['start', 'medium']) for (const { site } of this.sites.around(size, pl.p[0], pl.p[2], DUNGEON_R + 40)) if (site.kind === 'dungeon') seen.set(site.key, site);
     for (const s of seen.values()) {
       if (this.crypts.has(s.key)) continue;
-      const c = { site: s, mobs: new Set(), boss: null };
+      const c = { site: s.ready(), mobs: new Set(), boss: null, hard: this.hard.has(s.key) };
       this.crypts.set(s.key, c);
       if (this.isCleared(s)) c.done = true;
       else this.fill(c);
@@ -384,7 +408,7 @@ export class TownHost {
       if (!seen.has(k)) {
         for (const id of c.mobs) this.a.mobs.delete(id);
         this.crypts.delete(k);
-      } else if (c.done && !this.isCleared(c.site) && !players.some((p) => p.adv.crypt?.key === k)) {
+      } else if (c.done && !this.isCleared(c.site) && !this.inside(c)) {
         // nach einer Weile zieht wieder jemand ein – aber nie, während noch jemand unten ist
         c.done = false;
         this.fill(c);
@@ -393,6 +417,13 @@ export class TownHost {
   }
   fill(c) {
     const d = c.site.dungeon;
+    // wer vom letzten Mal noch da ist, macht Platz
+    for (const id of c.mobs) this.a.mobs.delete(id);
+    c.mobs.clear();
+    if (this.cleared[c.site.key]) {
+      delete this.cleared[c.site.key];
+      this.sync();
+    }
     const put = (at, k, l, e) => {
       const m = this.a.spawn(k, at.x, at.y, at.z, l, e);
       m.crypt = c.site.key;
@@ -420,6 +451,7 @@ export class TownHost {
     const team = players.filter((p) => p.adv.crypt?.key === s.key || m.hate[p.id]);
     this.cleared[s.key] = { at: Date.now(), by: team.map((p) => p.profileId), hard: !!c.hard };
     c.hard = false;
+    this.hard.delete(s.key);
     for (const pl of team) {
       const h = this.a.hero(pl);
       h.dungeons++;
@@ -470,7 +502,7 @@ export class TownHost {
   sync() {
     const now = Date.now();
     for (const [k, v] of Object.entries(this.cleared)) if (now - v.at > DUNGEON_BACK * 1000) delete this.cleared[k];
-    this.host.net.broadcast({ t: 'crypt', op: 'state', l: this.cleared, hard: [...this.crypts.values()].filter((c) => c.hard).map((c) => c.site.key) }, { includeLocal: true });
+    this.host.net.broadcast({ t: 'crypt', op: 'state', l: this.cleared, hard: [...this.hard] }, { includeLocal: true });
   }
 
   /** In Dungeons erscheinen keine fremden Monster, in Siedlungen gar keine */
@@ -563,7 +595,7 @@ export class TownHost {
     for (const id of r.mobs) this.a.mobs.delete(id);
     if (won === null) return;
     this.host.notice(won ? `🛡️ ${s.name} hält stand! Der Überfall ist abgewehrt.` : `⚔️ ${s.name} ist befreit!`);
-    for (const pl of this.a.alive()) {
+    for (const pl of this.a.party()) {
       if (!r.team.has(pl.id) || Math.hypot(pl.p[0] - s.x, pl.p[2] - s.z) > s.safe + 60) continue;
       const h = this.a.hero(pl),
         k = won ? 1 : 0.4,

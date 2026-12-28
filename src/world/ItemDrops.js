@@ -7,7 +7,7 @@
  */
 import { pickupAllowed } from '../player/PickupFilter.js';
 import { MeshBuilder, StandardMaterial, Color3 } from '../core/babylon.js';
-import { BLOCK_BY_KEY } from './BlockRegistry.js';
+import { BLOCK_BY_KEY, RESOURCES } from './BlockRegistry.js';
 import { blockBoxFaces } from './TextureAtlas.js';
 import { isGearItem } from '../resources/Economy.js';
 
@@ -42,7 +42,8 @@ export class ItemDrops {
       this.templates.set('ladder', mesh);
       return mesh;
     }
-    const block = BLOCK_BY_KEY[key] || BLOCK_BY_KEY[key + '_n'] || BLOCK_BY_KEY.dirt;
+    const block = BLOCK_BY_KEY[key] || BLOCK_BY_KEY[key + '_n'];
+    if (!block) return this.templates.get(key) || this.plain(key);
     if (this.templates.has(block.id)) return this.templates.get(block.id);
     const mesh = MeshBuilder.CreateBox('dropTpl_' + block.key, { size: SIZE, ...blockBoxFaces(this.tiles, block.id) }, this.scene);
     mesh.material = this.material;
@@ -52,11 +53,29 @@ export class ItemDrops {
     return mesh;
   }
 
+  /** Waren ohne eigenen Block (Barren, Bauteile, Fische …): kleines Stück in ihrer Farbe, Barren flach und lang */
+  plain(key) {
+    const r = RESOURCES[key];
+    const [w, h, d] = r?.bar ? [1.25, 0.5, 0.65] : [0.85, 0.85, 0.85];
+    const mesh = MeshBuilder.CreateBox('dropTpl_' + key, { width: SIZE * w, height: SIZE * h, depth: SIZE * d }, this.scene);
+    const m = new StandardMaterial('dropMat_' + key, this.scene);
+    m.diffuseColor = Color3.FromHexString(r?.color || '#a0703c');
+    m.specularColor = Color3.Black();
+    mesh.material = m;
+    mesh.isPickable = false;
+    mesh.isVisible = false;
+    this.templates.set(key, mesh);
+    return mesh;
+  }
+
   update(dt) {
     const drops = this.game.state.drops;
     this.time += dt;
     // Förderband: zwischen den Host-Meldungen weiterrollen lassen (beim Host bewegt der HostManager selbst)
     if (!this.game.host) for (const d of drops.values()) if (d.mv) {
+      // … und wie dort zur Bandmitte ziehen
+      if (d.vx) d.z += (Math.floor(d.z) + 0.5 - d.z) * Math.min(1, dt * 6);
+      else if (d.vz) d.x += (Math.floor(d.x) + 0.5 - d.x) * Math.min(1, dt * 6);
       d.x += (d.vx || 0) * dt;
       d.z += (d.vz || 0) * dt;
     }
@@ -146,7 +165,8 @@ export class ItemDrops {
 
   dispose() {
     for (const v of this.views.values()) v.mesh.dispose();
-    for (const t of this.templates.values()) t.dispose();
+    // das Material der Blöcke gehört dem Gelände, die einfarbigen haben ein eigenes
+    for (const t of this.templates.values()) t.dispose(false, t.material !== this.material);
     this.views.clear();
     this.templates.clear();
   }

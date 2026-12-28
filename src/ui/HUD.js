@@ -50,7 +50,7 @@ function gridLine(gr) {
 import { planetByKey } from '../progression/PlanetManager.js';
 import { questsFor } from '../progression/Achievements.js';
 import { slotHas, slotCount, hotbarKeys } from '../player/Hotbar.js';
-import { keyFor, keyLabel } from '../core/KeyBindings.js';
+import { keyFor, keyLabel, ownKeys } from '../core/KeyBindings.js';
 import { hotSlotVisual, hotSlotLabel } from './HotbarView.js';
 
 const $ = (id) => document.getElementById(id);
@@ -193,7 +193,7 @@ export class HUD {
 
     // Interaktionshinweis
     const prompt = g.interaction?.label || (g.input.locked && !g.ui.panelOpen && !g.build.active && !g.rocket.seat ? g.gear.hint() : '');
-    this.set('prompt', g.app.pad?.hint(prompt) ?? prompt);
+    this.set('prompt', g.app.pad?.active ? g.app.pad.hint(prompt) : ownKeys(prompt, g.profile.settings?.keys));
   }
 
   /** Abenteuer: keine Slots, nur beim Wechseln kurz Bild und Name dessen, was man in die Hand nimmt */
@@ -313,7 +313,7 @@ export class HUD {
     const ach = g.achievements;
     const q = ach?.currentQuest();
     const { done, total } = ach ? ach.counts() : { done: 0, total: 0 };
-    const foot = `<div class="q-foot"><span>🏆 ${done}/${total}</span><span><span class="key">J</span>Erfolge</span></div>`;
+    const foot = `<div class="q-foot"><span>🏆 ${done}/${total}</span><span><span class="key">${escapeHtml(keyLabel(keyFor(g.profile.settings?.keys, 'achievements')))}</span>Erfolge</span></div>`;
     if (!q) return `<div class="label">Aufträge</div><div class="q-title good">Alle Aufträge erledigt!</div><div class="q-text">Jetzt bist du auf dich gestellt – tiefer, reicher, automatischer.</div>${foot}`;
     const [cur, goal] = q.progress(ps, g);
     const pct = Math.max(0, Math.min(100, (cur / goal) * 100));

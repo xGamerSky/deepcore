@@ -29,8 +29,9 @@ export function tr(text) {
   if (!core) return text;
   let out = EN[core];
   if (out === undefined) {
-    // Textstücke hinter einer Auszeichnung beginnen oft mit einem Trennzeichen: „– Speicher voll …“, „· 5× möglich“
-    const lead = /^([–·→] )([\s\S]+)$/.exec(core);
+    // Textstücke hinter einer Auszeichnung beginnen oft mit einem Trennzeichen: „– Speicher voll …“, „· 5× möglich“,
+    // „: Setzt Gegner in Brand“
+    const lead = /^([–·→:] |🔒 )([\s\S]+)$/.exec(core);
     const rest = lead && tr(lead[2]);
     if (lead && rest !== lead[2]) return m[1] + lead[1] + rest + m[3];
     if (core.endsWith(' ·')) {

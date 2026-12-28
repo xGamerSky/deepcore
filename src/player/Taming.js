@@ -44,10 +44,11 @@ export class Taming {
   /** Befehle für das Tier im Blick ('' = keine) */
   label() {
     const t = this.target;
-    if (t?.kind === 'mate') return `<span class="key">${this.key()}</span>Platz`;
+    // Hinweise nennen immer die Standard-Taste, die eigene Belegung setzt die Anzeige ein (KeyBindings, ownKeys)
+    if (t?.kind === 'mate') return '<span class="key">P</span>Platz';
     if (!t?.e?.tame) return '';
     if (!this.mine(t.e)) return '';
-    return `<span class="key">${this.key()}</span>Mitkommen · <span class="key">Shift+${this.key()}</span>${t.e.sit ? 'Frei laufen' : 'Platz'}`;
+    return `<span class="key">P</span>Mitkommen · <span class="key">Shift+P</span>${t.e.sit ? 'Frei laufen' : 'Platz'}`;
   }
 
   update(input, locked) {

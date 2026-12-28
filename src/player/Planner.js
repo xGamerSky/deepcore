@@ -22,8 +22,8 @@ const TURN = { n: 'e', e: 's', s: 'w', w: 'n' };
 export function turnKey(key) {
   const b = BLOCK_BY_KEY[key];
   if (b?.shape === 'window') return key.endsWith('_n') ? key.slice(0, -1) + 'e' : key.endsWith('_e') ? key.slice(0, -1) + 'n' : key;
-  const m = /^(.*_)([nesw])$/.exec(key);
-  const to = m && m[1] + TURN[m[2]];
+  const m = /^(.*_)([nesw])(_open)?$/.exec(key);
+  const to = m && m[1] + TURN[m[2]] + (m[3] || '');
   if (to && BLOCK_BY_KEY[to]) return to;
   // Kisten heißen nach der Seite mit dem Schloss (die Südkiste einfach „chest“)
   const chest = { chest: 'w', chest_n: 'e', chest_e: 's', chest_w: 'n' }[key];
@@ -163,7 +163,11 @@ export class Planner {
     const n = plan.c.length / 4;
     if (!n) return g.ui.toast('Hier ist nichts, was sich kopieren lässt.', 'warn');
     if (n > PLAN_BLOCKS) return g.ui.toast(`Zu viele Blöcke (${fmt(n)}) – höchstens ${fmt(PLAN_BLOCKS)}.`, 'warn');
-    if (this.plans.length >= PLAN_SLOTS) this.plans.shift();
+    // Alle Plätze belegt: nur in die Hand nehmen und keinen alten Plan verwerfen
+    if (this.plans.length >= PLAN_SLOTS) {
+      this.use(plan);
+      return g.ui.toast(`Alle ${PLAN_SLOTS} Plätze für Pläne sind belegt. Diesen hier kannst du bauen, gespeichert ist er aber nicht. Lösche dafür erst einen alten.`, 'warn', 8000);
+    }
     let nr = 1;
     while (this.plans.some((q) => q.name === `Plan ${nr}`)) nr++;
     plan.name = `Plan ${nr}`;
@@ -192,12 +196,7 @@ export class Planner {
     if ((this.cd || 0) > performance.now()) return;
     this.cd = performance.now() + 800;
     const [ox, oy, oz] = this.origin(t);
-    const need = planCost(this.plan),
-      pack = {};
-    for (const [k, n] of Object.entries(need)) {
-      const have = Math.min(n, g.playerState.inventory[k] || 0);
-      if (have) pack[k] = have;
-    }
+    const pack = g.inventory.claim(planCost(this.plan), 'planBuilt');
     const c = this.plan.c.map((v, i) => v + [ox, oy, oz, 0][i % 4]);
     g.net.sendToHost({ t: 'planBuild', pal: this.plan.pal, c, pack });
   }

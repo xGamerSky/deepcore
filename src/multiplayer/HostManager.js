@@ -7,7 +7,7 @@
  * Änderungen als kompakte, nummerierte Event-Pakete (rev).
  */
 import { AdventureHost } from '../adventure/AdventureHost.js';
-import { isAdventure, wornOf } from '../adventure/Rules.js';
+import { isAdventure, toolLevel, wornOf } from '../adventure/Rules.js';
 import { PLANET_BY_KEY, planetByKey, travelBlocker } from '../progression/PlanetManager.js';
 import { WP_COLORS } from '../ui/MapUI.js';
 import { WEATHERS, nextWeather, weatherDuration, setWeatherKind } from '../world/WeatherState.js';
@@ -20,7 +20,7 @@ import { SIDES } from '../world/BuildParts.js';
 import { COATINGS } from '../progression/Coatings.js';
 import { normalizeLoadout, toolFor, maxLevel, mineCheck, TOOL_KINDS } from '../progression/ToolRegistry.js';
 import { UPGRADES, upgradeCost, playerStats, GEAR, RETIRED_UPGRADES, retiredRefund } from '../progression/UpgradeManager.js';
-import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, DRILL_HEADS, HEAD_MIN_LEVEL, upgradable } from '../machines/MachineRegistry.js';
+import { MACHINES, machineStats, machineSpent, hasStore, storeCap, storeUsed, storeUpgradeCost, STORE_MAX, BELT_FILTERS, DRILL_HEADS, HEAD_MIN_LEVEL, upgradable, upgradeHelps } from '../machines/MachineRegistry.js';
 import { ProductionManager } from '../machines/ProductionManager.js';
 import { fluidMachineAt, takesFluid } from '../machines/FluidNet.js';
 import { checkPlacement } from '../machines/Placement.js';
@@ -50,20 +50,26 @@ import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
 import { RESEARCH_BY_ID, researchBlocker, setResearch, isResearched } from '../progression/Research.js';
-import { RECIPE_BY_KEY, recipesFor } from '../machines/Smelting.js';
+import { RECIPE_BY_KEY, recipesFor, cheapestOf } from '../machines/Smelting.js';
 import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, rocketReady, ROCKET_TOP } from '../machines/Rocket.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
 const DROP_DESPAWN_S = 20 * 60;
+/** So viele Stapel dürfen liegen und auf Bändern fahren – darüber behalten die Maschinen ihre Ausbeute */
+const DROP_MAX = 1600;
+/** Stehen auf einem Band so viele Stück einer Sorte, legt die Maschine davon nichts mehr nach */
+const BELT_JAM = 200;
+/** schnellstes Band (Blöcke pro Sekunde) */
+const BELT_FAST = Math.max(...BELT_SPEED.filter(Boolean));
 
 /** Laufzeitdaten des Hosts, die jeder geladene Planet für sich hat (siehe withPlanet) */
-const PLANET_RUNTIME = ['events', 'changedMachines', 'falling', 'fallChecks', 'blasts', 'production', 'fluids', 'rocketLaunch', 'beltSync', '_growT', 'timeSync', 'prodSync'];
-/** Ereignisse, die die ganze Welt betreffen (gehen an alle Spieler, egal auf welchem Planeten) */
+const PLANET_RUNTIME = ['events', 'changedMachines', 'falling', 'fallChecks', 'blasts', 'production', 'fluids', 'rocketLaunch', 'beltSync', 'beltSlot', '_growT', 'timeSync', 'prodSync'];
 /** Reichweite eines Lichtschalters (m) und Akku-Verbrauch je Teleport unter Tage (kJ) */
 const SWITCH_RANGE = 24;
 const TELEPORT_KJ = 400;
-const GLOBAL_EVENTS = new Set(['eco', 'st', 'pause', 'rs']);
+/** Ereignisse, die die ganze Welt betreffen (gehen an alle Spieler, egal auf welchem Planeten) */
+const GLOBAL_EVENTS = new Set(['eco', 'st', 'pause', 'rs', 'pn']);
 
 export class HostManager {
   constructor(game) {
@@ -97,6 +103,8 @@ export class HostManager {
     this.globalEvents = [];
     /** Änderungszähler je Planet – für das Nachsenden an Mitspieler auf anderen Planeten (syncPlanets) */
     this.planetRev = {};
+    /** Was auf den Bändern steht, je Bandanfang (alle halbe Sekunde neu gezählt, siehe beltQueue) */
+    this.queues = new Map();
     this.resetRockets();
 
     this.hooks = {
@@ -142,7 +150,30 @@ export class HostManager {
         delete m.launchLocal;
         delete m.launchFor;
         m.seats = [];
+        this.refundFare(m);
       }
+  }
+
+  /** Start doch nicht zustande gekommen: der schon bezahlte Erstflug kommt zurück */
+  refundFare(m) {
+    if (!m.fare) return;
+    const { credits = 0, energyCores = 0, ...items } = m.fare;
+    delete m.fare;
+    const eco = this.state.economy;
+    eco.credits += credits;
+    eco.energyCores += energyCores;
+    addItems(eco.storage, items);
+    this.econDirty = true;
+  }
+
+  /** Freigeschaltete Planeten und wer wo ist: an alle, damit es auch in ihrer Weltkopie steht */
+  planetsChanged() {
+    this.globalEvents.push(['pn', JSON.parse(JSON.stringify(this.state.planets))]);
+  }
+
+  /** Planet erreicht: ab jetzt ist der Flug dorthin frei */
+  unlockPlanet(key) {
+    if (!this.state.planets.unlocked.includes(key)) this.state.planets.unlocked.push(key);
   }
 
   /** Planet eines Spielers */
@@ -289,6 +320,11 @@ export class HostManager {
       joinedAt: Date.now(),
     };
     this.players.set(id, pl);
+    // auch der Host steht in der Liste: Übergibt er die Welt, findet er später auf seinen Planeten zurück
+    if (id === this.net.localId && info.profileId && this.state.planets.players?.[info.profileId] !== this.home) {
+      (this.state.planets.players ||= {})[info.profileId] = this.home;
+      this.planetsChanged();
+    }
     this.teamOf(pl);
     queueMicrotask(() => this.broadcastSuccession());
     return pl;
@@ -338,6 +374,13 @@ export class HostManager {
     if (this.net.peers.size) this.net.broadcast({ t: 'succ', order: this.successionOrder(), code: this.net.code });
   }
 
+  /** Werkzeug-Stufen eines Spielers; im Abenteuer wachsen sie mit dem Helden */
+  toolsOf(pl) {
+    if (!this.adventure) return pl.loadout.tools;
+    const l = toolLevel(this.adventure.hero(pl).level);
+    return { shovel: l, pickaxe: l, axe: l, power: 0 };
+  }
+
   /** Nummer des aktiven Werkzeugs (für die Darstellung bei anderen Spielern) */
   toolCode(pl) {
     return (toolFor(pl.loadout.active, pl.loadout.tools[pl.loadout.active]) || toolFor('shovel', 1)).code;
@@ -365,12 +408,7 @@ export class HostManager {
     this.players.delete(id);
     // aus der Raketenkapsel nehmen
     this.withPlanet(this.planetOf(pl), () => {
-      for (const m of this.state.machines.values())
-        if (m.seats?.includes(id)) {
-          m.seats = m.seats.filter((x) => x !== id);
-          this.production.hooks.machineChanged(m);
-          if (m.launchAt && !m.seats.length) this.abortLaunch(m, `${pl.name} hat das Spiel verlassen – Start abgebrochen.`);
-        }
+      for (const m of this.state.machines.values()) if (m.seats?.includes(id)) this.leaveSeat(m, id, `${pl.name} hat das Spiel verlassen – Start abgebrochen.`);
     });
     this.net.broadcast({ t: 'playerLeave', id, name: pl.name }, { includeLocal: true });
     this.broadcastSuccession();
@@ -400,7 +438,7 @@ export class HostManager {
       }
       this.events.push(['b', x, y, z, id]);
       this.production?.pipes.onBlock(x, y, z, id);
-      this.state.placed.delete(k0);
+      if (this.state.placed.delete(k0)) this.events.push(['pl-', k0]);
       this.joinAround(x, y, z);
       if (this.state.signs.has(k0) && BLOCKS[id]?.shape !== 'sign') {
         this.state.signs.delete(k0);
@@ -443,6 +481,14 @@ export class HostManager {
     }
   }
 
+  /** Block als selbst gesetzt merken (setBlock vergisst es) – auch bei den Mitspielern, denn jeder kann später hosten */
+  markPlaced(x, y, z) {
+    const k = `${x},${y},${z}`;
+    if (this.state.placed.has(k)) return;
+    this.state.placed.add(k);
+    this.events.push(['pl', k]);
+  }
+
   /** Zaun und Rohr: Form passend zu den Nachbarn (andere Blöcke bleiben gleich) */
   joined(x, y, z, id) {
     return joinedId(this.state.world, x, y, z, id, (a, b, c) => fluidMachineAt(this.state.machines, a, b, c));
@@ -481,27 +527,60 @@ export class HostManager {
     return yy;
   }
 
-  /** Item in die Welt legen (nur gleiche Items an exakt derselben Stelle werden gestapelt) */
-  spawnDrop(key, n, x, y, z) {
+  /**
+   * Item in die Welt legen (nur gleiche Items an exakt derselben Stelle werden gestapelt).
+   * belt = [dx, dz]: Anfang eines Förderbands, das in diese Richtung läuft.
+   */
+  spawnDrop(key, n, x, y, z, belt = null) {
     const drops = this.state.drops;
     const ry = this.restY(x, y, z);
+    // viel los auf den Bändern: auch auf einen gleichen Stapel legen, der gerade erst losgefahren ist
+    const ahead = belt && drops.size > DROP_LIMIT ? 4 : 0;
+    let lying = 0,
+      oldest = null;
     for (const d of drops.values()) {
-      if (d.k === key && Math.floor(d.x) === x && Math.floor(d.z) === z && d.y === ry) {
-        d.n += n;
-        d.age = 0;
-        this.events.push(['d~', d.id, d.n, d.y]);
-        return;
+      if (!d.mv) {
+        lying++;
+        if (!oldest || d.age > oldest.age) oldest = d;
       }
+      if (d.k !== key || d.y !== ry) continue;
+      const dx = Math.floor(d.x) - x,
+        dz = Math.floor(d.z) - z;
+      if (dx || dz) {
+        const i = ahead && d.mv ? dx * belt[0] + dz * belt[1] : 0;
+        if (i < 1 || i > ahead || dx !== i * belt[0] || dz !== i * belt[1]) continue;
+      }
+      d.n += n;
+      d.age = 0;
+      this.events.push(['d~', d.id, d.n, d.y]);
+      return;
     }
     const d = { id: uid('d'), k: key, n, x: x + 0.5, y: ry, z: z + 0.5, age: 0 };
+    if (belt) d.mv = 1;
     drops.set(d.id, d);
     this.events.push(['d+', { ...d }]);
-    // Obergrenze: älteste Items verschwinden zuerst
-    if (drops.size > DROP_LIMIT) {
-      const oldest = [...drops.values()].sort((a, b) => b.age - a.age)[0];
+    // Obergrenze: das älteste liegende Item verschwindet zuerst (was auf Bändern fährt, zählt nicht mit)
+    if (!belt && lying >= DROP_LIMIT) {
       drops.delete(oldest.id);
       this.events.push(['d-', oldest.id]);
     }
+  }
+
+  /** Stapel d auf den gleichen Stapel o legen */
+  mergeDrop(o, d) {
+    o.n += d.n;
+    o.age = 0;
+    this.state.drops.delete(d.id);
+    this.events.push(['d-', d.id], ['d~', o.id, o.n, o.y]);
+  }
+
+  /** Item ist vom Band gerollt und liegt still – gleiche Items an dieser Stelle kommen auf einen Stapel */
+  dropRests(d) {
+    d.mv = d.vx = d.vz = 0;
+    const x = Math.floor(d.x),
+      z = Math.floor(d.z);
+    for (const o of this.state.drops.values()) if (o !== d && o.k === d.k && !o.mv && o.y === d.y && Math.floor(o.x) === x && Math.floor(o.z) === z) return this.mergeDrop(o, d);
+    this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), 0, 0]);
   }
 
   /** Block unter Items wurde entfernt -> Items fallen nach unten */
@@ -662,6 +741,8 @@ export class HostManager {
     const [lx, ly, lz] = b.land;
     const r = DYNAMITE.radius;
     const items = {};
+    /** selbst gesetzte Blöcke: genau ein Stück zurück, auch trotz Aufnahme-Filter (wie beim Abbauen) */
+    const back = {};
     const found = [];
     let n = 0,
       cores = 0,
@@ -677,7 +758,15 @@ export class HostManager {
           const bl = BLOCKS[id];
           if (!id || !bl.solid || bl.unbreakable || w.gen.hardnessAt(x, y, z, id) > DYNAMITE.maxTier || !w.gen.inBounds(x, z) || baseProtected(x, y, z) || this.isMachineCell(x, y, z)) continue;
           if (bl.loot && lockedAt(this.state, this.cur, x, y, z)) continue;
+          const own = this.state.placed.has(`${x},${y},${z}`);
           this.setBlock(x, y, z, 0);
+          if (own) {
+            if (bl.crop) addItems(back, harvest(bl.crop, bl.stage));
+            else if (bl.drop && bl.drop !== 'none') back[bl.drop] = (back[bl.drop] || 0) + 1;
+            deepest = Math.max(deepest, -1 - y);
+            n++;
+            continue;
+          }
           if (bl.loot) for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen, w.gen.sites?.hoardAt(x, y, z)))) items[k] = (items[k] || 0) + v;
           else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
           if (bl.key === 'treasure' || bl.key === 'duck' || bl.key === 'fossil') found.push(bl.key);
@@ -688,6 +777,7 @@ export class HostManager {
     // Ausbeute: was in den Rucksack des Werfers passt, sonst als Items an der Explosionsstelle
     const pl = this.players.get(b.pl);
     if (pl) for (const k of Object.keys(items)) if (!pickupAllowed(pl.loadout.skip, k)) delete items[k];
+    addItems(items, back);
     let room = pl ? b.room : 0;
     const given = {};
     for (const [k, amount] of Object.entries(items)) {
@@ -735,8 +825,11 @@ export class HostManager {
    * @returns {boolean} false = bleibt im Speicher (Ausgang) der Maschine
    */
   addProduct(items, m) {
-    this.state.stats.bars = (this.state.stats.bars || 0) + itemsCount(items);
-    this.statsDirty = true;
+    for (const [k, n] of Object.entries(items)) {
+      if (!k.endsWith('_bar')) continue; // Bretter, Ziegel, Glas und Bauteile sind keine Barren
+      this.state.stats.bars = (this.state.stats.bars || 0) + n;
+      this.statsDirty = true;
+    }
     return !!m && !itemsCount(this.beltPortion(m, items));
   }
 
@@ -745,11 +838,18 @@ export class HostManager {
     addItems((m.out = m.out || {}), items);
   }
 
-  /** Warum eine Abbaumaschine ihre Ausbeute nicht loswird (null = alles gut) */
-  outputBlocked(m) {
+  /**
+   * Warum eine Maschine ihre Ausbeute nicht loswird (null = alles gut).
+   * key: das eine Erzeugnis (Ofen) – ohne key muss das Band alles annehmen, was kommen kann (Abbaumaschine).
+   */
+  outputBlocked(m, key = null) {
     if (storeUsed(m) < storeCap(m)) return null;
-    const found = this.beltNext(m);
-    if (found && (m.beltFilter || 'all') === 'all' && this.beltQueue(found) <= 200) return null;
+    const found = this.state.drops.size < DROP_MAX && this.beltNext(m);
+    if (found) {
+      const f = m.beltFilter || 'all',
+        q = this.beltQueue(found);
+      if (key ? this.onBelt(f, key) && !(q[key] > BELT_JAM) : f === 'all' && !Object.values(q).some((n) => n > BELT_JAM)) return null;
+    }
     return `Speicher voll (${fmt(storeCap(m))}) – Ausbeute entnehmen, per Band ableiten oder Speicher ausbauen`;
   }
 
@@ -775,8 +875,9 @@ export class HostManager {
     if (this.changedMachines.size) {
       for (const id of this.changedMachines) {
         const m = this.state.machines.get(id);
+        // bat null = noch nie ein Akku drin (0 wäre ein leerer Akku); fare = bezahlter Erstflug, solange der Countdown läuft
         if (m)
-          this.events.push(['ms', id, { headY: m.headY, fluid: m.fluid || null, vol: Math.round(m.vol || 0), flow: m.flow || 0, cooled: m.cooled || 0, dark: m.dark || 0, label: m.label, earned: m.earned, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, head: m.head || 0, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Math.round(m.bat || 0), charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel * 10) / 10 : 0, stage: m.stage || 0, seats: [...(m.seats || [])], dest: m.dest || null, launchAt: m.launchAt || 0, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
+          this.events.push(['ms', id, { headY: m.headY, fluid: m.fluid || null, vol: Math.round(m.vol || 0), flow: m.flow || 0, cooled: m.cooled || 0, dark: m.dark || 0, label: m.label, earned: m.earned, mined: m.mined, status: m.status, reason: m.reason, level: m.level, cur: m.cur || null, recipe: m.recipe || 'auto', slots: { ...(m.slots || {}) }, out: { ...(m.out || {}) }, off: m.off ? 1 : 0, prio: m.prio || 2, head: m.head || 0, store: m.store || 0, beltFilter: m.beltFilter || 'all', keepSkip: m.keepSkip || [], bat: Number.isFinite(m.bat) ? Math.round(m.bat) : null, charge: Math.round(m.charge || 0), ug: !!m.ug, fuel: m.fuel ? Math.round(m.fuel * 10) / 10 : 0, stage: m.stage || 0, seats: [...(m.seats || [])], dest: m.dest || null, launchAt: m.launchAt || 0, fare: m.fare || null, burned: m.burned || 0, target: m.target || null, progress: m.progress || 0 }]);
       }
       this.changedMachines.clear();
     }
@@ -822,19 +923,53 @@ export class HostManager {
   beltPortion(m, items) {
     const found = this.beltNext(m);
     const f = m.beltFilter || 'all';
-    if (!found || f === 'none' || this.beltQueue(found) > 200) return items;
-    const rest = {};
+    if (!found || f === 'none' || this.state.drops.size >= DROP_MAX) return items;
+    const rest = {},
+      queued = this.beltQueue(found),
+      dir = BELT_DIR[this.state.world.getBlock(found[0], found[2], found[1])];
     for (const [k, n] of Object.entries(items)) {
-      if (f === 'all' || sortMatches(f, k)) this.spawnDrop(k, n, found[0], found[2] + 1, found[1]);
+      // je Sorte: eine verstopfte Abzweigung für Kohle hält das Eisen nicht auf
+      if (this.onBelt(f, k) && !(queued[k] > BELT_JAM)) this.spawnDrop(k, n, found[0], found[2] + 1, found[1], dir);
       else rest[k] = n;
     }
     return rest;
   }
 
-  /** Items, die sich am Bandanfang stauen */
-  beltQueue(found) {
-    let queued = 0;
-    for (const d of this.state.drops.values()) if (Math.floor(d.x) === found[0] && Math.floor(d.z) === found[1] && d.y === found[2] + 1) queued += d.n;
+  /** Lässt der Band-Filter einer Maschine diesen Rohstoff aufs Band? */
+  onBelt(filter, key) {
+    return filter === 'all' || (filter !== 'none' && sortMatches(filter, key));
+  }
+
+  /**
+   * Was auf der ganzen Strecke hinter einem Bandanfang steht: { Rohstoff: Stück }.
+   * Folgt dem Band um Kurven, über Stufen und hinter Sortierern in jede Abzweigung.
+   */
+  beltQueue([sx, sz, sy]) {
+    const id = `${this.cur},${sx},${sy},${sz}`;
+    const known = this.queues.get(id);
+    if (known) return known;
+    const w = this.state.world,
+      sorters = this.state.sorters,
+      cells = new Set(),
+      todo = [[sx, sy, sz]];
+    while (todo.length && cells.size < 500) {
+      const [x, y, z] = todo.pop(),
+        dir = BELT_DIR[w.getBlock(x, y, z)],
+        k = `${x},${y + 1},${z}`;
+      if (!dir || cells.has(k)) continue;
+      cells.add(k);
+      const nx = x + dir[0],
+        nz = z + dir[1];
+      if (sorters.has(`${nx},${y},${nz}`) || sorters.has(`${nx},${y + 1},${nz}`)) {
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const b = BELT_DIR[w.getBlock(nx + dx, y, nz + dz)];
+          if (b && b[0] === dx && b[1] === dz) todo.push([nx + dx, y, nz + dz]);
+        }
+      } else todo.push([nx, this.restY(nx, y + 1, nz) - 1, nz]);
+    }
+    const queued = {};
+    for (const d of this.state.drops.values()) if (!d.mv && cells.has(`${Math.floor(d.x)},${d.y},${Math.floor(d.z)}`)) queued[d.k] = (queued[d.k] || 0) + d.n;
+    this.queues.set(id, queued);
     return queued;
   }
 
@@ -861,10 +996,27 @@ export class HostManager {
 
   /** Items auf Förderbändern bewegen und am Bandende abliefern */
   updateBelts(dt) {
-    const w = this.state.world;
     this.beltSync = (this.beltSync || 0) - dt;
     const sync = this.beltSync <= 0;
-    if (sync) this.beltSync = 0.2;
+    if (sync) {
+      this.beltSync = 0.2;
+      this.beltSlot = ((this.beltSlot || 0) + 1) % 10;
+    }
+    // Fenster des Hosts verdeckt: ein Schritt ist dann bis zu 5 s lang. In kleinen Schritten rechnen,
+    // sonst springen die Items über Kurven, Sortierer und Kisten hinweg
+    const steps = Math.max(1, Math.ceil(dt * BELT_FAST * 2));
+    for (let i = 1; i <= steps; i++) this.stepBelts(dt / steps, sync && i === steps);
+  }
+
+  /**
+   * Ein Schritt aller Bänder (höchstens ein halber Block weit). Mitspieler rechnen selbst weiter: gemeldet wird nur,
+   * was losfährt, abbiegt, fällt oder anhält – und bei sync jedes zehnte fahrende Item zum Angleichen.
+   */
+  stepBelts(dt, sync) {
+    const w = this.state.world;
+    /** stehende Items je Feld und Sorte – gleiche kommen auf einen Stapel */
+    const still = new Map();
+    let i = 0;
     for (const d of this.state.drops.values()) {
       const cx = Math.floor(d.x),
         cz = Math.floor(d.z);
@@ -872,13 +1024,11 @@ export class HostManager {
       const dir = BELT_DIR[under],
         SPEED = BELT_SPEED[under];
       if (!dir) {
-        if (d.mv) {
-          d.mv = 0;
-          this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), 0, 0]);
-        }
+        if (d.mv) this.dropRests(d);
         continue;
       }
       d.age = 0;
+      const y0 = d.y;
       // zur Bandmitte ziehen
       if (dir[0]) d.z += (cz + 0.5 - d.z) * Math.min(1, dt * 6);
       else d.x += (cx + 0.5 - d.x) * Math.min(1, dt * 6);
@@ -902,9 +1052,38 @@ export class HostManager {
       const ncx = Math.floor(d.x),
         ncz = Math.floor(d.z);
       if ((ncx !== cx || ncz !== cz) && !SOLID[w.getBlock(ncx, d.y - 1, ncz)]) d.y = this.restY(ncx, d.y, ncz);
+      const vx = moved ? dir[0] * SPEED : 0,
+        vz = moved ? dir[1] * SPEED : 0,
+        was = d.mv;
       d.mv = moved ? 1 : 0;
-      if (sync || !moved) this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), moved ? dir[0] * SPEED : 0, moved ? dir[1] * SPEED : 0]);
+      if (!moved) {
+        const k = `${cx},${d.y},${cz},${d.k}`,
+          o = still.get(k);
+        if (o) {
+          this.mergeDrop(o, d);
+          continue;
+        }
+        still.set(k, d);
+      }
+      const due = moved && i++ % 10 === this.beltSlot;
+      if (d.mv !== was || vx !== (d.vx || 0) || vz !== (d.vz || 0) || d.y !== y0 || (sync && due)) {
+        d.vx = vx;
+        d.vz = vz;
+        this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), vx, vz]);
+      }
     }
+  }
+
+  /** n Stück vom Stapel d abgeliefert: 'gone' (alles) oder 'blocked' (der Rest wartet am Bandende) */
+  tookFrom(d, n) {
+    d.n -= n;
+    if (d.n > 0) {
+      this.events.push(['d~', d.id, d.n, d.y]);
+      return 'blocked';
+    }
+    this.state.drops.delete(d.id);
+    this.events.push(['d-', d.id]);
+    return 'gone';
   }
 
   /**
@@ -922,18 +1101,15 @@ export class HostManager {
     };
     const [chestK] = at(this.state.chests);
     const [sorterK] = at(this.state.sorters);
-    const remove = () => {
-      this.state.drops.delete(d.id);
-      this.events.push(['d-', d.id]);
-      return 'gone';
-    };
-    // Kiste
+    const remove = () => this.tookFrom(d, d.n);
+    // Kiste: nimmt so viel, wie noch hineinpasst
     const chest = chestK && this.state.chests.get(chestK);
     if (chest) {
-      if (itemsCount(chest.items) >= CHEST_CAP) return 'blocked';
-      chest.items[d.k] = (chest.items[d.k] || 0) + d.n;
+      const take = Math.min(d.n, CHEST_CAP - itemsCount(chest.items));
+      if (take <= 0) return 'blocked';
+      chest.items[d.k] = (chest.items[d.k] || 0) + take;
       this.events.push(['ch', chestK, chest.items, chest.by]);
-      return remove();
+      return this.tookFrom(d, take);
     }
     // Erzsortierer: passende Items zur Seite, Rest geradeaus – jeweils auf ein wegführendes Band
     if (sorterK) {
@@ -950,7 +1126,11 @@ export class HostManager {
       if (!out) return 'blocked';
       d.x = x + out[0] + 0.5 - out[0] * 0.45;
       d.z = z + out[1] + 0.5 - out[1] * 0.45;
-      this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), 0, 0]);
+      const v = BELT_SPEED[w.getBlock(x + out[0], y - 1, z + out[1])];
+      d.mv = 1;
+      d.vx = out[0] * v;
+      d.vz = out[1] * v;
+      this.events.push(['dm', d.id, +d.x.toFixed(2), d.y, +d.z.toFixed(2), d.vx, d.vz]);
       return 'gone';
     }
     // Maschine: Schmelzofen nimmt Zutaten an
@@ -959,15 +1139,14 @@ export class HostManager {
       if (x < m.x || x >= m.x + s || z < m.z || z >= m.z + s || y <= m.baseY || y > m.baseY + 4) continue;
       if (m.type === 'terminal') return this.sellAt(m, d) ? remove() : 'blocked';
       // Maschine mit passendem Slot (Ofen: Erze & Kohle, Generator: Kohle, Wallbox: leere Akkus …)
-      const cap = slotSpec(m).accepts(d.k);
       m.slots = m.slots || {};
-      if (cap && (m.slots[d.k] || 0) + d.n <= cap) {
-        m.slots[d.k] = (m.slots[d.k] || 0) + d.n;
-        if (m.status !== 'active') m.status = 'active';
-        this.changedMachines.add(m.id);
-        return remove();
-      }
-      return 'blocked';
+      // so viel, wie noch in den Slot passt – ein größerer Stapel würde sonst für immer davor stehen
+      const take = Math.min(d.n, slotSpec(m).accepts(d.k) - (m.slots[d.k] || 0));
+      if (take <= 0) return 'blocked';
+      m.slots[d.k] = (m.slots[d.k] || 0) + take;
+      if (m.status !== 'active' && !m.off) m.status = 'active';
+      this.changedMachines.add(m.id);
+      return this.tookFrom(d, take);
     }
     // Stationsgebäude: Lager bzw. Verkauf
     {
@@ -1018,7 +1197,8 @@ export class HostManager {
       const id = w.getBlock(x, y, z);
       if (!GRAVITY[id] || SOLID[w.getBlock(x, y - 1, z)]) continue;
       const fid = ++this.fallSeq;
-      this.falling.push({ fid, id, x, z, y, vy: 0 });
+      // own: selbst gesetzt – das bleibt der Block auch nach dem Fallen (sonst gäbe er beim Abbau mehr als ein Stück)
+      this.falling.push({ fid, id, x, z, y, vy: 0, own: this.state.placed.has(`${x},${y},${z}`) });
       this.events.push(['fb', fid, x, y, z, id]);
       if (this.cur === this.home) this.game.falling?.start(fid, x, y, z, id);
       this.setBlock(x, y, z, 0); // stößt die Prüfung der Nachbarn (Säule darüber) an
@@ -1027,26 +1207,44 @@ export class HostManager {
 
   updateFalling(dt) {
     if (this.fallChecks.length) this.processFallChecks();
-    if (!this.falling.length) return;
-    const w = this.state.world;
-    const bottom = -this.state.world.gen.coreDepth - 2;
     for (let i = this.falling.length - 1; i >= 0; i--) {
       const f = this.falling[i];
       f.vy = Math.min(30, f.vy + 25 * dt);
       const ny = f.y - f.vy * dt;
-      let land = null;
-      for (let c = Math.ceil(f.y) - 1; c >= Math.floor(ny); c--) {
-        if (c < bottom || SOLID[w.getBlock(f.x, c, f.z)]) {
-          land = c + 1;
-          break;
-        }
-      }
+      const land = this.landing(f, ny);
       if (land === null) {
         f.y = ny;
         continue;
       }
       this.falling.splice(i, 1);
       this.landFalling(f, land);
+    }
+  }
+
+  /** Höhe, auf der ein fallender Block auf dem Weg bis ny aufschlägt (null = er fällt weiter) */
+  landing(f, ny) {
+    const w = this.state.world,
+      bottom = -w.gen.coreDepth - 2;
+    for (let c = Math.ceil(f.y) - 1; c >= Math.floor(ny); c--) if (c < bottom || SOLID[w.getBlock(f.x, c, f.z)]) return c + 1;
+    return null;
+  }
+
+  /**
+   * Vor jedem Speichern: Sand und Kies, die gerade fallen, landen sofort. Unterwegs stehen sie nirgends in der Welt
+   * und wären nach dem Laden verschwunden. Danach haben auch die Mitspieler denselben Stand.
+   */
+  settle() {
+    for (const key of new Set([this.home, ...Object.keys(this.pctx)])) {
+      const c = this.pctx[key];
+      if (c && !c.falling.length && !c.fallChecks.length) continue;
+      this.withPlanet(key, () => {
+        for (let i = 0; i < 400 && (this.falling.length || this.fallChecks.length); i++) {
+          this.processFallChecks();
+          // von unten nach oben, damit jeder Block auf dem vorigen zu liegen kommt
+          for (const f of this.falling.splice(0).sort((a, b) => a.y - b.y)) this.landFalling(f, this.landing(f, -Infinity));
+        }
+        this.flush();
+      });
     }
   }
 
@@ -1066,6 +1264,7 @@ export class HostManager {
     this.dropTorch(k);
     this.dropLadder(k);
     this.setBlock(f.x, y, f.z, f.id);
+    if (f.own) this.markPlaced(f.x, y, f.z);
   }
 
   /** Spielt gerade jemand aktiv? (Bewegung, Umsehen oder Aktion in den letzten AFK_LIMIT ms) */
@@ -1087,6 +1286,11 @@ export class HostManager {
       const t = pl.profileId && this.state.team?.[pl.profileId];
       if (t) t.playS += dt;
       else this.teamOf(pl);
+    }
+    this._queueT = (this._queueT ?? 0) - dt;
+    if (this._queueT <= 0) {
+      this._queueT = 0.5;
+      this.queues.clear();
     }
     this._teamT = (this._teamT ?? 5) - dt;
     if (this._teamT <= 0) {
@@ -1151,7 +1355,7 @@ export class HostManager {
     this.timeSync = (this.timeSync || 0) - dt;
     if ((this.timeSync <= 0 || wxChanged) && this.net.peers.size) {
       this.timeSync = 10;
-      this.bcast({ t: 'time', v: +meta.dayTime.toFixed(2), w: meta.weather.k });
+      this.bcast({ t: 'time', v: +meta.dayTime.toFixed(2), d: meta.day || 0, w: meta.weather.k });
     }
     this.fluids.update(dt);
     this.growSaplings(dt);
@@ -1219,7 +1423,10 @@ export class HostManager {
         case 'pos':
           // aktiv = bewegt sich, sieht sich um oder baut ab
           if (msg.m || (Array.isArray(msg.p) && pl.p && Math.hypot(msg.p[0] - pl.p[0], msg.p[1] - pl.p[1], msg.p[2] - pl.p[2]) > 0.05) || Math.abs((+msg.yaw || 0) - (pl.yaw || 0)) > 0.01 || Math.abs((+msg.pitch || 0) - (pl.pitch || 0)) > 0.01) pl.lastActive = performance.now();
-          if (Array.isArray(msg.p) && msg.p.length === 3 && msg.p.every(Number.isFinite)) pl.p = msg.p;
+          if (Array.isArray(msg.p) && msg.p.length === 3 && msg.p.every(Number.isFinite)) {
+            pl.p = msg.p;
+            pl.loading = false;
+          }
           pl.yaw = +msg.yaw || 0;
           pl.pitch = +msg.pitch || 0;
           pl.m = msg.m ? 1 : 0;
@@ -1227,8 +1434,8 @@ export class HostManager {
           pl.c = Array.isArray(msg.c) && typeof msg.c[0] === 'string' && msg.c.length === 5 && msg.c.slice(1, 4).every((v) => Number.isFinite(v) && Math.abs(v) < 5) && Number.isInteger(msg.c[4]) && msg.c[4] >= 0 && msg.c[4] <= SEATS ? msg.c : undefined;
           break;
         case 'loadout':
-          // Werkzeug-Stufen bestimmt der Host (Käufe); vom Client übernommen werden nur Auswahl & Upgrades
-          pl.loadout = normalizeLoadout({ tools: pl.loadout.tools, active: msg.active, upgrades: msg.upgrades, areaSel: msg.areaSel, skip: msg.skip });
+          // Werkzeug-Stufen bestimmt der Host (Käufe, im Abenteuer das Level des Helden); vom Client übernommen werden nur Auswahl & Upgrades
+          pl.loadout = normalizeLoadout({ tools: this.toolsOf(pl), active: msg.active, upgrades: msg.upgrades, areaSel: msg.areaSel, skip: msg.skip });
           break;
         case 'mine':
           return this.onMine(pl, msg);
@@ -1385,7 +1592,9 @@ export class HostManager {
       this.reply(id, { t: 'error', msg: 'Der Host hat dich aus dieser Sitzung entfernt.' });
       return;
     }
-    if (this.players.size >= GameConfig.net.maxPlayers && !this.players.has(id)) {
+    // noch als alte Verbindung da (Leitung war kurz weg)? Die wird gleich ersetzt und belegt keinen Platz
+    const back = [...this.players].some(([pid, p]) => pid !== this.net.localId && p.profileId && p.profileId === msg.profileId);
+    if (this.players.size >= GameConfig.net.maxPlayers && !this.players.has(id) && !back) {
       this.reply(id, { t: 'error', msg: 'Die Welt ist voll.' });
       return;
     }
@@ -1407,13 +1616,17 @@ export class HostManager {
     // Auf welchem Planeten ist der Spieler zuletzt gewesen? (Mitspieler können woanders sein als der Host)
     const where = this.state.planets.players?.[msg.profileId];
     const planet = id !== this.net.localId && where && PLANET_BY_KEY[where] && this.state.planets.unlocked.includes(where) ? where : this.home;
+    if (msg.profileId && where !== planet) {
+      (this.state.planets.players ||= {})[msg.profileId] = planet;
+      this.planetsChanged();
+    }
     const welcome = this.withPlanet(planet, () => {
       const pl = this.addPlayer(id, msg);
       pl.planet = planet;
+      pl.loading = true; // wo er wirklich steht, meldet er erst nach dem Laden (pos)
       return { pl, world: this.state.serialize() };
     });
     const pl = welcome.pl;
-    if (msg.profileId) (this.state.planets.players ||= {})[msg.profileId] = planet;
     // was der Spieler schon hat, nicht noch einmal nachsenden
     pl.pdSent = { ...this.planetRev };
     this.reply(id, {
@@ -1471,6 +1684,8 @@ export class HostManager {
     const items = {};
     /** selbst gesetzte Blöcke (kommen immer zurück) */
     const back = {};
+    /** abgebaute Blöcke je Art (für die Aufträge) */
+    const mined = {};
     const found = [];
     let n = 0,
       cores = 0,
@@ -1484,6 +1699,7 @@ export class HostManager {
       if (this.isMachineCell(cx, cy, cz) || (b.loot && lockedAt(this.state, this.cur, cx, cy, cz))) continue;
       const wasPlaced = this.state.placed.has(`${cx},${cy},${cz}`);
       this.setBlock(cx, cy, cz, 0);
+      mined[b.key] = (mined[b.key] || 0) + 1;
       if (b.crop) {
         addItems(back, harvest(b.crop, b.stage));
         n++;
@@ -1544,7 +1760,7 @@ export class HostManager {
       this.econDirty = true;
     }
     if (found.includes('duck')) this.notice(`🦆 ${pl.name} hat das Quietscheentchen gefunden! Quack!`, pl.id);
-    this.reply(pl.id, { t: 'reward', items: given, n, cores, found, hard, block: block.key, depth: -1 - y, dropped: Object.keys(given).length < Object.keys(items).length || itemsCount(given) < itemsCount(items) });
+    this.reply(pl.id, { t: 'reward', items: given, n, cores, found, hard, block: block.key, mined, depth: -1 - y, dropped: Object.keys(given).length < Object.keys(items).length || itemsCount(given) < itemsCount(items) });
     this.bcast({ t: 'fx', k: 'break', x, y, z, id, n, by: pl.id }, { includeLocal: true });
   }
 
@@ -1640,7 +1856,7 @@ export class HostManager {
     if (!this.nearStation(pl, 'sell')) return this.fail(pl.id, 'Du musst an der Verkaufsstation stehen.');
     const items = tradeable(this.sanitizeItems(msg.items));
     const value = itemsValue(items);
-    if (!value) return;
+    if (!value) return this.fail(pl.id, 'Nichts zu verkaufen.');
     this.earn(pl, value);
     this.reply(pl.id, { t: 'sold', items, value });
     this.notice(`${pl.name} hat Rohstoffe für ${fmt(value)} ¢ verkauft.`, pl.id);
@@ -1886,7 +2102,7 @@ export class HostManager {
     const w = this.state.world;
     if (!w.gen.inBounds(x, z) || w.gen.isBorder(x, z)) return no('Hier ist die Welt zu Ende.');
     if (baseProtected(x, y, z)) return no(BASE_MSG);
-    if (y > 60 || y < -w.gen.coreDepth) return no('Hier kann nicht gebaut werden.');
+    if (y > GameConfig.world.buildTop || y < -w.gen.coreDepth) return no('Hier kann nicht gebaut werden.');
     const ex = pl.p[0],
       ey = pl.p[1] + GameConfig.player.eye,
       ez = pl.p[2];
@@ -1920,9 +2136,9 @@ export class HostManager {
     this.setBlock(x, y, z, block.id);
     if (door) {
       this.setBlock(x, y + 1, z, BLOCK_BY_KEY[`door_top_${block.dir}`].id);
-      this.state.placed.add(`${x},${y + 1},${z}`);
+      this.markPlaced(x, y + 1, z);
     }
-    this.state.placed.add(k);
+    this.markPlaced(x, y, z);
     const tmp = this.teamOf(pl);
     if (tmp) tmp.placed++;
     this.afterPlace(k, key, block, pl);
@@ -1981,18 +2197,18 @@ export class HostManager {
       // nach dem Abheben steigt niemand mehr ein oder aus
       if (m.launchAt && Date.now() >= m.launchAt) return this.fail(pl.id, 'Die Rakete ist schon gestartet.');
       const i = m.seats.indexOf(pl.id);
+      const out = `${pl.name} ist ausgestiegen – Start abgebrochen.`;
       if (msg.on) {
         if (!rocketReady(m)) return this.fail(pl.id, 'Die Rakete ist noch nicht fertig.');
-        for (const o of st.machines.values()) if (o !== m && o.seats?.includes(pl.id)) o.seats = o.seats.filter((x) => x !== pl.id);
         if (i < 0) {
           if (m.seats.length >= SEATS) return this.fail(pl.id, `Die Kapsel ist voll (${SEATS} Plätze).`);
+          // Platz in einer anderen Rakete aufgeben
+          const others = [...st.machines.values()].filter((o) => o !== m && o.seats?.includes(pl.id));
+          if (others.some((o) => o.launchAt && Date.now() >= o.launchAt)) return this.fail(pl.id, 'Die Rakete ist schon gestartet.');
+          for (const o of others) this.leaveSeat(o, pl.id, out);
           m.seats.push(pl.id);
         }
-      } else if (i >= 0) {
-        m.seats.splice(i, 1);
-        // leere Kapsel startet nicht
-        if (m.launchAt && !m.seats.length) this.abortLaunch(m, `${pl.name} ist ausgestiegen – Start abgebrochen.`);
-      }
+      } else if (i >= 0) this.leaveSeat(m, pl.id, out);
       changed();
       return;
     }
@@ -2016,6 +2232,7 @@ export class HostManager {
         const missing = missingFor(st.economy, p.unlock);
         if (missing.length) return this.fail(pl.id, 'Für den Erstflug fehlt: ' + costLabel(Object.fromEntries(missing.map((x) => [x.key, x.need - x.have]))));
         pay(st.economy, p.unlock);
+        m.fare = { ...p.unlock }; // kommt zurück, falls der Start abgebrochen wird
         this.econDirty = true;
       }
       m.launchAt = Date.now() + COUNTDOWN * 1000;
@@ -2026,9 +2243,17 @@ export class HostManager {
     }
   }
 
+  /** Spieler steigt aus; eine leere Kapsel startet nicht */
+  leaveSeat(m, id, why) {
+    m.seats = m.seats.filter((x) => x !== id);
+    this.production.hooks.machineChanged(m);
+    if (m.launchAt && !m.seats.length) this.abortLaunch(m, why);
+  }
+
   abortLaunch(m, why) {
     m.launchAt = 0;
     if (this.rocketLaunch?.id === m.id) this.rocketLaunch = null;
+    this.refundFare(m);
     this.production.hooks.machineChanged(m);
     this.bcast({ t: 'fx', k: 'rabort', id: m.id }, { includeLocal: true });
     if (why) this.notice('🚀 ' + why);
@@ -2042,6 +2267,8 @@ export class HostManager {
       if (this.planetOf(pl) !== dest) movers.push(pl.id);
       if (pl.profileId) P[pl.profileId] = dest;
     }
+    this.unlockPlanet(dest);
+    this.planetsChanged();
     return movers;
   }
 
@@ -2058,16 +2285,18 @@ export class HostManager {
     m.seats = [];
     m.launchAt = 0;
     m.dest = null;
+    delete m.fare; // der Erstflug ist geglückt, das Geld ist ausgegeben
     this.production.hooks.machineChanged(m);
+    this.unlockPlanet(r.dest);
     const P = (this.state.planets.players ||= {});
     // Der Host fliegt mit: sein Spiel wechselt den Planeten, alle anderen bleiben, wo sie sind
     if (rocket.seats.includes(this.net.localId)) {
       for (const pl of this.players.values()) if (pl.profileId) P[pl.profileId] = rocket.seats.includes(pl.id) ? r.dest : this.planetOf(pl);
+      this.planetsChanged();
       this.game.travelTo(r.dest, { rocket });
       return;
     }
     // Nur Mitspieler fliegen: Landung auf dem Zielplanet, die Crew verbindet sich dort neu
-    if (!this.state.planets.unlocked.includes(r.dest)) this.state.planets.unlocked.push(r.dest);
     const pad = this.withPlanet(r.dest, () => this.landRocket(rocket));
     const spot = { x: pad.x - 1.5, y: pad.baseY + 1, z: pad.z + 2.5, yaw: Math.PI / 2, pitch: 0 };
     for (const id of rocket.seats) {
@@ -2077,6 +2306,7 @@ export class HostManager {
       if (pl.profileId) P[pl.profileId] = r.dest;
       this.reply(id, { t: 'travel', planet: r.dest, pad: spot, seats: rocket.seats });
     }
+    this.planetsChanged();
     this.notice(`🚀 Die Rakete ist unterwegs nach ${planetByKey(r.dest).name}.`);
     this.game.snapshots?.requestSave('Reise');
   }
@@ -2090,7 +2320,8 @@ export class HostManager {
     let pad = null;
     for (const m of st.machines.values()) {
       const def = MACHINES[m.type];
-      if (def?.kind === 'rocket' && !rocketReady(m) && (!pad || def.pad === 'landing')) pad = m;
+      // eine halb gebaute Rakete bleibt stehen: ihre Etappen sind bezahlt
+      if (def?.kind === 'rocket' && !m.stage && (!pad || def.pad === 'landing')) pad = m;
     }
     if (!pad) {
       const gen = st.world.gen;
@@ -2217,7 +2448,7 @@ export class HostManager {
     }
     for (const [x, y, z, id] of crops) {
       this.setBlock(x, y, z, id);
-      this.state.placed.add(`${x},${y},${z}`); // setBlock vergisst selbst Gesetztes – das Feld wächst weiter
+      this.markPlaced(x, y, z); // setBlock vergisst selbst Gesetztes – das Feld wächst weiter
     }
     for (const [x, y, z] of ready) {
       // Platz für den Stamm: drei freie Felder darüber
@@ -2226,7 +2457,7 @@ export class HostManager {
       this.setBlock(x, y, z, 0);
       for (let i = 0; i < list.length; i += 4) {
         const [bx, by, bz, id] = list.slice(i, i + 4);
-        if (by > 60 || !w.gen.inBounds(bx, bz) || baseProtected(bx, by, bz) || this.isMachineCell(bx, by, bz)) continue;
+        if (by > GameConfig.world.buildTop || !w.gen.inBounds(bx, bz) || baseProtected(bx, by, bz) || this.isMachineCell(bx, by, bz)) continue;
         const cur = w.getBlock(bx, by, bz);
         if (cur && !(bx === x && by === y && bz === z)) continue;
         this.setBlock(bx, by, bz, id);
@@ -2246,11 +2477,10 @@ export class HostManager {
     if (b.top) b = BLOCKS[w.getBlock(x, --y, z)];
     if (b?.shape !== 'door' || b.top) return;
     const open = b.open ? '' : '_open';
-    const placed = this.state.placed;
-    const keep = [`${x},${y},${z}`, `${x},${y + 1},${z}`].map((k) => placed.has(k));
+    const own = [y, y + 1].filter((yy) => this.state.placed.has(`${x},${yy},${z}`));
     this.setBlock(x, y, z, BLOCK_BY_KEY[`door_${b.dir}${open}`].id);
     this.setBlock(x, y + 1, z, BLOCK_BY_KEY[`door_top_${b.dir}${open}`].id);
-    [`${x},${y},${z}`, `${x},${y + 1},${z}`].forEach((k, i) => keep[i] && placed.add(k));
+    for (const yy of own) this.markPlaced(x, yy, z);
     this.bcast({ t: 'fx', k: 'door', x, y, z, open: !!open }, { includeLocal: true });
   }
 
@@ -2415,20 +2645,41 @@ export class HostManager {
       else delete m.prio;
     }
     this.changedMachines.add(m.id);
+    if (MACHINES[m.type].kind === 'lamp') this.matchSwitches();
   }
 
-  /** Lichtschalter: alle Lampen im Umkreis gemeinsam an oder aus */
+  /** Lampen im Umkreis eines Lichtschalters */
+  lampsOf(sw) {
+    return [...this.state.machines.values()].filter((m) => MACHINES[m.type]?.kind === 'lamp' && Math.hypot(m.x - sw.x, m.baseY - sw.baseY, m.z - sw.z) <= SWITCH_RANGE);
+  }
+
+  /** Lichtschalter: alle Lampen im Umkreis gemeinsam an oder aus – brennt noch eine, gehen sie aus */
   onSwitch(sw) {
-    const off = !sw.dark;
-    sw.dark = off ? 1 : 0;
-    this.changedMachines.add(sw.id);
-    for (const m of this.state.machines.values()) {
-      if (MACHINES[m.type]?.kind !== 'lamp' || Math.hypot(m.x - sw.x, m.baseY - sw.baseY, m.z - sw.z) > SWITCH_RANGE) continue;
+    const lamps = this.lampsOf(sw);
+    const off = lamps.length ? lamps.some((m) => !m.off) : !sw.dark;
+    for (const m of lamps) {
       if (off) m.off = 1;
       else delete m.off;
       m.status = off ? 'off' : 'active';
       m.reason = off ? 'Ausgeschaltet' : '';
       this.changedMachines.add(m.id);
+    }
+    if (!lamps.length) {
+      sw.dark = off ? 1 : 0;
+      this.changedMachines.add(sw.id);
+    }
+    this.matchSwitches();
+  }
+
+  /** Jeder Lichtschalter zeigt, ob seine Lampen brennen (mehrere Schalter können dieselben Lampen schalten) */
+  matchSwitches() {
+    for (const s of this.state.machines.values()) {
+      if (MACHINES[s.type]?.kind !== 'switch') continue;
+      const lamps = this.lampsOf(s),
+        dark = lamps.every((m) => m.off) ? 1 : 0;
+      if (!lamps.length || (s.dark || 0) === dark) continue;
+      s.dark = dark;
+      this.changedMachines.add(s.id);
     }
   }
 
@@ -2568,15 +2819,16 @@ export class HostManager {
   onRemoveMachine(pl, msg) {
     const m = this.state.machines.get(msg.id);
     if (!m) return;
+    // Die Etappen einer Rakete kosten ein Vermögen und kämen nicht zurück
+    if (MACHINES[m.type]?.kind === 'rocket' && m.stage) return this.fail(pl.id, 'Auf der Rampe steht eine Rakete. Abbauen geht erst, wenn sie abgeflogen ist.');
     this.state.machines.delete(m.id);
     const eco = this.state.economy;
-    // Zutaten eines laufenden Schmelzvorgangs zurück ins Lager
-    if (m.cur && RECIPE_BY_KEY[m.cur]) addItems(eco.storage, RECIPE_BY_KEY[m.cur].in);
+    // Zutaten eines laufenden Schmelzvorgangs zurück ins Lager (Gruppe wie „helles Holz“: die billigste Sorte)
+    if (m.cur && RECIPE_BY_KEY[m.cur]) for (const [k, n] of Object.entries(RECIPE_BY_KEY[m.cur].in)) addItems(eco.storage, { [cheapestOf(k)]: n });
     // Slot-Inhalte (Kohle, Erze, Barren, Akkus) ebenfalls ins Lager
     addItems(eco.storage, m.slots);
     addItems(eco.storage, m.out);
-    if (m.bat > BAT_CAP_HALF) eco.storage.akku = (eco.storage.akku || 0) + 1;
-    else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
+    this.batteryBack(m);
     // Bohrköpfe: das Material kommt zurück ins Lager (die Credits nicht)
     for (const h of DRILL_HEADS.slice(0, m.head || 0)) addItems(eco.storage, Object.fromEntries(Object.entries(h.cost).filter(([k]) => k !== 'credits')));
     eco.kits[m.type] = (eco.kits[m.type] || 0) + 1;
@@ -2585,6 +2837,11 @@ export class HostManager {
     this.joinMachine(m);
     this.notice(`${pl.name} hat abgebaut: ${MACHINES[m.type].name} (Bausatz zurück im Lager).`);
     this.game.snapshots?.requestSave('Maschine entfernt');
+  }
+
+  /** Eingesetzter Akku einer Maschine unter Tage kommt ins Lager (mehr als halb voll = geladen) */
+  batteryBack(m) {
+    if (m.ug && Number.isFinite(m.bat)) addItems(this.state.economy.storage, { [m.bat > BAT_CAP_HALF ? 'akku' : 'akku_leer']: 1 });
   }
 
   /**
@@ -2602,8 +2859,7 @@ export class HostManager {
     addItems(eco.storage, items);
     addItems(eco.storage, m.slots);
     addItems(eco.storage, m.out);
-    if (m.bat > BAT_CAP_HALF) eco.storage.akku = (eco.storage.akku || 0) + 1;
-    else if (m.bat !== undefined) eco.storage.akku_leer = (eco.storage.akku_leer || 0) + 1;
+    this.batteryBack(m);
     this.econDirty = true;
     this.events.push(['m-', m.id]);
     this.notice(`🔧 Der ${def.name} wurde aus dem Spiel genommen: Einer wurde abgebaut und erstattet (${costLabel({ credits, ...items })}).${def.retiredNote ? ' ' + def.retiredNote : ''}`);
@@ -2663,6 +2919,7 @@ export class HostManager {
     if (!m) return;
     if (!upgradable(m)) return; // Masten, Lampen … haben keine Stufen
     if ((m.level || 0) >= 10) return this.fail(pl.id, 'Maximale Stufe erreicht.');
+    if (!upgradeHelps(m)) return this.fail(pl.id, 'Ein Upgrade bringt hier nichts mehr. Mehr Kraft geben nur weitere Beschichtungen.');
     const st = machineStats(m);
     const cost = { credits: st.upgradeCost };
     if (!canAfford(this.state.economy, cost)) return this.fail(pl.id, `Nicht genug Credits (${fmt(st.upgradeCost)} ¢).`);

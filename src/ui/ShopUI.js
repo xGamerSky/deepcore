@@ -154,8 +154,9 @@ function storageUse(game, cost) {
 /**
  * Das Lager gehört allen Spielern der Welt: vor einem Kauf, der Material daraus nimmt, nachfragen.
  * Abschaltbar über „Nicht mehr fragen“ bzw. in den Einstellungen.
+ * sel: Auswahl im Shop – nach der Frage geht er wieder an derselben Stelle auf.
  */
-async function confirmStorage(game, cost, what) {
+async function confirmStorage(game, cost, what, sel) {
   if (game.profile.settings.confirmStorage === false) return true;
   const use = storageUse(game, cost);
   if (!use.length) return true;
@@ -175,7 +176,7 @@ async function confirmStorage(game, cost, what) {
   });
   document.removeEventListener('change', onChange);
   if (ok && noAsk) game.updateSettings({ confirmStorage: false });
-  openShop(game, tab);
+  openShop(game, tab, sel);
   return ok;
 }
 
@@ -477,19 +478,21 @@ function nextStageHtml(game) {
     <div>oder ${next.research} Forschungen <span class="muted">(${n}/${next.research})</span></div></div>`;
 }
 
-export function openShop(game, tab = 'tools') {
+export function openShop(game, tab = 'tools', sel = {}) {
+  if (!game.running) return; // Spiel ist vorbei: Eine Rückfrage war noch offen, als der Host beendet hat
   const send = (msg) => {
     game.net.sendToHost(msg);
     game.sound.play('ui');
   };
+  /** Material aus dem Rucksack, das beim Host noch nicht angekommen ist, nicht ein zweites Mal beisteuern */
+  const pack = (cost) => game.inventory.claim(packFor(game, cost) || {}, 'bought');
   // Neues Design freigeschaltet? -> kurze Meldung
   const fresh = syncShopUnlock(game);
   if (fresh) {
     const fixed = game.profile.settings.shopStyle !== 'grow';
     game.ui.toast(`🏗 Der Shop wurde ausgebaut: ${SHOP_THEMES[fresh].name}!${fixed ? ' Neues Design unter Einstellungen → Shop-Design wählbar.' : ''}`, 'good', 6000);
   }
-  // Auswahl je Reiter: Kategorie + Artikel
-  const sel = {};
+  // sel: Auswahl je Reiter (Kategorie + Artikel)
   const view = (t) => {
     const secs = SECTIONS[t](game);
     const s = (sel[t] = sel[t] || {});
@@ -573,26 +576,26 @@ export function openShop(game, tab = 'tools') {
       tool: async (arg) => {
         const [toolKind, level] = String(arg).split(':');
         const tool = toolsOfKind(toolKind).find((t) => t.level === +level);
-        if (tool && !(await confirmStorage(game, tool.cost, tool.name))) return;
-        send({ t: 'buy', kind: 'tool', toolKind, level: +level, pack: tool ? packFor(game, tool.cost) : null });
+        if (tool && !(await confirmStorage(game, tool.cost, tool.name, sel))) return;
+        send({ t: 'buy', kind: 'tool', toolKind, level: +level, pack: tool ? pack(tool.cost) : null });
       },
       coat: async (level) => {
         const c = COATINGS[+level - 1];
-        if (!c || !(await confirmStorage(game, c.cost, c.name))) return;
-        send({ t: 'coat', level: c.level, pack: packFor(game, c.cost) });
+        if (!c || !(await confirmStorage(game, c.cost, c.name, sel))) return;
+        send({ t: 'coat', level: c.level, pack: pack(c.cost) });
       },
       upgrade: (key) => send({ t: 'buy', kind: 'upgrade', key }),
       gear: async (key) => {
-        if (GEAR[key] && !(await confirmStorage(game, GEAR[key].cost, GEAR[key].name))) return;
-        send({ t: 'buy', kind: 'gear', key, pack: GEAR[key] ? packFor(game, GEAR[key].cost) : null });
+        if (GEAR[key] && !(await confirmStorage(game, GEAR[key].cost, GEAR[key].name, sel))) return;
+        send({ t: 'buy', kind: 'gear', key, pack: GEAR[key] ? pack(GEAR[key].cost) : null });
       },
       machine: async (type) => {
-        if (MACHINES[type] && !(await confirmStorage(game, MACHINES[type].cost, MACHINES[type].name))) return;
-        send({ t: 'buy', kind: 'machine', type, pack: MACHINES[type] ? packFor(game, MACHINES[type].cost) : null });
+        if (MACHINES[type] && !(await confirmStorage(game, MACHINES[type].cost, MACHINES[type].name, sel))) return;
+        send({ t: 'buy', kind: 'machine', type, pack: MACHINES[type] ? pack(MACHINES[type].cost) : null });
       },
       research: async (id) => {
         const r = RESEARCH.find((x) => x.id === id);
-        if (r && !(await confirmStorage(game, r.cost, r.name))) return;
+        if (r && !(await confirmStorage(game, r.cost, r.name, sel))) return;
         send({ t: 'research', id });
       },
     },

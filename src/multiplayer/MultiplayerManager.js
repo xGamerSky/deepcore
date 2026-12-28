@@ -188,7 +188,11 @@ export class MultiplayerManager extends Emitter {
   async join(code, name) {
     this.role = 'client';
     this._disconnected = false;
-    this.signaling = await connectSignaling();
+    try {
+      this.signaling = await connectSignaling();
+    } catch (e) {
+      throw Object.assign(e, { offline: true }); // schon der Lobby-Server fehlt: Über den Host sagt das nichts
+    }
     this.localId = this.signaling.id;
     const res = await this.signaling.request({ t: 'join', code, name });
     this.code = res.code;
@@ -197,13 +201,19 @@ export class MultiplayerManager extends Emitter {
     this.signaling.on('message', (m) => {
       if (m.t === 'signal' && m.from === res.hostId) peer.handleSignal(m.data);
       else if (m.t === 'relay' && m.from === res.hostId) peer.handleRelay(m.data);
-      else if (m.t === 'hostLeft') this._clientLost('Der Host hat die Sitzung verlassen.');
+      else if (m.t === 'hostLeft') this._hostLeft(peer);
     });
     this.signaling.on('close', (byUser) => {
       if (!byUser && peer.mode === 'relay') this._clientLost('Verbindung zum Relay-Server verloren.');
     });
-    peer.on('message', (msg) => this.emit('hostMessage', msg));
-    peer.on('progress', (p) => this.emit('progress', p));
+    peer.on('message', (msg) => {
+      this._heard = performance.now();
+      this.emit('hostMessage', msg);
+    });
+    peer.on('progress', (p) => {
+      this._heard = performance.now();
+      this.emit('progress', p);
+    });
     peer.on('close', (reason) => this._clientLost('Verbindung zum Host verloren (' + reason + ').'));
     peer.start();
 
@@ -232,6 +242,18 @@ export class MultiplayerManager extends Emitter {
       });
     });
     return res;
+  }
+
+  /**
+   * Der Lobby-Server meldet den Host ab. Riss nur dessen Draht zum Server, läuft das Spiel direkt weiter: Dann zählt, ob er sich
+   * noch meldet (Positionen schickt er ständig). Ist er wirklich weg, schließt meist schon der Datenkanal.
+   */
+  _hostLeft(peer) {
+    const reason = 'Der Host hat die Sitzung verlassen.';
+    if (peer.mode !== 'direct') return this._clientLost(reason);
+    setTimeout(() => {
+      if (!(performance.now() - this._heard < 4000)) this._clientLost(reason);
+    }, 6000);
   }
 
   _clientLost(reason) {

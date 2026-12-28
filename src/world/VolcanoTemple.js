@@ -173,7 +173,8 @@ export function ring(b) {
     b.box(x, -i, -7 + i, x, -i + 3 > 0 ? 3 : -i + 3, -7 + i, null);
     b.set(x, -i, -7 + i, 'granitebrick');
   }
-  b.box(6, -8, 1, 8, -5, 3, (x, y, z) => null);
+  // Durchgang zur Kammer; die unterste Stufe bleibt stehen, sonst kommt man nicht mehr hinauf
+  b.box(6, -8, 1, 8, -5, 3, (x, y, z) => (x > 6 && y === -8 && z === 1 ? 'granitebrick' : null));
   b.box(6, -9, 1, 8, -9, 3, 'granitebrick');
   b.box(9, -9, -7, 9, -1, 3, 'basalt');
   b.box(7, -9, 4, 8, -5, 4, 'basalt');

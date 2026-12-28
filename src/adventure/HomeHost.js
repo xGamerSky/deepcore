@@ -30,12 +30,14 @@ export class HomeHost {
     const s = this.w.sites.town(pl.p[0], pl.p[2])?.ready(),
       q = s?.house,
       h = this.a.hero(pl);
-    if (!q || this.w.taken(s)) return;
+    if (!q) return;
+    if (this.w.taken(s)) return this.host.fail(pl.id, 'Die Burg ist besetzt. Vertreibt zuerst die Angreifer.');
     const near = (at) => Math.hypot(at.x - pl.p[0], at.z - pl.p[2]) < REACH && Math.abs(at.y - pl.p[1]) < 3,
       own = h.houses[s.key] || 0,
       fail = (t) => this.host.fail(pl.id, t);
     if (msg.op === 'buy') {
-      if (!near(own ? q.chest : q.sign)) return;
+      // zu kaufen ist es am Schild und an der Truhe, auszubauen nur an der Truhe
+      if (!near(q.chest) && (own || !near(q.sign))) return;
       const price = housePrice(s.tier, own);
       if (price === null) return;
       if (rankOf(h, s.key) < HOUSE_RANK) return fail(`Dafür musst du in ${s.name} mindestens „${RANKS[HOUSE_RANK].name}“ sein.`);
@@ -65,7 +67,10 @@ export class HomeHost {
       const meta = this.host.state.meta,
         alone = [...this.host.players.values()].filter((p) => p.profileId).length === 1,
         skip = alone && dayInfo(meta.dayTime).night;
-      if (skip) meta.dayTime = DAY_LEN / 24;
+      if (skip) {
+        meta.dayTime = DAY_LEN / 24;
+        meta.day = (meta.day || 0) + 1;
+      }
       this.a.say(pl, { t: 'home', op: 'sleep', skip });
       return this.a.send(pl);
     }

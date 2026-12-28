@@ -23,10 +23,10 @@ const HELD_ITEMS = {
   bucket_lava: [0.22, 0.018, 14, 0],
   dynamite: [0.2, 0.02, 12, -0.2],
 };
-import { baseProtected } from './BaseZone.js';
+import { baseProtected, BASE_MSG } from './BaseZone.js';
 import { playerStats } from '../progression/UpgradeManager.js';
 import { heatFactor, climateFactor } from '../progression/Heat.js';
-import { mineCheck, weakestToolFor, toolFor, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
+import { mineCheck, weakestToolFor, toolFor, heroTools, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
 
 /** Form der Waffen in der Hand: Klingen dünn und scharf, Stab und Bogen rund */
 const SHAPE = {
@@ -420,7 +420,7 @@ export class MiningSystem {
       const check = mineCheck(stats.tool, b, hard);
       const guarded = baseProtected(this.target.x, this.target.y, this.target.z);
       const tooHard = !check.ok || guarded;
-      this.info = { block: b, hard, tooHard, need: guarded ? 'Schutzzone der Basis – hier wird nicht abgebaut' : tooHard ? (b.unbreakable ? 'unzerstörbar' : this.needLabel(b, hard)) : '', slow: check.ok && check.factor < 1, progress: b.hp ? this.progress / b.hp : 0 };
+      this.info = { block: b, hard, tooHard, need: guarded ? (heroTools.on ? 'Geschützt – hier wird nicht abgebaut' : 'Schutzzone der Basis – hier wird nicht abgebaut') : tooHard ? (b.unbreakable ? 'unzerstörbar' : this.needLabel(b, hard)) : '', slow: check.ok && check.factor < 1, progress: b.hp ? this.progress / b.hp : 0 };
       const pend = this.pending.get(key);
       if (pend && performance.now() - pend > 1500) this.pending.delete(key);
 
@@ -465,7 +465,7 @@ export class MiningSystem {
           this.hitSoundT = 0.45;
         }
         if (this.warnT <= 0) {
-          g.ui.toast(this.hint(b, check, hard), 'warn');
+          g.ui.toast(guarded ? BASE_MSG : this.hint(b, check, hard), 'warn');
           this.warnT = 2.5;
         }
       }
@@ -519,7 +519,7 @@ export class MiningSystem {
       const i = (ps.hotbar || []).findIndex((e) => e?.t === 'tool' && e.k === k);
       return i >= 0 ? `${check.why} Drücke [${i + 1}] (${tool.name}).` : `${check.why} Zieh die ${tool.name} im Inventar [I] in die Schnellleiste.`;
     }
-    return `${check.why} Gibt's im Shop [E].`;
+    return heroTools.on ? check.why : `${check.why} Gibt's im Shop [E].`;
   }
 
   onReward(msg) {

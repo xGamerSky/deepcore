@@ -4,6 +4,7 @@
  */
 import { BLOCKS, BLOCK_BY_KEY, RESOURCES, SOLID, FLUID, resourceName, resourceValue } from '../world/BlockRegistry.js';
 import { baseProtected, GATE_POS } from '../world/BaseZone.js';
+import { GameConfig } from '../core/GameConfig.js';
 import { fmt } from '../core/util.js';
 
 const wait = () => 720 + Math.random() * 600;
@@ -58,7 +59,7 @@ export class WorldEvents {
   /** Oberster fester Block einer Spalte */
   top(x, z) {
     const w = this.host.state.world;
-    let y = Math.min(60, w.gen.surfaceTop(x, z) + 12);
+    let y = Math.min(GameConfig.world.buildTop, w.gen.surfaceTop(x, z) + 12);
     while (y > -30 && !SOLID[w.getBlock(x, y, z)]) y--;
     return y;
   }
