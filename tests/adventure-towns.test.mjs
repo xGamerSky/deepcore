@@ -322,7 +322,8 @@ test('Überfall: Wellen kommen durchs Tor, Sieg belohnt, ohne Hilfe fällt die B
   const r2 = s.adv.towns.startRaid(c, 1);
   s.run(1.5);
   assert.ok(r2.mobs.size > 4);
-  for (let i = 0; i < 400 && r2.st !== 'lost'; i++) {
+  // meist gut 90 Sekunden, mit Pech einige Minuten
+  for (let i = 0; i < 1800 && r2.st !== 'lost'; i++) {
     s.pl.p = [c.x, c.y + 60, c.z];
     s.run(0.5);
   }
@@ -332,6 +333,47 @@ test('Überfall: Wellen kommen durchs Tor, Sieg belohnt, ohne Hilfe fällt die B
   for (const id of [...r2.mobs]) s.adv.slay(s.adv.mobs.get(id));
   s.run(0.2);
   assert.equal(s.adv.towns.raids.size, 0);
+});
+
+test('Überfall: Schützen treffen an Mauerecken, nie durch Mauern, und stehen nicht ewig vor der Mauer', () => {
+  const s = setup(),
+    c = castleOf(s),
+    w = s.state.world,
+    r = s.adv.towns.startRaid(c, 1),
+    guard = r.allies[0],
+    X = Math.floor(c.x) + 60,
+    Y = Math.floor(c.y) + 30,
+    Z = Math.floor(c.z),
+    stone = BLOCKS.find((b) => b?.key === 'stone').id;
+  for (const id of [...r.mobs]) s.adv.mobs.delete(id);
+  r.allies.length = 1;
+  s.pl.p = [c.x, c.y + 60, c.z];
+  for (let x = -8; x <= 8; x++) for (let z = -8; z <= 8; z++) for (let h = -1; h < 5; h++) w.setBlock(X + x, Y + h, Z + z, h < 0 ? stone : 0);
+  const m = s.adv.spawn('shaman', X - 5.5, Y, Z + 0.5, 12);
+  m.raid = c.key;
+  const loss = (from) => {
+    const hp = guard.hp;
+    s.adv.shoot({ x: from[0], y: Y + 1, z: from[1] }, { x: guard.p[0], y: Y + 1.1, z: guard.p[2] }, 13, { mob: m, dmg: 5, l: 12, name: 'x' });
+    for (let i = 0; i < 40 && s.adv.shots.length; i++) s.adv.moveShots(0.05, [s.pl]);
+    assert.equal(s.adv.shots.length, 0);
+    return hp - guard.hp;
+  };
+  // Block direkt neben der Wache: schräg an der Ecke vorbei muss jeder Schuss treffen
+  for (let y = 0; y < 3; y++) w.setBlock(X, Y + y, Z - 1, stone);
+  guard.p = [X + 0.82, Y, Z + 0.03];
+  for (let i = 0; i < 12; i++) assert.ok(loss([X + 4.7 - i * 0.02, Z - 5.1 + i * 0.07]) > 0, `Schuss ${i} an der Ecke`);
+  // dieselbe Wache dicht hinter einer Mauer: kein Schuss geht hindurch
+  for (let x = -8; x <= 8; x++) for (let y = 0; y < 5; y++) w.setBlock(X + x, Y + y, Z - 1, stone);
+  for (let i = 0; i < 12; i++) assert.equal(loss([X - 3 + i * 0.6, Z - 5 + i * 0.05]), 0, `Schuss ${i} durch die Mauer`);
+  // das Banner steht hinter der Mauer: der Schütze gibt es als Ziel auf und zieht weiter
+  r.allies.length = 0;
+  Object.assign(m, { x: X + 0.5, y: Y, z: Z - 5, target: 'heart', s: 'idle', wait: 0 });
+  const heart = [...r.heart.p];
+  r.heart.p = [X + 0.5, Y, Z + 5.5];
+  s.adv.think(m, 0.05, [s.pl]);
+  r.heart.p = heart;
+  assert.equal(m.target, null);
+  assert.notEqual(m.s, 'wind');
 });
 
 test('Siedlungen halten Monster fern und sind vor Abbau geschützt', () => {

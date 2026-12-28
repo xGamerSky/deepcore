@@ -83,7 +83,7 @@ test('Normale Monster bleiben auf jedem Level ein Gegner: weder ein Schlag noch 
   const rarity = (l) => (l < 3 ? 0 : l < 10 ? 1 : l < 25 ? 2 : l < 42 ? 3 : 4);
   let seed = 1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const l of [1, 3, 6, 10, 15, 20, 28, 36, 45, 55, 60]) {
+  for (const l of [1, 3, 6, 10, 15, 20, 28, 36, 45, 55, 60, 65, 70, 76, 80]) {
     let hp = 0,
       dmg = 0,
       st;

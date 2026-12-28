@@ -69,13 +69,13 @@ test('Regionen: Start 1–3 mit Dorf und Dungeon, nach außen stärker, überall
     let far = 0;
     for (let i = 0; i < 400; i++) {
       const a = i * 2.4,
-        d = i * 24,
+        d = i * 27,
         x = Math.sin(a) * d,
         z = Math.cos(a) * d,
         r = G.at(x, z);
       assert.equal(twin.at(x, z).key, r.key);
       assert.ok(r.lo >= 1 && r.hi <= R.MAX_LEVEL && r.hi - r.lo <= 3);
-      if (d > 8500) far = Math.max(far, r.hi);
+      if (d > 10200) far = Math.max(far, r.hi);
     }
     assert.equal(far, R.MAX_LEVEL, 'ganz draußen gibt es das höchste Level');
     // Wer weitergeht, findet immer eine Region, die an die vorige anschließt

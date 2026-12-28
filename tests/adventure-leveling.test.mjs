@@ -16,16 +16,15 @@ const MULT = { sword: [3.38, 15.6], heavy: [2.91, 12], dagger: [4.97, 9], bow: [
 /** Anteil der Zeit, in der man im Kampf wirklich trifft */
 const FOCUS = 0.6;
 
-/** Gegner von 30 Dungeons: [[Art, Rang], …], der Endgegner zuletzt */
+/** Gegner von Dungeons aus allen Entfernungen: [[Art, Rang], …], der Endgegner zuletzt */
 const dungeons = (() => {
   const sites = fresh('99', 'adventure').world.gen.sites,
     out = [];
-  for (let x = 600; x < 9000 && out.length < 30; x += 900)
-    for (const { site } of sites.around('medium', x, 0, 900))
-      if (site.kind === 'dungeon') {
-        const d = site.ready().dungeon;
-        out.push([...d.spawns.map((e) => [e.k, e.e ? 1 : 0]), [d.boss.k, 2]]);
-      }
+  for (let x = 600; x < 11000; x += 900)
+    for (const { site } of sites.around('medium', x, 0, 900).filter((o) => o.site.kind === 'dungeon').slice(0, 3)) {
+      const d = site.ready().dungeon;
+      out.push([...d.spawns.map((e) => [e.k, e.e ? 1 : 0]), [d.boss.k, 2]]);
+    }
   return out;
 })();
 
@@ -110,29 +109,32 @@ const runs = Object.fromEntries(R.WEAPON_KEYS.map((w) => [w, play(w)])),
 
 test('Bis zum höchsten Level dauert es so lange wie geplant, mit jeder Waffe', () => {
   const plan = hoursTo(R.MAX_LEVEL);
-  assert.ok(plan > 18 && plan < 22, `Plan: ${plan.toFixed(1)} h`);
+  assert.ok(hoursTo(60) > 18 && hoursTo(60) < 22, `Plan bis 60: ${hoursTo(60).toFixed(1)} h`);
+  assert.ok(plan > 30 && plan < 36, `Plan: ${plan.toFixed(1)} h`);
   assert.ok(Math.abs(mean(R.MAX_LEVEL) / plan - 1) < 0.15, `nachgespielt ${all(R.MAX_LEVEL)}, geplant ${plan.toFixed(1)}`);
   for (const w of R.WEAPON_KEYS) assert.ok(Math.abs(runs[w].at[R.MAX_LEVEL] / plan - 1) < 0.25, `${w}: ${runs[w].at[R.MAX_LEVEL].toFixed(1)} h`);
 });
 
-test('Der Weg ist gut verteilt: schneller Anfang, die Geschichte endet nach der Hälfte, kein Level zieht sich ewig', () => {
+test('Der Weg ist gut verteilt: schneller Anfang, Geschichte fast bis zum Schluss, kein Level zieht sich ewig', () => {
   const end = STORY.at(-1).level;
+  // zwischen zwei Kapiteln liegen höchstens rund fünf Stunden
+  for (let i = 1; i < STORY.length; i++) assert.ok(mean(STORY[i].level) - (STORY[i - 1].level > 1 ? mean(STORY[i - 1].level) : 0) < 5.2, `Kapitel ${i + 1}`);
   assert.ok(mean(10) < 1.1, all(10));
-  assert.ok(mean(end) / mean(R.MAX_LEVEL) > 0.45 && mean(end) / mean(R.MAX_LEVEL) < 0.65, all(end));
-  for (const w of R.WEAPON_KEYS) assert.ok(runs[w].slow < 50, `${w}: ${runs[w].slow.toFixed(0)} min für ein Level`);
+  assert.ok(mean(end) / mean(R.MAX_LEVEL) > 0.8 && mean(end) / mean(R.MAX_LEVEL) < 0.97, all(end));
+  for (const w of R.WEAPON_KEYS) assert.ok(runs[w].slow < 62, `${w}: ${runs[w].slow.toFixed(0)} min für ein Level`);
   for (let l = 1; l < R.MAX_LEVEL; l++) assert.ok(R.xpFor(l + 1) > R.xpFor(l) && minutesFor(l + 1) >= minutesFor(l), 'Level ' + l);
 });
 
 test('Mehr Spielzeit macht Helden nicht zu stark: Beute und Schmied halten mit', () => {
   const g = (l) => runs.sword.gear[l];
-  assert.ok(g(20) < 3 && g(40) < 4.8 && g(60) < 6.5, [10, 20, 30, 40, 50, 60].map((l) => `${l}: ${g(l).toFixed(1)}`).join(', '));
+  assert.ok(g(20) < 3 && g(40) < 4.8 && g(60) < 6.5 && g(80) < 7.5, [10, 20, 30, 40, 50, 60, 70, 80].map((l) => `${l}: ${g(l).toFixed(1)}`).join(', '));
   // Göttliches bleibt ein Fernziel, ist auf dem höchsten Level aber in ein paar Stunden zu schaffen
   const c = R.craftCost(R.MAX_LEVEL, R.DIVINE);
-  assert.ok(c.s > 1500 && c.s < 3000 && c.t > 50 && c.t < 120, JSON.stringify(c));
+  assert.ok(c.s > 1500 && c.s < 5000 && c.t > 50 && c.t < 200, JSON.stringify(c));
 });
 
 test('Viel stärkere Gegner aus der Ferne zu besiegen, ist keine Abkürzung mehr', () => {
-  for (const hero of [5, 20, 40]) {
+  for (const hero of [5, 20, 40, 60]) {
     assert.equal(R.mobXp('goblin', R.MAX_LEVEL, 0, hero), R.mobXp('goblin', hero + LEAD, 0, hero));
     assert.ok(R.mobXp('goblin', hero + 3, 0, hero) > R.mobXp('goblin', hero, 0, hero), 'etwas stärkere lohnen sich weiter');
     // auch ein Endgegner von ganz draußen hebt niemanden um mehrere Level

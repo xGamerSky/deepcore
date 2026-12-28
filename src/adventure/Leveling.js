@@ -2,14 +2,14 @@
  * Stufenplan des Abenteuermodus: Hier steht, wie lange ein Held für jedes Level braucht. Die nötige Erfahrung folgt daraus.
  *
  * So kommt neuer Inhalt dazu:
- *  1. MAX_LEVEL erhöhen und PLAN um eine Zeile ergänzen, zum Beispiel [79, 45]. Die Regionen (Regions.js) wachsen von selbst
+ *  1. MAX_LEVEL erhöhen und PLAN um eine Zeile ergänzen, zum Beispiel [99, 54]. Die Regionen (Regions.js) wachsen von selbst
  *     nach außen mit, je Ring vier Level.
  *  2. Neue Monster in Rules.js (MOBS) mit from: ab diesem Level, neue Dungeons in world/Dungeons.js oder world/DeepDungeons.js.
  *  3. node --test tests/adventure-leveling.test.mjs spielt den ganzen Weg nach und meldet, wenn Plan und Wirklichkeit auseinanderlaufen.
  */
-export const MAX_LEVEL = 60;
+export const MAX_LEVEL = 80;
 
-/** [Level, Minuten bis zum nächsten Level], dazwischen gleichmäßig. Bis Level 60 sind das zusammen rund 20 Stunden */
+/** [Level, Minuten bis zum nächsten Level], dazwischen gleichmäßig. Bis Level 60 sind das zusammen rund 20 Stunden, bis Level 80 rund 33 */
 export const PLAN = [
   [1, 1.5],
   [5, 4],
@@ -17,6 +17,7 @@ export const PLAN = [
   [23, 16],
   [44, 29],
   [59, 36],
+  [79, 45],
 ];
 
 /** So lange dauert es von diesem Level zum nächsten (min) */

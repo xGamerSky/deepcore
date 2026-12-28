@@ -25,12 +25,16 @@ const TALK = 6, // so nah muss man einem Bewohner sein (m)
   RAID_EVERY = [9 * 60, 16 * 60], // Abstand der Überfälle, solange jemand in der Burg ist (s)
   WAVES = [0, 3, 4, 5],
   BREAK = 9; // Pause zwischen den Wellen (s)
-const RAIDERS = [
+/** Angreifer der Burgen: Es zählt die letzte Zeile, die zum Level der Burg passt */
+export const RAIDERS = [
   { from: 1, l: ['goblin', 'goblin', 'wolf', 'archer'], boss: 'goblin' },
   { from: 12, l: ['goblin', 'orc', 'archer', 'shaman'], boss: 'orc' },
   { from: 20, l: ['orc', 'orc', 'troll', 'shaman', 'wolf'], boss: 'troll' },
   { from: 28, l: ['orc', 'orc', 'troll', 'bandit', 'shaman'], boss: 'minotaur' },
   { from: 44, l: ['orc', 'knight', 'troll', 'flame', 'shaman'], boss: 'demon' },
+  { from: 54, l: ['skeleton', 'skeleton', 'knight', 'mummy', 'lich'], boss: 'lich' },
+  { from: 66, l: ['gargoyle', 'skeleton', 'naga', 'skeleton', 'storm'], boss: 'gargoyle' },
+  { from: 74, l: ['stalker', 'stalker', 'gargoyle', 'demon', 'storm'], boss: 'stalker' },
 ];
 
 export class TownHost {
@@ -154,8 +158,8 @@ export class TownHost {
     if (q.gems) h.gems[(got.gem = rollGem(this.a.rnd))] += q.gems;
     if (q.pet) h.pick++;
     if (q.story !== undefined && q.story === h.story) {
-      h.story++;
-      if (h.story === STORY.length) this.host.notice(`👑 ${pl.name} hat den Fürsten der Glut besiegt und die Geschichte von Birkenhain vollendet!`);
+      const { deed } = STORY[h.story++];
+      if (deed) this.host.notice(`👑 ${pl.name} ${deed}!`);
     }
     this.a.say(pl, got);
     const fame = FAME[q.type] + (q.story !== undefined ? FAME_STORY : 0);

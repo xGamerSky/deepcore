@@ -9,7 +9,7 @@ import { SOLID, SOFT, FLUID, BLOCKS } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { dayInfo } from '../core/DayCycle.js';
 import {
-  MOBS, MONSTERS, ELITE, MOVES, BOSS_MOVES, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, RESCUE, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
+  MOBS, MONSTERS, ELITE, MOVES, BOSS_MOVES, HELPERS, COMBO, COUNTER, SKILL_LEVEL, ULT_LEVEL, CRY, DANCE, POISE, DRY_MAX, DODGE, STAMINA, RESCUE, POTION, MAX_POTIONS, MAX_LEVEL, BAG_SIZE, SLOTS, SETS, WEAPONS, WEAPON_KEYS, RARITIES, EPIC, MATS, DEATH_TAX,
   newHero, loadHero, heroStats, soak, xpFor, mobHp, mobDmg, mobXp, mobName, mobBody, bodyOf, toBody, lootLevel, makeItem, itemPower, itemGold, itemName, dismantle, craftCost, canPay, oreMats,
 } from './Rules.js';
 import { TownHost } from './TownHost.js';
@@ -554,6 +554,11 @@ export class AdventureHost {
       reach = def.temper ? gap + 0.5 : B.reach,
       from = m.y + Math.min(EYE, B.h * 0.75);
     if (m.e === 2 && this.bossMove(m, dt, pl, players, d)) return;
+    // Schützen, die das Banner aus den Augen verlieren, ziehen weiter, statt ewig gegen die Mauer zu schießen
+    if (pl.heart && def.shot && m.s !== 'wind' && !this.sees(m, from, { x: pl.p[0], z: pl.p[2] }, pl.p[1] + 1.1)) {
+      m.target = null;
+      return this.march(m, dt);
+    }
     if (m.s === 'wind') {
       m.wait -= dt;
       // beim Ausholen bleibt die Richtung fest: Wer zur Seite geht, wird verfehlt
@@ -735,6 +740,7 @@ export class AdventureHost {
       else {
         m.s = 'hit';
         if (c.k === 'summon') this.summon(m, mv.n);
+        else if (c.k === 'volley') this.volley(m, c, mv);
       }
       m.cast = null;
       m.wait = 0.7;
@@ -748,9 +754,18 @@ export class AdventureHost {
     const mv = MOVES[k],
       R = mv.r + (mv.body ? bodyOf(m).r : 0),
       yaw = Math.atan2(pl.p[0] - m.x, pl.p[2] - m.z),
-      zone = (x, y, z, r) => this.warn({ x, y, z, r, t: mv.wind, dmg: mobDmg(m.k, m.l, 2) * mv.dmg, l: m.l, name: mobName(m.k, 2), by: m });
+      hit = new Set(), // überlappende Kreise eines Angriffs treffen jeden nur einmal
+      zone = (x, y, z, r, lag = 0) => this.warn({ x, y, z, r, t: r2(mv.wind + lag), dmg: mobDmg(m.k, m.l, 2) * mv.dmg, l: m.l, name: mobName(m.k, 2), by: m, dot: mv.dot && MOBS[m.k].dot, once: mv.gap && hit }),
+      // Kreis in Richtung w, a Meter vom Rand des Körpers entfernt, auf dem Boden dort; in Wänden keiner
+      ring = (w, a, r, lag) => {
+        const q = bodyOf(m).r + a,
+          x = m.x + Math.sin(w) * q,
+          z = m.z + Math.cos(w) * q,
+          y = this.floor(x, z, m.y, 1, 2, 3);
+        if (y !== null) zone(x, y, z, r, lag);
+      };
     m.yaw = yaw;
-    m.cast = { k, t: mv.wind, yaw, left: mv.len, r: R, hit: new Set() };
+    m.cast = { k, t: mv.wind, yaw, left: mv.len, r: R, hit };
     if (k === 'slam') zone(m.x, m.y, m.z, R);
     else if (k === 'rain') {
       const l = players.filter((p) => !p.heart && Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < 20);
@@ -760,12 +775,27 @@ export class AdventureHost {
           a = this.rnd() * 6.283;
         zone(p.p[0] + Math.sin(a) * off, p.p[1], p.p[2] + Math.cos(a) * off, mv.r);
       }
-    } else if (k === 'charge') this.fx.push(['lane', r2(m.x), r2(m.y), r2(m.z), r2(yaw), mv.len, r2(R), mv.wind, m.id]);
+    } else if (k === 'rift') for (let i = 0; i < mv.n; i++) ring(yaw, 1 + i * mv.gap, mv.r, i * mv.lag);
+    else if (k === 'cross') for (let i = 0; i < mv.n; i++) for (let j = 0; j < 4; j++) ring(yaw + (j * Math.PI) / 2, 1 + i * mv.gap, mv.r, i * mv.lag);
+    else if (k === 'breath') for (let i = 0; i < mv.n; i++) for (let j = 0; j <= i; j++) ring(yaw + (i ? (j / i - 0.5) * 0.85 : 0), 1 + i * mv.gap, mv.r + i * 0.3, i * mv.lag);
+    else if (k === 'volley') Object.assign(m.cast, { x: pl.p[0], y: pl.p[1] + 1.1, z: pl.p[2] });
+    else if (k === 'charge') this.fx.push(['lane', r2(m.x), r2(m.y), r2(m.z), r2(yaw), mv.len, r2(R), mv.wind, m.id]);
     this.fx.push(['cast', m.id, k]);
     return true;
   }
+  /** Fächer aus Geschossen dorthin, wo der Held beim Ausholen stand; jeden trifft höchstens eines */
+  volley(m, c, mv) {
+    const def = MOBS[m.k],
+      hit = new Set(),
+      d = Math.max(3, Math.hypot(c.x - m.x, c.z - m.z)),
+      from = { x: m.x, y: m.y + Math.min(EYE, bodyOf(m).h * 0.75), z: m.z };
+    for (let i = 0; i < mv.n; i++) {
+      const a = c.yaw + (i - (mv.n - 1) / 2) * mv.fan;
+      this.shoot(from, { x: m.x + Math.sin(a) * d, y: c.y, z: m.z + Math.cos(a) * d }, def.shot || def.spit || 14, { mob: m, dmg: mobDmg(m.k, m.l, 2) * mv.dmg, l: m.l, name: mobName(m.k, 2), magic: true, kind: def.missile, dot: def.dot, once: hit });
+    }
+  }
   summon(m, n) {
-    const pool = { troll: 'goblin', golem: 'spider', orc: 'goblin', shaman: 'goblin', minotaur: 'bandit', demon: 'flame' }[m.k] || m.k,
+    const pool = HELPERS[m.k] || m.k,
       ring = bodyOf(m).r + 2;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * 6.283 + this.rnd(),
@@ -792,7 +822,10 @@ export class AdventureHost {
       // stirbt der Endgegner vorher, passiert nichts mehr
       if (z.by && !this.mobs.has(z.by.id)) continue;
       const all = z.by?.raid ? this.towns.foesOf(z.by, players) : players;
-      for (const p of all) if (Math.hypot(p.p[0] - z.x, p.p[2] - z.z) < z.r + 0.2 && Math.abs(p.p[1] - z.y) < 2.2) this.hurt(p, z.dmg, z.l, { x: z.x, z: z.z, name: z.name });
+      for (const p of all) if (Math.hypot(p.p[0] - z.x, p.p[2] - z.z) < z.r + 0.2 && Math.abs(p.p[1] - z.y) < 2.2 && !z.once?.has(p.id)) {
+        z.once?.add(p.id);
+        this.hurt(p, z.dmg, z.l, { x: z.x, z: z.z, name: z.name, dot: z.dot });
+      }
     }
   }
 
@@ -1008,13 +1041,16 @@ export class AdventureHost {
         s.y += s.vy * k;
         s.z += s.vz * k;
         s.left -= speed * k;
-        if (s.left <= 0 || this.solid(Math.floor(s.x), Math.floor(s.y), Math.floor(s.z))) gone = true;
+        const wall = this.solid(Math.floor(s.x), Math.floor(s.y), Math.floor(s.z));
+        if (s.left <= 0 || (wall && !s.mob)) gone = true;
         else if (s.mob) {
+          // erst der Treffer, dann die Mauer: wer dicht an einer Ecke steht, wäre sonst unverwundbar
           const p = (s.mob.raid ? this.towns.foesOf(s.mob, players) : s.mob.ambush ? this.towns.escorts.foes(players) : players).find((q) => Math.hypot(q.p[0] - s.x, q.p[2] - s.z) < 0.55 && s.y > q.p[1] - 0.1 && s.y < q.p[1] + 1.9);
           if (p) {
-            this.hurt(p, s.dmg, s.l, { x: s.mob.x, z: s.mob.z, name: s.name, dot: s.dot });
+            if (!s.once?.has(p.id)) this.hurt(p, s.dmg, s.l, { x: s.mob.x, z: s.mob.z, name: s.name, dot: s.dot });
+            s.once?.add(p.id);
             gone = true;
-          }
+          } else gone = wall;
         } else
           for (const m of this.mobs.values()) {
             const b = bodyOf(m);

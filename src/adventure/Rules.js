@@ -367,8 +367,17 @@ export const MOBS = {
   knight: { name: 'Schattenritter', pic: 'schattenritter', lead: ['Schattenfürst', 'schattenfuerst'], hp: 2, dmg: 1.25, scale: 1.45, r: 0.66, h: 1.95, top: 2.3, arm: 1.3, speed: 4.6, wind: 0.38, every: 0.85, see: 20, night: true, from: 38, w: 6 },
   flame: { name: 'Flammengeist', pic: 'flammengeist', lead: ['Seelenfeuer', 'seelenfeuer'], hp: 1.7, dmg: 1.5, scale: 1.45, r: 0.38, h: 1.95, top: 2.3, reach: 16, speed: 3.9, wind: 0.8, every: 2, see: 22, shot: 15, magic: true, missile: 'flame', float: true, dot: { k: 'burn', chance: 0.6, dmg: 0.2, n: 3 }, from: 42, w: 4, biomes: ['desert', 'badlands', 'savanna', 'mediterranean', 'palm_coast'] },
   demon: { name: 'Dämon', pic: 'daemon', lead: ['Dämonenfürst', 'daemonenfuerst'], hp: 4.2, dmg: 2.3, scale: 1.3, r: 1.05, h: 2.8, top: 3.55, arm: 1.6, speed: 3.9, wind: 0.9, every: 1.9, see: 22, big: true, spit: 14, missile: 'flame', dot: { k: 'burn', chance: 0.4, dmg: 0.2, n: 3 }, from: 48, w: 3 },
-};
-/** Monsterarten ohne die Tiere; danach stehen auch die Tiere in MOBS (mit temper) */
+  // ferne Regionen
+  mummy: { name: 'Mumie', pic: 'mumie', lead: ['Sonnenkönig', 'sonnenkoenig'], hp: 2.2, dmg: 1.45, scale: 1.42, r: 0.55, h: 2, top: 2.07, arm: 1.3, speed: 3.2, wind: 0.6, every: 1.5, see: 18, pack: 1, dot: { k: 'poison', chance: 0.45, dmg: 0.2, n: 4 }, from: 50, w: 5, biomes: ['desert', 'badlands', 'savanna', 'mediterranean'] },
+  skeleton: { name: 'Knochenkrieger', pic: 'knochenkrieger', lead: ['Knochenfürst', 'knochenfuerst'], hp: 1.3, dmg: 1.25, scale: 1.27, r: 0.48, h: 2.2, top: 2.31, arm: 1.3, speed: 4.7, wind: 0.42, every: 1.05, see: 20, pack: 2, night: true, from: 52, w: 6 },
+  lich: { name: 'Knochenmagier', pic: 'lich', lead: ['Erzlich', 'erzlich'], hp: 1.9, dmg: 1.45, scale: 1.45, r: 0.4, h: 1.85, top: 2.02, reach: 17, speed: 3.6, wind: 0.85, every: 1.9, see: 23, shot: 15, magic: true, missile: 'soul', float: true, dot: { k: 'chill', chance: 0.4, dmg: 0.08, n: 3 }, from: 58, w: 3 },
+  crab: { name: 'Panzerkrabbe', pic: 'panzerkrabbe', lead: ['Korallenkrabbe', 'korallenkrabbe'], hp: 3.4, dmg: 1.7, scale: 1.68, r: 0.7, front: 0.86, h: 1.4, top: 1.76, arm: 0.9, speed: 3, wind: 0.8, every: 1.7, see: 16, big: true, from: 60, w: 5, biomes: ['palm_coast', 'tropical', 'mangrove_swamp', 'swamp'] },
+  naga: { name: 'Tiefenwächter', pic: 'tiefenwaechter', lead: ['Tiefenfürst', 'tiefenfuerst'], hp: 2.3, dmg: 1.6, scale: 1.14, r: 0.68, h: 2.32, top: 2.6, arm: 1.8, speed: 4.1, wind: 0.65, every: 1.5, see: 20, spit: 15, missile: 'tide', pack: 1, dot: { k: 'chill', chance: 0.4, dmg: 0.06, n: 3 }, from: 62, w: 5, biomes: ['swamp', 'mangrove_swamp', 'tropical', 'palm_coast', 'bamboo_forest'] },
+  gargoyle: { name: 'Wasserspeier', pic: 'gargoyle', lead: ['Uralter Wasserspeier', 'gargoylenfuerst'], hp: 2.8, dmg: 1.9, scale: 1.12, r: 0.75, h: 2.3, top: 2.65, arm: 1.5, speed: 3.9, wind: 0.8, every: 1.7, see: 20, big: true, rush: true, from: 66, w: 5, biomes: ['alpine', 'taiga', 'tundra', 'snowy_plains', 'snowy_taiga', 'dark_forest', 'redwood_forest'] },
+  storm: { name: 'Sturmgeist', pic: 'sturmgeist', lead: ['Sturmfürst', 'sturmfuerst'], hp: 1.9, dmg: 1.5, scale: 1.26, r: 0.5, h: 2.02, top: 2.35, reach: 18, speed: 4.4, wind: 0.75, every: 1.8, see: 24, shot: 18, magic: true, missile: 'spark', float: true, from: 68, w: 4 },
+  stalker: { name: 'Leerenjäger', pic: 'leerenjaeger', lead: ['Leerenfürst', 'leerenfuerst'], hp: 2.2, dmg: 1.4, scale: 1.1, r: 0.6, h: 2.3, top: 2.72, arm: 1.5, speed: 5.1, wind: 0.38, every: 0.95, see: 24, night: true, from: 72, w: 6 },
+  dragon: { name: 'Drache', pic: 'drache', lead: ['Weltenfresser', 'weltenfresser'], hp: 4.2, dmg: 2.5, scale: 1.6, r: 0.62, len: 0.75, front: 1.62, h: 2.6, top: 2.95, arm: 0.85, speed: 4, wind: 0.95, every: 1.9, see: 26, big: true, spit: 16, missile: 'flame', dot: { k: 'burn', chance: 0.6, dmg: 0.2, n: 3 }, from: 76, w: 1.3 },
+};/** Monsterarten ohne die Tiere; danach stehen auch die Tiere in MOBS (mit temper) */
 export const MONSTERS = Object.keys(MOBS);
 Object.assign(MOBS, BEASTS);
 /** Anführer: größer, zäher, bessere Beute */
@@ -427,9 +436,16 @@ export const MOVES = {
   charge: { wind: 0.85, r: 1.1, body: true, dmg: 1.5, cd: 6, len: 13 },
   rain: { wind: 1.35, r: 2.6, dmg: 1.3, cd: 6.5, n: 4 },
   summon: { wind: 0.9, r: 0, dmg: 0, cd: 5, n: 3 },
+  // ab den fernen Regionen; gap: Abstand der Kreise (m), lag: so viel später trifft jeder weitere (s)
+  rift: { wind: 0.8, r: 1.9, dmg: 1.4, cd: 5.5, n: 7, gap: 2.4, lag: 0.13 }, // Spalt, der auf einen Helden zuläuft
+  cross: { wind: 1.15, r: 1.7, dmg: 1.4, cd: 6, n: 5, gap: 2.7, lag: 0.08 }, // vier Arme, dazwischen ist man sicher
+  breath: { wind: 1.25, r: 1.5, dmg: 1.5, cd: 6.5, n: 4, gap: 2.8, lag: 0.12, dot: true }, // Kegel, nach außen breiter
+  volley: { wind: 0.9, r: 0, dmg: 0.9, cd: 5, n: 7, fan: 0.21 }, // Fächer aus Geschossen; fan: Winkel dazwischen
 };
 /** welche Angriffe eine Art als Endgegner beherrscht */
-export const BOSS_MOVES = { slime: ['slam', 'summon'], goblin: ['charge', 'slam', 'summon'], spider: ['charge', 'rain', 'summon'], shaman: ['rain', 'summon', 'rain'], troll: ['slam', 'charge', 'slam'], orc: ['charge', 'slam', 'rain'], golem: ['slam', 'rain', 'slam'], icegiant: ['rain', 'slam', 'slam'], knight: ['charge', 'slam', 'summon'], minotaur: ['charge', 'slam', 'charge'], demon: ['rain', 'charge', 'slam', 'summon'] };
+export const BOSS_MOVES = { slime: ['slam', 'summon'], goblin: ['charge', 'slam', 'summon'], spider: ['charge', 'rain', 'summon'], shaman: ['rain', 'summon', 'rain'], troll: ['slam', 'charge', 'slam'], orc: ['charge', 'slam', 'rain'], golem: ['slam', 'rain', 'slam'], icegiant: ['rain', 'slam', 'slam'], knight: ['charge', 'slam', 'summon'], minotaur: ['charge', 'slam', 'charge'], demon: ['rain', 'charge', 'slam', 'summon'], mummy: ['rift', 'slam', 'summon', 'rain'], lich: ['volley', 'rift', 'summon', 'rain'], naga: ['cross', 'charge', 'volley', 'slam'], gargoyle: ['charge', 'slam', 'cross'], storm: ['volley', 'cross', 'rain', 'volley'], stalker: ['charge', 'rift', 'summon'], dragon: ['breath', 'charge', 'volley', 'cross', 'summon'] };
+/** Wen ein Endgegner zu Hilfe ruft; alle anderen rufen ihresgleichen */
+export const HELPERS = { troll: 'goblin', golem: 'spider', orc: 'goblin', shaman: 'goblin', minotaur: 'bandit', demon: 'flame', mummy: 'skeleton', lich: 'skeleton', stalker: 'knight', dragon: 'stalker' };
 const BOSS_NAMES = { goblin: 'Goblin-Häuptling', spider: 'Spinnenkönigin', shaman: 'Goblin-Oberschamane', troll: 'Trollkönig', orc: 'Ork-Kriegsfürst', golem: 'Runengolem', slime: 'Riesenschleim' };
 export const mobName = (kind, elite) => (elite === 2 ? BOSS_NAMES[kind] || MOBS[kind].lead[0] : elite ? MOBS[kind].lead[0] : MOBS[kind].name);
 export const mobPic = (kind, elite) => (elite ? MOBS[kind].lead[1] : MOBS[kind].pic);

@@ -62,20 +62,17 @@ function walk(s, from, h, r, reach = 115) {
 /** alle Dungeons rund um das Startdorf */
 const all = (s, dist) => ['start', 'medium'].flatMap((k) => s.sites.around(k, 0, 53, dist)).map((o) => o.site).filter((o) => o.kind === 'dungeon');
 
-test('Dungeons haben viele Räume, alles darin ist zu Fuß erreichbar, der Endgegner hat eine große Halle', () => {
-  const themes = new Set();
-  let n = 0;
-  for (const seed of ['4711', 'Birke', '99']) {
-    const s = setup(seed),
-      count = {};
-    for (const site of all(s, 6500)) {
-      if ((count[site.theme] = (count[site.theme] || 0) + 1) > 1) continue;
+for (const seed of ['4711', 'Birke', '99'])
+  test(`Dungeons haben viele Räume, alles darin ist zu Fuß erreichbar, der Endgegner hat eine große Halle (${seed})`, () => {
+    const themes = new Set(),
+      s = setup(seed);
+    for (const site of all(s, 13000)) {
+      if (themes.has(site.theme)) continue;
       const d = site.ready().dungeon,
         name = `${seed} ${site.theme} ${site.key}`,
         at = walk(s, d.entry, 1.8, 0.3),
         deep = d.deep.runes.length > 0;
       themes.add(site.theme);
-      n++;
       assert.ok(d.rooms.length >= 8, `${name}: ${d.rooms.length} Räume`);
       assert.ok(d.rooms.every((q) => q.h >= 8 && q.hx >= 7 && q.hz >= 7), `${name}: kleiner Raum`);
       assert.ok(d.spawns.length >= 12 && d.finds.length >= 3, `${name}: ${d.spawns.length} Gegner, ${d.finds.length} Truhen`);
@@ -95,15 +92,14 @@ test('Dungeons haben viele Räume, alles darin ist zu Fuß erreichbar, der Endge
       for (let y = 0; y < Math.ceil(B.top * 1.5); y++) assert.ok(!s.adv.solid(Math.floor(d.boss.x), d.boss.y + y, Math.floor(d.boss.z)), `${name}: Decke bei ${y}`);
       for (const [x, z] of [[8, 0], [-8, 0], [0, 8], [0, -8], [6, 6], [-6, -6], [6, -6], [-6, 6]]) assert.ok(hall({ x: d.boss.den.x + x, y: d.boss.y, z: d.boss.den.z + z }, 0), `${name}: Kampfplatz ${x} ${z}`);
     }
-  }
-  assert.deepEqual([...themes].sort(), THEMES.map((t) => t.key).sort());
-  assert.ok(DEEP.length === 4 && n > 20, `${n} Dungeons geprüft`);
-});
+    assert.deepEqual([...themes].sort(), THEMES.map((t) => t.key).sort());
+    assert.equal(DEEP.length, 9);
+  });
 
 test('Auch der größte Anführer kommt aus seinem Raum heraus bis zur Halle', () => {
   const s = setup('4711'),
     seen = new Set();
-  for (const site of all(s, 6500)) {
+  for (const site of all(s, 13000)) {
     if (seen.has(site.theme)) continue;
     seen.add(site.theme);
     const d = site.ready().dungeon,
@@ -153,7 +149,7 @@ test('Endgegner finden aus jeder Ecke ihrer Halle zurück, auch hinter Säulen u
     seen = new Set();
   let r = 7;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (const site of all(s, 6000)) {
+  for (const site of all(s, 13000)) {
     if (seen.has(site.theme)) continue;
     seen.add(site.theme);
     const d = site.ready().dungeon,
@@ -177,7 +173,7 @@ test('Endgegner finden aus jeder Ecke ihrer Halle zurück, auch hinter Säulen u
       assert.ok(!m.home && left < 4, `${site.theme} ${m.k} aus ${(x - den.x).toFixed(1)} ${(z - den.z).toFixed(1)}: noch ${left.toFixed(1)}`);
     }
   }
-  assert.equal(seen.size, 10);
+  assert.equal(seen.size, THEMES.length);
 });
 
 test('Fundtruhen: jede einmal je Spieler, nur aus der Nähe, später wieder voll', () => {

@@ -459,6 +459,20 @@ export const KINDS = {
     o.props(q, 0.15, 2);
   },
 
+  /** Grabkammer: Sarkophage in zwei Reihen */
+  graves(o, q) {
+    const wide = q.hx >= q.hz,
+      [hu, hv] = wide ? [q.hx, q.hz] : [q.hz, q.hx];
+    for (let u = -hu + 3; u <= hu - 3; u += 4)
+      for (const k of [-1, 1]) {
+        const v = k * (hv - 3),
+          [x, z] = wide ? [q.x + u, q.z + v] : [q.x + v, q.z + u];
+        if (!o.clear(x, z, 1)) continue;
+        for (let i = -1; i <= 1; i++) for (const y of [1, 2]) o.set(wide ? x : x + i, y, wide ? z + i : z, y === 1 ? 'marble' : 'slab_stonebrick');
+      }
+    o.props(q, 0.08);
+  },
+
   /** Schatzkammer */
   vault(o, q) {
     for (const [x, z] of o.edge(q)) if (o.rnd(x, 61, z) < 0.12) o.set(x, 1, z, 'treasure');

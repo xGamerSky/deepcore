@@ -1,4 +1,4 @@
-/** Abenteuermodus: die vier tiefen Dungeons mit Fallen, Runentor und Geheimkammer, dazu der schwere Modus */
+/** Abenteuermodus: die neun tiefen Dungeons mit Fallen, Runentor und Geheimkammer, dazu der schwere Modus */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { HostManager } from '../src/multiplayer/HostManager.js';
@@ -47,10 +47,7 @@ function setup() {
 const spots = {};
 const found = (s) => {
   if (!Object.keys(spots).length)
-    for (const { site } of s.sites.around('medium', 0, 53, 7000)) {
-      const k = site.kind === 'dungeon' && Object.keys(spots).length < DEEP.length && site.ready().dungeon.deep.runes.length && site.dungeon.theme;
-      if (k) spots[k] ??= [site.x, site.z];
-    }
+    for (const { site } of s.sites.around('medium', 0, 53, 13000)) if (DEEP.some((t) => t.key === site.theme)) spots[site.theme] ??= [site.x, site.z];
   return Object.fromEntries(Object.entries(spots).map(([k, [x, z]]) => [k, s.sites.near('medium', x, z).ready()]));
 };
 /** Welche Felder erreicht man zu Fuß? */
@@ -94,7 +91,7 @@ const solve = (s, d) => {
 const S = setup(),
   ALL = found(S);
 
-test('Alle vier tiefen Dungeons kommen vor: erst ist nur die Halle erreichbar, nach den Runen auch Endgegner und Truhe', () => {
+test('Alle neun tiefen Dungeons kommen vor: erst ist nur die Halle erreichbar, nach den Runen auch Endgegner und Truhe', () => {
   assert.deepEqual(Object.keys(ALL).sort(), DEEP.map((t) => t.key).sort());
   for (const [k, site] of Object.entries(ALL)) {
     const q = site.dungeon,

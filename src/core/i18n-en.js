@@ -211,6 +211,27 @@ Das dritte Siegel gehört dem ersten Ritter des Fürsten. Er wartet in der Schat
 Drei Siegel. Jetzt ist nur noch die Tür zu ihm selbst übrig.|Three seals. Now only the door to him remains.
 Die Schmiede tief im Berg glüht wieder. Dort schmiedet er seine Krone. Beende es!|The forge deep in the mountain is glowing again. There he forges his crown. End it!
 Es ist vorbei. Seit Generationen haben wir auf jemanden wie dich gewartet. Birkenhain vergisst dich nie!|It is over. For generations we have waited for someone like you. Birkenhain will never forget you!
+Kalte Asche|Cold Ashes
+Der Sonnenkönig|The Sun King
+Das Heer der Toten|The Army of the Dead
+Der nicht sterben kann|The One Who Cannot Die
+Unter den Wellen|Beneath the Waves
+Die Feste im Sturm|The Keep in the Storm
+Der Weltenfresser|The World Eater
+Die Krone des Fürsten zerfällt, und in ihrer Asche stehen Schriftzeichen. Bring eine Abschrift in die Nachbarschaft, dort lebt noch jemand, der sie lesen kann.|The prince's crown is crumbling, and there is writing in its ashes. Take a copy to our neighbours, someone there can still read it.
+Der Fürst war nur der Wächter. Er hielt etwas verschlossen, das viel älter ist: den Weltenfresser. Jetzt ist niemand mehr da, der wacht.|The prince was only the warden. He kept something locked away that is far older: the World Eater. Now nobody is left to stand guard.
+Ein König der Wüste hat den Weltenfresser einst in den Schlaf gesungen. Sein Grab steht offen, und er selbst geht wieder um. Hol dir die Tafel mit dem Lied.|A desert king once sang the World Eater to sleep. His tomb stands open, and he himself walks again. Get the tablet with the song.
+Die Tafel ist zerbrochen, die Hälfte fehlt. Aber sie nennt drei Orte, an denen sein Schlaf bewacht wurde.|The tablet is broken, half of it is missing. But it names three places where his sleep was guarded.
+Aus den Gräbern steigen Krieger und marschieren gegen eine Burg weit im Umland. Sprich dort mit dem Hauptmann und halte das Banner.|Warriors are rising from their graves and marching on a castle far out in the country. Talk to the captain there and hold the banner.
+Tote, die Befehle befolgen! Hinter ihnen steht jemand, der selbst nicht sterben kann.|The dead, following orders! Someone stands behind them who cannot die himself.
+Der Erzlich war einst der erste Wächter. Er hat sein Leben verlängert, bis nur noch Hunger übrig war. Finde ihn in seiner Gruft und beende das.|The arch-lich was once the first guardian. He prolonged his life until only hunger was left. Find him in his crypt and end this.
+Er hat sich bedankt, bevor er zerfiel? Dann war doch noch etwas von ihm übrig. Ein Wächter ruht, zwei fehlen noch.|He thanked you before he crumbled? Then something of him was left after all. One guardian rests, two remain.
+Der zweite Wächter hat seinen Tempel im Wasser versenkt, damit niemand hineinkommt. Der Tiefenfürst hütet ihn noch immer. Geh trotzdem hinein.|The second guardian sank his temple beneath the water so that nobody could enter. The lord of the deep still watches over it. Go in anyway.
+Du riechst nach Salz und Tang. Und du hast die zweite Hälfte der Tafel! Nur der Name des Sängers fehlt.|You smell of salt and seaweed. And you have the other half of the tablet! Only the singer's name is missing.
+Der dritte Wächter wurde selbst zum Sturm. Seine Feste liegt tief unter der Erde, und doch schlagen dort Blitze ein. Bring ihn zur Ruhe.|The third guardian became the storm himself. His keep lies deep underground, and yet lightning strikes there. Lay him to rest.
+Hörst du das? Nichts. Kein Wind, kein Vogel. Er ist aufgewacht.|Do you hear that? Nothing. No wind, no birds. He has woken up.
+Kein Lied hält ihn mehr. Er wartet auf dem Thron der Leere, und wenn er sich erhebt, bleibt nichts übrig. Nimm alle mit, die dir folgen.|No song can hold him any longer. He waits on the Throne of the Void, and when he rises, nothing will be left. Take everyone who will follow you.
+Ihr seid zurück! Ihr seid wirklich zurück! Von heute an erzählt man sich in Birkenhain nicht mehr alte Geschichten. Man erzählt sich eure.|You are back! You are really back! From today on, people in Birkenhain will no longer tell old stories. They will tell yours.
 Ich höre mich gerade noch um. Frag mich gleich noch einmal.|I am still asking around. Ask me again in a moment.
 Diese Tiere leben draußen in der Umgebung. Friedliche laufen weg, andere wehren sich.|These animals live out in the surrounding area. Peaceful ones run away, others fight back.
 Haust mit seiner Bande in einem Monsterlager. Räume das ganze Lager.|Lives with his gang in a monster camp. Clear the whole camp.
@@ -259,6 +280,11 @@ Labyrinth des Minotaurus|Labyrinth of the Minotaur
 Eiskrypta|Ice Crypt
 Schattenfestung|Shadow Fortress
 Glutschmiede|Ember Forge
+Grab des Sonnenkönigs|Tomb of the Sun King
+Gruft des Erzlichs|Crypt of the Arch-Lich
+Tempel der Tiefe|Temple of the Deep
+Sturmfeste|Storm Keep
+Thron der Leere|Throne of the Void
 Blutstein · der Dungeon ist gerade leer|Bloodstone · the dungeon is empty right now
 Schweren Modus einschalten 💀|Turn on hard mode 💀
 Schweren Modus ausschalten 💀|Turn off hard mode 💀
@@ -2762,6 +2788,24 @@ Flammengeist|Flame spirit
 Seelenfeuer|Soul fire
 Dämon|Demon
 Dämonenfürst|Demon lord
+Mumie|Mummy
+Sonnenkönig|Sun king
+Knochenkrieger|Skeleton warrior
+Knochenfürst|Bone lord
+Knochenmagier|Bone mage
+Erzlich|Arch-lich
+Panzerkrabbe|Armoured crab
+Korallenkrabbe|Coral crab
+Tiefenwächter|Deep guardian
+Tiefenfürst|Lord of the deep
+Wasserspeier|Gargoyle
+Uralter Wasserspeier|Ancient gargoyle
+Sturmgeist|Storm spirit
+Sturmfürst|Storm lord
+Leerenjäger|Void stalker
+Leerenfürst|Void lord
+Drache|Dragon
+Weltenfresser|World eater
 Unterkühlt|Chilled
 ❄️ Unterkühlt|❄️ Chilled
 Rostiges Schwert|Rusty sword
@@ -3340,7 +3384,8 @@ export const EN_PATTERNS = [
   [/^(.+) ist sicher angekommen$/, '$1 has arrived safely'],
   [/^Beschütze (.+)$/, 'Protect $1'],
   [/^(.+) hat die Flucht ergriffen$/, '$1 has fled'],
-  [/^👑 (.+) hat den Fürsten der Glut besiegt und die Geschichte von Birkenhain vollendet!$/, '👑 $1 has defeated the Prince of Embers and completed the story of Birkenhain!'],
+  [/^👑 (.+) hat den Fürsten der Glut besiegt!$/, '👑 $1 has defeated the Prince of Embers!'],
+  [/^👑 (.+) hat den Weltenfresser besiegt und die Geschichte von Birkenhain vollendet!$/, '👑 $1 has defeated the World Eater and completed the story of Birkenhain!'],
   [/^Dafür musst du in (.+) mindestens „(.+)“ sein\.$/, (a, b) => `You need to be at least "${t(b)}" in ${a} for that.`],
   [/^🏡 (.+) hat ein Haus in (.+) gekauft\.$/, '🏡 $1 bought a house in $2.'],
   [/^Der Garten braucht noch (\d+) min\.$/, 'The garden needs $1 more min.'],

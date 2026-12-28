@@ -19,6 +19,7 @@ const A = [
   ['Honig', 'Linden', 'Falken', 'Silber', 'Mühlen', 'Hirsch', 'Kiesel', 'Eichen', 'Sonnen', 'Klee', 'Ahorn', 'Fuchs', 'Bernstein', 'Amsel', 'Heidel', 'Weiden'],
   ['Raben', 'Wolfs', 'Nebel', 'Dornen', 'Sturm', 'Eber', 'Moor', 'Frost', 'Eulen', 'Grau', 'Bären', 'Donner', 'Eisen', 'Schlangen', 'Winter', 'Krähen'],
   ['Schatten', 'Grimm', 'Drachen', 'Blut', 'Toten', 'Fluch', 'Aschen', 'Nacht', 'Geister', 'Unheil', 'Gift', 'Teufels', 'Finster', 'Hexen', 'Trümmer', 'Henker'],
+  ['Leeren', 'Knochen', 'Untergangs', 'Abgrund', 'Höllen', 'Schreckens', 'Seelen', 'Titanen', 'Sternen', 'Ewigkeits', 'Verdammnis', 'Runen', 'Gebein', 'Lindwurm', 'Splitter', 'Schicksals'],
 ];
 const B = ['mark', 'heide', 'senke', 'höhen', 'weiten', 'lande', 'grund', 'wildnis'];
 const pick = (l, v) => l[Math.floor(v * l.length) % l.length];
@@ -43,7 +44,7 @@ export class Regions {
     else {
       const ring = 1 + Math.floor((d - FIRST) / RING),
         lo = Math.min(MAX_LEVEL - 3, ring * 4);
-      c = { key: `${gx},${gz}`, name: A[ring < 3 ? 0 : ring < 7 ? 1 : 2][(gx + gz * 4 + (this.seed & 15)) & 15] + pick(B, r(4)), x, z, ring, lo, hi: lo + 3 };
+      c = { key: `${gx},${gz}`, name: A[ring < 3 ? 0 : ring < 7 ? 1 : ring < 13 ? 2 : 3][(gx + gz * 4 + (this.seed & 15)) & 15] + pick(B, r(4)), x, z, ring, lo, hi: lo + 3 };
     }
     this.cells.set(k, c);
     return c;

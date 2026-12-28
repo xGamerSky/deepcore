@@ -343,7 +343,7 @@ const demon = () => {
 };
 
 /** Anführer: Farben tauschen, Schmuck ergänzen (head/body in Metern des fertigen Modells) */
-function chief(m, colors, { head = [], body = [] } = {}) {
+export function chief(m, colors, { head = [], body = [] } = {}) {
   const c = (v) => colors[v] || v,
     dye = (l) => l.map((p) => [...p.slice(0, 6), c(p[6]), { ...p[7], ...(p[7]?.c2 ? { c2: c(p[7].c2) } : {}), ...(p[7]?.pc ? { pc: c(p[7].pc) } : {}), ...(p[7]?.sclera ? { sclera: c(p[7].sclera) } : {}) }]);
   return {
@@ -355,7 +355,7 @@ function chief(m, colors, { head = [], body = [] } = {}) {
   };
 }
 /** Krone aus Zacken um den Kopf; y: Höhe, w: halbe Breite */
-const crown = (y, w, c, s = 1) => [[0, -w], [-w, 0], [w, 0], [0, w], [-w * 0.75, -w * 0.75], [w * 0.75, -w * 0.75]].map(([x, z], i) => [0.06 * s, (i < 1 ? 0.24 : 0.16) * s, 0.05 * s, x * s, y * s, z * s, c, { kind: 'metal', top: [0.2, 0.5] }]);
+export const crown = (y, w, c, s = 1) => [[0, -w], [-w, 0], [w, 0], [0, w], [-w * 0.75, -w * 0.75], [w * 0.75, -w * 0.75]].map(([x, z], i) => [0.06 * s, (i < 1 ? 0.24 : 0.16) * s, 0.05 * s, x * s, y * s, z * s, c, { kind: 'metal', top: [0.2, 0.5] }]);
 
 const LEADERS = {
   toad: () => toad('#7a5aa8', '#4c3474', '#d8c0e8', '#ff9a3a'),

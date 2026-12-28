@@ -7,8 +7,9 @@ import { Emitter } from '../src/core/util.js';
 import * as R from '../src/adventure/Rules.js';
 import { MONSTER_MODELS } from '../src/adventure/MonsterModels.js';
 import { WILD_MODELS } from '../src/adventure/MonsterWilds.js';
+import { FAR_MODELS } from '../src/adventure/MonsterFar.js';
 
-const MODELS = { ...MONSTER_MODELS, ...WILD_MODELS };
+const MODELS = { ...MONSTER_MODELS, ...WILD_MODELS, ...FAR_MODELS };
 const KINDS = R.MONSTERS,
   RANKS = [0, 1, 2],
   all = (f) => KINDS.forEach((k) => RANKS.forEach((e) => f(k, e, R.mobBody(k, e, R.MOBS[k].from), `${k} Rang ${e}`)));
@@ -86,15 +87,15 @@ test('Schwache Monster sind klein, starke groß, Anführer und Endgegner überra
   const top = (k, e = 0, l = R.MOBS[k].from) => R.mobBody(k, e, l).top;
   for (const k of ['slime', 'goblin', 'wolf', 'spider', 'archer', 'shaman', 'kobold', 'toad']) assert.ok(top(k) < 1.6, k);
   for (const k of KINDS.filter((q) => R.MOBS[q].from >= 26)) assert.ok(top(k) > 2.9, k);
-  assert.ok(KINDS.every((k) => k === 'demon' || top(k) < top('demon')));
+  assert.ok(KINDS.every((k) => k === 'dragon' || top(k) < top('dragon')));
   for (const k of KINDS) {
     assert.ok(top(k, 1) > top(k) * 1.15, k);
     assert.ok(top(k, 2) > top(k, 1) * 1.15 && R.mobBody(k, 2, 1).h >= 2.8, k);
-    assert.ok(top(k, 0, 60) >= top(k), 'mit dem Level wächst es');
-    assert.ok(R.mobBody(k, 2, 60).h <= 6.91 && R.mobBody(k, 0, 60).h <= 4.41);
+    assert.ok(top(k, 0, R.MAX_LEVEL) >= top(k), 'mit dem Level wächst es');
+    assert.ok(R.mobBody(k, 2, R.MAX_LEVEL).h <= 6.91 && R.mobBody(k, 0, R.MAX_LEVEL).h <= 4.41);
   }
   // Gänge der Dungeons sind vier Blöcke hoch
-  for (const k of ['slime', 'goblin', 'spider', 'archer', 'shaman', 'troll', 'wolf', 'orc', 'golem', 'phantom']) for (const e of [0, 1]) assert.ok(R.mobBody(k, e, 60).h <= 4.15, `${k} ${e} ${R.mobBody(k, e, 60).h}`);
+  for (const k of ['slime', 'goblin', 'spider', 'archer', 'shaman', 'troll', 'wolf', 'orc', 'golem', 'phantom']) for (const e of [0, 1]) assert.ok(R.mobBody(k, e, R.MAX_LEVEL).h <= 4.15, `${k} ${e} ${R.mobBody(k, e, 60).h}`);
 });
 
 test('Jede Art hält Abstand, trifft von dort und ist mit dem Schwert zu erreichen', () => {
@@ -119,7 +120,7 @@ test('Jede Art hält Abstand, trifft von dort und ist mit dem Schwert zu erreich
 });
 
 test('Steht der Spieler im Monster, macht es Platz und schlägt trotzdem', () => {
-  for (const [k, e] of [['golem', 2], ['demon', 0], ['wolf', 0], ['goblin', 0]]) {
+  for (const [k, e] of [['golem', 2], ['demon', 0], ['wolf', 0], ['goblin', 0], ['dragon', 0], ['crab', 0]]) {
     const s = setup(),
       m = s.adv.spawn(k, X + 0.6, Y, Z + 0.7, R.MOBS[k].from, e);
     m.nextMove = 1e9;

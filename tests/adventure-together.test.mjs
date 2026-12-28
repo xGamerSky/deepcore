@@ -283,7 +283,7 @@ test('Die Geschichte geht für jedes Level weiter, auch wenn das Umland längst 
     key = `${t.key}:${t.npcs.findIndex((n) => n.role === 'elder')}`,
     chapter = STORY.findIndex((c) => c.type === 'bounty');
   while (!s.sites.campsNear(t, 1000));
-  for (const level of [STORY[chapter].level, 25, 45, 60]) {
+  for (const level of [STORY[chapter].level, 25, 45, 60, 80]) {
     const q = offerOf(s.sites, key, { ...s.h, level, story: chapter });
     assert.deepEqual([q?.story, q?.type], [chapter, 'bounty'], `Level ${level}`);
   }

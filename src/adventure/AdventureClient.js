@@ -14,8 +14,8 @@ import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, CHILL, toBody, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
-  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a' };
-const TRAIL = { bolt: 1, spark: 1, ice: 1, flame: 1 };
+  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a', soul: '#6dffc8', tide: '#58c8ff' };
+const TRAIL = { bolt: 1, spark: 1, ice: 1, flame: 1, soul: 1, tide: 1 };
 const BLAST = { fire: ['#ff8a3d', '#ffd23f'], hail: ['#e8dcc0', '#cfe8ff'], meteor: ['#ff5a2a', '#ffc04a'] };
 
 export class AdventureClient {

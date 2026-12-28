@@ -10,6 +10,11 @@ const TRAPS = {
   ice: { color: '#8fdcff', spark: '#d8f4ff', n: 9, high: 1.7, glow: true },
   dark: { color: '#5a2f9a', spark: '#b98aff', n: 9, high: 1.6, glow: true },
   fire: { color: '#ff7a2a', spark: '#ffd060', n: 11, high: 2.3, glow: true },
+  sun: { color: '#ffc23a', spark: '#fff0a8', n: 9, high: 1.9, glow: true },
+  soul: { color: '#37e0a8', spark: '#b8ffe4', n: 10, high: 2.1, glow: true },
+  tide: { color: '#3aa8ff', spark: '#c8f0ff', n: 10, high: 1.8, glow: true },
+  bolt: { color: '#bfe6ff', spark: '#fff08a', n: 7, high: 3, glow: true },
+  void: { color: '#a03aff', spark: '#ff9af0', n: 10, high: 2, glow: true },
 };
 /** Stimmung je Dungeon: Grundlicht, dessen Farbe, Dunst */
 const mood = (light, col, fog, density) => ({ light, col: Color3.FromHexString(col), fog: Color3.FromHexString(fog), density });
@@ -18,6 +23,11 @@ const MOODS = {
   frost: mood(0.5, '#c4e6ff', '#0f2c48', 0.02),
   shadow: mood(0.4, '#cdb6ff', '#170d2a', 0.022),
   ember: mood(0.56, '#ffb98a', '#2c0f06', 0.02),
+  tomb: mood(0.46, '#ffe3a6', '#2c2008', 0.02),
+  crypt: mood(0.42, '#bff0dc', '#08221c', 0.023),
+  abyss: mood(0.48, '#b4e0ff', '#06263a', 0.024),
+  storm: mood(0.46, '#d6e6ff', '#141c2c', 0.02),
+  void: mood(0.44, '#dcc0ff', '#16062a', 0.02),
   spider: mood(0.36, '#e6ecd2', '#12160f', 0.024),
   goblin: mood(0.36, '#ffd9a0', '#1a120a', 0.022),
   orc: mood(0.38, '#ffc49a', '#20100a', 0.022),

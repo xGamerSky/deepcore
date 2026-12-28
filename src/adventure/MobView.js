@@ -5,6 +5,7 @@
 import { MOBS, mobBody } from './Rules.js';
 import { MONSTER_MODELS } from './MonsterModels.js';
 import { WILD_MODELS } from './MonsterWilds.js';
+import { FAR_MODELS } from './MonsterFar.js';
 import { SPECIES, bodySize } from '../world/Animals.js';
 
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -36,11 +37,11 @@ export class MobView {
       animals.guests.set(id, { a: this.a, r: s.r * 0.95, h: s.h });
       return;
     }
-    const look = MONSTER_MODELS[k] || WILD_MODELS[k];
+    const look = MONSTER_MODELS[k] || WILD_MODELS[k] || FAR_MODELS[k];
     this.model = look.model[Math.min(e, 1)];
     this.stride = look.stride;
     this.v = animals.buildAnimal(`mob_${k}_${e}`, { model: this.model, emis: look.emis });
-    this.parts = this.model.legs.flatMap((g, i) => g.at.map(([x0]) => ({ arm: g.arm || null, fan: g.fan, side: x0 < 0 ? -1 : 1, group: i })));
+    this.parts = this.model.legs.flatMap((g, i) => g.at.map(([x0]) => ({ arm: g.arm || null, fan: g.fan, wing: !!g.wing, side: x0 < 0 ? -1 : 1, group: i })));
   }
 
   /** Stand vom Host; er kommt etwa zehnmal pro Sekunde */
@@ -165,6 +166,7 @@ export class MobView {
       v.tail.rotation.y = Math.sin(p * 0.7) * 0.25;
       v.legs.forEach((l, i) => {
         const q = this.parts[i];
+        if (q.wing) return this.flap(l, q, wind, hit);
         if (q.fan !== undefined) {
           const step = p * 1.3 + q.group * 1.6 + (q.side > 0 ? Math.PI : 0);
           l.hip.rotation.y = q.fan * q.side * 0.9 + Math.sin(step) * 0.28 * go;
@@ -190,6 +192,7 @@ export class MobView {
     v.head.rotation.x = Math.sin(p * 2) * 0.03;
     v.legs.forEach((l, i) => {
       const q = this.parts[i];
+      if (q.wing) return this.flap(l, q, wind, hit);
       if (!q.arm) {
         const a = p + (q.side < 0 ? 0 : Math.PI);
         l.hip.rotation.x = Math.sin(a) * 0.62 * go;
@@ -204,6 +207,13 @@ export class MobView {
       l.hip.rotation.z = q.side * (def.float ? 0.25 : 0.08);
       if (l.knee) l.knee.rotation.x = def.shot && q.arm === 'r' && this.k === 'archer' ? this.raise * 0.9 : 0.12 + go * 0.25;
     });
+  }
+
+  /** Flügel: ruhig atmend, beim Laufen kräftiger, beim Ausholen weit gespreizt */
+  flap(l, q, wind, hit) {
+    const beat = Math.sin(this.phase * 1.1) * (0.07 + 0.22 * this.go);
+    l.hip.rotation.z = q.side * (0.12 + beat + wind * 0.45 - hit * 0.5);
+    l.hip.rotation.y = q.side * (0.42 - wind * 0.25);
   }
 
   die() {

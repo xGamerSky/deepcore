@@ -142,9 +142,8 @@ export function offerOf(sites, key, hero) {
     const q = tale(sites, site, hero, chapter);
     if (q?.wait) return q;
     if (q) {
-      const at = Math.min(hero.level, chapter.level + 6),
-        last = hero.story === STORY.length - 1;
-      return { ...base, ...q, need: 1, story: hero.story, gold: Math.round((90 + at * 34) * STORY_PAY), xp: Math.round(xpPay(at) * 0.8 * STORY_PAY), item: last ? 5 : hero.level >= 20 ? 4 : hero.level >= 8 ? 3 : 2, potion: 3, gems: last ? 6 : 1 + (hero.story >> 2) };
+      const at = Math.min(hero.level, chapter.level + 6);
+      return { ...base, ...q, need: 1, story: hero.story, gold: Math.round((90 + at * 34) * STORY_PAY), xp: Math.round(xpPay(at) * 0.8 * STORY_PAY), item: chapter.item ?? (chapter.level >= 50 ? 5 : hero.level >= 20 ? 4 : hero.level >= 8 ? 3 : 2), potion: 3, gems: chapter.gems ?? 1 + (hero.story >> 2) };
     }
   }
   const pay = (gold, xp, at = l) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpPay(at) * xp) });
@@ -230,7 +229,7 @@ function tale(sites, site, hero, c) {
     if (s === undefined) return { wait: ASKING };
     return s && { type: 'bounty', what: s.key, lvl: s.level, place: spot(s), boss: OUTLAWS[5] };
   }
-  const s = sites.around('large', site.x, site.z, 4500).map((q) => q.site).find((q) => q.stage && raidFrom(q) <= hero.level);
+  const s = sites.around('large', site.x, site.z, c.near ? 9500 : 4500).map((q) => q.site).find((q) => q.stage && raidFrom(q) <= hero.level && (!c.near || q.level >= c.level - c.near));
   return s && { type: 'raid', what: s.key, place: spot(s) };
 }
 

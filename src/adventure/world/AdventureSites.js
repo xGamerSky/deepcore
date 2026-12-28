@@ -256,7 +256,10 @@ export class AdventureSites extends Sites {
   }
   /** nächster Dungeon einer Art vom Startdorf aus */
   themed(theme) {
-    return ((this.byTheme ??= {})[theme] ??= this.around('medium', START.x, START.z, 9000).find(({ site: s }) => s.theme === theme)?.site || null);
+    this.byTheme ??= {};
+    // auch merken, wenn es keinen gibt: Die Anzeige fragt immer wieder
+    if (this.byTheme[theme] === undefined) this.byTheme[theme] = this.around('medium', START.x, START.z, 13000).find(({ site: s }) => s.theme === theme)?.site || null;
+    return this.byTheme[theme];
   }
 
   /** nächster Ort einer Art: filter(site) */

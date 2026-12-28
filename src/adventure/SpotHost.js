@@ -10,8 +10,8 @@ const SEE = 80, // ab hier stehen die Gegner da (m)
   REACH = 4;
 /** Wer in einem Lager haust oder einen Wagen überfällt; es zählt, was zum Level passt */
 const GANGS = {
-  camp: [['goblin', 'goblin', 'archer', 'shaman'], ['bandit', 'bandit', 'archer', 'goblin'], ['orc', 'orc', 'shaman', 'archer'], ['lizard', 'lizard', 'orc', 'shaman']],
-  wagon: [['goblin', 'goblin', 'archer'], ['bandit', 'bandit', 'archer'], ['orc', 'bandit', 'orc']],
+  camp: [['goblin', 'goblin', 'archer', 'shaman'], ['bandit', 'bandit', 'archer', 'goblin'], ['orc', 'orc', 'shaman', 'archer'], ['lizard', 'lizard', 'orc', 'shaman'], ['skeleton', 'skeleton', 'knight', 'lich'], ['naga', 'skeleton', 'naga', 'lich'], ['stalker', 'skeleton', 'gargoyle', 'storm']],
+  wagon: [['goblin', 'goblin', 'archer'], ['bandit', 'bandit', 'archer'], ['orc', 'bandit', 'orc'], ['skeleton', 'skeleton', 'knight'], ['stalker', 'skeleton', 'skeleton']],
 };
 const LEAD = { camp: 1, wagon: 0 };
 

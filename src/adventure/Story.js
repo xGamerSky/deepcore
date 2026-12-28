@@ -1,6 +1,8 @@
 /**
- * Die Geschichte: neun Kapitel, erzählt von der Dorfältesten in Birkenhain. Jedes nutzt eine der normalen Auftragsarten
- * (Quests.js), hat aber eigenen Text und besseren Lohn. level: ab diesem Level, theme: Art des Dungeons.
+ * Die Geschichte, erzählt von der Dorfältesten in Birkenhain: neun Kapitel bis zum Fürsten der Glut, danach sieben bis zum
+ * Weltenfresser. Jedes nutzt eine der normalen Auftragsarten (Quests.js), hat aber eigenen Text und besseren Lohn.
+ * level: ab diesem Level, theme: Art des Dungeons, near: Burg höchstens so viele Level unter dem Kapitel,
+ * item/gems: besonderer Lohn, deed: Heldentat, die alle Mitspieler erfahren. Neue Kapitel kommen ans Ende.
  */
 export const STORY = [
   { level: 1, type: 'dungeon', title: 'Der erste Schatten', text: 'Nachts kriechen Dinge aus dem alten Gewölbe im Norden. Steig hinab und besiege, was dort haust.', end: 'Es trug ein Zeichen auf der Haut? Ein brennendes Auge? Das habe ich seit meiner Kindheit nicht mehr gesehen.' },
@@ -11,7 +13,14 @@ export const STORY = [
   { level: 23, type: 'dungeon', theme: 'maze', title: 'Das Siegel im Labyrinth', text: 'Das erste Siegel bewacht ein Wesen mit Hörnern, das nie schläft. Finde es im Labyrinth und nimm ihm das Siegel ab.', end: 'Das erste Siegel! Es ist warm, als würde darunter ein Herz schlagen.' },
   { level: 31, type: 'dungeon', theme: 'frost', title: 'Das Siegel im Eis', text: 'Das zweite Siegel liegt in einer Krypta, die nie auftaut. Zieh dich warm an und nimm Freunde mit.', end: 'Zwei Siegel. Der Boden bebt jetzt jede Nacht. Er spürt, dass du kommst.' },
   { level: 37, type: 'dungeon', theme: 'shadow', title: 'Das Siegel der Schatten', text: 'Das dritte Siegel gehört dem ersten Ritter des Fürsten. Er wartet in der Schattenfestung auf dich.', end: 'Drei Siegel. Jetzt ist nur noch die Tür zu ihm selbst übrig.' },
-  { level: 44, type: 'dungeon', theme: 'ember', title: 'Der Fürst der Glut', text: 'Die Schmiede tief im Berg glüht wieder. Dort schmiedet er seine Krone. Beende es!', end: 'Es ist vorbei. Seit Generationen haben wir auf jemanden wie dich gewartet. Birkenhain vergisst dich nie!' },
+  { level: 44, type: 'dungeon', theme: 'ember', item: 5, gems: 6, deed: 'hat den Fürsten der Glut besiegt', title: 'Der Fürst der Glut', text: 'Die Schmiede tief im Berg glüht wieder. Dort schmiedet er seine Krone. Beende es!', end: 'Es ist vorbei. Seit Generationen haben wir auf jemanden wie dich gewartet. Birkenhain vergisst dich nie!' },
+  { level: 47, type: 'courier', title: 'Kalte Asche', text: 'Die Krone des Fürsten zerfällt, und in ihrer Asche stehen Schriftzeichen. Bring eine Abschrift in die Nachbarschaft, dort lebt noch jemand, der sie lesen kann.', end: 'Der Fürst war nur der Wächter. Er hielt etwas verschlossen, das viel älter ist: den Weltenfresser. Jetzt ist niemand mehr da, der wacht.' },
+  { level: 51, type: 'dungeon', theme: 'tomb', title: 'Der Sonnenkönig', text: 'Ein König der Wüste hat den Weltenfresser einst in den Schlaf gesungen. Sein Grab steht offen, und er selbst geht wieder um. Hol dir die Tafel mit dem Lied.', end: 'Die Tafel ist zerbrochen, die Hälfte fehlt. Aber sie nennt drei Orte, an denen sein Schlaf bewacht wurde.' },
+  { level: 55, type: 'raid', near: 9, title: 'Das Heer der Toten', text: 'Aus den Gräbern steigen Krieger und marschieren gegen eine Burg weit im Umland. Sprich dort mit dem Hauptmann und halte das Banner.', end: 'Tote, die Befehle befolgen! Hinter ihnen steht jemand, der selbst nicht sterben kann.' },
+  { level: 58, type: 'dungeon', theme: 'crypt', title: 'Der nicht sterben kann', text: 'Der Erzlich war einst der erste Wächter. Er hat sein Leben verlängert, bis nur noch Hunger übrig war. Finde ihn in seiner Gruft und beende das.', end: 'Er hat sich bedankt, bevor er zerfiel? Dann war doch noch etwas von ihm übrig. Ein Wächter ruht, zwei fehlen noch.' },
+  { level: 64, type: 'dungeon', theme: 'abyss', title: 'Unter den Wellen', text: 'Der zweite Wächter hat seinen Tempel im Wasser versenkt, damit niemand hineinkommt. Der Tiefenfürst hütet ihn noch immer. Geh trotzdem hinein.', end: 'Du riechst nach Salz und Tang. Und du hast die zweite Hälfte der Tafel! Nur der Name des Sängers fehlt.' },
+  { level: 70, type: 'dungeon', theme: 'storm', title: 'Die Feste im Sturm', text: 'Der dritte Wächter wurde selbst zum Sturm. Seine Feste liegt tief unter der Erde, und doch schlagen dort Blitze ein. Bring ihn zur Ruhe.', end: 'Hörst du das? Nichts. Kein Wind, kein Vogel. Er ist aufgewacht.' },
+  { level: 76, type: 'dungeon', theme: 'void', item: 6, gems: 12, deed: 'hat den Weltenfresser besiegt und die Geschichte von Birkenhain vollendet', title: 'Der Weltenfresser', text: 'Kein Lied hält ihn mehr. Er wartet auf dem Thron der Leere, und wenn er sich erhebt, bleibt nichts übrig. Nimm alle mit, die dir folgen.', end: 'Ihr seid zurück! Ihr seid wirklich zurück! Von heute an erzählt man sich in Birkenhain nicht mehr alte Geschichten. Man erzählt sich eure.' },
 ];
 /** Lohn eines Kapitels gegenüber einem normalen Auftrag */
 export const STORY_PAY = 1.6;

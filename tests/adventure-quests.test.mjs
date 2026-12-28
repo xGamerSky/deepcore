@@ -175,7 +175,7 @@ test('Geleit: Räuber greifen den Reisenden an; stirbt er, ist der Auftrag gesch
   assert.equal(s.h.gold, 0);
 });
 
-test('Geschichte: neun Kapitel der Reihe nach, jedes mit erreichbarem Ziel und Lohn', () => {
+test('Geschichte: alle Kapitel der Reihe nach, jedes mit erreichbarem Ziel und Lohn', () => {
   const s = setup(),
     i = town(s).npcs.findIndex((n) => n.role === 'elder'),
     key = `${town(s).key}:${i}`,
