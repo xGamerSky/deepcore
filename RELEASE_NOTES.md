@@ -1,5 +1,12 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.15.1 – Gemeinsam wird es wirklich schwerer**
+
+- **Mehr Gegner für Gruppen:** In Goblinhütten, Goblindörfern und Orkdörfern warten mehr Gegner, je mehr von euch dabei sind. Bisher war es in Dörfern zu dritt oder viert noch leichter als allein
+- **Schon zu zweit härter:** Gegner halten mehr aus und treffen fester, sobald ein zweiter Held neben euch kämpft
+- **Dolch:** Vom Klingenfächer treffen höchstens zwei Klingen denselben Gegner. Gegen einen einzelnen großen Gegner war der Dolch damit deutlich stärker als alle anderen Waffen, gegen Gruppen bleibt der Fächer gut
+- Ihr könnt auch mit Spielern auf 0.15.0 zusammen spielen. Wie stark die Gegner sind, bestimmt die Version des Hosts
+
 **Neu in 0.15.0 – Goblindörfer, Orkfestungen und stärkere Gegner für Gruppen**
 
 - **Goblins, Orks und Oger haben ein Zuhause:** Nahe am Start stehen kleine Goblinhütten, etwas weiter draußen Goblindörfer. Danach kommen Orkdörfer und große Orkfestungen mit Mauern und Kriegsherr. Je größer der Ort, desto schwerer der Kampf und desto besser die Truhe

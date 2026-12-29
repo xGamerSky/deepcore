@@ -2691,7 +2691,7 @@ Acht Sekunden lang 40 % weniger Schaden; Gegner in der Nähe greifen dich an sta
 Weltenbrecher|Worldbreaker
 Ein gewaltiger Hieb, der alle im weiten Umkreis trifft und betäubt|A mighty blow that hits and stuns everyone in a wide radius
 Klingenfächer|Fan of blades
-Sieben Wurfdolche fliegen im Fächer und vergiften|Seven throwing daggers fan out and poison
+Sieben Wurfdolche fliegen im Fächer und vergiften, höchstens zwei treffen denselben Gegner|Seven throwing daggers fan out and poison, at most two hit the same enemy
 Schattentanz|Shadow dance
 Sechs Sekunden lang trifft jeder Schlag kritisch und heilt dich|For six seconds every hit is critical and heals you
 Pfeilhagel|Hail of arrows

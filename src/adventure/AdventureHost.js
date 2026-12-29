@@ -1230,10 +1230,16 @@ export class AdventureHost {
               gone = true;
               break;
             }
+            gone = true;
+            // Fächer: Ein einzelner Gegner fängt höchstens zwei Klingen, sonst träfen einen großen alle sieben
+            if (s.fan) {
+              const n = (s.fan.get(m.id) || 0) + 1;
+              s.fan.set(m.id, n);
+              if (n > 2) break;
+            }
             const head = s.head && s.y > m.y + b.h * 0.74;
             this.strike(s.pl, m, s.dmg * (head ? s.head : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], dot: s.dot, poise: s.poise });
             if (head) this.fx.push(['head', s.pl.id]);
-            gone = true;
             break;
           }
       }
@@ -1319,7 +1325,7 @@ export class AdventureHost {
         m.target = pl.id;
         m.home = false;
       }
-    } else if (sk.knives) for (let i = 0; i < sk.knives; i++) this.fire(pl, f, (i - (sk.knives - 1) / 2) * 0.13, sk.dmg, w, { kind: 'knife', range: sk.range, dot: { ...w.dot, chance: 1 }, poise: 1.2, fast: 26 });
+    } else if (sk.knives) for (let i = 0, fan = new Map(); i < sk.knives; i++) this.fire(pl, f, (i - (sk.knives - 1) / 2) * 0.13, sk.dmg, w, { kind: 'knife', fan, range: sk.range, dot: { ...w.dot, chance: 1 }, poise: 1.2, fast: 26 });
     else if (sk.hail) {
       const s = this.spot(pl, f, w.range),
         k = sk.hail;

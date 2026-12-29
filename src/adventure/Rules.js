@@ -80,7 +80,7 @@ export const WEAPONS = {
     ult: { name: 'Weltenbrecher', desc: 'Ein gewaltiger Hieb, der alle im weiten Umkreis trifft und betäubt', cd: 45, quake: { range: 7, dmg: 6.5, push: 12, stun: 3 } } },
   dagger: { name: 'Dolch', set: 's', dmg: 0.62, step: 0.85, every: 0.27, range: 2.4, arc: 0.6, push: 1, dot: { k: 'poison', chance: 0.3, dmg: 0.35, n: 4 }, perk: 'Vergiftet Gegner; von hinten doppelter Schaden', special: { name: 'Schattensprung', desc: 'Sprung nach vorn, der alles auf dem Weg trifft', cost: 30, cd: 3.5, dmg: 2.4, range: 6, arc: 0.45, push: 1, dash: 5 },
     stagger: 12,
-    skill: { name: 'Klingenfächer', desc: 'Sieben Wurfdolche fliegen im Fächer und vergiften', cost: 30, cd: 6, dmg: 0.9, knives: 7, range: 10 },
+    skill: { name: 'Klingenfächer', desc: 'Sieben Wurfdolche fliegen im Fächer und vergiften, höchstens zwei treffen denselben Gegner', cost: 30, cd: 6, dmg: 0.9, knives: 7, range: 10 },
     ult: { name: 'Schattentanz', desc: 'Sechs Sekunden lang trifft jeder Schlag kritisch und heilt dich', cd: 40, dance: 0.12 } },
   bow: { name: 'Bogen', set: 's', dmg: 0.93, step: 0.82, every: 0.7, range: 20, shot: 34, push: 2, head: 1.5, perk: 'Kopftreffer: 50 % mehr Schaden', special: { name: 'Dreifachschuss', desc: 'Drei Pfeile auf einmal', cost: 30, cd: 5, dmg: 0.7, shots: [-0.12, 0, 0.12] },
     stagger: 12,
@@ -395,8 +395,8 @@ export const BOSS = { hp: 17, dmg: 1.95, size: 1.9, xp: 14 };
  */
 export const might = (n, e = 0, near = 1) => {
   const m = Math.max(0, Math.min(5, n - 1)),
-    k = Math.max(0, Math.min(m, near - 1));
-  return e === 2 ? { hp: 0.65 + 0.4 * m + 0.45 * k, dmg: 0.8 + 0.06 * m + 0.1 * k } : { hp: 1 + 0.35 * m + 0.4 * k, dmg: 1 + 0.08 * m + 0.14 * k };
+    k = Math.max(0, Math.min(m, near - 1)) ** 0.75; // schon der zweite Held zählt viel
+  return e === 2 ? { hp: 0.65 + 0.4 * m + 0.65 * k, dmg: 0.8 + 0.06 * m + 0.15 * k } : { hp: 1 + 0.35 * m + 0.55 * k, dmg: 1 + 0.08 * m + 0.22 * k };
 };
 /** So nah zählt ein Held als dabei (m) */
 export const MIGHT_NEAR = 30;

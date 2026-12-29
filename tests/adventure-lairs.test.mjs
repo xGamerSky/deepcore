@@ -7,7 +7,7 @@ import { Emitter } from '../src/core/util.js';
 import { LAIRS } from '../src/adventure/world/Lairs.js';
 import { usedTiles } from '../src/adventure/world/AdventureSites.js';
 import { dwellers } from '../src/adventure/SpotHost.js';
-import { MOBS, ASSAULT, DODGE, might, mobHp, mobBody } from '../src/adventure/Rules.js';
+import { MOBS, ASSAULT, DODGE, might, mobHp, mobBody, WEAPONS } from '../src/adventure/Rules.js';
 import { tr, setLanguage } from '../src/core/i18n.js';
 
 class Net extends Emitter {
@@ -111,7 +111,7 @@ test('Jeder Bewohner steht frei, und vom Eingang führt ein Weg zu allen und zur
       const near = (p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => seen.has([Math.floor(p.x) + dx, p.y, Math.floor(p.z) + dz].join()));
       assert.ok(near(s.chest), name + ': Truhe');
       S.adv.mobs.clear();
-      for (const f of dwellers(s, 6)) {
+      for (const f of dwellers(s, 6).filter((q) => !q.extra)) {
         assert.ok(seen.has([Math.floor(f.x), f.y, Math.floor(f.z)].join()), `${name}: ${f.k} ${[f.x - s.x, f.z - s.z]}`);
         const y = S.adv.place(f.k, f.e, s.level, f.x, f.z, f.y, 2, 3);
         assert.ok(y !== null, `${name}: kein Platz für ${f.k} ${f.e} bei ${[f.x - s.x, f.z - s.z]}`);
@@ -129,6 +129,37 @@ test('Bewohner: Hütte leicht, Dorf und Festung schwerer, Oger allein oder zu we
   assert.ok(n('orc_fort').length > n('orc_village').length && n('orc_fort').some((f) => f.e === 2));
   for (const s of LIST.filter((q) => q.kind === 'ogre_cave')) assert.ok(dwellers(s.ready(), 1).length <= 2 && dwellers(s, 6).length <= 3 && dwellers(s).every((f) => f.k === 'ogre'));
   for (const k of Object.keys(LAIRS)) assert.ok(n(k, 6).length >= n(k, 1).length);
+  // im Dorf kommen je Held mindestens zwei dazu, auch wenn alle Plätze schon besetzt sind
+  for (const k of ['goblin_village', 'orc_village']) assert.ok(n(k, 6).length >= n(k, 1).length + 10 && n(k, 6).some((f) => f.extra));
+});
+
+test('Zu sechst stehen im Dorf auch die Zusätzlichen frei', () => {
+  for (const kind of ['goblin_hut', 'goblin_village', 'orc_village']) {
+    const s = setup(),
+      q = first(kind),
+      c = s.sites.near('lair', q.x, q.z).ready(),
+      want = dwellers(c, 6).length,
+      team = Array.from({ length: 6 }, (_, i) => ({ id: 'x' + i, p: [c.x, c.y + 1, c.z] }));
+    s.adv.towns.spots.fill(c, team);
+    const l = [...s.adv.mobs.values()].filter((m) => m.spot === c.key);
+    assert.ok(l.length >= want - 1, `${kind}: ${l.length} von ${want}`);
+    for (const m of l) assert.ok(!s.adv.solid(Math.floor(m.x), Math.floor(m.y + 0.01), Math.floor(m.z)) && s.adv.solid(Math.floor(m.x), Math.floor(m.y - 0.5), Math.floor(m.z)), kind);
+  }
+});
+
+test('Klingenfächer: Ein großer Gegner fängt höchstens zwei Dolche', () => {
+  const s = setup(),
+    m = s.adv.spawn('orc', s.pl.p[0], s.pl.p[1], s.pl.p[2] + 3, 20, 2),
+    w = WEAPONS.dagger,
+    fan = new Map();
+  let n = 0;
+  s.adv.strike = () => n++;
+  for (let i = 0; i < 7; i++) s.adv.fire(s.pl, { yaw: 0, x: 0, y: 0, z: 1 }, (i - 3) * 0.02, w.skill.dmg, w, { kind: 'knife', fan, range: 10, fast: 26 });
+  assert.equal(s.adv.shots.length, 7);
+  s.adv.moveShots(0.3, [s.pl]);
+  assert.equal(n, 2);
+  assert.equal(fan.get(m.id), 7);
+  assert.equal(s.adv.shots.length, 0);
 });
 
 test('Goblinhütte räumen: Truhe erst danach, je größer der Ort, desto mehr Beute', () => {

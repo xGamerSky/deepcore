@@ -17,11 +17,16 @@ const GANGS = {
 const LEAD = { camp: 1, wagon: 0 };
 /** Rolle eines Platzes (Lairs.js) -> [Art, Rang]; wer für das Level noch zu stark ist, wird vom einfachen Krieger vertreten */
 const ROLE = { w: [null, 0], a: ['archer', 0], s: ['shaman', 0], c: [null, 1], b: [null, 2] };
-/** Bewohner einer Behausung bei so vielen Helden in der Nähe: [{ x, y, z, k, e }] */
+/**
+ * Bewohner einer Behausung bei so vielen Helden in der Nähe: [{ x, y, z, k, e, extra }]. Sind es mehr als Plätze, stellen sich
+ * einfache Krieger dazu (extra), sonst verteilen sich die Angriffe und jeder hätte es zusammen leichter als allein.
+ */
 export function dwellers(site, heroes = 1) {
   const q = LAIRS[site.kind],
-    n = Math.min(site.foes.length, Math.round(q.solo + q.more * (heroes - 1)) + (site.kind === 'ogre_cave' && Math.abs(site.x + site.z) % 5 < 2 ? 1 : 0));
-  return site.foes.slice(0, n).map((f) => {
+    n = Math.min(site.kind === 'ogre_cave' ? site.foes.length : 30, Math.round(q.solo + q.more * (heroes - 1)) + (site.kind === 'ogre_cave' && Math.abs(site.x + site.z) % 5 < 2 ? 1 : 0));
+  return Array.from({ length: n }, (_, i) => {
+    const f = site.foes[i % site.foes.length];
+    if (i >= site.foes.length) return { ...f, t: 'w', k: q.race, e: 0, extra: true };
     const [k, e] = ROLE[f.t];
     return { ...f, k: k && MOBS[k].from <= site.level ? k : q.race, e };
   });
@@ -74,8 +79,18 @@ export class SpotHost {
       n = Math.min(s.foes.length, (s.kind === 'camp' ? 4 : 3) + near),
       list = lair ? dwellers(s, near) : s.foes.slice(0, n).map((at, i) => ({ ...at, k: gang[i % gang.length], e: i < LEAD[s.kind] ? 1 : 0 }));
     delete this.done[s.key];
-    for (const { x, y: y0, z, k, e } of list) {
-      const y = this.a.place(k, e, s.level, x, z, y0, 2, 3);
+    for (const { x: x0, y: y0, z: z0, k, e, extra } of list) {
+      let x = x0,
+        z = z0,
+        y = extra ? null : this.a.place(k, e, s.level, x, z, y0, 2, 3);
+      // wer dazukommt, sucht sich rund um den Platz die erste freie Stelle
+      for (let i = 0; extra && y === null && i < 16; i++) {
+        const g = (i / 8) * Math.PI * 2,
+          d = i < 8 ? 1.8 : 3;
+        x = x0 + Math.sin(g) * d;
+        z = z0 + Math.cos(g) * d;
+        y = this.a.place(k, e, s.level, x, z, y0, 1, 1);
+      }
       if (y === null) continue;
       const m = this.a.spawn(k, x, y, z, s.level, e);
       m.spot = s.key;

@@ -283,10 +283,10 @@ function ogreCave(b, r, g, { d }) {
 
 /** solo/more: so viele stehen für einen Helden da und je weiterem in der Nähe; loot: Vielfaches der Lagerbeute */
 export const LAIRS = {
-  goblin_hut: { kind: 'goblin_hut', race: 'goblin', name: 'Goblinhütte', r: 13, slope: 3, high: 10, build: goblinHut, solo: 3, more: 0.6, loot: 0.7, items: 1 },
-  goblin_village: { kind: 'goblin_village', race: 'goblin', name: 'Goblindorf', r: 28, slope: 6, high: 14, build: goblinVillage, solo: 7, more: 1.5, loot: 1.6, items: 1 },
-  orc_village: { kind: 'orc_village', race: 'orc', name: 'Orkdorf', r: 33, slope: 7, high: 15, build: orcVillage, solo: 7, more: 1.5, loot: 2, items: 2 },
-  orc_fort: { kind: 'orc_fort', race: 'orc', name: 'Orkfestung', r: 43, slope: 9, high: 22, build: orcFort, solo: 11, more: 2, loot: 3.5, items: 3 },
+  goblin_hut: { kind: 'goblin_hut', race: 'goblin', name: 'Goblinhütte', r: 13, slope: 3, high: 10, build: goblinHut, solo: 3, more: 1, loot: 0.7, items: 1 },
+  goblin_village: { kind: 'goblin_village', race: 'goblin', name: 'Goblindorf', r: 28, slope: 6, high: 14, build: goblinVillage, solo: 7, more: 2.6, loot: 1.6, items: 1 },
+  orc_village: { kind: 'orc_village', race: 'orc', name: 'Orkdorf', r: 33, slope: 7, high: 15, build: orcVillage, solo: 7, more: 2.6, loot: 2, items: 2 },
+  orc_fort: { kind: 'orc_fort', race: 'orc', name: 'Orkfestung', r: 43, slope: 9, high: 22, build: orcFort, solo: 11, more: 1.4, loot: 3.5, items: 3 },
   ogre_cave: { kind: 'ogre_cave', race: 'ogre', name: 'Ogerhöhle', r: 15, slope: 0, high: 13, build: ogreCave, solo: 1, more: 0.4, loot: 1.2, items: 1 },
 };
 export const OGRE_FROM = 6; // Level, ab dem Oger hausen
