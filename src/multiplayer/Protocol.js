@@ -42,4 +42,4 @@
  *  12 seit 0.13.2: Gelände um den ersten Dungeon im Abenteuer (meta.gen 10, in älteren Welten dort, wo ihm ein anderer Ort in die Quere kam);
  *  14 seit 0.14.0: Erfahrung, Lohn und Schmiedekosten im Abenteuer, die Host und Mitspieler getrennt ausrechnen, dazu neue
  *  Monster, Dungeons und Kapitel bis Level 80 (13 war ein unveröffentlichter Zwischenstand) */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15; // 15 seit 0.15.0: Behausungen der Goblins, Orks und Oger im Gelände, teureres Ausweichen

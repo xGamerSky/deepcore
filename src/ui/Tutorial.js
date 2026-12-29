@@ -82,7 +82,7 @@ export const ADV_STEPS = [
   {
     id: 'dodge',
     title: 'Ausweichen',
-    text: 'Holt ein Gegner aus, setzt er dir nach. Mit {dodge} rollst du im letzten Moment weg, auch aus roten Flächen am Boden.',
+    text: 'Holt ein Gegner aus, setzt er dir nach. Mit {dodge} rollst du im letzten Moment weg, auch aus roten Flächen am Boden. Das kostet viel Ausdauer.',
     done: (t, g) => t.stepTime > 25 || g.adventure.time - g.adventure.dodgeAt < 1,
   },
   {

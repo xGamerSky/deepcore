@@ -60,6 +60,8 @@ function text(ctx, x, y, str, col = '#fff', size = 12, align = 'center') {
 }
 
 const MARK = '#2fdccf';
+/** Wohnorte von Gegnern */
+const FOE_MARK = '#ff7f5c';
 /** Umrisse der Ortszeichen in einem Feld von −10 bis 10 */
 const MARKS = {
   temple: [[-9, 8, 9, 8, 9, 5, -9, 5], [-7, 5, -4, 5, -4, -2, -7, -2], [-1.5, 5, 1.5, 5, 1.5, -2, -1.5, -2], [4, 5, 7, 5, 7, -2, 4, -2], [-9, -2, 9, -2, 0, -9]],
@@ -75,9 +77,10 @@ const MARKS = {
 };
 MARKS.suburb = MARKS.village;
 MARKS.castle2 = MARKS.castle3 = MARKS.castle1;
+const FOES = { goblin_hut: [[-9, 8, 0, -8, 9, 8, 3, 8, 0, 2, -3, 8]], goblin_village: MARKS.village, orc_village: MARKS.village, orc_fort: MARKS.castle1, ogre_cave: [[-10, 8, -5, -5, 0, -9, 6, -4, 10, 8, 4, 8, 3, 1, 0, -1, -3, 1, -4, 8]] };
 /** Entdeckter Ort: große mit eigenem Zeichen, kleine als Raute */
 function placeMark(ctx, x, y, kind) {
-  const shapes = MARKS[kind],
+  const shapes = FOES[kind] || MARKS[kind],
     s = shapes ? 1 : 0.5;
   ctx.save();
   ctx.translate(x, y);
@@ -90,7 +93,7 @@ function placeMark(ctx, x, y, kind) {
       ctx.closePath();
     }
     if (pass) {
-      ctx.fillStyle = MARK;
+      ctx.fillStyle = FOES[kind] ? FOE_MARK : MARK;
       ctx.fill();
     } else {
       ctx.strokeStyle = '#0b1218';

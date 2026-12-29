@@ -169,7 +169,7 @@ export class ChunkRenderer {
           console.warn('Mesh-Worker-Fehler, nutze Hauptthread', e.message);
           this.stopWorkers();
         };
-        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy, gen: this.world.genVersion, adventure: this.world.adventure } });
+        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy, gen: this.world.genVersion, adventure: this.world.adventure, used: this.world.used } });
         this.workers.push(w);
       }
     } catch (err) {

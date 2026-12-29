@@ -82,12 +82,12 @@ test('Angreifen, besiegen, Erfahrung und Beute', () => {
     h = s.adv.hero(s.pl);
   const m = s.adv.spawn('goblin', at.x, at.y, at.z + 2, 1);
   m.stun = 99;
-  for (let i = 0; i < 12 && s.adv.mobs.size; i++) {
+  for (let i = 0; i < 12 && s.adv.mobs.has(m.id); i++) {
     m.z = at.z + 2; // der Rückstoß schiebt es sonst aus der Reichweite
     s.adv.handle(s.pl, { t: 'hAttack', yaw: 0, pitch: 0 });
     s.run(0.5);
   }
-  assert.equal(s.adv.mobs.size, 0);
+  assert.ok(!s.adv.mobs.has(m.id));
   assert.equal(h.kills, 1);
   assert.ok(h.xp > 0 && h.gold > 0);
   assert.ok(s.net.local.some((x) => x.t === 'loot'));

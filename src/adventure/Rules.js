@@ -347,19 +347,20 @@ export const soak = (st, level) => 1 - Math.min(st.armorCap, (st.armor / (st.arm
  */
 export const MOBS = {
   slime: { name: 'Schleim', pic: 'schleim', lead: ['Riesenschleim', 'schleim'], hp: 0.8, dmg: 0.75, scale: 0.7, r: 0.45, h: 0.8, top: 0.8, arm: 0.9, speed: 2.4, wind: 0.55, every: 1.3, see: 11, hop: true, pack: 2, from: 1, w: 5 },
-  goblin: { name: 'Goblin-Krieger', pic: 'goblin_krieger', lead: ['Goblin-Häuptling', 'goblin_haeuptling'], hp: 1, dmg: 1, scale: 0.85, r: 0.36, wide: 0.46, h: 1.3, top: 1.5, arm: 1.05, speed: 3.9, wind: 0.5, every: 1.2, see: 16, pack: 2, from: 1, w: 5 },
+  goblin: { name: 'Goblin-Krieger', pic: 'goblin_krieger', lead: ['Goblin-Häuptling', 'goblin_haeuptling'], hp: 1, dmg: 1, scale: 0.85, r: 0.36, wide: 0.46, h: 1.3, top: 1.5, arm: 1.05, speed: 3.9, wind: 0.5, every: 1.2, see: 16, pack: 1, from: 1, w: 4 },
   wolf: { name: 'Tollwütiger Wolf', pic: 'tollwuetiger_wolf', lead: ['Fluchwolf', 'fluchwolf'], hp: 0.85, dmg: 0.95, scale: 0.85, r: 0.34, len: 0.6, front: 0.97, h: 1.05, top: 1.2, arm: 0.8, speed: 5.2, wind: 0.4, every: 1.1, see: 19, pack: 2, from: 2, w: 3.5 },
-  archer: { name: 'Goblin-Bogenschütze', pic: 'goblin_bogenschuetze', lead: ['Goblin-Meisterschütze', 'goblin_bogenschuetze'], hp: 0.7, dmg: 0.85, scale: 0.85, r: 0.36, h: 1.3, top: 1.5, reach: 20, speed: 3.4, wind: 0.8, every: 1.9, see: 22, shot: 19, from: 2, w: 2.5 },
+  archer: { name: 'Goblin-Bogenschütze', pic: 'goblin_bogenschuetze', lead: ['Goblin-Meisterschütze', 'goblin_bogenschuetze'], hp: 0.7, dmg: 0.85, scale: 0.85, r: 0.36, h: 1.3, top: 1.5, reach: 20, speed: 3.4, wind: 0.8, every: 1.9, see: 22, shot: 19, from: 2, w: 1.6 },
   spider: { name: 'Höhlenspinne', pic: 'kanalspinne', lead: ['Spinnenkönigin', 'kanalspinne'], hp: 0.75, dmg: 0.9, scale: 0.8, r: 0.6, len: 0.25, front: 0.62, h: 0.9, top: 0.95, arm: 0.85, speed: 4.9, wind: 0.35, every: 1, see: 15, deep: 5, dot: { k: 'poison', chance: 0.35, dmg: 0.22, n: 4 }, from: 3, w: 2.5 },
-  shaman: { name: 'Goblin-Schamane', pic: 'goblin_schamane', lead: ['Goblin-Oberschamane', 'goblin_schamane'], hp: 0.75, dmg: 1.15, scale: 0.92, r: 0.36, h: 1.3, top: 1.55, reach: 17, speed: 3.2, wind: 0.9, every: 2.3, see: 20, shot: 13, magic: true, dot: { k: 'burn', chance: 0.4, dmg: 0.2, n: 3 }, from: 4, w: 2 },
+  shaman: { name: 'Goblin-Schamane', pic: 'goblin_schamane', lead: ['Goblin-Oberschamane', 'goblin_schamane'], hp: 0.75, dmg: 1.15, scale: 0.92, r: 0.36, h: 1.3, top: 1.55, reach: 17, speed: 3.2, wind: 0.9, every: 2.3, see: 20, shot: 13, magic: true, dot: { k: 'burn', chance: 0.4, dmg: 0.2, n: 3 }, from: 4, w: 1.3 },
   phantom: { name: 'Nebelphantom', pic: 'nebelphantom', lead: ['Ruheloses Phantom', 'nebelphantom'], hp: 0.65, dmg: 1.1, scale: 0.95, r: 0.38, h: 1.95, top: 2.1, reach: 14, speed: 4.2, wind: 0.7, every: 1.9, see: 22, shot: 16, magic: true, float: true, from: 2, night: true, w: 4 },
   troll: { name: 'Waldtroll', pic: 'waldtroll', lead: ['Trollkönig', 'trollkoenig'], hp: 2.8, dmg: 1.75, scale: 0.92, r: 0.85, h: 2.5, top: 2.9, arm: 1.7, speed: 3.1, wind: 0.95, every: 1.9, see: 18, big: true, from: 5, w: 1.3 },
-  orc: { name: 'Ork-Krieger', pic: 'ork_krieger', lead: ['Ork-Kriegsfürst', 'ork_kriegsfuerst'], hp: 1.5, dmg: 1.35, r: 0.62, h: 1.9, top: 2.05, arm: 1.35, speed: 3.8, wind: 0.6, every: 1.4, see: 18, pack: 1, from: 8, w: 4 },
+  ogre: { name: 'Oger', pic: 'oger', lead: ['Ogerhäuptling', 'ogerhaeuptling'], hp: 3.3, dmg: 1.9, scale: 0.95, r: 0.95, h: 2.5, top: 2.75, arm: 1.7, speed: 3, wind: 1, every: 2, see: 16, big: true, deep: 2.5, from: 6, w: 1.2, biomes: ['alpine', 'badlands', 'taiga', 'snowy_taiga', 'tundra', 'redwood_forest', 'autumn_forest'] },
+  orc: { name: 'Ork-Krieger', pic: 'ork_krieger', lead: ['Ork-Kriegsfürst', 'ork_kriegsfuerst'], hp: 1.5, dmg: 1.35, r: 0.62, h: 1.9, top: 2.05, arm: 1.35, speed: 3.8, wind: 0.6, every: 1.4, see: 18, from: 8, w: 3 },
   golem: { name: 'Steingolem', pic: 'steingolem', lead: ['Runengolem', 'runengolem'], hp: 3.6, dmg: 1.85, r: 0.95, h: 2.45, top: 2.6, arm: 1.6, speed: 2.3, wind: 1.1, every: 2.2, see: 13, big: true, deep: 4, from: 10, w: 1.3 },
   // Monster der Biome (biomes) und der äußeren Regionen
   toad: { name: 'Giftkröte', pic: 'giftkroete', lead: ['Krötenmutter', 'kroetenmutter'], hp: 1.1, dmg: 0.95, r: 0.6, front: 0.67, h: 0.78, top: 0.8, arm: 1.2, speed: 2.9, wind: 0.55, every: 1.4, see: 13, hop: true, pack: 1, dot: { k: 'poison', chance: 0.6, dmg: 0.22, n: 4 }, from: 8, w: 6, biomes: ['swamp', 'mangrove_swamp'] },
-  bandit: { name: 'Wegelagerer', pic: 'wegelagerer', lead: ['Räuberhauptmann', 'raeuberhauptmann'], hp: 1, dmg: 1.1, scale: 1.05, r: 0.42, h: 1.58, top: 1.66, arm: 1.1, speed: 4.4, wind: 0.42, every: 1.1, see: 18, pack: 2, from: 10, w: 3.5, biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'cherry_grove', 'flower_meadow', 'mediterranean', 'bamboo_forest'] },
-  kobold: { name: 'Frostkobold', pic: 'frostkobold', lead: ['Frostschamane', 'frostschamane'], hp: 0.9, dmg: 0.9, scale: 0.95, r: 0.36, h: 1.23, top: 1.48, reach: 14, speed: 4.2, wind: 0.7, every: 1.9, see: 19, shot: 15, magic: true, missile: 'ice', pack: 2, dot: { k: 'chill', chance: 0.35, dmg: 0.08, n: 3 }, from: 12, w: 5, biomes: ['snowy_plains', 'snowy_taiga', 'taiga', 'tundra', 'alpine'] },
+  bandit: { name: 'Wegelagerer', pic: 'wegelagerer', lead: ['Räuberhauptmann', 'raeuberhauptmann'], hp: 1, dmg: 1.1, scale: 1.05, r: 0.42, h: 1.58, top: 1.66, arm: 1.1, speed: 4.4, wind: 0.42, every: 1.1, see: 18, pack: 1, from: 10, w: 3.5, biomes: ['plains', 'forest', 'birch_forest', 'autumn_forest', 'cherry_grove', 'flower_meadow', 'mediterranean', 'bamboo_forest'] },
+  kobold: { name: 'Frostkobold', pic: 'frostkobold', lead: ['Frostschamane', 'frostschamane'], hp: 0.9, dmg: 0.9, scale: 0.95, r: 0.36, h: 1.23, top: 1.48, reach: 14, speed: 4.2, wind: 0.7, every: 1.9, see: 19, shot: 15, magic: true, missile: 'ice', pack: 1, dot: { k: 'chill', chance: 0.35, dmg: 0.08, n: 3 }, from: 12, w: 5, biomes: ['snowy_plains', 'snowy_taiga', 'taiga', 'tundra', 'alpine'] },
   scorpion: { name: 'Riesenskorpion', pic: 'riesenskorpion', lead: ['Skorpionkönig', 'skorpionkoenig'], hp: 1.6, dmg: 1.3, scale: 1.15, r: 0.55, len: 0.5, front: 1.2, h: 1, top: 1.3, arm: 0.9, speed: 4.1, wind: 0.6, every: 1.5, see: 15, dot: { k: 'poison', chance: 0.5, dmg: 0.24, n: 4 }, from: 15, w: 5, biomes: ['desert', 'badlands'] },
   horror: { name: 'Moorschrecken', pic: 'moorschrecken', lead: ['Moorfürst', 'moorfuerst'], hp: 2.4, dmg: 1.6, scale: 1.05, r: 0.7, h: 2.02, top: 2.36, arm: 1.5, speed: 2.6, wind: 0.95, every: 1.9, see: 14, big: true, dot: { k: 'poison', chance: 0.3, dmg: 0.2, n: 4 }, from: 18, w: 4, biomes: ['swamp', 'mangrove_swamp', 'dark_forest'] },
   lizard: { name: 'Echsenkrieger', pic: 'echsenkrieger', lead: ['Echsenhäuptling', 'echsenhaeuptling'], hp: 1.5, dmg: 1.4, scale: 1.25, r: 0.52, h: 1.64, top: 1.9, arm: 1.8, speed: 4.3, wind: 0.6, every: 1.4, see: 18, pack: 1, from: 22, w: 5, biomes: ['tropical', 'palm_coast', 'bamboo_forest', 'mangrove_swamp'] },
@@ -371,7 +372,7 @@ export const MOBS = {
   demon: { name: 'Dämon', pic: 'daemon', lead: ['Dämonenfürst', 'daemonenfuerst'], hp: 4.2, dmg: 2.3, scale: 1.3, r: 1.05, h: 2.8, top: 3.55, arm: 1.6, speed: 3.9, wind: 0.9, every: 1.9, see: 22, big: true, spit: 14, missile: 'flame', dot: { k: 'burn', chance: 0.4, dmg: 0.2, n: 3 }, from: 48, w: 3 },
   // ferne Regionen
   mummy: { name: 'Mumie', pic: 'mumie', lead: ['Sonnenkönig', 'sonnenkoenig'], hp: 2.2, dmg: 1.45, scale: 1.42, r: 0.55, h: 2, top: 2.07, arm: 1.3, speed: 3.2, wind: 0.6, every: 1.5, see: 18, pack: 1, dot: { k: 'poison', chance: 0.45, dmg: 0.2, n: 4 }, from: 50, w: 5, biomes: ['desert', 'badlands', 'savanna', 'mediterranean'] },
-  skeleton: { name: 'Knochenkrieger', pic: 'knochenkrieger', lead: ['Knochenfürst', 'knochenfuerst'], hp: 1.3, dmg: 1.25, scale: 1.27, r: 0.48, h: 2.2, top: 2.31, arm: 1.3, speed: 4.7, wind: 0.42, every: 1.05, see: 20, pack: 2, night: true, from: 52, w: 6 },
+  skeleton: { name: 'Knochenkrieger', pic: 'knochenkrieger', lead: ['Knochenfürst', 'knochenfuerst'], hp: 1.3, dmg: 1.25, scale: 1.27, r: 0.48, h: 2.2, top: 2.31, arm: 1.3, speed: 4.7, wind: 0.42, every: 1.05, see: 20, pack: 1, night: true, from: 52, w: 6 },
   lich: { name: 'Knochenmagier', pic: 'lich', lead: ['Erzlich', 'erzlich'], hp: 1.9, dmg: 1.45, scale: 1.45, r: 0.4, h: 1.85, top: 2.02, reach: 17, speed: 3.6, wind: 0.85, every: 1.9, see: 23, shot: 15, magic: true, missile: 'soul', float: true, dot: { k: 'chill', chance: 0.4, dmg: 0.08, n: 3 }, from: 58, w: 3 },
   crab: { name: 'Panzerkrabbe', pic: 'panzerkrabbe', lead: ['Korallenkrabbe', 'korallenkrabbe'], hp: 3.4, dmg: 1.7, scale: 1.68, r: 0.7, front: 0.86, h: 1.4, top: 1.76, arm: 0.9, speed: 3, wind: 0.8, every: 1.7, see: 16, big: true, from: 60, w: 5, biomes: ['palm_coast', 'tropical', 'mangrove_swamp', 'swamp'] },
   naga: { name: 'Tiefenwächter', pic: 'tiefenwaechter', lead: ['Tiefenfürst', 'tiefenfuerst'], hp: 2.3, dmg: 1.6, scale: 1.14, r: 0.68, h: 2.32, top: 2.6, arm: 1.8, speed: 4.1, wind: 0.65, every: 1.5, see: 20, spit: 15, missile: 'tide', pack: 1, dot: { k: 'chill', chance: 0.4, dmg: 0.06, n: 3 }, from: 62, w: 5, biomes: ['swamp', 'mangrove_swamp', 'tropical', 'palm_coast', 'bamboo_forest'] },
@@ -386,6 +387,19 @@ Object.assign(MOBS, BEASTS);
 export const ELITE = { hp: 4.6, dmg: 1.6, size: 1.3, xp: 5, chance: 0.07 };
 /** Endgegner eines Dungeons und Heerführer eines Überfalls: eigene Angriffe mit Warnung am Boden */
 export const BOSS = { hp: 17, dmg: 1.95, size: 1.9, xp: 14 };
+/**
+ * Je mehr Helden in der Welt sind, desto stärker sind alle Gegner, und noch einmal mehr, wenn die Helden zusammenstehen: Sonst
+ * wäre jeder Kampf zu sechst leichter als allein. Wer allein loszieht, trifft so nicht auf Gegner für sechs. n: Helden in der Welt,
+ * e: Rang, near: Helden bei diesem Gegner. Allein sind Endgegner schwächer als ihr Grundwert, denn niemand lenkt sie ab.
+ * @returns {{hp: number, dmg: number}} Vielfache
+ */
+export const might = (n, e = 0, near = 1) => {
+  const m = Math.max(0, Math.min(5, n - 1)),
+    k = Math.max(0, Math.min(m, near - 1));
+  return e === 2 ? { hp: 0.65 + 0.4 * m + 0.45 * k, dmg: 0.8 + 0.06 * m + 0.1 * k } : { hp: 1 + 0.35 * m + 0.4 * k, dmg: 1 + 0.08 * m + 0.14 * k };
+};
+/** So nah zählt ein Held als dabei (m) */
+export const MIGHT_NEAR = 30;
 /** Rang eines Monsters: 0 normal, 1 Anführer, 2 Endgegner */
 export const RANK = [{ hp: 1, dmg: 1, size: 1, xp: 1 }, ELITE, BOSS];
 
@@ -445,9 +459,9 @@ export const MOVES = {
   volley: { wind: 0.9, r: 0, dmg: 0.9, cd: 5, n: 7, fan: 0.21 }, // Fächer aus Geschossen; fan: Winkel dazwischen
 };
 /** welche Angriffe eine Art als Endgegner beherrscht */
-export const BOSS_MOVES = { slime: ['slam', 'summon'], goblin: ['charge', 'slam', 'summon'], spider: ['charge', 'rain', 'summon'], shaman: ['rain', 'summon', 'rain'], troll: ['slam', 'charge', 'slam'], orc: ['charge', 'slam', 'rain'], golem: ['slam', 'rain', 'slam'], icegiant: ['rain', 'slam', 'slam'], knight: ['charge', 'slam', 'summon'], minotaur: ['charge', 'slam', 'charge'], demon: ['rain', 'charge', 'slam', 'summon'], mummy: ['rift', 'slam', 'summon', 'rain'], lich: ['volley', 'rift', 'summon', 'rain'], naga: ['cross', 'charge', 'volley', 'slam'], gargoyle: ['charge', 'slam', 'cross'], storm: ['volley', 'cross', 'rain', 'volley'], stalker: ['charge', 'rift', 'summon'], dragon: ['breath', 'charge', 'volley', 'cross', 'summon'] };
+export const BOSS_MOVES = { slime: ['slam', 'summon'], goblin: ['charge', 'slam', 'summon'], spider: ['charge', 'rain', 'summon'], shaman: ['rain', 'summon', 'rain'], troll: ['slam', 'charge', 'slam'], orc: ['charge', 'slam', 'rain'], ogre: ['slam', 'charge', 'slam'], golem: ['slam', 'rain', 'slam'], icegiant: ['rain', 'slam', 'slam'], knight: ['charge', 'slam', 'summon'], minotaur: ['charge', 'slam', 'charge'], demon: ['rain', 'charge', 'slam', 'summon'], mummy: ['rift', 'slam', 'summon', 'rain'], lich: ['volley', 'rift', 'summon', 'rain'], naga: ['cross', 'charge', 'volley', 'slam'], gargoyle: ['charge', 'slam', 'cross'], storm: ['volley', 'cross', 'rain', 'volley'], stalker: ['charge', 'rift', 'summon'], dragon: ['breath', 'charge', 'volley', 'cross', 'summon'] };
 /** Wen ein Endgegner zu Hilfe ruft; alle anderen rufen ihresgleichen */
-export const HELPERS = { troll: 'goblin', golem: 'spider', orc: 'goblin', shaman: 'goblin', minotaur: 'bandit', demon: 'flame', mummy: 'skeleton', lich: 'skeleton', stalker: 'knight', dragon: 'stalker' };
+export const HELPERS = { troll: 'goblin', golem: 'spider', orc: 'goblin', ogre: 'goblin', shaman: 'goblin', minotaur: 'bandit', demon: 'flame', mummy: 'skeleton', lich: 'skeleton', stalker: 'knight', dragon: 'stalker' };
 const BOSS_NAMES = { goblin: 'Goblin-Häuptling', spider: 'Spinnenkönigin', shaman: 'Goblin-Oberschamane', troll: 'Trollkönig', orc: 'Ork-Kriegsfürst', golem: 'Runengolem', slime: 'Riesenschleim' };
 export const mobName = (kind, elite) => (elite === 2 ? BOSS_NAMES[kind] || MOBS[kind].lead[0] : elite ? MOBS[kind].lead[0] : MOBS[kind].name);
 export const mobPic = (kind, elite) => (elite ? MOBS[kind].lead[1] : MOBS[kind].pic);
@@ -464,8 +478,8 @@ export const mobXp = (kind, level, elite, heroLevel) => Math.max(1, Math.round(w
 /** Beute höchstens zwei Level über dem Helden, damit er sie bald tragen kann */
 export const lootLevel = (mobLevel, heroLevel) => Math.max(1, Math.min(mobLevel, heroLevel + 2));
 
-/** Ausweichen: so lange ist man unverwundbar (s), Ausdauer */
-export const DODGE = { cost: 28, safe: 0.42, cd: 0.6 };
+/** Ausweichen: so lange ist man unverwundbar (s), Ausdauer; rest: so lange erholt sich die Ausdauer danach nicht (s) */
+export const DODGE = { cost: 40, safe: 0.42, cd: 1, rest: 1.4 };
 export const STAMINA = { max: 100, regen: 22 };
 /**
  * Beinarbeit im Kampf: rückwärts (back) und kurz nach dem eigenen Schlag (swing, time s) ist man langsamer, sonst käme
@@ -479,9 +493,11 @@ export const CLEAVE = 0.6;
  * zwischen min und max) steht die Richtung fest und sie springen vor (leap, m). team: so viele Nahkämpfer holen höchstens
  * gleichzeitig gegen einen Helden aus, gap: Abstand zwischen ihnen (s). dash: Spurt, wenn jemand davonläuft (Mindesttempo m/s,
  * Dauer, Pause), storm: Dauer und Pause, sobald ein Schuss aus mehr als from Metern trifft; alarm: so weit ruft ein getroffenes Monster
- * die übrigen herbei (m), lead: so weit zielen Schützen vor
+ * die übrigen herbei (m), lead: so weit zielen Schützen vor. crowd: so viele greifen einen Helden höchstens von sich aus an (Anführer
+ * zählen doppelt), im Dungeon crypt. wary: so lange beobachten sie ihn erst (s), near: näher als dieser Anteil ihrer Sicht sind sie
+ * sofort da, dare: weiter weg als dieser Anteil schauen sie nur
  */
-export const ASSAULT = { creep: 0.6, lock: 0.4, min: 0.16, max: 0.45, leap: 1.5, off: 0.8, team: 2, gap: 0.35, dash: { speed: 6, time: 1.3, every: 4.5 }, storm: { from: 6, time: 2.2, every: 5 }, alarm: 11, lead: 0.92 };
+export const ASSAULT = { creep: 0.6, lock: 0.4, min: 0.16, max: 0.45, leap: 1.5, off: 0.8, team: 2, gap: 0.35, dash: { speed: 6, time: 1.3, every: 4.5 }, storm: { from: 6, time: 2.2, every: 5 }, alarm: 11, lead: 0.92, crowd: 3, crypt: 4, wary: 1.4, near: 0.35, dare: 0.8 };
 /** Nahkampf-Folge: Jeder dritte Schlag in schneller Folge ist stärker (window: Vielfaches des Schlagabstands) */
 export const COMBO = { n: 3, dmg: 1.6, push: 1.8, arc: 0.3, range: 0.5, window: 2.4, cleave: { n: 2, k: 0.4 } };
 /** Wer genau im Moment des Treffers ausweicht, kontert: Der nächste Schlag trifft kritisch und stärker */

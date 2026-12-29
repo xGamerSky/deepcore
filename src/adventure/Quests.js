@@ -6,6 +6,7 @@ import { hash3 } from '../world/Noise.js';
 import { BEASTS } from './Beasts.js';
 import { SPECIES } from '../world/Animals.js';
 import { STORY, STORY_PAY } from './Story.js';
+import { LAIRS } from './world/Lairs.js';
 import { MOBS, MAX_LEVEL, RARITIES, SLOT_KEYS, WEAPON_KEYS, makeItem, xpPay } from './Rules.js';
 
 /** Sammelbares in der Natur; gold: Wert je Stück beim Händler (wächst leicht mit dem Level) */
@@ -157,7 +158,9 @@ export function offerOf(sites, key, hero) {
       const s = hero.level >= BOUNTY_LEVEL && outlaw(sites, site, hero, round);
       if (s === undefined) return { wait: ASKING };
       if (!s) break;
-      return { ...base, type: 'bounty', what: s.key, need: 1, lvl: s.level, place: spot(s), boss: pick(OUTLAWS, r(1)), ...pay(70 + l * 24, 0.6), item: 1, potion: 1 };
+      // ein ganzes Dorf ist mehr Arbeit als ein Lager
+      const big = 0.6 + 0.4 * (LAIRS[s.kind]?.loot ?? 1);
+      return { ...base, type: 'bounty', what: s.key, need: 1, lvl: s.level, place: spot(s), boss: pick(OUTLAWS, r(1)), ...pay((70 + l * 24) * big, 0.6 * big), item: big > 1.4 ? 2 : 1, potion: 1 };
     }
     case 'courier': {
       const t = mailTo(sites, site, Math.floor(r(1) * 3));
@@ -205,7 +208,7 @@ export function offerOf(sites, key, hero) {
 }
 
 const ASKING = 'Ich höre mich gerade noch um. Frag mich gleich noch einmal.';
-/** passendes Monsterlager für ein Kopfgeld, null: keines, undefined: die Suche läuft noch; easy: auch ein viel zu leichtes */
+/** passendes Monsterlager oder Goblin- und Orkdorf für ein Kopfgeld, null: keines, undefined: die Suche läuft noch; easy: auch ein viel zu leichtes */
 function outlaw(sites, site, hero, n, easy = false) {
   const all = sites.campsNear(site);
   if (!all) return undefined;
@@ -247,7 +250,7 @@ export function questTitle(q) {
 export function questText(q) {
   if (q.story !== undefined) return STORY[q.story].text;
   if (q.type === 'hunt') return 'Diese Tiere leben draußen in der Umgebung. Friedliche laufen weg, andere wehren sich.';
-  if (q.type === 'bounty') return 'Haust mit seiner Bande in einem Monsterlager. Räume das ganze Lager.';
+  if (q.type === 'bounty') return `Haust mit seiner Bande hier: ${q.place.n}. Besiege dort alle Gegner.`;
   if (q.type === 'courier') return `Bringe ${PARCELS[q.what]} nach ${q.place.n}. Den Lohn bekommst du dort.`;
   if (q.type === 'escort') return `Muss sicher nach ${q.place.n}. Ihr geht zu Fuß, und unterwegs lauern Räuber.`;
   if (q.type === 'gather') return 'Zu finden in der Natur zwischen den Orten. Gehe hin und hebe sie mit E auf.';

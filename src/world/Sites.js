@@ -18,7 +18,8 @@ export const SIZES = {
   medium: { cell: 800, edge: 140, base: 140, chance: 0.85, tries: 16 },
   small: { cell: 208, edge: 34, base: 60, chance: 0.75, tries: 5 },
 };
-const ORDER = ['start', 'large', 'medium', 'small'];
+/** Der Reihe nach vergeben: Wer weiter hinten steht, weicht allen davor aus ('lair': nur im Abenteuer) */
+const ORDER = ['start', 'large', 'medium', 'small', 'lair'];
 /** Planet -> Größe -> [{ kind, name, r, slope, build, on: passende Biome, low: auf den tiefsten Punkt setzen, info: vorab bekannte Punkte }] */
 const SITES = { ignis: IGNIS_SITES, glacius: GLACIUS_SITES, nexaris: NEXARIS_SITES, terra: TERRA_SITES };
 const mod = (a, n) => ((a % n) + n) % n;

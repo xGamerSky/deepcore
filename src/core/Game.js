@@ -467,7 +467,7 @@ export class Game extends Emitter {
     if (seen.includes(k)) return;
     seen.push(k);
     this.sound.play('coin', 0.7);
-    this.ui.toast(here.size === 'small' || here.safe || here.dungeon ? `Entdeckt: ${tr(here.name)}!` : `Entdeckt: ${tr(here.name)}! Schau dich nach Truhen um.`, 'good', here.size === 'small' ? 3500 : 6000);
+    this.ui.toast(here.size === 'small' || here.size === 'lair' || here.safe || here.dungeon ? `Entdeckt: ${tr(here.name)}!` : `Entdeckt: ${tr(here.name)}! Schau dich nach Truhen um.`, 'good', here.size === 'small' ? 3500 : 6000);
   }
 
   /** Nächstgelegene Station / Maschine für [E] */

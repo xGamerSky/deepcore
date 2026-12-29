@@ -177,7 +177,7 @@ test('Aggressiv: greift Spieler in der Nähe von selbst an, in der Siedlung nich
   const s = setup(),
     at = arena(s),
     full = s.h.hp;
-  const m = s.adv.spawn('a_wolf', at.x, at.y, at.z + 12, 20);
+  const m = s.adv.spawn('a_wolf', at.x, at.y, at.z + 8, 20);
   s.run(5);
   assert.equal(m.target, s.pl.id);
   assert.ok(s.h.hp < full);

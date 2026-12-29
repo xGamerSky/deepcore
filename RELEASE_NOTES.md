@@ -1,5 +1,16 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.15.0 – Goblindörfer, Orkfestungen und stärkere Gegner für Gruppen**
+
+- **Goblins, Orks und Oger haben ein Zuhause:** Nahe am Start stehen kleine Goblinhütten, etwas weiter draußen Goblindörfer. Danach kommen Orkdörfer und große Orkfestungen mit Mauern und Kriegsherr. Je größer der Ort, desto schwerer der Kampf und desto besser die Truhe
+- **Oger:** Sie leben ab Level 6 allein oder zu wenigen in Höhlen an Berghängen, sind langsam zu besiegen und schlagen hart zu
+- **Mehr Spieler, stärkere Gegner:** Mit jedem Helden in der Welt halten alle Gegner mehr aus und treffen härter, am meisten dort, wo ihr zusammen kämpft. In Dörfern und Festungen warten dann auch mehr Gegner. Wer allein spielt, hat es mit Endgegnern etwas leichter
+- **Kleinere Gruppen unterwegs:** Draußen laufen weniger Gegner auf einem Haufen herum. Es stürzen sich nicht mehr alle auf einmal auf euch: Höchstens drei greifen denselben Helden an, die anderen warten, bis ihr sie trefft oder Platz ist
+- **Ausweichen mit Q kostet mehr:** Zwei Rollen hintereinander sind möglich, dann ist die Ausdauer fast leer. Nach jeder Rolle dauert es einen Moment, bis sie sich wieder füllt
+- **Karte und Aufträge:** Entdeckte Wohnorte der Gegner stehen rot auf der Karte, und Jäger setzen Kopfgelder auf sie aus
+- **Auch in euren bestehenden Welten:** Die neuen Orte erscheinen überall, wo ihr noch nichts gebaut oder gegraben habt. Level, Ausrüstung und Häuser bleiben, wie sie sind
+- **Alle in der Gruppe brauchen diese Version:** Startet das Spiel dafür einmal neu
+
 **Neu in 0.14.3 – Noch mehr Befehle**
 
 - **`/geld 5 mio` und `/kerne 50`:** Credits und Energiekerne für die gemeinsame Kasse. In der Statistik zählt das nicht als verdient

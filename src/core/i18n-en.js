@@ -138,7 +138,7 @@ greift an, die|attacks, the
 rechte|right one
 ist dein Spezialangriff.|is your special attack.
 Holt ein Gegner aus, setzt er dir nach. Mit|When an enemy winds up, it comes after you. Press
-rollst du im letzten Moment weg, auch aus roten Flächen am Boden.|to roll away at the last moment, also out of red areas on the ground.
+rollst du im letzten Moment weg, auch aus roten Flächen am Boden. Das kostet viel Ausdauer.|to roll away at the last moment, also out of red areas on the ground. It costs a lot of stamina.
 Gesund bleiben|Staying healthy
 trinkt einen Heiltrank. Früchte, Pilze und Fleisch hebst du mit|drinks a healing potion. Pick up fruit, mushrooms and meat with
 auf und kochst sie am Lagerfeuer.|and cook them at a campfire.
@@ -234,7 +234,6 @@ Kein Lied hält ihn mehr. Er wartet auf dem Thron der Leere, und wenn er sich er
 Ihr seid zurück! Ihr seid wirklich zurück! Von heute an erzählt man sich in Birkenhain nicht mehr alte Geschichten. Man erzählt sich eure.|You are back! You are really back! From today on, people in Birkenhain will no longer tell old stories. They will tell yours.
 Ich höre mich gerade noch um. Frag mich gleich noch einmal.|I am still asking around. Ask me again in a moment.
 Diese Tiere leben draußen in der Umgebung. Friedliche laufen weg, andere wehren sich.|These animals live out in the surrounding area. Peaceful ones run away, others fight back.
-Haust mit seiner Bande in einem Monsterlager. Räume das ganze Lager.|Lives with his gang in a monster camp. Clear the whole camp.
 einen Brief|a letter
 einen Beutel Saatgut|a bag of seeds
 eine Kiste Medizin|a crate of medicine
@@ -246,6 +245,13 @@ Auftrag gescheitert|Quest failed
 Für mich? Darauf habe ich schon gewartet!|For me? I have been waiting for this!
 Übergeben|Hand over
 Monsterlager|Monster camp
+Goblinhütte|Goblin hut
+Goblindorf|Goblin village
+Orkdorf|Orc village
+Orkfestung|Orc fortress
+Ogerhöhle|Ogre cave
+Hol dir die Beute aus der Truhe|Get the loot from the chest
+👤 Ein Held allein: Die Gegner werden schwächer.|👤 One hero alone: enemies grow weaker.
 Überfallener Händler|Ambushed merchant
 Fahrender Händler|Travelling merchant
 Schrein der Kraft|Shrine of Might
@@ -2773,7 +2779,7 @@ Dafür fehlt dir Gold.|You lack the gold for that.
 Mehr Heiltränke kannst du nicht tragen.|You cannot carry more healing potions.
 Mit der Waffe angreifen, mit einem Werkzeug abbauen|Attack with the weapon, mine with a tool
 Besondere Fähigkeit der Waffe (kostet Ausdauer), sonst Block oder Fackel setzen|Special ability of the weapon (costs stamina), otherwise place a block or torch
-Ausweichen in Laufrichtung: dabei trifft dich nichts|Dodge in your walking direction: nothing can hit you
+Ausweichen in Laufrichtung: dabei trifft dich nichts, kostet aber viel Ausdauer|Dodge in your walking direction: nothing can hit you, but it costs a lot of stamina
 Heiltrank trinken|Drink a healing potion
 Held: Ausrüstung anlegen, Rucksack und Aufträge|Hero: put on gear, backpack and quests
 Schleim|Slime
@@ -2791,6 +2797,8 @@ Goblin-Oberschamane|Goblin high shaman
 Nebelphantom|Mist phantom
 Ruheloses Phantom|Restless phantom
 Waldtroll|Forest troll
+Oger|Ogre
+Ogerhäuptling|Ogre chieftain
 Trollkönig|Troll king
 Ork-Krieger|Orc warrior
 Ork-Kriegsfürst|Orc warlord
@@ -3354,6 +3362,10 @@ export const EN_PATTERNS = [
   [/^🔨 Hergestellt: (.+)$/, (a) => `🔨 Crafted: ${t(a)}`],
   [/^(\d+) (?:Stück|Stücke) verwertet: (.+)$/, (n, a) => `${n} ${n === '1' ? 'item' : 'items'} recycled: ${a.replace(/Eisen/, 'iron').replace(/Stahl/, 'steel').replace(/Titan/, 'titanium').replace(/Gold/, 'gold')}`],
   [/^⭐ (.+) erreicht Level (\d+)!$/, '⭐ $1 reaches level $2!'],
+  [/^👥 (\d+) Helden in der Welt: Die Gegner werden stärker\.$/, '👥 $1 heroes in the world: enemies grow stronger.'],
+  [/^👥 Noch (\d+) Helden in der Welt: Die Gegner werden schwächer\.$/, '👥 $1 heroes left in the world: enemies grow weaker.'],
+  [/^(Goblinhütte|Goblindorf|Orkdorf|Orkfestung|Ogerhöhle) geräumt$/, (n) => `${t(n)} cleared`],
+  [/^Haust mit seiner Bande hier: (.+)\. Besiege dort alle Gegner\.$/, (n) => `Lives here with his gang: ${t(n)}. Defeat all enemies there.`],
   [/^💀 (.+) wurde besiegt\.$/, '💀 $1 was defeated.'],
   [/^(.+) ist zu hart – mit deinem Level werden auch deine Werkzeuge besser\.$/, (a) => `${t(a)} is too hard – your tools improve with your level.`],
   [/^(\D+) · (\d+)$/, (a, l) => `${t(a)} · ${l}`],

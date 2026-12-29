@@ -270,6 +270,20 @@ const trollHead = (extra) => [
   [0.2, 0.26, 0.05, 0, 0.86, -0.18, '#7f8a2c', { kind: 'fur', bot: [0.25, 0.6] }],
   ...extra,
 ];
+/** Oger: massig und kahl, dicker Bauch, vorstehender Kiefer mit zwei Hauern, ein Ohrring */
+const OGRE = '#b58a5e',
+  OGRE2 = '#94693f';
+const ogre = (o) => biped({ s: 2, b: 1.42, arm: 1.6, skin: OGRE, skin2: OGRE2, cloth: '#7a5a3a', pants: '#5c4530', boots: OGRE2, ...o });
+const belly = [[0.5, 0.36, 0.2, 0, 0.72, -0.12, OGRE, { kind: 'skin', c2: OGRE2, at: 0.85, top: [0.75, 0.7], bot: [0.86, 0.8] }], [0.05, 0.05, 0.02, 0, 0.68, -0.225, OGRE2, { kind: 'flat' }], ...M([0.24, 0.12, 0.07, 0.13, 0.9, -0.15, OGRE, { kind: 'skin' }]), [0.09, 0.62, 0.05, -0.12, 0.79, -0.2, LEATHER, { kind: 'flat', r: [0, 0, 0.7] }]];
+const ogreHead = (extra) => [
+  [0.29, 0.25, 0.28, 0, 1.08, -0.06, OGRE, { kind: 'skin', eyes: true, es: 0.04, ey: 0.42, sclera: '#ffe9b0', iris: '#3a1408', brow: OGRE2, top: [0.72, 0.78] }],
+  [0.32, 0.13, 0.16, 0, 0.985, -0.14, OGRE2, { kind: 'skin', top: [0.92, 0.9] }],
+  [0.1, 0.09, 0.09, 0, 1.055, -0.22, OGRE2, { kind: 'skin' }],
+  ...M([0.045, 0.13, 0.045, 0.11, 1.07, -0.21, BONE, { kind: 'horn', top: [0.25, 0.25] }]),
+  ...M([0.06, 0.1, 0.05, 0.165, 1.08, 0, OGRE, { kind: 'skin', top: [0.5, 0.6], r: [0, 0, -0.5] }]),
+  [0.05, 0.05, 0.02, 0.19, 1.01, 0, '#d8a83a', { kind: 'metal' }],
+  ...extra,
+];
 const feathers = (c) => [-0.1, 0, 0.1].map((x, i) => [0.05, 0.26 - Math.abs(i - 1) * 0.06, 0.03, x, 1.33, 0.02, i % 2 ? '#d9a441' : c, { kind: 'feather', top: [0.3, 1], r: [-0.25, 0, -x * 3] }]);
 
 /** Bausteine für weitere Monster (MonsterWilds.js, MonsterFar.js) */
@@ -303,6 +317,13 @@ export const MONSTER_MODELS = {
   },
   phantom: { stride: 3, emis: 0.45, model: [phantom('#5a35a8', '#2a1658', '#9a6cff', '#f4ecff'), phantom('#a83562', '#4a1030', '#ff7aa8', '#fff0c0')] },
   troll: { stride: 3, model: [troll({ right: club, torso: moss, head: trollHead(M([0.03, 0.2, 0.03, 0.1, 1.36, 0, '#6b5230', { kind: 'horn', r: [0, 0, -0.4] }])) }), troll({ b: 1.4, armor: '#5e5040', right: club, torso: [...fur('#7a5c3c', 1.35), ...moss], head: trollHead(antlers) })] },
+  ogre: {
+    stride: 2.8,
+    model: [
+      ogre({ right: club, torso: belly, head: ogreHead([[0.07, 0.15, 0.07, 0, 1.25, 0.03, DARK, { kind: 'fur', top: [0.4, 0.4], r: [-0.3, 0, 0] }]]) }),
+      ogre({ b: 1.5, armor: '#6b5a4a', right: club, cloth: '#6a2f24', torso: [...belly, ...fur('#4a3a30', 1.4), ...M([0.07, 0.08, 0.05, 0.09, 0.93, -0.2, BONE, { kind: 'horn' }])], head: ogreHead(antlers) }),
+    ],
+  },
   orc: {
     stride: 4,
     model: [

@@ -153,7 +153,7 @@ export class TownClient {
   burn(scan) {
     const p = this.g.player.pos;
     if (scan) {
-      const s = this.sites.town(p.x, p.z, 40) || this.sites.near('small', p.x, p.z),
+      const s = this.sites.town(p.x, p.z, 40) || this.sites.spotAt(p.x, p.z, 60) || this.sites.near('small', p.x, p.z),
         f = s && Math.hypot(s.x - p.x, s.z - p.z) < s.r + 70 && s.ready().cook,
         d = f ? Math.hypot(f.x - p.x, f.z - p.z) : 99;
       if (this.fire && (d > 80 || this.fire.at !== f)) {

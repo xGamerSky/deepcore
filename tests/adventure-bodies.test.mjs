@@ -102,8 +102,9 @@ test('Jede Art hält Abstand, trifft von dort und ist mit dem Schwert zu erreich
   all((k, e, b, name) => {
     const s = setup(),
       m = s.adv.spawn(k, X + 0.5, Y, Z + 10.5, R.MOBS[k].from, e);
-    // hier zählen die normalen Angriffe
+    // hier zählen die normalen Angriffe, nicht das Zögern davor
     m.nextMove = 1e9;
+    m.target = s.pl.id;
     let low = 99,
       hurt = 0;
     s.adv.hurt = () => hurt++;

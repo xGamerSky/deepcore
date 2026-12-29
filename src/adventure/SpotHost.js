@@ -1,9 +1,10 @@
 /**
- * Kleine Entdeckungen beim Host (world/Spots.js): Wer ein Monsterlager räumt, darf an die Truhe; wer den Händler rettet, bekommt
- * ein Dankeschön; ein Schrein segnet jeden für eine Weile.
+ * Kleine Entdeckungen beim Host (world/Spots.js) und die Behausungen der Goblins, Orks und Oger (world/Lairs.js): Wer sie räumt,
+ * darf an die Truhe; wer den Händler rettet, bekommt ein Dankeschön; ein Schrein segnet jeden für eine Weile.
  */
 import { MOBS, MATS, MAX_POTIONS, makeItem, xpPay } from './Rules.js';
 import { BLESSINGS, BLESS_TIME, SPOT_BACK, SHRINE_REST, rollGem } from './Extras.js';
+import { LAIRS } from './world/Lairs.js';
 
 const SEE = 80, // ab hier stehen die Gegner da (m)
   DROP = 120,
@@ -14,6 +15,17 @@ const GANGS = {
   wagon: [['goblin', 'goblin', 'archer'], ['bandit', 'bandit', 'archer'], ['orc', 'bandit', 'orc'], ['skeleton', 'skeleton', 'knight'], ['stalker', 'skeleton', 'skeleton']],
 };
 const LEAD = { camp: 1, wagon: 0 };
+/** Rolle eines Platzes (Lairs.js) -> [Art, Rang]; wer für das Level noch zu stark ist, wird vom einfachen Krieger vertreten */
+const ROLE = { w: [null, 0], a: ['archer', 0], s: ['shaman', 0], c: [null, 1], b: [null, 2] };
+/** Bewohner einer Behausung bei so vielen Helden in der Nähe: [{ x, y, z, k, e }] */
+export function dwellers(site, heroes = 1) {
+  const q = LAIRS[site.kind],
+    n = Math.min(site.foes.length, Math.round(q.solo + q.more * (heroes - 1)) + (site.kind === 'ogre_cave' && Math.abs(site.x + site.z) % 5 < 2 ? 1 : 0));
+  return site.foes.slice(0, n).map((f) => {
+    const [k, e] = ROLE[f.t];
+    return { ...f, k: k && MOBS[k].from <= site.level ? k : q.race, e };
+  });
+}
 
 /** Bande eines Orts: nur Arten, die auf diesem Level vorkommen */
 export function gangOf(site) {
@@ -41,32 +53,31 @@ export class SpotHost {
 
   update(players) {
     for (const pl of players)
-      for (const { site } of this.w.sites.around('small', pl.p[0], pl.p[2], SEE)) {
-        if (!GANGS[site.kind] || this.on.has(site.key) || this.cleared(site)) continue;
+      for (const { d, site } of [...this.w.sites.around('small', pl.p[0], pl.p[2], SEE), ...this.w.sites.around('lair', pl.p[0], pl.p[2], SEE + 34)]) {
+        if (!(GANGS[site.kind] || (LAIRS[site.kind] && d < SEE + site.r - 10)) || this.on.has(site.key) || this.cleared(site)) continue;
         // solange noch jemand mitten im geräumten Lager steht, kommt niemand zurück
-        if (this.done[site.key] && players.some((p) => Math.hypot(p.p[0] - site.x, p.p[2] - site.z) < 45)) continue;
+        if (this.done[site.key] && players.some((p) => Math.hypot(p.p[0] - site.x, p.p[2] - site.z) < 32 + site.r)) continue;
         this.fill(site, players);
       }
     for (const [k, c] of this.on)
-      if (!players.some((p) => Math.hypot(p.p[0] - c.site.x, p.p[2] - c.site.z) < DROP)) {
+      if (!players.some((p) => Math.hypot(p.p[0] - c.site.x, p.p[2] - c.site.z) < DROP + c.site.r)) {
         for (const id of c.mobs) this.a.mobs.delete(id);
         this.on.delete(k);
       }
   }
   fill(site, players) {
     const s = site.ready(),
-      gang = gangOf(s),
+      lair = !!LAIRS[s.kind],
+      gang = lair ? [] : gangOf(s),
       c = { site: s, mobs: new Set(), team: new Set() },
       near = players.filter((p) => Math.hypot(p.p[0] - s.x, p.p[2] - s.z) < DROP).length,
-      n = Math.min(s.foes.length, (s.kind === 'camp' ? 5 : 3) + near);
+      n = Math.min(s.foes.length, (s.kind === 'camp' ? 4 : 3) + near),
+      list = lair ? dwellers(s, near) : s.foes.slice(0, n).map((at, i) => ({ ...at, k: gang[i % gang.length], e: i < LEAD[s.kind] ? 1 : 0 }));
     delete this.done[s.key];
-    for (let i = 0; i < n; i++) {
-      const at = s.foes[i],
-        e = i < LEAD[s.kind] ? 1 : 0,
-        k = gang[i % gang.length],
-        y = this.a.place(k, e, s.level, at.x, at.z, at.y, 2, 3);
+    for (const { x, y: y0, z, k, e } of list) {
+      const y = this.a.place(k, e, s.level, x, z, y0, 2, 3);
       if (y === null) continue;
-      const m = this.a.spawn(k, at.x, y, at.z, s.level, e);
+      const m = this.a.spawn(k, x, y, z, s.level, e);
       m.spot = s.key;
       c.mobs.add(m.id);
     }
@@ -87,7 +98,7 @@ export class SpotHost {
     if (c.mobs.size) return;
     const s = c.site;
     this.on.delete(s.key);
-    for (const p of this.host.players.values()) if (p.adv && Math.hypot(p.p[0] - s.x, p.p[2] - s.z) < 40) c.team.add(p.profileId);
+    for (const p of this.host.players.values()) if (p.adv && Math.hypot(p.p[0] - s.x, p.p[2] - s.z) < 28 + s.r) c.team.add(p.profileId);
     this.done[s.key] = { at: Date.now(), by: [...c.team] };
     for (const p of this.host.players.values())
       if (c.team.has(p.profileId)) {
@@ -103,19 +114,20 @@ export class SpotHost {
     const at = s.ready().chest || s.stone || s.npcs?.[0];
     if (!at || Math.hypot(at.x - pl.p[0], at.z - pl.p[2]) > REACH) return;
     if (s.kind === 'shrine') return this.bless(pl, s);
-    if (!this.cleared(s)) return this.host.fail(pl.id, s.kind === 'camp' ? 'Besiege zuerst alle Gegner im Lager.' : 'Vertreibe zuerst die Angreifer.');
+    if (!this.cleared(s)) return this.host.fail(pl.id, s.kind !== 'wagon' ? 'Besiege zuerst alle Gegner im Lager.' : 'Vertreibe zuerst die Angreifer.');
     const d = this.done[s.key];
-    if (!d.by.includes(pl.profileId)) return this.host.fail(pl.id, s.kind === 'camp' ? 'Die Truhe ist leer.' : 'Der Händler hat dir schon gedankt.');
+    if (!d.by.includes(pl.profileId)) return this.host.fail(pl.id, s.kind !== 'wagon' ? 'Die Truhe ist leer.' : 'Der Händler hat dir schon gedankt.');
     d.by = d.by.filter((id) => id !== pl.profileId);
     const h = this.a.hero(pl),
       l = Math.min(h.level, s.level + 2),
       rnd = this.a.rnd,
-      camp = s.kind === 'camp',
-      gold = Math.round((camp ? 24 + l * 9 : 34 + l * 12) * (0.9 + rnd() * 0.2)),
-      mat = camp ? { e: 3 + Math.round(l * 0.8), s: 1 + Math.round(l * 0.45), t: l >= 12 ? 1 : 0 } : null,
-      gem = rnd() < (camp ? 0.35 : 0.2) ? rollGem(rnd) : null,
-      items = [this.w.give(pl, makeItem(rnd, l, { luck: camp ? 1.7 : 1.4, better: 1 }))],
-      xp = Math.round(xpPay(l) * 0.12);
+      camp = s.kind !== 'wagon',
+      q = LAIRS[s.kind] || { loot: 1, items: 1 },
+      gold = Math.round((camp ? 24 + l * 9 : 34 + l * 12) * q.loot * (0.9 + rnd() * 0.2)),
+      mat = camp ? { e: Math.round((3 + l * 0.8) * q.loot), s: Math.round((1 + l * 0.45) * q.loot), t: l >= 12 ? Math.round(q.loot) : 0 } : null,
+      gem = rnd() < (camp ? 0.35 * q.loot : 0.2) ? rollGem(rnd) : null,
+      items = Array.from({ length: q.items }, () => this.w.give(pl, makeItem(rnd, l, { luck: (camp ? 1.6 : 1.3) + 0.1 * q.loot, better: 1 }))),
+      xp = Math.round(xpPay(l) * 0.12 * q.loot);
     h.gold += gold;
     if (mat) for (const k of Object.keys(MATS)) h.mat[k] += mat[k];
     if (gem) h.gems[gem]++;

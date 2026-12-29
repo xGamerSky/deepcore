@@ -62,7 +62,7 @@ const ADV_CONTROLS = [
   ['Rechtsklick', 'Besondere Fähigkeit der Waffe (kostet Ausdauer), sonst Block oder Fackel setzen'],
   ['F', 'Zweite Fähigkeit der Waffe (ab Level 3)'],
   ['R', 'Meisterschlag der Waffe, lädt etwa 45 Sekunden (ab Level 6)'],
-  ['Q', 'Ausweichen in Laufrichtung: dabei trifft dich nichts'],
+  ['Q', 'Ausweichen in Laufrichtung: dabei trifft dich nichts, kostet aber viel Ausdauer'],
   ['C', 'Heiltrank trinken'],
   ['Tab / I / K', 'Held: Ausrüstung anlegen, Rucksack und Aufträge'],
   ['1–9 / Mausrad', 'Waffe, Werkzeug oder Block in die Hand nehmen'],

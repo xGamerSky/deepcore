@@ -14,6 +14,7 @@
 import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { World } from './World.js';
+import { usedTiles } from '../adventure/world/AdventureSites.js';
 import { BLOCKS } from './BlockRegistry.js';
 import { CS, CS2, keyToChunk } from './Chunk.js';
 import { loadBase, STATION_KEYS } from './BaseZone.js';
@@ -98,7 +99,11 @@ export class WorldState {
     /** Zellen, in denen Wasser oder Lava gerade fließt: "x,y,z" -> { x, y, z, due } (FluidSim) */
     this.flow = new Map((data.flow || []).map(([x, y, z]) => [`${x},${y},${z}`, { x, y, z, due: 0 }]));
     // Welten von vor 0.6 (ohne meta.gen) behalten auf dem alten Grundstück ihr Gelände ohne Bäume
-    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure: this.meta.mode === 'adventure' });
+    const adventure = this.meta.mode === 'adventure';
+    // Behausungen der Monster kamen mit 0.15.0 dazu, auch in ältere Welten: nur nicht dort, wo schon jemand gebaut hat.
+    // Einmal festgehalten, damit später nichts verschwindet; Mitspieler bekommen die Liste mit dem Spielstand
+    if (adventure) this.meta.used ||= usedTiles(data.terrain);
+    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used });
     this.world.loadMods(data.terrain || {});
     this._replant();
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */

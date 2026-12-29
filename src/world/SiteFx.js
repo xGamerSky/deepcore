@@ -10,7 +10,7 @@ import { lookAround } from '../ui/ResidentUI.js';
 import { tr } from '../core/i18n.js';
 import { residentKey } from '../multiplayer/Residents.js';
 
-const SEE = { start: 260, large: 860, medium: 260, small: 150 };
+const SEE = { start: 260, large: 860, medium: 260, small: 150, lair: 190 };
 /** Rauch: Anzahl Wolken, Höhe, Größe unten/oben, Dichte, Farbe */
 const SMOKE = {
   temple: { n: 26, h: 130, a: 7, b: 44, alpha: 0.6, col: [0.17, 0.14, 0.13], life: 26, glow: 26 },
@@ -20,6 +20,7 @@ const SMOKE = {
 SMOKE.lab = { ...SMOKE.camp };
 for (const k of ['village', 'suburb', 'castle1', 'castle2', 'castle3']) SMOKE[k] = { ...SMOKE.forge, n: 6, h: 12 };
 SMOKE.campfire = SMOKE.wreck = { ...SMOKE.camp };
+for (const k of ['goblin_hut', 'goblin_village', 'orc_village', 'orc_fort', 'ogre_cave']) SMOKE[k] = { ...SMOKE.camp };
 SMOKE.fisher = { n: 6, h: 10, a: 0.4, b: 2.4, alpha: 0.4, col: [0.62, 0.64, 0.67], life: 6 };
 const STEAM = { n: 14, h: 5, a: 0.7, b: 3, alpha: 0.4, col: [0.86, 0.88, 0.9], life: 4 };
 const ERUPT_EVERY = 38, // s

@@ -181,7 +181,7 @@ export class Roads {
   }
 
   /** Wege der Umgebung im Voraus berechnen, höchstens etwa ms Millisekunden je Aufruf – so ruckelt es beim Laufen nicht */
-  prepare(x, z, ms = 2, dist = 420) {
+  prepare(x, z, ms = 2, dist = 560) {
     const now = performance.now(),
       tx = floor(x / TILE),
       tz = floor(z / TILE);

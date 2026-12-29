@@ -24,7 +24,9 @@ export class World extends Emitter {
     this.genVersion = opt.gen || (this.legacy ? 1 : 2);
     /** Abenteuermodus: Dörfer, Burgen und Dungeons statt der Orte des Bergbaus */
     this.adventure = !!opt.adventure;
-    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy, gen: this.genVersion, adventure: this.adventure });
+    /** Abenteuer: Felder, auf denen schon gebaut oder gegraben wurde (Kennung siehe AdventureSites) */
+    this.used = opt.used || [];
+    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy, gen: this.genVersion, adventure: this.adventure, used: this.used });
     /** @type {Map<number, Uint16Array>} */
     this.chunks = new Map();
     /** @type {Map<number, Map<number, number>>} chunkKey -> (lokaler Index -> Block-ID) */

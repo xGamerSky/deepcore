@@ -1,6 +1,7 @@
 /** Kleine Entdeckungen auf der Seite des Spielers: Hinweise an Truhe, Händler und Schrein, Meldungen und das Leuchten des Schreins. */
 import { MeshBuilder } from '../core/babylon.js';
 import { BLESSINGS, SHRINE_REST, SPOT_BACK } from './Extras.js';
+import { LAIRS } from './world/Lairs.js';
 
 const REACH = 3.4,
   E = '<span class="key">E</span>';
@@ -36,7 +37,7 @@ export class SpotClient {
       return { kind: 'site', label: `${E}Segen empfangen: ${BLESSINGS[s.bless].text}`, act };
     }
     const mine = this.cleared(s) && d.by.includes(pid);
-    if (s.kind === 'camp') {
+    if (s.kind !== 'wagon') {
       if (mine) return { kind: 'site', label: `${E}Beute des Lagers nehmen`, act };
       return { kind: 'info', label: this.cleared(s) ? 'Die Truhe ist leer' : 'Besiege zuerst alle Gegner im Lager' };
     }
@@ -50,10 +51,11 @@ export class SpotClient {
       if (!this.g.net.isHost) this.g.state.meta.spots = msg.l;
     } else if (msg.op === 'won') {
       if (msg.kind === 'camp') ui.banner('Lager geräumt', 'Die Truhe steht im großen Zelt', 'good');
+      else if (LAIRS[msg.kind]) ui.banner(`${LAIRS[msg.kind].name} geräumt`, 'Hol dir die Beute aus der Truhe', 'good');
       else ui.banner('Händler gerettet', 'Er möchte sich bei dir bedanken', 'good');
       this.g.sound.play('fanfare');
     } else if (msg.op === 'loot') {
-      this.w.ui.reward(msg.kind === 'camp' ? 'Beute des Lagers' : '„Ohne dich wäre ich verloren gewesen!“', msg);
+      this.w.ui.reward(msg.kind !== 'wagon' ? 'Beute des Lagers' : '„Ohne dich wäre ich verloren gewesen!“', msg);
       this.c.sfx('coin');
     } else if (msg.op === 'bless') {
       const q = BLESSINGS[msg.k];

@@ -140,7 +140,7 @@ export class TerrainGenerator {
     /** gen 7: verlassene Minen, Kristallhöhlen, Ruinen */
     this.places = this.genVersion >= 7 ? new Places(this) : null;
     /** gen 8: Bauwerke und Spuren an der Oberfläche */
-    this.sites = opt.adventure && this.terra ? new AdventureSites(this) : hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
+    this.sites = opt.adventure && this.terra ? new AdventureSites(this, opt.used) : hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
   }
 
   /**

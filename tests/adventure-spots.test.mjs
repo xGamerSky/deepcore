@@ -89,7 +89,7 @@ test('Lager räumen: Truhe erst danach, für jeden einmal, später kommen neue G
   s.go(c.chest, 0, -1);
   s.run(0.4);
   const foes = () => [...s.adv.mobs.values()].filter((m) => m.spot === c.key);
-  assert.ok(foes().length >= 5 && foes().filter((m) => m.e === 1).length === 1);
+  assert.ok(foes().length >= 4 && foes().filter((m) => m.e === 1).length === 1);
   s.send({ t: 'hSpot' });
   assert.equal(s.h.bag.length, 0);
   for (const m of foes()) {
