@@ -93,7 +93,7 @@ for (const seed of ['4711', 'Birke', '99'])
       for (const [x, z] of [[8, 0], [-8, 0], [0, 8], [0, -8], [6, 6], [-6, -6], [6, -6], [-6, 6]]) assert.ok(hall({ x: d.boss.den.x + x, y: d.boss.y, z: d.boss.den.z + z }, 0), `${name}: Kampfplatz ${x} ${z}`);
     }
     assert.deepEqual([...themes].sort(), THEMES.map((t) => t.key).sort());
-    assert.equal(DEEP.length, 9);
+    assert.equal(DEEP.length, 10);
   });
 
 test('Auch der größte Anführer kommt aus seinem Raum heraus bis zur Halle', () => {

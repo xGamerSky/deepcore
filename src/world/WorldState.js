@@ -14,7 +14,7 @@
 import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
 import { World } from './World.js';
-import { usedTiles } from '../adventure/world/AdventureSites.js';
+import { usedTiles, knownRadius } from '../adventure/world/AdventureSites.js';
 import { BLOCKS } from './BlockRegistry.js';
 import { CS, CS2, keyToChunk } from './Chunk.js';
 import { loadBase, STATION_KEYS } from './BaseZone.js';
@@ -103,7 +103,9 @@ export class WorldState {
     // Behausungen der Monster kamen mit 0.15.0 dazu, auch in ältere Welten: nur nicht dort, wo schon jemand gebaut hat.
     // Einmal festgehalten, damit später nichts verschwindet; Mitspieler bekommen die Liste mit dem Spielstand
     if (adventure) this.meta.used ||= usedTiles(data.terrain);
-    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used });
+    // Neue Arten von Dungeons (seit 0.16.0) entstehen in älteren Welten nur dort, wo noch niemand war
+    if (adventure) this.meta.known ??= knownRadius({ terrain: data.terrain, heroes: this.heroes, meta: this.meta });
+    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used, known: this.meta.known });
     this.world.loadMods(data.terrain || {});
     this._replant();
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */
@@ -206,7 +208,7 @@ export class WorldState {
         snapshotId: '',
         savedAt: now,
         lastHost: hostName || '',
-        ...(adventure ? { mode } : {}),
+        ...(adventure ? { mode, known: 0 } : {}),
       },
       ...(adventure ? { base: { ...Object.fromEntries(STATION_KEYS.map((k) => [k, null])), gate: false } } : {}),
       economy: {

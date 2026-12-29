@@ -230,6 +230,17 @@ export class Rooms {
 /** Zelt mit First längs z, vorn (−z) offen */
 const tent = (o, x, z, cloth) => o.box(x - 2, 1, z - 2, x + 2, 3, z + 2, (X, y, Z) => (abs(X - x) + y === 3 || (y === 3 && X === x) ? cloth : Z === z + 2 && abs(X - x) + y < 3 ? cloth : abs(X - x) < 2 && y === 1 && Z === z + 1 ? 'hay' : undefined));
 
+/** Pilz: Stiel bis h, darüber der Hut. Große Hüte hängen so hoch, dass jeder darunter hindurchpasst */
+export const toadstool = (o, x, z, h) => {
+  const big = h > HALL_H,
+    r = big ? 3 : 1,
+    teal = o.rnd(x, 76, z) < 0.5,
+    cap = (X, y, Z) => (o.get(X, y, Z) === 0 && hypot(X - x, Z - z) <= (y > h + 1 ? r - 1 : r) + 0.3 ? (teal ? 'cap_teal' : 'cap_pink') : undefined);
+  o.box(x, 1, z, x, h, z, 'stem');
+  o.box(x - r, h + 1, z - r, x + r, h + (big ? 2 : 1), z + r, cap);
+  if (big) o.lamp(x + 1.5, h - 2, z + 1.5, 13, teal ? [0.35, 0.95, 0.85] : [1, 0.5, 0.75]);
+};
+
 /** Einrichtungen. Jede bekommt den Baukasten und den Raum; Rückgabe: { find: Weltpunkt einer Truhe } */
 export const KINDS = {
   /** Säulenhalle mit Tüchern */
@@ -392,6 +403,19 @@ export const KINDS = {
       }
     for (const [x, z] of o.edge(q)) if (o.rnd(x, 36, z) < 0.05) o.set(x, 1, z, o.t.crystal || 'crystal_amber');
     o.props(q, 0.05);
+  },
+
+  /** Pilzwald: hohe Pilze mit leuchtendem Hut über den Köpfen, dazwischen kleine */
+  fungi(o, q) {
+    for (let i = 0; i < 44; i++) {
+      const x = q.x + round((o.rnd(q.x + i, 71, q.z) - 0.5) * 2 * q.hx),
+        z = q.z + round((o.rnd(q.x, 72, q.z + i) - 0.5) * 2 * q.hz);
+      // unter den hohen steht nur der Stiel im Weg
+      const tall = o.get(x, HALL_H + 2, z) === 0 && o.rnd(x, 73, z) < 0.7;
+      if (o.clear(x, z, tall ? 3 : 4)) toadstool(o, x, z, tall ? HALL_H + 1 : 2 + floor(o.rnd(x, 74, z) * 2));
+    }
+    for (const [x, z] of o.edge(q)) if (o.rnd(x, 75, z) < 0.16) o.set(x, 1, z, 'mushroom_red');
+    o.props(q, 0.06);
   },
 
   /** Lager der Bewohner: Zelte um eine Glut */

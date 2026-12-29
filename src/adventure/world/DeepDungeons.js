@@ -1,5 +1,5 @@
 /**
- * Die neun tiefen Dungeons für hohe Level. Alle haben denselben Weg – Vorraum, Fallengang, große Halle mit vier Runensteinen,
+ * Die zehn tiefen Dungeons für hohe Level. Alle haben denselben Weg – Vorraum, Fallengang, große Halle mit vier Runensteinen,
  * Tor, Thronsaal –, aber jede Art eine eigene Halle, vom Irrgarten bis zu den schwebenden Felsen der Leere. Vom Fallengang und
  * von der Halle gehen vier Nebenräume mit Truhen ab, vom Fallengang führt außerdem eine lose Mauer in eine Geheimkammer.
  * Fallen, Runen und Tor bedient der Host (DeepHost.js).
@@ -21,6 +21,7 @@ export const RUNE_BASE = ['obsidian', 'glowrock'];
 
 export const DEEP = [
   { key: 'maze', name: 'Labyrinth des Minotaurus', from: 23, deep: true, mobs: ['minotaur', 'scorpion', 'lizard', 'bandit'], boss: 'minotaur', bossName: 'Minotaurenfürst', kinds: ['store', 'cells', 'pool', 'pillars'], crystal: 'crystal_amber', trap: 'spike', gate: 'fence_metal', secret: 'limestone', light: [1, 0.74, 0.42], wall: ['sandstone', 'limebrick'], floor: ['limestone', 'sandstone'], props: ['hay', 'barrel', 'crate'] },
+  { key: 'garden', name: 'Hexengarten', from: 27, since: 16, deep: true, mobs: ['witch', 'horror', 'werewolf', 'fungus'], boss: 'witch', bossName: 'Hexenmutter', kinds: ['fungi', 'shrine', 'store', 'graves'], crystal: 'crystal_violet', glow: [0.75, 0.5, 1], trap: 'thorn', gate: 'dark_oak_log', secret: 'cobble', light: [0.74, 1, 0.6], wall: ['stonebrick', 'mycelrock'], floor: ['grass', 'dirt'], props: ['mushroom_red', 'barrel', 'cap_pink'] },
   { key: 'frost', name: 'Eiskrypta', from: 31, deep: true, mobs: ['kobold', 'kobold', 'icegiant', 'phantom'], boss: 'icegiant', bossName: 'Eisfürst', kinds: ['grotto', 'shrine', 'pillars', 'store'], crystal: 'crystal_blue', trap: 'ice', gate: 'hpice', secret: 'snow', light: [0.55, 0.82, 1], wall: ['blueice', 'ice'], floor: ['snow', 'permafrost'], props: ['frostcrystal', 'snow', 'crystal_blue'] },
   { key: 'shadow', name: 'Schattenfestung', from: 37, deep: true, mobs: ['knight', 'phantom', 'orc', 'shaman'], boss: 'knight', bossName: 'Schattenfürst', kinds: ['cells', 'shrine', 'pillars', 'store'], crystal: 'crystal_violet', glow: [0.7, 0.45, 1], trap: 'dark', gate: 'fence_metal', secret: 'basalt', light: [0.72, 0.5, 1], wall: ['basalt', 'deepstone'], floor: ['deepstone', 'basalt'], props: ['crystal_violet', 'steel_dark', 'barrel'] },
   { key: 'ember', name: 'Glutschmiede', from: 44, deep: true, mobs: ['flame', 'demon', 'orc', 'lizard'], boss: 'demon', bossName: 'Dämonenfürst', kinds: ['mine', 'store', 'cells', 'pillars'], crystal: 'crystal_amber', glow: [1, 0.5, 0.2], ore: ['iron', 'gold'], trap: 'fire', gate: 'steel_dark', secret: 'scoria', light: [1, 0.45, 0.18], wall: ['scoria', 'basalt'], floor: ['basalt', 'granite'], props: ['steel_dark', 'coal', 'barrel'] },
@@ -276,6 +277,30 @@ const HALLS = {
     for (const [i, x, z] of [[0, 1, 3], [1, 4, 5], [2, 5, 2], [3, 2, 1], [1, 6, 4], [2, 0, 5], [0, 4, 0], [3, 1, 6], [1, 3, 3]]) put(...cell(x, z), i, i === 3 ? 1 : 0);
   },
 
+  /** Hexengarten: zwei Heckenringe mit versetzten Durchgängen um einen Kessel, außen alte Bäume mit violettem Laub */
+  garden({ b, set, box, lamp, traps, at, put }) {
+    const hedge = (x, z) => {
+      const i = abs(x - CX),
+        k = abs(z - CZ),
+        d = hypot(i, k);
+      // innerer Ring: offen in den vier Richtungen, äußerer: offen in den Schrägen
+      return (abs(d - 8.5) < 0.6 && min(i, k) > 2.4) || (abs(d - 14) < 0.6 && abs(i - k) > 4.2);
+    };
+    box(C.x0, 0, C.z0, C.x1, 0, C.z1, (x, y, z) => (abs(hypot(x - CX, z - CZ) - 11.2) < 1.6 && b.rnd(x, 0, z) < 0.8 ? 'gravel' : hypot(x - CX, z - CZ) < 5 ? 'mycel' : undefined));
+    box(C.x0, 1, C.z0, C.x1, 3, C.z1, (x, y, z) => (hedge(x, z) && (y < 3 || b.rnd(x, 5, z) < 0.55) ? (b.rnd(x, y, z) < 0.12 ? 'leaves_jacaranda' : 'leaves_dark_oak') : undefined));
+    // Kessel über der Glut
+    box(CX - 1, 1, CZ - 1, CX + 1, 3, CZ + 1, (x, y, z) => (y === 1 ? (abs(x - CX) + abs(z - CZ) === 2 ? 'steel_dark' : 'magmarock') : x === CX && z === CZ ? (y === 3 ? 'crystal_teal' : 'steel_dark') : 'steel_dark'));
+    lamp(CX, 5, CZ, 22, [0.45, 1, 0.55]);
+    for (const [x, z] of [[-17, 7], [17, -7], [7, 17], [-7, -17]].map(([i, k]) => [CX + i, CZ + k])) {
+      box(x, 1, z, x, 11, z, 'dark_oak_log');
+      box(x - 3, 9, z - 3, x + 3, 12, z + 3, (X, y, Z) => (hypot(X - x, (y - 10.4) * 1.3, Z - z) < 3.3 && b.get(X, y, Z) === 0 ? (b.rnd(X, y, Z) < 0.8 ? 'leaves_jacaranda' : undefined) : undefined));
+      lamp(x - 2 * Math.sign(x - CX), 5, z - 2 * Math.sign(z - CZ), 16, [0.8, 0.55, 1]);
+    }
+    for (const [x, z] of [[-11, 0], [11, 0], [0, 11], [0, -11]]) traps.push({ ...at(CX + x, 1, CZ + z), r: 2.2, at: abs(x * 2 + z) % 4, every: 4.4 });
+    for (const [x, z] of [[-17, -8], [17, 8], [-8, 17], [8, -17]]) b.hang(CX + x, CZ + z, 8, 18);
+    for (const [i, x, z, e] of [[0, 0, 5, 0], [1, -5, -1, 0], [2, 11, 3, 0], [3, -11, 4, 0], [3, 3, -11, 0], [0, 17, 12, 0], [2, -12, -17, 1], [1, 2, 18, 0]]) put(CX + x, CZ + z, i, e);
+  },
+
   /** Eishalle: gewaltige Pfeiler, gefrorener See in der Mitte, Zapfen an der Decke */
   frost({ b, set, box, lamp, put }) {
     box(C.x0, 0, C.z0, C.x1, 0, C.z1, (x, y, z) => (hypot(x - CX, z - CZ) < 14 + b.rnd(x, 0, z) ? 'ice' : undefined));
@@ -482,6 +507,16 @@ const THRONES = {
     box(cx - 13, 0, cz - 13, cx + 13, 0, cz + 13, (x, y, z) => (hypot(x - cx, z - cz) < 11.5 ? (b.rnd(x, 0, z) < 0.2 ? 'gravel' : 'sand') : hypot(x - cx, z - cz) < 12.5 ? 'limebrick' : undefined));
     // Hörner über dem Thron
     for (const k of [-1, 1]) for (const [y, z] of [[10, 1], [10, 2], [11, 3], [11, 4], [12, 5], [13, 5], [14, 4]]) box(X, y, cz + k * z, X, y, cz + k * z, 'marble');
+  },
+  garden({ b, set, box, lamp, cx, cz, X }) {
+    // Wiese im Pilzkreis: Auf Grün sieht man die roten Kreise des Hexenrings. Über dem Thron eine Mondsichel
+    box(cx - 13, 0, cz - 13, cx + 13, 0, cz + 13, (x, y, z) => {
+      const d = hypot(x - cx, z - cz);
+      return abs(d - 12.4) < 0.6 ? 'cap_teal' : d < 12 ? 'grass' : undefined;
+    });
+    box(X, 6, cz - 5, X, BOSS_H, cz + 5, (x, y, z) => (hypot(y - 11, z - cz) < 5.2 ? (hypot(y - 12, z - cz - 2) >= 4.1 ? 'crystal_amber' : 'obsidian') : undefined));
+    for (const k of [-1, 1]) for (let y = 2; y <= 6; y++) set(X, y, cz + k * 7, 'leaves_dark_oak');
+    lamp(X + 3, 11, cz, 22, [1, 0.85, 0.5]);
   },
   frost({ b, set, box, cx, cz, X }) {
     box(cx - 13, 0, cz - 13, cx + 13, 0, cz + 13, (x, y, z) => (hypot(x - cx, z - cz) < 11 + b.rnd(x, 1, z) * 1.5 ? 'blueice' : undefined));

@@ -5,26 +5,28 @@
  */
 import { plateau, Plot, WARM } from './Houses.js';
 import { DEEP, DEEP_F, deepDungeon } from './DeepDungeons.js';
-import { Rooms, KINDS, ROOM_H, BOSS_H, BOSS_HALF, HALL_H } from './Rooms.js';
+import { Rooms, KINDS, toadstool, ROOM_H, BOSS_H, BOSS_HALF, HALL_H } from './Rooms.js';
 import { mobBody } from '../Rules.js';
 
 const { abs, max, min, floor, hypot } = Math;
 
 /**
  * from: ab diesem Level, mobs: Bewohner, boss: Art des Endgegners, wall/floor: Blöcke [Hauptblock, Beimischung],
- * cave: Höhlen statt gemauerter Räume, kinds: Einrichtungen (Rooms.js), secret: lose Mauer der Geheimkammer
+ * since: erst in dieser Version dazugekommen (themeFor), cave: Höhlen statt gemauerter Räume, kinds: Einrichtungen (Rooms.js), secret: lose Mauer der Geheimkammer
  */
 export const THEMES = [
   { key: 'slum', name: 'Verfallene Unterstadt', from: 1, mobs: ['slime', 'goblin', 'spider'], boss: 'goblin', bossName: 'Goblin-Häuptling', wall: ['stonebrick', 'cobble'], floor: ['cobble', 'gravel'], props: ['barrel', 'crate'], kinds: ['cells', 'pool', 'store', 'pillars', 'gallery'], secret: 'stone', crystal: 'crystal_teal' },
   { key: 'spider', name: 'Spinnengewölbe', from: 4, mobs: ['spider', 'spider', 'slime'], boss: 'spider', bossName: 'Spinnenkönigin', wall: ['limestone', 'cobble'], floor: ['limestone', 'gravel'], props: ['mushroom_red', 'cloth_white'], cave: 0.65, kinds: ['nest', 'grotto', 'pool', 'nest', 'pillars'], secret: 'cobble', crystal: 'crystal_amber' },
   { key: 'goblin', name: 'Goblinlager', from: 6, mobs: ['goblin', 'archer', 'shaman'], boss: 'shaman', bossName: 'Goblin-Oberschamane', wall: ['stone', 'cobble'], floor: ['dirt', 'gravel'], props: ['crate', 'hay', 'barrel'], cave: 0.8, kinds: ['camp', 'mine', 'store', 'grotto', 'gallery'], secret: 'planks_dark', crystal: 'crystal_teal', ore: ['iron', 'coal'] },
+  { key: 'fungus', name: 'Pilzgrotte', from: 8, since: 16, mobs: ['fungus', 'fungus', 'slime', 'spider'], boss: 'fungus', bossName: 'Pilzkönig', wall: ['mycelrock', 'stone'], floor: ['mycel', 'dirt'], props: ['mushroom_red', 'cap_pink', 'cap_teal'], cave: 1, kinds: ['fungi', 'pool', 'fungi', 'grotto', 'shrine'], secret: 'cobble', crystal: 'crystal_teal', glow: [0.4, 1, 0.85], light: [0.8, 0.95, 0.85] },
   { key: 'troll', name: 'Trollschlucht', from: 10, mobs: ['troll', 'wolf', 'goblin'], boss: 'troll', bossName: 'Trollkönig', wall: ['granite', 'stone'], floor: ['stone', 'gravel'], props: ['dark_oak_log', 'cobble'], cave: 1, kinds: ['grotto', 'camp', 'pool', 'mine', 'shrine'], secret: 'stone', crystal: 'crystal_amber', ore: ['copper', 'silver'] },
   { key: 'orc', name: 'Orkhöhlen', from: 14, mobs: ['orc', 'orc', 'shaman', 'wolf'], boss: 'orc', bossName: 'Ork-Kriegsfürst', wall: ['granitebrick', 'granite'], floor: ['granite', 'cobble'], props: ['barrel', 'crate', 'steel_dark'], cave: 0.5, kinds: ['camp', 'cells', 'mine', 'gallery', 'store'], secret: 'granite', crystal: 'crystal_pink', ore: ['iron', 'gold'] },
   { key: 'rune', name: 'Runenhalle', from: 18, mobs: ['golem', 'phantom', 'spider'], boss: 'golem', bossName: 'Runengolem', wall: ['limebrick', 'marble'], floor: ['marble', 'limestone'], props: ['crystal_blue', 'crystal_violet'], kinds: ['shrine', 'pillars', 'gallery', 'pool', 'cells'], secret: 'limestone', crystal: 'crystal_blue', glow: [0.45, 0.6, 1] },
   ...DEEP,
 ];
-export const themeFor = (level, roll) => {
-  const l = THEMES.filter((t) => t.from <= level).slice(-3);
+/** old: Dungeon liegt, wo in einer älteren Welt schon jemand war. Dort gibt es nur die Arten von damals, sonst sähe er plötzlich anders aus */
+export const themeFor = (level, roll, old = false) => {
+  const l = THEMES.filter((t) => t.from <= level && !(old && t.since)).slice(-3);
   return l[floor(roll * l.length) % l.length];
 };
 
@@ -83,7 +85,7 @@ function layout(r, main, extra) {
 
 export function dungeon(b, r, g, level) {
   const s = b.site,
-    t = themeFor(level, r(1)),
+    t = THEMES.find((o) => o.key === s.theme) || themeFor(level, r(1)),
     F = t.deep ? DEEP_F : FLOOR,
     mix = (list, x, y, z) => (b.rnd(x, y, z, 5) < 0.25 ? list[1] : list[0]);
   s.name = t.name;
@@ -356,6 +358,15 @@ const BOSS_ROOMS = {
       }
     });
     o.props(q, 0.35, 2);
+  },
+  fungus(o, q) {
+    rim(o, q, (x, z, u) => toadstool(o, x, z, abs(u) > 9 ? 9 : 8));
+    // ruhiger grauer Kampfplatz: Darauf sieht man die roten Kreise des Hexenrings
+    o.box(q.x - 13, 0, q.z - 13, q.x + 13, 0, q.z + 13, (x, y, z) => {
+      const d = hypot(x - q.x, z - q.z);
+      return abs(d - 12.4) < 0.6 ? 'cap_teal' : d < 12 ? (o.rnd(x, 1, z) < 0.2 ? 'gravel' : 'stone') : undefined;
+    });
+    o.props(q, 0.3);
   },
   troll(o, q) {
     // Felsbrocken und entwurzelte Stämme

@@ -7,6 +7,7 @@ const REACH = 3.2;
 /** Fallen: Farbe der Zacken bzw. Flammen, Funken, Anzahl */
 const TRAPS = {
   spike: { color: '#b9b2a4', spark: '#e8dcc0', n: 9, high: 1.5 },
+  thorn: { color: '#5f8a34', spark: '#c8ff7a', n: 11, high: 1.7 },
   ice: { color: '#8fdcff', spark: '#d8f4ff', n: 9, high: 1.7, glow: true },
   dark: { color: '#5a2f9a', spark: '#b98aff', n: 9, high: 1.6, glow: true },
   fire: { color: '#ff7a2a', spark: '#ffd060', n: 11, high: 2.3, glow: true },
@@ -20,6 +21,7 @@ const TRAPS = {
 const mood = (light, col, fog, density) => ({ light, col: Color3.FromHexString(col), fog: Color3.FromHexString(fog), density });
 const MOODS = {
   maze: mood(0.42, '#ffdfae', '#2a1c0e', 0.024),
+  garden: mood(0.46, '#d2f0b4', '#122212', 0.022),
   frost: mood(0.5, '#c4e6ff', '#0f2c48', 0.02),
   shadow: mood(0.4, '#cdb6ff', '#170d2a', 0.022),
   ember: mood(0.56, '#ffb98a', '#2c0f06', 0.02),
@@ -29,6 +31,7 @@ const MOODS = {
   storm: mood(0.46, '#d6e6ff', '#141c2c', 0.02),
   void: mood(0.44, '#dcc0ff', '#16062a', 0.02),
   spider: mood(0.36, '#e6ecd2', '#12160f', 0.024),
+  fungus: mood(0.42, '#cdeee0', '#12222a', 0.022),
   goblin: mood(0.36, '#ffd9a0', '#1a120a', 0.022),
   orc: mood(0.38, '#ffc49a', '#20100a', 0.022),
   rune: mood(0.42, '#cfd6ff', '#10142c', 0.02),

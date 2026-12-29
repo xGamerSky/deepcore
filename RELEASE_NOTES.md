@@ -1,5 +1,16 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.16.0 – Pilzgrotte, Hexengarten und Werwölfe**
+
+- **Pilzgrotte (ab Level 8):** Ein neuer Dungeon mit haushohen, leuchtenden Pilzen. Am Ende wartet der Pilzkönig
+- **Hexengarten (ab Level 27):** Ein großer Dungeon mit Heckenringen, Dornenfallen, Runenrätsel und der Hexenmutter als Endgegnerin
+- **Pilzlinge:** Sie ziehen ab Level 7 in kleinen Gruppen durch Wälder und Sümpfe und vergiften euch
+- **Werwölfe:** Ab Level 20 jagen sie nachts. Sie sind schnell und stürmen aus der Entfernung auf euch zu
+- **Moorhexen:** Ab Level 24 werfen sie in Sümpfen und dunklen Wäldern mit Gift
+- **Neuer Angriff Hexenring:** Pilzkönig und Hexenmutter lassen zwei Ringe um sich aufleuchten. Stellt euch zwischen die Ringe oder lauft ganz hinaus
+- **Eure Welten bleiben, wie sie sind:** In bestehenden Welten entstehen die neuen Dungeons nur weiter draußen, wo noch niemand war. Pilzlinge, Werwölfe und Moorhexen tauchen auch dort sofort auf
+- Alle Mitspieler brauchen 0.16.0, um zusammen zu spielen
+
 **Neu in 0.15.1 – Gemeinsam wird es wirklich schwerer**
 
 - **Mehr Gegner für Gruppen:** In Goblinhütten, Goblindörfern und Orkdörfern warten mehr Gegner, je mehr von euch dabei sind. Bisher war es in Dörfern zu dritt oder viert noch leichter als allein

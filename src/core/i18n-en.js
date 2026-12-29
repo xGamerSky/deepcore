@@ -115,6 +115,7 @@ Alle Tiere, die ich kenne, laufen schon mit dir.|All the animals I know already 
 Verfallene Unterstadt|Ruined Undercity
 Spinnengewölbe|Spider Vault
 Goblinlager|Goblin Camp
+Pilzgrotte|Mushroom Grotto
 Trollschlucht|Troll Gorge
 Orkhöhlen|Orc Caves
 Runenhalle|Hall of Runes
@@ -283,6 +284,7 @@ Er möchte sich bei dir bedanken|He would like to thank you
 Beute des Lagers|Camp loot
 „Ohne dich wäre ich verloren gewesen!“|"Without you I would have been lost!"
 Labyrinth des Minotaurus|Labyrinth of the Minotaur
+Hexengarten|Witch Garden
 Eiskrypta|Ice Crypt
 Schattenfestung|Shadow Fortress
 Glutschmiede|Ember Forge
@@ -2804,6 +2806,12 @@ Ork-Krieger|Orc warrior
 Ork-Kriegsfürst|Orc warlord
 Steingolem|Stone golem
 Runengolem|Rune golem
+Pilzling|Shroomling
+Pilzkönig|Mushroom king
+Werwolf|Werewolf
+Rudelführer|Pack leader
+Moorhexe|Bog witch
+Hexenmutter|Mother of witches
 Giftkröte|Poison toad
 Krötenmutter|Toad mother
 Wegelagerer|Highwayman

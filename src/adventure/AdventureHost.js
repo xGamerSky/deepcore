@@ -904,6 +904,12 @@ export class AdventureHost {
       }
     } else if (k === 'rift') for (let i = 0; i < mv.n; i++) ring(yaw, 1 + i * mv.gap, mv.r, i * mv.lag);
     else if (k === 'cross') for (let i = 0; i < mv.n; i++) for (let j = 0; j < 4; j++) ring(yaw + (j * Math.PI) / 2, 1 + i * mv.gap, mv.r, i * mv.lag);
+    else if (k === 'ring')
+      for (let i = 0; i < mv.n; i++) {
+        const a = mv.r + 0.1 + i * mv.gap,
+          n = Math.ceil((6.283 * (bodyOf(m).r + a)) / (mv.r * 1.6));
+        for (let j = 0; j < n; j++) ring(yaw + (j * 6.283) / n, a, mv.r, i * mv.lag);
+      }
     else if (k === 'breath') for (let i = 0; i < mv.n; i++) for (let j = 0; j <= i; j++) ring(yaw + (i ? (j / i - 0.5) * 0.85 : 0), 1 + i * mv.gap, mv.r + i * 0.3, i * mv.lag);
     else if (k === 'volley') Object.assign(m.cast, { x: pl.p[0], y: pl.p[1] + 1.1, z: pl.p[2] });
     else if (k === 'charge') this.fx.push(['lane', r2(m.x), r2(m.y), r2(m.z), r2(yaw), mv.len, r2(R), mv.wind, m.id]);

@@ -56,6 +56,98 @@ const horror = () => {
   return m;
 };
 
+// ------------------------------------------------------------------ Wald, Nacht, Moor
+/** Pilzling: kurzer Stiel mit Gesicht, darüber ein breiter Hut mit Tupfen */
+const fungus = (cap, dark, spot, skin, skin2) => {
+  const m = biped({
+    s: 0.92, b: 1.25, arm: 0.95, skin, skin2, cloth: skin, pants: skin2, boots: skin2,
+    torso: [
+      [0.52, 0.07, 0.38, 0, 0.93, 0, '#fff6df', { kind: 'feather', bot: [0.86, 0.86] }],
+      ...[[-0.13, 0.72], [0.1, 0.66], [0.02, 0.82]].map(([x, y]) => [0.07, 0.05, 0.02, x, y, -0.145, skin2, { kind: 'flat' }]),
+    ],
+    head: [
+      [0.36, 0.24, 0.32, 0, 1.06, -0.02, skin, { kind: 'skin', eyes: true, es: 0.06, ey: 0.5, sclera: '#ffe9a0', iris: '#2a1010', brow: skin2 }],
+      [0.13, 0.03, 0.02, 0, 0.985, -0.185, '#3a1c1c', { kind: 'flat' }],
+      [0.72, 0.05, 0.72, 0, 1.16, 0, '#f3dfb8', { kind: 'feather' }],
+      [0.9, 0.13, 0.9, 0, 1.23, 0, cap, { kind: 'skin', c2: dark, at: 0.8, top: [0.84, 0.84], b: 0.06 }],
+      [0.68, 0.14, 0.68, 0, 1.35, 0, cap, { kind: 'skin', top: [0.55, 0.55], b: 0.06 }],
+      ...[[-0.22, 1.32, -0.24, 0.12], [0.2, 1.31, -0.27, 0.09], [0.02, 1.41, -0.12, 0.13], [0.27, 1.32, 0.08, 0.13], [-0.25, 1.33, 0.14, 0.1], [0.06, 1.36, 0.26, 0.12]].map(([x, y, z, k]) => [k, 0.05, k, x, y, z, spot, { kind: 'skin', top: [0.7, 0.7] }]),
+    ],
+  });
+  m.body.splice(2, 4);
+  return m;
+};
+
+const claws = [-0.045, 0, 0.045].map((x) => [0.025, 0.05, 0.13, x, 0.39, -0.11, BONE, { kind: 'horn', front: [0.25, 0.3], r: [0.35, 0, 0] }]);
+/** Werwolf: aufrecht, breite Schultern, Wolfskopf mit Mähne, zerrissene Hose */
+const werewolf = () => {
+  const F = '#5d5650',
+    D = '#35302e',
+    m = biped({
+      s: 1.68, b: 1.28, arm: 1.4, kind: 'fur', skin: F, skin2: D, cloth: F, pants: '#4a4458', boots: D, right: claws, left: claws,
+      torso: [
+        [0.6, 0.2, 0.4, 0, 0.95, 0.04, D, { kind: 'fur', top: [0.75, 0.8] }],
+        [0.3, 0.3, 0.05, 0, 0.78, -0.14, '#8d7f6c', { kind: 'fur', bot: [0.7, 1] }],
+        ...[0.98, 0.84, 0.7].map((y, i) => [0.12, 0.2 - i * 0.03, 0.14, 0, y, 0.18, D, { kind: 'fur', top: [0.2, 0.3], r: [-0.6, 0, 0] }]),
+        ...M([0.02, 0.2, 0.05, 0.13, 0.8, -0.165, '#8a2a22', { kind: 'flat', r: [0, 0, 0.35] }]),
+      ],
+      head: [
+        [0.31, 0.28, 0.28, 0, 1.11, -0.08, F, { kind: 'fur', eyes: true, es: 0.05, ey: 0.44, sclera: '#ffd84a', iris: '#1a0c04', brow: D, top: [0.85, 0.9] }],
+        [0.17, 0.11, 0.24, 0, 1.08, -0.3, F, { kind: 'fur', front: [0.8, 0.85] }],
+        [0.13, 0.04, 0.19, 0, 1.015, -0.28, '#7a1f1c', { kind: 'skin' }],
+        [0.15, 0.05, 0.21, 0, 0.975, -0.26, '#8d7f6c', { kind: 'fur', r: [-0.2, 0, 0] }],
+        [0.075, 0.05, 0.04, 0, 1.125, -0.425, '#191210', { kind: 'flat' }],
+        ...M([0.024, 0.07, 0.024, 0.06, 1.01, -0.39, '#fff6e0', { kind: 'horn', bot: [0.2, 0.2] }]),
+        ...M([0.02, 0.05, 0.02, 0.055, 1.02, -0.32, '#fff6e0', { kind: 'horn', bot: [0.2, 0.2] }]),
+        ...M([0.1, 0.2, 0.06, 0.12, 1.31, -0.03, D, { kind: 'fur', inner: '#a8705a', top: [0.12, 0.5], r: [-0.15, 0, -0.22] }]),
+        ...M([0.08, 0.24, 0.16, 0.17, 1.03, 0.02, D, { kind: 'fur', bot: [0.25, 0.4], r: [0, 0, 0.18] }]),
+      ],
+    });
+  m.tail = { at: [0, 0.95, 0.25], parts: scale([[0.12, 0.12, 0.3, 0, 0.5, 0.23, F, { kind: 'fur', r: [0.55, 0, 0] }], [0.17, 0.17, 0.34, 0, 0.35, 0.44, D, { kind: 'fur', r: [0.65, 0, 0], back: [0.3, 0.3] }]], 1.68) };
+  m.body.splice(4, 2);
+  return m;
+};
+
+const crook = [
+  [0.05, 1.2, 0.05, 0, 0.62, -0.05, '#4a3524', { kind: 'horn' }],
+  [0.045, 0.2, 0.045, -0.06, 1.28, -0.05, '#4a3524', { kind: 'horn', r: [0, 0, 0.5] }],
+  [0.04, 0.16, 0.04, -0.03, 1.42, -0.05, '#5a4330', { kind: 'horn', r: [0, 0, -0.7] }],
+  [0.12, 0.15, 0.12, 0.005, 1.27, -0.05, '#a6ff5a', { kind: 'crystal', glow: true, top: [0.5, 0.5], bot: [0.5, 0.5] }],
+];
+/** Hexe: bodenlanges Kleid, Umhang, krumme Nase und ein Spitzhut mit geknickter Spitze */
+const witch = () => {
+  const C = '#46325e',
+    D = '#2c1f3e',
+    S = '#94b060',
+    S2 = '#6e8842',
+    m = biped({
+      s: 1.42, b: 0.98, arm: 0.95, skin: S, skin2: S2, cloth: C, pants: D, boots: '#241a18', right: crook,
+      torso: [
+        [0.52, 0.34, 0.44, 0, 0.36, 0.01, C, { kind: 'feather', c2: D, at: 0.75, top: [0.72, 0.72] }],
+        [0.6, 0.14, 0.5, 0, 0.14, 0.01, D, { kind: 'feather', top: [0.88, 0.88] }],
+        [0.48, 0.1, 0.34, 0, 0.94, 0.02, D, { kind: 'feather', top: [0.8, 0.8] }],
+        [0.46, 0.76, 0.05, 0, 0.56, 0.19, D, { kind: 'feather', top: [0.8, 1], r: [-0.08, 0, 0] }],
+        [0.05, 0.07, 0.04, 0, 0.87, -0.16, '#a6ff5a', { kind: 'crystal', glow: true }],
+        ...M([0.09, 0.11, 0.07, 0.17, 0.55, -0.17, '#8a5a34', { kind: 'horn' }]),
+      ],
+      head: [
+        [0.28, 0.27, 0.27, 0, 1.09, -0.03, S, { kind: 'skin', eyes: true, es: 0.05, ey: 0.42, sclera: '#fff2a0', iris: '#2a1040', brow: '#4c5f2c', bot: [0.7, 0.8] }],
+        [0.06, 0.06, 0.17, 0, 1.05, -0.23, S2, { kind: 'skin', front: [0.45, 0.5], r: [0.35, 0, 0] }],
+        [0.09, 0.08, 0.08, 0, 0.955, -0.13, S2, { kind: 'skin', bot: [0.5, 0.6], r: [-0.3, 0, 0] }],
+        [0.12, 0.02, 0.02, 0, 1.0, -0.15, '#33401c', { kind: 'flat' }],
+        ...M([0.09, 0.36, 0.12, 0.155, 0.98, 0.02, '#b9b4a6', { kind: 'fur', bot: [0.4, 0.5] }]),
+        [0.26, 0.36, 0.07, 0, 0.98, 0.13, '#b9b4a6', { kind: 'fur', bot: [0.5, 0.6] }],
+        [0.66, 0.045, 0.66, 0, 1.235, -0.01, D, { kind: 'feather' }],
+        [0.33, 0.17, 0.33, 0, 1.33, 0, C, { kind: 'feather', top: [0.72, 0.72] }],
+        [0.345, 0.05, 0.345, 0, 1.275, 0, '#c79a3a', { kind: 'flat' }],
+        [0.22, 0.18, 0.22, 0, 1.48, 0.03, C, { kind: 'feather', top: [0.6, 0.6], r: [0.2, 0, 0] }],
+        [0.12, 0.2, 0.12, 0, 1.6, 0.12, D, { kind: 'feather', top: [0.2, 0.2], r: [0.95, 0, 0] }],
+      ],
+    });
+  m.body.splice(4, 2);
+  return m;
+};
+
 // ------------------------------------------------------------------ Wüste, Savanne
 const scorpion = (c, dark, sting) => ({
   body: [
@@ -359,6 +451,12 @@ export const crown = (y, w, c, s = 1) => [[0, -w], [-w, 0], [w, 0], [0, w], [-w 
 
 const LEADERS = {
   toad: () => toad('#7a5aa8', '#4c3474', '#d8c0e8', '#ff9a3a'),
+  fungus: () => {
+    const m = fungus('#7b3fb0', '#52247c', '#ffe07a', '#e6d9ee', '#a78fbe');
+    return { ...m, head: { ...m.head, parts: [...m.head.parts, ...scale(crown(1.44, 0.17, '#ffd24a'), 0.92)] } };
+  },
+  werewolf: () => chief(werewolf(), { '#5d5650': '#c9c6c2', '#35302e': '#77747a', '#8d7f6c': '#efe9df', '#4a4458': '#5a1f24', '#ffd84a': '#ff5a4a' }, { body: scale(pads('#6a5a4a', 1.3), 1.68) }),
+  witch: () => chief(witch(), { '#46325e': '#6a1f3a', '#2c1f3e': '#2a0f1c', '#94b060': '#b7a7c8', '#6e8842': '#8a78a0', '#a6ff5a': '#ff5ad0', '#b9b4a6': '#e9e4f0' }, { body: scale(pads('#8a7a5a', 0.95, false), 1.42) }),
   bandit: () => chief(bandit(), { '#4f3f34': '#2f2a3c', '#8a2f28': '#c79a3a', '#6e2620': '#6a2a8a', '#6e5238': '#8a7a5a' }, { body: scale(pads('#8a7a5a', 1.15), 1.2), head: scale([[0.05, 0.3, 0.09, 0.15, 1.42, 0.06, '#e8e0c8', { kind: 'feather', top: [0.3, 0.4], r: [-0.4, 0, -0.35] }]], 1.2) }),
   kobold: () => chief(kobold(), { '#7fb4d8': '#8f9be0', '#4f86b0': '#5a62b0', '#e9eef2': '#3f4a78', '#c4efff': '#e0b8ff', '#a6e6ff': '#d49aff', '#8a9aa8': '#4a5488' }, { body: [[0.12, 0.14, 0.06, 0, 0.8, -0.17, '#d49aff', { kind: 'crystal', glow: true }]] }),
   scorpion: () => scorpion('#8f2f2c', '#4a1a1e', '#ffb02e'),
@@ -375,6 +473,9 @@ const LEADERS = {
 export const WILD_MODELS = Object.fromEntries(
   Object.entries({
     toad: { stride: 5, make: () => toad('#6f8f3a', '#46611f', '#d8d08e', '#b6e84a') },
+    fungus: { stride: 5.4, make: () => fungus('#c8452e', '#8f2a1c', '#fff2dc', '#ecdcb8', '#b89a6c') },
+    werewolf: { stride: 4, make: werewolf },
+    witch: { stride: 4, make: witch },
     horror: { stride: 3.6, make: horror },
     scorpion: { stride: 6, make: () => scorpion('#c08a42', '#6e4522', '#b6ff4a') },
     lizard: { stride: 4.4, make: lizard },

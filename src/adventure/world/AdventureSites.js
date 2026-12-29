@@ -37,6 +37,25 @@ export const usedTiles = (terrain) => [
       .map(([cx, , cz]) => usedKey(cx * 16, cz * 16)),
   ),
 ];
+/**
+ * So weit von der Mitte (m) kann in einer Welt von vor 0.16.0 schon jemand gewesen sein: gebaute oder gegrabene Stellen, besuchte
+ * Siedlungen, Ziele von Aufträgen und geräumte Orte, dazu ein guter Tagesmarsch. Bis dorthin behalten die Dungeons ihre Art.
+ */
+export const knownRadius = ({ terrain, heroes, meta }) => {
+  let far = 0;
+  const at = (x, z) => Number.isFinite(x + z) && (far = Math.max(far, Math.hypot(x, z))),
+    key = (k) => at(...String(k).split(',').map(Number));
+  for (const k of Object.keys(terrain || {})) {
+    const [cx, , cz] = k.split(',').map(Number);
+    at(cx * 16, cz * 16);
+  }
+  for (const h of Object.values(heroes || {})) {
+    for (const k of Array.isArray(h?.seen) ? h.seen : []) key(k);
+    for (const q of Array.isArray(h?.quests) ? h.quests : []) if (q?.place) at(q.place.x, q.place.z);
+  }
+  for (const k of [...Object.keys(meta?.dungeons || {}), ...Object.keys(meta?.spots || {})]) key(k);
+  return Math.ceil(far) + 900;
+};
 const A = ['Birken', 'Eichen', 'Sonnen', 'Mühl', 'Stein', 'Wolfs', 'Raben', 'Silber', 'Honig', 'Nebel', 'Falken', 'Linden'],
   V = ['dorf', 'hain', 'bach', 'feld', 'furt', 'tal'],
   C = ['fels', 'stein', 'wacht', 'burg', 'trutz'];
@@ -57,10 +76,11 @@ const CAMP_SEEK = 1000;
 const ROUND = ['village', 'dungeon', 'suburb', 'dungeon'];
 
 export class AdventureSites extends Sites {
-  /** used: Felder, auf denen schon gebaut wurde (usedTiles); dort entsteht keine Behausung */
-  constructor(gen, used = []) {
+  /** used: Felder, auf denen schon gebaut wurde (usedTiles); dort entsteht keine Behausung. known: knownRadius */
+  constructor(gen, used = [], known = 0) {
     super(gen, SIZES, { start: [1], large: [1], medium: [1], small: SMALL, lair: [1] });
     this.used = new Set(used);
+    this.known = known;
     this.regions = new Regions(gen.seed);
     this.roads = new Roads(this);
   }
@@ -154,7 +174,7 @@ export class AdventureSites extends Sites {
     const b = new Builder({ kind: def.kind, key: `${x},${z}`, name, size, r: def.r, clear: def.clear ?? def.r + 1, high: def.high, safe: def.safe || 0, tier: def.tier || 0, stage: def.stage || 0, square: !!def.square, level, resident: null, smoke: null, vent: null });
     b.at(x, spot.top, z);
     // dieselbe Zufallszahl wie beim Bau: So ist die Art bekannt, bevor er gebaut ist
-    if (key === 'dungeon') b.site.theme = themeFor(level, r(101)).key;
+    if (key === 'dungeon') b.site.theme = themeFor(level, r(101), Math.hypot(x, z) < this.known).key;
     b.ground = (dx, dz) => g.surfaceTop(x + dx, z + dz) - spot.top;
     b.site.plan = () => {
       def.build(b, (n) => r(100 + n), g, spot);
