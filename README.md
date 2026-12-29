@@ -123,6 +123,10 @@ Alle Tasten lassen sich unter Einstellungen → Tastenbelegung frei ändern. Unt
 | `/ereignis meteorit`, `erdbeben` oder `haendler` (`/event`) | Ein Weltereignis auslösen (nur Host) |
 | `/gib <Material> <Menge>` (`/give`) | Material in den eigenen Rucksack legen, was nicht passt kommt ins gemeinsame Lager. Ohne Menge 100 Stück, höchstens 100.000. Nur der Host, nur im Bergbau |
 | `/lager <Material> <Menge>` (`/storage`) | Material direkt ins gemeinsame Lager legen (für Rakete, Maschinen, Forschung und Mitspieler). Nur der Host, nur im Bergbau |
+| `/geld <Menge>` (`/money`), `/kerne <Menge>` (`/cores`) | Credits oder Energiekerne in die gemeinsame Kasse, auch `/geld 5 mio`. Zählt nicht als verdient. Nur der Host, nur im Bergbau |
+| `/forschung alle` oder `<Name>` (`/research`) | Forschung freischalten, einzelne samt ihren Voraussetzungen. Nur der Host, nur im Bergbau |
+| `/werkzeug alle` oder `<Name>` (`/tool`) | Die besten Werkzeuge oder ein bestimmtes, nur für dich. Nur der Host, nur im Bergbau |
+| `/beschichtung alle` oder `<Name>` (`/coating`) | Beschichtungen bis zu dieser Stufe für die ganze Welt. Nur der Host, nur im Bergbau |
 | `/home` | Zurück zum Startpunkt |
 | `/speichern` (`/save`) | Spiel speichern |
 | `/hilfe` (`/help`) | Alle Befehle anzeigen |

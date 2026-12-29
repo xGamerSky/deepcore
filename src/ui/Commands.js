@@ -9,6 +9,10 @@
 import { language, tr } from '../core/i18n.js';
 import { PLANETS, planetByKey } from '../progression/PlanetManager.js';
 import { RESOURCES } from '../world/BlockRegistry.js';
+import { RESEARCH, RESEARCH_BY_ID } from '../progression/Research.js';
+import { COATINGS } from '../progression/Coatings.js';
+import { TOOLS, KIND_ORDER, maxLevel, toolFor } from '../progression/ToolRegistry.js';
+import { fmt } from '../core/util.js';
 
 const norm = (s) => String(s || '').trim().toLowerCase();
 const currentPlanet = (game) => game.state.meta.planet || 'terra';
@@ -72,20 +76,21 @@ function parseGive(arg) {
   return m ? { q: m.groups.q, n: Math.max(1, Math.min(GIVE_MAX, +m.groups.n.replaceAll('.', '') || 1)) } : { q: s, n: null };
 }
 
-/** Passende Materialien (Name auf Deutsch oder Englisch, Schlüssel): genaue Treffer zuerst, dann Anfänge, dann der Rest */
-function findStuff(q, store) {
+/** Treffer nach Name (Deutsch oder Englisch) oder Schlüssel: genaue zuerst, dann Anfänge, dann der Rest */
+function search(list, q) {
   if (!q) return [];
   const rank = (r) => {
-    const names = [norm(r.name), norm(tr(r.name)), r.key];
+    const names = [norm(r.name), norm(tr(r.name)), norm(r.key || r.id)];
     return names.includes(q) ? 0 : names.some((x) => x.startsWith(q)) ? 1 : names.some((x) => x.includes(q)) ? 2 : 9;
   };
-  return Object.values(RESOURCES)
-    .filter((r) => !store || !r.item) // Ausrüstung (Fackeln, Leitern …) gehört nicht ins gemeinsame Lager
+  return list
     .map((r) => [rank(r), r])
     .filter(([k]) => k < 9)
     .sort((a, b) => a[0] - b[0] || a[1].name.length - b[1].name.length)
     .map(([, r]) => r);
 }
+/** Passende Materialien; store: ohne Ausrüstung (Fackeln, Leitern …), die gehört nicht ins gemeinsame Lager */
+const findStuff = (q, store) => search(Object.values(RESOURCES).filter((r) => !store || !r.item), q);
 
 const giveArgs = (store) => (game, arg) => {
   const { q, n } = parseGive(arg);
@@ -115,6 +120,80 @@ const give = (store) => (game, arg, chat) => {
   }
   game.ui?.refresh();
 };
+
+/** „5000“, „1.000.000“, „2,5 mio“, „1 mrd“ → Zahl (0: keine gültige Angabe) */
+const UNITS = { k: 1e3, tsd: 1e3, m: 1e6, mio: 1e6, mrd: 1e9, b: 1e9 };
+function parseAmount(arg, max) {
+  const m = /^([\d.,]+)\s*(k|tsd|mio|mrd|m|b)?\.?$/.exec(norm(arg));
+  if (!m) return 0;
+  const n = parseFloat(m[1].replace(/[.,](?=\d{3}(?:\D|$))/g, '').replace(',', '.')) * (UNITS[m[2]] || 1);
+  return Math.max(0, Math.min(max, Math.floor(n) || 0));
+}
+
+/** /geld und /kerne: in die gemeinsame Kasse */
+const giveMoney = (key, max, example) => (game, arg, chat) => {
+  if (!game.net.isHost) return chat.note('Diesen Befehl darf nur der Host benutzen.', 'bad');
+  const n = parseAmount(arg, max);
+  if (!n) return chat.note('Wie viel? Zum Beispiel:', 'warn', example);
+  game.host.grantMoney({ [key]: n });
+  chat.note(key === 'credits' ? 'In der gemeinsamen Kasse:' : 'Neue Energiekerne:', 'good', key === 'credits' ? `+${fmt(n)} ¢` : `+${fmt(n)}`);
+  game.ui?.refresh();
+};
+
+const ALL = ['alle', 'alles', 'all'];
+const allWord = () => (language() === 'en' ? 'all' : 'alle');
+/** Vorschläge für Befehle mit „alle“ oder einem Namen aus einer Liste */
+const pickArgs = (list, allDesc, descOf) => (game, arg) => {
+  const open = list(game),
+    hit = arg ? search(open, arg) : open;
+  const out = hit.slice(0, GIVE_LIST).map((r) => ({ value: tr(r.name), label: r.name, desc: descOf(r) }));
+  return open.length && allWord().startsWith(arg) ? [{ value: allWord(), label: allWord(), desc: allDesc }, ...out] : out;
+};
+/** Befehl mit „alle“ oder einem Namen: apply(game, Treffer oder null für alle, chat) */
+const pick = (list, example, apply) => (game, arg, chat) => {
+  if (!game.net.isHost) return chat.note('Diesen Befehl darf nur der Host benutzen.', 'bad');
+  const q = norm(arg),
+    all = ALL.includes(q),
+    hit = all ? null : search(list, q)[0];
+  if (!all && !hit) return chat.note(q ? 'Das gibt es nicht. Zum Beispiel:' : 'Was genau? Zum Beispiel:', q ? 'bad' : 'warn', example);
+  apply(game, hit, chat);
+  game.ui?.refresh();
+};
+
+/** Forschung mit allem, was sie voraussetzt */
+const withNeeds = (r) => [...(r.needs || []).flatMap((n) => withNeeds(RESEARCH_BY_ID[n])), r.id];
+function giveResearch(game, r, chat) {
+  const have = game.state.research,
+    ids = [...new Set(r ? withNeeds(r) : RESEARCH.map((x) => x.id))].filter((id) => !have[id]);
+  if (!ids.length) return chat.note('Das habt ihr schon:', 'warn', r ? tr(r.name) : allWord());
+  game.host.grantResearch(ids);
+  for (const id of r ? ids : []) chat.note('Erforscht:', 'good', tr(RESEARCH_BY_ID[id].name));
+  if (!r) chat.note('Alle Forschungen sind freigeschaltet.', 'good');
+}
+
+function giveTool(game, t, chat) {
+  const pl = game.host.players.get(game.net.localId),
+    have = pl.loadout.tools;
+  // Bohrer zuletzt: Er liegt danach in der Hand
+  const list = (t ? [t] : KIND_ORDER.map((k) => toolFor(k, maxLevel(k))).sort((a, b) => (a.kind === 'power') - (b.kind === 'power'))).filter((x) => (have[x.kind] || 0) < x.level);
+  if (!list.length) return chat.note('Das hast du schon:', 'warn', t ? tr(t.name) : allWord());
+  for (const x of list) {
+    game.host.grantTool(pl, x.kind, x.level);
+    chat.note('Neues Werkzeug:', 'good', tr(x.name));
+  }
+}
+
+function giveCoating(game, c, chat) {
+  c ||= COATINGS.at(-1);
+  if ((game.state.research.coating | 0) >= c.level) return chat.note('Das habt ihr schon:', 'warn', tr(c.name));
+  game.host.grantResearch([], c.level);
+  chat.note('Beschichtungen aufgetragen bis:', 'good', `${tr(c.name)} (${c.hard})`);
+  if ((game.host.players.get(game.net.localId).loadout.tools.power || 0) < maxLevel('power')) chat.note('Zum Abbauen brauchst du dazu den letzten Bohrer:', 'warn', '/werkzeug alle');
+}
+
+const openResearch = (game) => RESEARCH.filter((r) => !game.state.research[r.id]);
+const openTools = (game) => TOOLS.filter((t) => t.level > (game.playerState.tools[t.kind] || 0));
+const openCoatings = (game) => COATINGS.slice(game.state.research.coating | 0);
 
 /** [Name, Beschreibung, Art] */
 const EVENTS = [
@@ -189,6 +268,11 @@ export const COMMANDS = [
   },
   { name: 'gib', en: 'give', mining: true, icon: '🎁', usage: '<Material> <Menge>', desc: 'Material in deinen Rucksack legen (nur Host)', find: giveArgs(false), run: give(false) },
   { name: 'lager', en: 'storage', mining: true, icon: '📦', usage: '<Material> <Menge>', desc: 'Material ins gemeinsame Lager legen, etwa für Rakete und Maschinen (nur Host)', find: giveArgs(true), run: give(true) },
+  { name: 'geld', en: 'money', alias: ['credits'], mining: true, icon: '💰', usage: '<Menge>', desc: 'Credits in die gemeinsame Kasse legen (nur Host)', find: () => [], run: giveMoney('credits', 1e12, '/geld 1000000') },
+  { name: 'kerne', en: 'cores', mining: true, icon: '✦', usage: '<Menge>', desc: 'Energiekerne in die gemeinsame Kasse legen (nur Host)', find: () => [], run: giveMoney('energyCores', 1e6, '/kerne 50') },
+  { name: 'forschung', en: 'research', mining: true, icon: '🔬', usage: '<Name>', desc: 'Forschung freischalten, auch alle auf einmal (nur Host)', find: pickArgs(openResearch, 'Alles freischalten', (r) => r.desc), run: pick(RESEARCH, '/forschung alle', giveResearch) },
+  { name: 'werkzeug', en: 'tool', mining: true, icon: '⛏', usage: '<Name>', desc: 'Werkzeug für dich, auch die besten auf einmal (nur Host)', find: pickArgs(openTools, 'Die besten Werkzeuge', (t) => `Härte ${t.hardness}`), run: pick(TOOLS, '/werkzeug alle', giveTool) },
+  { name: 'beschichtung', en: 'coating', mining: true, icon: '💎', usage: '<Name>', desc: 'Beschichtungen bis zu dieser Stufe auftragen (nur Host)', find: pickArgs(openCoatings, 'Alle Beschichtungen', (c) => `Härte ${c.hard}`), run: pick(COATINGS, '/beschichtung Kernkristall', giveCoating) },
   { name: 'home', desc: 'Zurück zum Startpunkt', run: (game) => game.startRecall() },
   { name: 'speichern', en: 'save', desc: 'Spiel speichern', run: (game) => game.manualSave() },
   {

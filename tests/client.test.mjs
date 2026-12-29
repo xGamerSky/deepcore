@@ -9,7 +9,12 @@ import { COMMANDS, runCommand, suggest } from '../src/ui/Commands.js';
 import { MultiplayerManager } from '../src/multiplayer/MultiplayerManager.js';
 import { tradeable } from '../src/resources/Economy.js';
 import { powerNetworks } from '../src/machines/Power.js';
-import { RESOURCES } from '../src/world/BlockRegistry.js';
+import { readFileSync } from 'node:fs';
+import { RESOURCES, BLOCK_BY_KEY } from '../src/world/BlockRegistry.js';
+import { RESEARCH, setResearch } from '../src/progression/Research.js';
+import { COATINGS } from '../src/progression/Coatings.js';
+import { KIND_ORDER, maxLevel, mineCheck, toolFor } from '../src/progression/ToolRegistry.js';
+import { EN } from '../src/core/i18n-en.js';
 import { createPlayerState, Inventory } from '../src/player/PlayerState.js';
 import { setLanguage, tr } from '../src/core/i18n.js';
 
@@ -153,6 +158,84 @@ test('Material per Befehl: /gib füllt den Rucksack, der Rest und /lager gehen i
   assert.ok(list.some((q) => q.text === '/lager Eisenbarren 50') && list.length <= 8);
   assert.ok(suggest(game, '/gi')[0].more);
   for (const r of Object.values(RESOURCES)) assert.equal(suggest(game, `/gib ${r.name} 3`)[0]?.label, r.name);
+});
+
+test('Geld, Kerne, Forschung, Werkzeug und Beschichtung per Befehl: ohne Kosten, für alle sichtbar, nur vom Host', () => {
+  const s = hostWorld(),
+    g = s.join(1),
+    said = [],
+    chat = { note: (...a) => said.push(a.join(' ')) },
+    st = s.state,
+    eco = st.economy;
+  const ps = createPlayerState('w', { profileId: 'p0', name: 'Host' });
+  const game = { state: st, host: s.host, playerState: ps, net: { isHost: true, localId: 'host' } };
+  const run = (t) => (said.length = 0, runCommand(game, t, chat), said.join(' | '));
+  const sync = () => (s.host.flush(), s.run(0.1), g.pull());
+
+  // Beträge
+  const earned = eco.totalEarned;
+  for (const [t, v] of [['5000', 5000], ['1.000.000', 1e6], ['1,000,000', 1e6], ['2,5 mio', 2.5e6], ['1.5 mio', 1.5e6], ['1 mrd', 1e9], ['10k', 1e4], ['99999999999999', 1e12]]) {
+    const before = eco.credits;
+    run('/geld ' + t);
+    assert.equal(eco.credits - before, v, t);
+  }
+  assert.equal(eco.totalEarned, earned, 'nicht verdient');
+  const cores = eco.energyCores;
+  run('/kerne 50');
+  assert.equal(eco.energyCores, cores + 50);
+  const now = [eco.credits, eco.energyCores].join();
+  for (const t of ['/geld', '/geld abc', '/geld -5', '/geld 0', '/kerne viele', '/geld 1e9', '/geld ,', '/geld .']) assert.match(run(t), /Zum Beispiel/, t);
+  assert.equal([eco.credits, eco.energyCores].join(), now);
+
+  // Forschung: einzeln mit Voraussetzungen, dann alle
+  run('/forschung Raumfahrt');
+  assert.deepEqual(Object.keys(st.research).filter((k) => k !== 'coating').sort(), ['grid1', 'machines1', 'machines2', 'rocketry', 'smelt1']);
+  assert.match(run('/forschung raumfahrt'), /habt ihr schon/);
+  run('/forschung alle');
+  assert.ok(RESEARCH.every((r) => st.research[r.id]));
+
+  // Beschichtung: bis zur Stufe, nie zurück
+  assert.match(run('/beschichtung kernkristall'), /letzten Bohrer/);
+  assert.equal(st.research.coating, 2);
+  assert.match(run('/beschichtung superlegierung'), /habt ihr schon/);
+  assert.equal(st.research.coating, 2);
+  sync();
+  assert.deepEqual(g.state.research, st.research, 'der Mitspieler weiß es auch');
+  assert.equal(g.state.economy.credits, eco.credits);
+
+  // Werkzeuge: der Host vergibt sie, die Antwort kommt wie beim Kauf
+  const tools = s.pl.loadout.tools;
+  s.net.local.length = 0;
+  run('/werkzeug laserbohrer');
+  assert.equal(tools.power, 4);
+  assert.match(run('/werkzeug presslufthammer'), /hast du schon/);
+  assert.equal(tools.power, 4, 'nie schlechter');
+  run('/werkzeug alle');
+  assert.deepEqual({ ...tools }, Object.fromEntries(KIND_ORDER.map((k) => [k, maxLevel(k)])));
+  assert.deepEqual(s.net.local.filter((m) => m.t === 'bought').map((m) => m.toolKind).at(-1), 'power');
+  assert.ok(mineCheck(toolFor('power', tools.power), BLOCK_BY_KEY.ash, 16).ok, 'damit geht das Gestein auf Ignis');
+  assert.equal(s.host.players.get(g.id).loadout.tools.power | 0, 0, 'nur für den, der es eingibt');
+  run('/beschichtung alle');
+  assert.equal(st.research.coating, COATINGS.length);
+
+  // Vorschläge, Unsinn, Mitspieler
+  st.research = {};
+  assert.equal(suggest(game, '/forschung ')[0].text, '/forschung alle');
+  assert.equal(suggest(game, '/beschichtung kern')[0].text, '/beschichtung Kernkristall');
+  assert.equal(suggest(game, '/werkzeug laser')[0].text, '/werkzeug Laserbohrer');
+  for (const t of ['/forschung', '/forschung quatsch', '/werkzeug constructor', '/beschichtung __proto__']) assert.match(run(t), /Zum Beispiel/, t);
+  assert.deepEqual(st.research, {});
+  game.net.isHost = false;
+  for (const t of ['/geld 5', '/kerne 5', '/forschung alle', '/werkzeug alle', '/beschichtung alle']) assert.match(run(t), /nur der Host/, t);
+  assert.deepEqual(st.research, {});
+  setResearch({});
+});
+
+test('Texte der Befehle gibt es auf Englisch', () => {
+  const src = readFileSync(new URL('../src/ui/Commands.js', import.meta.url), 'utf8');
+  const texts = [...src.matchAll(/(?:note\(|\? |: |, )'([^'\n]*[a-zäöüß]{3}[^'\n]*[.:]|<[^']+>|[^'\n]+\(nur Host\))'/g)].map((m) => m[1]);
+  assert.ok(texts.length > 35, String(texts.length));
+  assert.deepEqual(texts.filter((t) => !EN[t]), []);
 });
 
 test('Der Lobby-Server meldet den Host ab: Solange er sich direkt meldet, geht das Spiel weiter', () => {

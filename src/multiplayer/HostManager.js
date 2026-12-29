@@ -2623,6 +2623,34 @@ export class HostManager {
     this.game.snapshots?.requestSave('Forschung');
   }
 
+  // Befehle des Hosts (ui/Commands.js): dieselben Wege wie beim Kauf, nur ohne Kosten
+
+  /** Credits und Energiekerne in die gemeinsame Kasse; zählt nicht als verdient */
+  grantMoney({ credits = 0, energyCores = 0 }) {
+    const eco = this.state.economy;
+    eco.credits += credits;
+    eco.energyCores += energyCores;
+    this.econDirty = true;
+    this.game.snapshots?.requestSave('Befehl');
+  }
+
+  /** Forschungen freischalten und Beschichtungen bis zu einer Stufe auftragen (nie zurücksetzen) */
+  grantResearch(ids, coating = 0) {
+    const st = this.state;
+    for (const id of ids) st.research[id] = 1;
+    if (coating > (st.research.coating | 0)) st.research.coating = coating;
+    setResearch(st.research);
+    this.events.push(['rs', { ...st.research }]);
+    this.game.snapshots?.requestSave('Befehl');
+  }
+
+  /** Einem Spieler ein Werkzeug samt Vorstufen geben */
+  grantTool(pl, kind, level) {
+    pl.loadout.tools[kind] = level;
+    pl.loadout.active = kind;
+    this.reply(pl.id, { t: 'bought', kind: 'tool', toolKind: kind, level });
+  }
+
   /** Maschine ein-/ausschalten und Strom-Vorrang setzen (1 hoch, 2 normal, 3 niedrig) */
   onMachinePower(pl, msg) {
     const m = this.state.machines.get(msg.id);

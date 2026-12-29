@@ -767,6 +767,28 @@ Lava-Schutz ist aus: Lava ist wieder heiß.|Lava protection is off: lava is hot 
 Nur der Host kann den Planeten per Befehl wechseln.|Only the host can switch planets with a command.
 Es startet gerade eine Rakete – warte, bis sie weg ist.|A rocket is launching right now – wait until it is gone.
 <Material> <Menge>|<material> <amount>
+<Menge>|<amount>
+Credits in die gemeinsame Kasse legen (nur Host)|Add credits to the shared account (host only)
+Energiekerne in die gemeinsame Kasse legen (nur Host)|Add energy cores to the shared account (host only)
+Forschung freischalten, auch alle auf einmal (nur Host)|Unlock research, or all of it at once (host only)
+Werkzeug für dich, auch die besten auf einmal (nur Host)|Get a tool, or the best ones at once (host only)
+Beschichtungen bis zu dieser Stufe auftragen (nur Host)|Apply coatings up to this level (host only)
+Alles freischalten|Unlock everything
+Die besten Werkzeuge|The best tools
+Alle Beschichtungen|All coatings
+Diesen Befehl darf nur der Host benutzen.|Only the host can use this command.
+Wie viel? Zum Beispiel:|How much? For example:
+In der gemeinsamen Kasse:|In the shared account:
+Neue Energiekerne:|New energy cores:
+Das gibt es nicht. Zum Beispiel:|That does not exist. For example:
+Was genau? Zum Beispiel:|Which one? For example:
+Das habt ihr schon:|You already have this:
+Das hast du schon:|You already have this:
+Erforscht:|Researched:
+Alle Forschungen sind freigeschaltet.|All research is unlocked.
+Neues Werkzeug:|New tool:
+Beschichtungen aufgetragen bis:|Coatings applied up to:
+Zum Abbauen brauchst du dazu den letzten Bohrer:|To mine with them you also need the last drill:
 Material in deinen Rucksack legen (nur Host)|Put material into your backpack (host only)
 Material ins gemeinsame Lager legen, etwa für Rakete und Maschinen (nur Host)|Put material into the shared storage, e.g. for the rocket and machines (host only)
 Nur der Host kann sich Material geben.|Only the host can spawn material.

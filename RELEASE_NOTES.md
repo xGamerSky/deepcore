@@ -1,5 +1,13 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in 0.14.3 – Noch mehr Befehle**
+
+- **`/geld 5 mio` und `/kerne 50`:** Credits und Energiekerne für die gemeinsame Kasse. In der Statistik zählt das nicht als verdient
+- **`/forschung alle`:** Schaltet alle Forschungen frei. Mit einem Namen nur diese und das, was sie voraussetzt
+- **`/werkzeug alle`:** Gibt dir die besten Werkzeuge. Mit einem Namen nur dieses
+- **`/beschichtung Kernkristall`:** Trägt alle Beschichtungen bis zu dieser Stufe auf, sie gelten für die ganze Welt
+- Alle Befehle gelten im Bergbau und nur für den Host
+
 **Neu in 0.14.2 – Material per Befehl**
 
 - **`/gib Steinziegel 200`:** Legt dem Host Material in den Rucksack. Was nicht hineinpasst, kommt ins gemeinsame Lager
