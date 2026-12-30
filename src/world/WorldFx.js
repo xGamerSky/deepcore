@@ -130,6 +130,7 @@ export class WorldFx {
         if (d < 60 * 60) cand.push({ x: m.x + 0.5, y, z: m.z + 0.5, d: d * 0.6, lava: false, lamp: range });
       }
       for (const l of this.game.siteFx.lampsNear(pos)) cand.push(l);
+      for (const l of this.game.deepFx.lampsNear(pos)) cand.push(l);
       for (const l of this.game.chunks.lavaLightsNear(pos, 26)) cand.push(l);
       cand.sort((a, b) => a.d - b.d);
       this.active = cand.slice(0, LIGHTS);

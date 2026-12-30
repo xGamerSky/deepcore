@@ -194,6 +194,47 @@ part('cart', 'Alte Lore', 'rock', 1.5, 1, 20, '#5b616a', {
   boxes: [[0.08, 0.2, 0.02, 0.92, 0.3, 0.98], [0.04, 0.3, 0, 0.14, 0.86, 1], [0.86, 0.3, 0, 0.96, 0.86, 1], [0.14, 0.3, 0, 0.86, 0.86, 0.1], [0.14, 0.3, 0.9, 0.86, 0.86, 1], [0.14, 0.3, 0.1, 0.86, 0.74, 0.9, 1], [0.16, 0, 0.12, 0.26, 0.22, 0.34], [0.74, 0, 0.12, 0.84, 0.22, 0.34], [0.16, 0, 0.66, 0.26, 0.22, 0.88], [0.74, 0, 0.66, 0.84, 0.22, 0.88]],
 });
 
+// ------------------------------------------------------------------ Die Welt in der Tiefe (seit 0.17, src/world/deep)
+for (const [key, name, c] of [['white', 'Weißer Kristall', '#c9d2e6'], ['green', 'Grüner Kristall', '#9df07a'], ['red', 'Roter Kristall', '#ff6a6a']])
+  part('crystal_' + key, name, 'rock', 2, 1, 12, c, { tiles: [{ t: 'diamond', c }] });
+part('deepmoss', 'Tiefenmoos', 'soil', 0.8, 1, 4, '#3f8f62', { tiles: [{ t: 'grass', c: '#3f8f62' }] });
+part('glowmoss', 'Leuchtmoos', 'soil', 0.8, 1, 6, '#5fe6c0', { tiles: [{ t: 'grass', c: '#5fe6c0' }] });
+part('oldbrick', 'Alter Tiefenziegel', 'rock', 6, 2, 14, '#7f9aa0', { tiles: [{ t: 'stonebrick', c: '#a9ccd2' }] });
+part('oldbrick_dark', 'Dunkler Tiefenziegel', 'rock', 6, 2, 14, '#46545e', { tiles: [{ t: 'stonebrick', c: '#5f7280' }] });
+part('oldgold', 'Goldverzierung', 'rock', 6, 2, 60, '#e2b84a', { tiles: ['goldblock'] });
+// Tropfsteine: von unten und von oben
+part('drip_up', 'Tropfstein', 'rock', 1.5, 1, 6, '#cfc6b4', { shape: 'furniture', drop: 'drip_up', tiles: ['limestone'], boxes: [[0.16, 0, 0.16, 0.84, 0.3, 0.84], [0.27, 0.3, 0.27, 0.73, 0.65, 0.73], [0.39, 0.65, 0.39, 0.61, 1, 0.61]] });
+part('drip_down', 'Tropfstein', 'rock', 1.5, 1, 6, '#cfc6b4', { shape: 'furniture', drop: 'drip_up', tiles: ['limestone'], boxes: [[0.16, 0.7, 0.16, 0.84, 1, 0.84], [0.27, 0.35, 0.27, 0.73, 0.7, 0.73], [0.39, 0, 0.39, 0.61, 0.35, 0.61]] });
+part('glowcap', 'Leuchtpilz', 'plant', 0.1, 1, 3, '#7ff0e0', {
+  shape: 'plant', tiles: [{ t: 'snow', c: '#7ff0e0' }, { t: 'limestone', c: '#e8f4ee' }],
+  boxes: [[0.44, 0, 0.44, 0.56, 0.42, 0.56, 1], [0.28, 0.38, 0.28, 0.72, 0.52, 0.72, 0], [0.36, 0.52, 0.36, 0.64, 0.6, 0.64, 0], [0.14, 0, 0.66, 0.22, 0.2, 0.74, 1], [0.08, 0.18, 0.6, 0.28, 0.27, 0.8, 0], [0.74, 0, 0.2, 0.8, 0.26, 0.26, 1], [0.68, 0.24, 0.14, 0.86, 0.32, 0.32, 0]],
+});
+part('glowvine', 'Leuchtranke', 'plant', 0.1, 1, 3, '#58d8a0', {
+  shape: 'plant', tiles: [{ t: 'blossom', c: '#9dffd8' }, { t: 'leaf', c: '#3f9a6a' }],
+  boxes: [[0.47, 0, 0.47, 0.53, 1, 0.53, 1], [0.34, 0.68, 0.42, 0.48, 0.8, 0.56, 1], [0.52, 0.4, 0.46, 0.68, 0.5, 0.6, 1], [0.4, 0.14, 0.4, 0.6, 0.3, 0.6, 0]],
+});
+/** Verschlossene Tore der Tiefe: Nur Schlüssel oder Rätsel öffnen sie */
+for (const dir of ['n', 'e'])
+  part(`oldgate_${dir}`, 'Altes Tor', 'rock', 1, 1, 0, '#e2b84a', {
+    shape: 'furniture', dir, drop: 'none', unbreakable: true, tiles: ['metal_dark', 'goldblock'],
+    boxes: [...[0.06, 0.29, 0.52, 0.75].map((x) => [x, 0, 0.42, x + 0.19, 1, 0.58]), [0, 0.12, 0.38, 1, 0.24, 0.62, 1], [0, 0.76, 0.38, 1, 0.88, 0.62, 1]],
+  });
+part('oldwall', 'Versiegelte Mauer', 'rock', 1, 1, 0, '#3c4a55', { drop: 'none', unbreakable: true, tiles: [{ t: 'stonebrick', c: '#4e6070' }] });
+/** Mineralstufe: ergibt beim Abbau ein einzigartiges Mineral (Minerals.js) */
+part('mineral', 'Mineralstufe', 'rock', 3, 1, 0, '#d8c8ff', {
+  shape: 'furniture', drop: 'none', tiles: [{ t: 'diamond', c: '#e6dcff' }, 'granite'],
+  boxes: [[0.1, 0, 0.12, 0.9, 0.2, 0.88, 1], [0.38, 0.2, 0.36, 0.64, 0.92, 0.62], [0.18, 0.2, 0.5, 0.4, 0.6, 0.72], [0.6, 0.2, 0.22, 0.8, 0.68, 0.42], [0.24, 0.2, 0.2, 0.4, 0.46, 0.36], [0.62, 0.2, 0.62, 0.78, 0.44, 0.78]],
+});
+/** Vitrine: zeigt ein Mineral (state.showcases) */
+part('showcase', 'Vitrine', 'wood', 1.5, 1, 40, '#7a4a2a', {
+  shape: 'window', tiles: ['planks_dark', 'goldblock', 'glass_clear'],
+  boxes: [
+    [0.04, 0, 0.04, 0.96, 0.3, 0.96], [0.02, 0.3, 0.02, 0.98, 0.35, 0.98, 1], [0.02, 0.95, 0.02, 0.98, 1, 0.98, 1],
+    ...[[0.02, 0.02], [0.93, 0.02], [0.02, 0.93], [0.93, 0.93]].map(([x, z]) => [x, 0.35, z, x + 0.05, 0.95, z + 0.05, 1]),
+    [0.07, 0.35, 0.035, 0.93, 0.95, 0.045, 2], [0.07, 0.35, 0.955, 0.93, 0.95, 0.965, 2], [0.035, 0.35, 0.07, 0.045, 0.95, 0.93, 2], [0.955, 0.35, 0.07, 0.965, 0.95, 0.93, 2],
+  ],
+});
+
 /** Was beim Setzen nach Blickrichtung gedreht wird: Gegenstand -> Blockschlüssel */
 export const PART_PLACE = {
   sign: (d) => `sign_${d}`,

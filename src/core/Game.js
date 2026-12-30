@@ -12,6 +12,7 @@ import { Pings } from '../ui/Pings.js';
 import { openTrader } from '../ui/TraderUI.js';
 import { EventsFx } from '../world/EventsFx.js';
 import { SiteFx } from '../world/SiteFx.js';
+import { DeepFx } from '../world/deep/DeepFx.js';
 import { openResident } from '../ui/ResidentUI.js';
 import { openStation } from '../ui/StationUI.js';
 import { ReturnPortal } from '../world/ReturnPortal.js';
@@ -132,6 +133,7 @@ export class Game extends Emitter {
     this.pings = new Pings(this);
     this.eventsFx = new EventsFx(this);
     this.siteFx = new SiteFx(this);
+    this.deepFx = new DeepFx(this);
     this.portal = new ReturnPortal(this);
     this.applySettings();
     this.sound = new Sound();
@@ -605,6 +607,7 @@ export class Game extends Emitter {
     this.effects.update(dt, this.sceneManager.camera.position);
     this.eventsFx.update(dt);
     this.siteFx.update(dt);
+    this.deepFx.update(dt);
     this.portal.update(dt);
     this.worldFx.update(dt);
     this.pings.update(dt);
@@ -1287,7 +1290,7 @@ export class Game extends Emitter {
     this.input?.releaseLock();
     this.input?.dispose();
     this.hud?.show(false);
-    for (const part of ['chat', 'tutorial', 'build', 'mining', 'machines', 'drops', 'falling', 'adventure', 'gear', 'pings', 'eventsFx', 'siteFx', 'portal', 'worldFx', 'ambience', 'soundscape', 'weather', 'music', 'achievements', 'remotePlayers', 'effects', 'gfx', 'chunks', 'animals', 'rocket', 'fish', 'env', 'scene'])
+    for (const part of ['chat', 'tutorial', 'build', 'mining', 'machines', 'drops', 'falling', 'adventure', 'gear', 'pings', 'eventsFx', 'siteFx', 'deepFx', 'portal', 'worldFx', 'ambience', 'soundscape', 'weather', 'music', 'achievements', 'remotePlayers', 'effects', 'gfx', 'chunks', 'animals', 'rocket', 'fish', 'env', 'scene'])
       try {
         this[part]?.dispose();
       } catch (e) {

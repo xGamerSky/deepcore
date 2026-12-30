@@ -17,6 +17,7 @@
  * "depth" bleibt die Tiefe unter der Grundoberfläche (y = -1); Berge liegen darüber (depth < 0).
  */
 import { Places } from './Places.js';
+import { Deep } from './deep/Deep.js';
 import { Sites, hasSites } from './Sites.js';
 import { AdventureSites } from '../adventure/world/AdventureSites.js';
 import { noise2, noise3, fbm2, seedFrom, hash3 } from './Noise.js';
@@ -139,6 +140,8 @@ export class TerrainGenerator {
     };
     /** gen 7: verlassene Minen, Kristallhöhlen, Ruinen */
     this.places = this.genVersion >= 7 ? new Places(this) : null;
+    /** Höhlen und Orte in der Tiefe, nur im Bergbau; opt.deep = ab welcher Tiefe (ältere Welten: unter der tiefsten Grabung) */
+    this.deep = !opt.adventure && opt.deep !== undefined && this.genVersion >= 4 ? new Deep(this, opt.deep) : null;
     /** gen 8: Bauwerke und Spuren an der Oberfläche */
     this.sites = opt.adventure && this.terra ? new AdventureSites(this, opt.used, opt.known) : hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
   }
@@ -667,6 +670,7 @@ export class TerrainGenerator {
     if (oy + CS > Math.min(0, lo - 4) && oy < Math.max(32, hi + 48)) this.addTrees(data, ox, oy, oz);
     if (this.relief && oy + CS > lo && oy <= hi + 2) this.addPlants(data, ox, oy, oz, tops, wets);
     this.places?.apply(data, ox, oy, oz);
+    this.deep?.apply(data, ox, oy, oz);
     this.sites?.apply(data, ox, oy, oz);
     return data;
   }

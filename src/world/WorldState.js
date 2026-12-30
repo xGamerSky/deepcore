@@ -13,6 +13,8 @@
  */
 import { GameConfig } from '../core/GameConfig.js';
 import { uid } from '../core/util.js';
+import { PLANETS } from '../progression/PlanetManager.js';
+import { untouchedBelow } from './deep/Deep.js';
 import { World } from './World.js';
 import { usedTiles, knownRadius } from '../adventure/world/AdventureSites.js';
 import { BLOCKS } from './BlockRegistry.js';
@@ -71,6 +73,11 @@ export class WorldState {
       delete this.planetData.terra;
       this.meta.planet = this.planets.current = 'terra';
     }
+    // Riesenhöhlen und Orte in der Tiefe (seit 0.17): in älteren Welten nur unterhalb der tiefsten Grabung, einmal je Planet festgehalten
+    if (this.meta.mode !== 'adventure') {
+      const deep = (this.meta.deep ||= {});
+      for (const { key } of PLANETS) deep[key] ??= untouchedBelow((key === this.meta.planet ? data : this.planetData[key])?.terrain);
+    }
     this._loadPlanet(data);
   }
 
@@ -105,7 +112,7 @@ export class WorldState {
     if (adventure) this.meta.used ||= usedTiles(data.terrain);
     // Neue Arten von Dungeons (seit 0.16.0) entstehen in älteren Welten nur dort, wo noch niemand war
     if (adventure) this.meta.known ??= knownRadius({ terrain: data.terrain, heroes: this.heroes, meta: this.meta });
-    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used, known: this.meta.known });
+    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used, known: this.meta.known, deep: this.meta.deep?.[this.meta.planet] });
     this.world.loadMods(data.terrain || {});
     this._replant();
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */

@@ -27,7 +27,9 @@ export class World extends Emitter {
     /** Abenteuer: Felder, auf denen schon gebaut oder gegraben wurde (Kennung siehe AdventureSites) */
     this.used = opt.used || [];
     this.known = opt.known || 0;
-    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy, gen: this.genVersion, adventure: this.adventure, used: this.used, known: this.known });
+    /** ab dieser Tiefe gibt es Riesenhöhlen und Orte (undefined = gar nicht) */
+    this.deep = opt.deep;
+    this.gen = new TerrainGenerator(seed, planet, { legacy: this.legacy, gen: this.genVersion, adventure: this.adventure, used: this.used, known: this.known, deep: this.deep });
     /** @type {Map<number, Uint16Array>} */
     this.chunks = new Map();
     /** @type {Map<number, Map<number, number>>} chunkKey -> (lokaler Index -> Block-ID) */

@@ -198,7 +198,7 @@ export class ChunkRenderer {
           console.warn('Mesh-Worker-Fehler, nutze Hauptthread', e.message);
           this.stopWorkers();
         };
-        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy, gen: this.world.genVersion, adventure: this.world.adventure, used: this.world.used, known: this.world.known } });
+        w.postMessage({ tiles: this.tiles, init: { seed: this.world.seed, planet: this.world.planet, legacy: this.world.legacy, gen: this.world.genVersion, adventure: this.world.adventure, used: this.world.used, known: this.world.known, deep: this.world.deep } });
         this.workers.push(w);
       }
     } catch (err) {
@@ -520,6 +520,8 @@ export class ChunkRenderer {
     if (under < 24) for (const k of g.sites?.farChunks?.(pcx * 16 + 8, pcz * 16 + 8) || []) next.add(k);
     // im Dungeon alle seine Räume: Die Hallen sind weiter als die Sicht unter Tage
     for (const k of g.sites?.innerChunks?.(playerPos.x, playerPos.y, playerPos.z) || []) next.add(k);
+    // Riesenhöhle: ganz zeigen, solange man darin steht
+    for (const k of g.deep?.innerChunks(playerPos.x, playerPos.y, playerPos.z) || []) next.add(k);
     this.showFar(under < FAR_HIDE_DEPTH);
     if (this.farHidden) this.farAt = '';
     else this.farNext = [pcx, pcz, surfR]; // im nächsten Bild (siehe stepAhead), sonst ruckelt es beim Chunkwechsel
