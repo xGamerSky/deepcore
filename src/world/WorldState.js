@@ -169,6 +169,13 @@ export class WorldState {
     }
   }
 
+  /** Host: einen weiteren geladenen Planeten einpacken (dort ist niemand mehr) */
+  park(key) {
+    if (!this.live[key]) return;
+    this.planetData[key] = serializeFields(this.live[key]);
+    delete this.live[key];
+  }
+
   /** Ist ein Planet gerade (beim Host) geladen? */
   isLoaded(key) {
     return key === this.meta.planet || !!this.live[key];

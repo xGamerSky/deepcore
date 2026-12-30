@@ -16,7 +16,6 @@ import { openResident } from '../ui/ResidentUI.js';
 import { openStation } from '../ui/StationUI.js';
 import { ReturnPortal } from '../world/ReturnPortal.js';
 import { buildRemap } from './KeyBindings.js';
-import { Color3 } from './babylon.js';
 import { planetByKey } from '../progression/PlanetManager.js';
 import { openMap } from '../ui/MapUI.js';
 import { normalizeLoadout } from '../progression/ToolRegistry.js';
@@ -29,8 +28,7 @@ import { InputManager } from './InputManager.js';
 import { Effects, Sound } from './Effects.js';
 import { GameConfig, QUALITY, VIEW_RANGES, DEFAULT_VOLUME, DEFAULT_MUSIC } from './GameConfig.js';
 import { Emitter, clamp, escapeHtml } from './util.js';
-import { setBaseLayout, setGuard, loadBase, STATIONS, STATION_KEYS } from '../world/BaseZone.js';
-import { Environment } from '../world/Environment.js';
+import { setBaseLayout, loadBase, STATIONS, STATION_KEYS } from '../world/BaseZone.js';
 import { ItemDrops } from '../world/ItemDrops.js';
 import { Gear } from '../player/Gear.js';
 import { Footsteps } from '../player/Footsteps.js';
@@ -63,6 +61,7 @@ import { setResearch, bonus } from '../progression/Research.js';
 import { batCap, wallboxKw, machinePower, powerNetworks } from '../machines/Power.js';
 import { openPauseMenu, openHelp } from '../ui/MultiplayerUI.js';
 import { setLoading } from '../ui/UI.js';
+import { setPlanetLook, swapPlanet } from './PlanetSwap.js';
 import { BLOCKS, BLOCK_BY_KEY, isChest, setWorldValues } from '../world/BlockRegistry.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { Ambience } from '../world/Ambience.js';
@@ -70,7 +69,6 @@ import { Music } from './Music.js';
 import { MiniPlayer, openMusic } from '../ui/MusicUI.js';
 import { playerSettings } from './music/Playlist.js';
 import { Weather } from '../world/Weather.js';
-import { setWeatherKind } from '../world/WeatherState.js';
 import { ensureHotbar, autoAdd, applySlot, slotHas, HOTBAR_SIZE } from '../player/Hotbar.js';
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
@@ -118,19 +116,10 @@ export class Game extends Emitter {
     this.sceneManager = new SceneManager(this.engine);
     this.scene = this.sceneManager.scene;
     this.input = new InputManager(this.canvas);
-    setBaseLayout(state.base);
-    setGuard(state.world);
-    this.env = new Environment(this.scene, state.meta.seed, state.meta.planet, state.base);
-    // Biome wie im Gelände (neue Welten haben mehr Biome als die alte Karte)
-    if (state.world?.gen?.biomes) this.env.biomes = state.world.gen.biomes;
-    this.planet = planetByKey(state.meta.planet);
-    this.sceneManager.planetTint = new Color3(...this.planet.sky);
-    this.sceneManager.cloudMat = this.env.cloudMesh?.material || null;
-    this.sceneManager.cloudLayer = this.env.cloudLayer || null;
+    setPlanetLook(this);
     if (!Number.isFinite(state.meta.dayTime)) state.meta.dayTime = DAY_START;
     setResearch(state.research);
     setWorldValues(state.meta.gen || 1);
-    setWeatherKind(state.meta.weather?.k);
     this.chunks = new ChunkRenderer(this.scene, state.world);
     this.gfx = new GraphicsFx(this.sceneManager);
     this.gfx.attach(this.chunks);
@@ -643,6 +632,7 @@ export class Game extends Emitter {
     this.sceneManager.updateAtmosphere(this.player.cover, this.sceneManager.camera.position, dt, this.player.eyeFluid, this.playerState.gear?.lamp ? 1 : 0, this.day, this.playerState.lavaproof);
     const sm = this.sceneManager;
     this.chunks.setWaterEnv(sm, sm.camera.position, [sm.sky, sm.sunMesh, sm.moonMesh, sm.stars, ...(this.env?.cloudTiles || [])]);
+    if (this.chunks.hurry && !this.rocket.flight.active) this.chunks.hurry = false; // gelandet: wieder flüssig statt schnell
     // im All ist die Welt ausgeblendet: ihre Schattenkarte bleibt, wie sie ist
     this.gfx.update(sm.camera.position, this.player.cover < 10 && !this.player.eyeFluid && !this.rocket.flight.active, this.chunks);
     this.snapshots.update(dt);
@@ -1144,10 +1134,61 @@ export class Game extends Emitter {
   }
 
   /**
-   * Host: Grundstück wechseln, speichern, Spiel mit dem neuen Planeten neu laden.
-   * rocket: Flug mit der Rakete, nur die Crew kommt mit. everyone: Befehl /planet, alle Mitspieler kommen mit.
+   * Mit der Rakete im All: Das Spiel wechselt auf den Zielplaneten, ohne neu zu laden (Ablauf siehe RocketClient).
+   * move: beim Host schaltet das den Weltstand um; Mitspieler bekommen den Planeten mit der Nachricht.
    */
-  async travelTo(key, { rocket = null, everyone = false } = {}) {
+  onFlight(msg, move = null) {
+    if (this.exiting) return;
+    const st = this.state;
+    try {
+      if (move) move();
+      else {
+        st.planetData[msg.planet] = msg.data || {};
+        st.switchPlanet(msg.planet);
+        st.meta.rev = msg.rev;
+        st.meta.weather = msg.weather || null;
+        st.meta.arrival = { ...msg.arrival, due: Date.now() + (msg.wait || 0) };
+      }
+      for (const p of msg.players || []) {
+        const inf = this.remotePlayers.info.get(p.id);
+        if (inf) Object.assign(inf, { planet: p.planet, p: p.p });
+      }
+      swapPlanet(this);
+      if (!this.rocket.arrive(msg.arrival.id)) {
+        // nicht (mehr) in der Kabine: neben die Rampe stellen
+        this.chunks.hurry = false;
+        this.player.setPosition({ ...msg.pad });
+        this.chunks.buildAllNow(this.player.pos);
+      }
+      this.snapshots.requestSave('Reise', 2);
+    } catch (e) {
+      console.error('[game] Planetenwechsel im Flug, lade neu:', e);
+      this.reloadAfterFlight(msg);
+    }
+  }
+
+  /** Notausgang: Ließ sich der Planet nicht im laufenden Spiel tauschen, startet es dort neu (mit Ladebildschirm) */
+  async reloadAfterFlight(msg) {
+    if (!this.net.isHost) return this.onTravel(msg.planet, msg);
+    const p = planetByKey(msg.planet),
+      { worldId } = this.state.meta,
+      code = this.net.lobbyOpen ? this.net.code : null;
+    this.exiting = true;
+    setLoading(`🚀 Reise nach ${p.name}…`);
+    this.running = false;
+    clearInterval(this._bgTimer);
+    await this.savingDone();
+    if (this.player) this.player.seatPos = null;
+    this.player.setPosition({ ...msg.pad });
+    await this.snapshots.snapshot('Reise');
+    this.dispose();
+    setLoading(null);
+    if (code) await this.app.takeOverWorld(worldId, code, `${p.icon} Willkommen auf ${p.name}!`);
+    else await this.app.hostWorld(worldId);
+  }
+
+  /** Host, Befehl /planet: Grundstück wechseln, speichern, Spiel mit dem neuen Planeten neu laden. everyone: alle Mitspieler kommen mit */
+  async travelTo(key, { everyone = false } = {}) {
     if (!this.net.isHost || this.exiting) return;
     const p = planetByKey(key);
     this.exiting = true;
@@ -1160,16 +1201,13 @@ export class Game extends Emitter {
     // Schreibt gerade noch ein Speichern? Vor dem Wechsel abwarten: Sonst bliebe der Host am alten Ort, und die Rakete stünde doppelt da
     await this.savingDone();
     this.host.settle();
-    const crew = everyone ? this.host.bringEveryone(key) : rocket?.seats || [];
+    const crew = everyone ? this.host.bringEveryone(key) : [];
     this.state.switchPlanet(key);
-    // Rakete: auf einem Landeplatz aufsetzen, die Crew steht daneben
-    const pad = rocket ? this.host.landRocket(rocket) : null;
-    const padSpot = pad ? { x: pad.x - 1.5, y: pad.baseY + 1, z: pad.z + 2.5, yaw: Math.PI / 2, pitch: 0 } : null;
-    this.player.setPosition(padSpot && rocket.seats.includes(this.net.localId) ? padSpot : { ...this.state.base.home, pitch: 0 });
+    this.player.setPosition({ ...this.state.base.home, pitch: 0 });
     this.player.seatPos = null;
     this.state.meta.rev++;
     await this.snapshots.snapshot('Reise');
-    this.net.broadcast({ t: 'travel', planet: key, pad: everyone ? { ...this.state.base.home, pitch: 0 } : padSpot, seats: crew });
+    this.net.broadcast({ t: 'travel', planet: key, pad: everyone ? { ...this.state.base.home, pitch: 0 } : null, seats: crew });
     await new Promise((r) => setTimeout(r, 600));
     const worldId = this.state.meta.worldId;
     this.dispose();

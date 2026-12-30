@@ -32,6 +32,8 @@
  *   fx              { k, ... }    notice { text }    chat { from, color, text }
  *   snapshot        { snapshotId, rev, savedAt, lastHost }
  *   sessionEnd      { reason }
+ *   travel          { live, planet, data, pad, seats, arrival, wait, rev, weather, players }   (Crew im All: neuer Planet, ohne Neuladen)
+ *   moved           { ids, planet }   arrival { arrival, wait }   (Rakete: wer umgezogen ist, wann sie landet)
  *   error           { msg }
  */
 /** 2 seit 0.6.22: keine Landgrenzen mehr; 3 seit 0.7.0: Basis-Gebäude versetzbar; 4 seit 0.8.1: Kisten mit Blickrichtung; 5 seit 0.9.0: Gelände mit Bergen und Canyons (meta.gen 3);
@@ -42,4 +44,4 @@
  *  12 seit 0.13.2: Gelände um den ersten Dungeon im Abenteuer (meta.gen 10, in älteren Welten dort, wo ihm ein anderer Ort in die Quere kam);
  *  14 seit 0.14.0: Erfahrung, Lohn und Schmiedekosten im Abenteuer, die Host und Mitspieler getrennt ausrechnen, dazu neue
  *  Monster, Dungeons und Kapitel bis Level 80 (13 war ein unveröffentlichter Zwischenstand) */
-export const PROTOCOL_VERSION = 16; // 16 seit 0.16.0: Pilzgrotte, Hexengarten und drei neue Monster; 15 seit 0.15.0: Behausungen der Goblins, Orks und Oger im Gelände, teureres Ausweichen
+export const PROTOCOL_VERSION = 17; // 17: Raketenflug ohne Neuladen (travel mit live, moved, arrival); 16 seit 0.16.0: Pilzgrotte, Hexengarten und drei neue Monster; 15 seit 0.15.0: Behausungen der Goblins, Orks und Oger im Gelände, teureres Ausweichen

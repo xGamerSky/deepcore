@@ -51,7 +51,7 @@ import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
 import { RESEARCH_BY_ID, researchBlocker, setResearch, isResearched } from '../progression/Research.js';
 import { RECIPE_BY_KEY, recipesFor, cheapestOf } from '../machines/Smelting.js';
-import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, rocketReady, ROCKET_TOP } from '../machines/Rocket.js';
+import { ROCKET_STAGES, FUEL_CAP, FUEL_TRIP, SEATS, COUNTDOWN, ASCENT, TRAVEL_AT, rocketReady, ROCKET_TOP } from '../machines/Rocket.js';
 
 /** Maximale Anzahl liegender Item-Stapel und Lebensdauer (Sekunden, während gehostet) */
 const DROP_LIMIT = 400;
@@ -1310,6 +1310,11 @@ export class HostManager {
     if (this.adventure) this.adventure.update(dt);
     else this.worldEvents.tickTrader(dt);
     this.flush();
+    if (this.moving) {
+      const msg = this.moving;
+      this.moving = null;
+      this.game.onFlight(msg, () => this.moveHome(msg.planet));
+    }
     // Spielerpositionen verteilen (jeder sieht nur die Spieler auf seinem Planeten)
     this.posTimer -= dt;
     if (this.posTimer <= 0 && this.net.peers.size) {
@@ -2236,7 +2241,7 @@ export class HostManager {
         this.econDirty = true;
       }
       m.launchAt = Date.now() + COUNTDOWN * 1000;
-      this.rocketLaunch = { id: m.id, dest: p.key, at: m.launchAt + ASCENT * 1000 };
+      this.rocketLaunch = { id: m.id, dest: p.key, at: m.launchAt + TRAVEL_AT * 1000, land: m.launchAt + ASCENT * 1000 };
       changed();
       this.notice(`🚀 Countdown! ${pl.name} startet die Rakete nach ${p.name}.`);
       this.bcast({ t: 'fx', k: 'rlaunch', id: m.id, at: m.launchAt, now: Date.now() }, { includeLocal: true });
@@ -2272,7 +2277,10 @@ export class HostManager {
     return movers;
   }
 
-  /** Countdown vorbei und Steigflug geschafft → Reise */
+  /**
+   * Die Rakete ist im All → die Crew zieht zum Zielplaneten um. Niemand lädt neu: Mitspieler bekommen den Planeten über die
+   * bestehende Leitung, der Host schaltet sein Spiel um (moveHome). Alle anderen bleiben, wo sie sind, und merken davon nichts.
+   */
   updateRocket() {
     const r = this.rocketLaunch;
     if (!r || Date.now() < r.at) return;
@@ -2288,34 +2296,62 @@ export class HostManager {
     delete m.fare; // der Erstflug ist geglückt, das Geld ist ausgegeben
     this.production.hooks.machineChanged(m);
     this.unlockPlanet(r.dest);
-    const P = (this.state.planets.players ||= {});
-    // Der Host fliegt mit: sein Spiel wechselt den Planeten, alle anderen bleiben, wo sie sind
-    if (rocket.seats.includes(this.net.localId)) {
-      for (const pl of this.players.values()) if (pl.profileId) P[pl.profileId] = rocket.seats.includes(pl.id) ? r.dest : this.planetOf(pl);
-      this.planetsChanged();
-      this.game.travelTo(r.dest, { rocket });
-      return;
-    }
-    // Nur Mitspieler fliegen: Landung auf dem Zielplanet, die Crew verbindet sich dort neu
-    const pad = this.withPlanet(r.dest, () => this.landRocket(rocket));
-    const spot = { x: pad.x - 1.5, y: pad.baseY + 1, z: pad.z + 2.5, yaw: Math.PI / 2, pitch: 0 };
-    for (const id of rocket.seats) {
-      const pl = this.players.get(id);
-      if (!pl) continue;
-      pl.planet = r.dest;
-      if (pl.profileId) P[pl.profileId] = r.dest;
-      this.reply(id, { t: 'travel', planet: r.dest, pad: spot, seats: rocket.seats });
-    }
+    const P = (this.state.planets.players ||= {}),
+      crew = new Set(rocket.seats);
+    for (const pl of this.players.values()) if (pl.profileId) P[pl.profileId] = crew.has(pl.id) ? r.dest : this.planetOf(pl);
     this.planetsChanged();
+    this.flush(); // die Crew kennt damit noch den letzten Stand hier
+    const wait = Math.max(0, (r.land || 0) - Date.now());
+    let arrival, rev, weather;
+    const pad = this.withPlanet(r.dest, () => {
+      const p = this.landRocket(rocket, wait);
+      this.flush();
+      ({ arrival, rev, weather } = this.state.meta);
+      // wer schon dort ist, sieht die Rakete erst zur Landung
+      this.bcast({ t: 'arrival', arrival, wait });
+      return p;
+    });
+    const spot = { x: pad.x - 1.5, y: pad.baseY + 1, z: pad.z + 2.5, yaw: Math.PI / 2, pitch: 0 },
+      players = [...this.players.values()].map((pl) => ({ ...this.publicPlayer(pl), planet: crew.has(pl.id) ? r.dest : this.planetOf(pl) })),
+      msg = { t: 'travel', live: 1, planet: r.dest, pad: spot, seats: rocket.seats, arrival, wait, rev, weather, players };
+    const guests = rocket.seats.filter((id) => id !== this.net.localId && this.players.has(id)),
+      data = guests.length ? this.state.serializePlanet(r.dest) : null;
+    for (const id of guests) {
+      const pl = this.players.get(id);
+      pl.planet = r.dest;
+      pl.p = [spot.x, spot.y, spot.z];
+      (pl.pdSent ||= {})[rocket.from] = this.planetRev[rocket.from];
+      this.reply(id, { ...msg, data });
+    }
+    this.net.broadcast({ t: 'moved', ids: rocket.seats, planet: r.dest }, { includeLocal: true });
     this.notice(`🚀 Die Rakete ist unterwegs nach ${planetByKey(r.dest).name}.`);
-    this.game.snapshots?.requestSave('Reise');
+    // Der Host fliegt mit: Sein Spiel wechselt den Planeten am Ende dieses Schritts (update), hier rechnet gerade noch der alte
+    if (crew.has(this.net.localId)) this.moving = msg;
+    else this.game.snapshots?.requestSave('Reise');
+  }
+
+  /** Der Host zieht um: Ab jetzt zeigt sein Spiel den Planeten dest. Bleiben Mitspieler zurück, läuft der alte weiter mit */
+  moveHome(dest) {
+    const from = this.home;
+    if (from === dest) return;
+    this.settle();
+    // ohne Angabe gilt der Planet des Hosts – der ändert sich gerade
+    for (const pl of this.players.values()) if (pl.id !== this.net.localId) pl.planet ||= from;
+    this._switchTo(dest);
+    this.home = dest;
+    this.state.planets.current = dest;
+    const me = this.players.get(this.net.localId);
+    if (me) me.planet = dest;
+    if (this.playersOn(from).length) return;
+    delete this.pctx[from];
+    this.state.park(from);
   }
 
   /**
    * Ankunft auf dem neuen Planeten (this.state ist schon umgeschaltet): freien Landeplatz suchen,
    * sonst einen neben der Basis aufbauen. Liefert die Landeplatz-Maschine.
    */
-  landRocket(rocket) {
+  landRocket(rocket, wait = 0) {
     const st = this.state;
     let pad = null;
     for (const m of st.machines.values()) {
@@ -2383,7 +2419,8 @@ export class HostManager {
     this.production.hooks.machineChanged(pad);
     // Crew als Profil-IDs: Mitspieler bekommen nach der Reise neue Verbindungs-IDs
     const prof = (id) => (id === this.net.localId ? this.game.profile?.profileId : this.players.get(id)?.profileId);
-    st.meta.arrival = { id: pad.id, at: Date.now(), seats: rocket.seats, profiles: rocket.seats.map(prof).filter(Boolean) };
+    // due: dann setzt sie zur Landung an (für alle, die nicht mitfliegen)
+    st.meta.arrival = { id: pad.id, at: Date.now(), due: Date.now() + wait, seats: rocket.seats, profiles: rocket.seats.map(prof).filter(Boolean) };
     return pad;
   }
 

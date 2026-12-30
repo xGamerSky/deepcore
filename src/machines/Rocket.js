@@ -23,6 +23,15 @@ export const COUNTDOWN = 10;
 export const ASCENT = 16;
 /** ab hier sieht die Crew durch die Fenster das Weltall statt des Planeten */
 export const SPACE_AT = 5.5;
+/**
+ * Sekunden nach dem Abheben: Die Crew zieht zum Zielplaneten um, während sie draußen nur das All sieht. Der Rest des Flugs
+ * gehört dem Aufbau der neuen Landschaft, damit es ohne Ladebildschirm zur Landung geht.
+ */
+export const TRAVEL_AT = 7;
+/** so weit fliegt die Kabine höchstens, bis die Landschaft am Ziel steht: noch im Reiseflug, vor dem Eintritt in die Lufthülle */
+export const HOLD_AT = ASCENT - 4.7;
+/** Höhe über dem Landeplatz, in der die Landung beginnt */
+export const LAND_FROM = 45;
 /** Maße der Rakete über der Rampe: Oberkante Triebwerk, Kabinenboden (begehbar), Gesamthöhe */
 export const ENGINE_TOP = 4.2;
 export const CABIN_FLOOR = 12.6;

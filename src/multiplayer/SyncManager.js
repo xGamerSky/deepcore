@@ -267,7 +267,14 @@ export class SyncManager {
         if (!this.net.isHost) g.snapshots.onHostSnapshot(msg);
         break;
       case 'travel':
-        g.onTravel(msg.planet, msg);
+        if (msg.live) g.onFlight(msg);
+        else g.onTravel(msg.planet, msg);
+        break;
+      case 'moved':
+        for (const id of msg.ids || []) g.remotePlayers.move(id, msg.planet);
+        break;
+      case 'arrival':
+        if (!this.net.isHost && msg.arrival) g.state.meta.arrival = { ...msg.arrival, due: Date.now() + (msg.wait || 0) };
         break;
       case 'pdata':
         // Stand eines anderen Planeten (dort spielen gerade andere) – für die eigene Weltkopie

@@ -113,7 +113,9 @@ class Avatar {
     // Weltposition hinterherzulaufen (beim Steigflug fiele sie sonst durch den Boden)
     const c = t.cabin,
       floor = c && rocket?.cabinFloor(c[0]);
-    this.setSpace(!!floor && rocket.seat?.id === c[0]);
+    this.setSpace(!!floor && rocket.shares(c[0]));
+    // in einer Rakete, die von hier aus nicht zu sehen ist (unterwegs): keine Figur in der Luft
+    if (this.root.isEnabled(false) === (!!c && !floor)) this.root.setEnabled(!c || !!floor);
     if (floor) {
       const l = this.local?.id === c[0] ? this.local : (this.local = { id: c[0], x: c[1], y: c[2], z: c[3] });
       dx = c[1] - l.x;
@@ -205,6 +207,28 @@ export class RemotePlayers {
       }
       const inf = this.info.get(id);
       if (inf) inf.p = [x, y, z];
+    }
+  }
+
+  /** Mitspieler ist auf einen anderen Planeten umgezogen */
+  move(id, planet) {
+    const inf = this.info.get(id);
+    if (!inf || id === this.localId) return;
+    inf.planet = planet;
+    this.sort();
+  }
+
+  /** Planet gewechselt bzw. jemand umgezogen: Figuren nur für die Mitspieler, die hier sind */
+  sort(planet = this.planet) {
+    this.planet = planet;
+    for (const [id, inf] of this.info) {
+      if (id === this.localId) continue;
+      const here = !inf.planet || !planet || inf.planet === planet,
+        a = this.avatars.get(id);
+      if (a && !here) {
+        a.dispose();
+        this.avatars.delete(id);
+      } else if (!a && here) this.avatars.set(id, new Avatar(this.scene, inf));
     }
   }
 

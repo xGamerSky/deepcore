@@ -4,12 +4,13 @@
  * Die Entscheidungen (Start, Reise) trifft der Host (HostManager.onRocket).
  */
 import { MACHINES } from './MachineRegistry.js';
-import { CABIN_FLOOR, CABIN_R, CABIN_SCALE, SEATS, countdownLeft, ASCENT, SPACE_AT, rocketBase, rocketReady } from './Rocket.js';
+import { CABIN_FLOOR, CABIN_R, CABIN_SCALE, SEATS, countdownLeft, ASCENT, SPACE_AT, TRAVEL_AT, HOLD_AT, LAND_FROM, rocketBase, rocketReady } from './Rocket.js';
 import { enterCabin, moveInCabin, sitDown, standUp, seatSpot, seatYaw } from './Cabin.js';
 import { RocketFlight } from './RocketFlight.js';
 import { CabinModel } from './CabinModel.js';
 import { cabinState } from './CabinState.js';
 import { openMachine } from '../ui/MachineUI.js';
+import { planetByKey } from '../progression/PlanetManager.js';
 
 const EYE = 1.62;
 const EYE_SIT = 1.45;
@@ -20,8 +21,10 @@ const HOLD_LANDED = 25;
 /** gleich nach der Ankunft ist die Leitung oft noch mit dem Weltstand belegt: so oft fragt die Kabine nach dem Platz */
 const ASK_AGAIN = 2;
 const HOLD_GONE = 30;
+/** länger wartet niemand im All auf die Landschaft: dann entsteht der Rest eben während der Landung */
+const HOLD_BUILD = 25;
 
-/** Platz in der Kabine über die Reise hinweg (auf dem neuen Planeten startet das Spiel neu) */
+/** Platz in der Kabine über die Reise hinweg, falls das Spiel auf dem neuen Planeten doch neu starten muss */
 let carry = null;
 
 export class RocketClient {
@@ -35,6 +38,43 @@ export class RocketClient {
     /** an Bord: { id, view, data, mode, t, hold }; mode: up (Rampe/Start), gone (Flug vorbei, Reise läuft), down (Landung), landed */
     this.seat = null;
     this.cab = null; // Platz in der Kabine, siehe Cabin.js
+    /** Rampen, unter denen die Mitspieler meine Kabine kennen: die vom Start und die am Ziel (sie ziehen nicht im selben Moment um) */
+    this.ramps = new Set();
+    game.machines.mayLand = (arr) => this.mayLand(arr);
+    game.machines.isCrew = (arr) => (arr.profiles || []).includes(game.profile?.profileId);
+  }
+
+  /** Beginnt die Landung? Wer mitfliegt, wartet auf seine Landschaft, alle anderen sehen sie zur geplanten Zeit */
+  mayLand(arr) {
+    const s = this.seat;
+    if (s?.arrived && s.id === arr.id) return s.ready && s.t >= ASCENT;
+    return Date.now() >= (arr.due || 0);
+  }
+
+  /** Fliegt meine Kabine gerade? */
+  get flying() {
+    const s = this.seat;
+    return !!s && (s.mode === 'gone' || s.mode === 'down' || (s.mode === 'up' && s.t > 0));
+  }
+
+  /** Ist das die Kabine, in der ich selbst bin? */
+  shares(id) {
+    return !!this.seat && (this.seat.id === id || this.ramps.has(id));
+  }
+
+  /** Mitten im Flug: Das Spiel zeigt jetzt den Zielplaneten. Die Kabine gehört ab hier zum Landeplatz und bleibt darüber im All */
+  arrive(id) {
+    const s = this.seat,
+      d = this.game.state.machines.get(id);
+    if (!s || !d) return false;
+    this.ramps.add(s.id).add(id);
+    s.t ??= TRAVEL_AT;
+    Object.assign(s, { id, data: d, view: null, mode: 'gone', hold: 0, arrived: true, ready: false });
+    const half = (MACHINES[d.type]?.size || 5) / 2;
+    this.floor = [d.x + half, d.baseY + 1 + CABIN_FLOOR + rocketBase(MACHINES[d.type]?.pad) + LAND_FROM, d.z + half];
+    this.place();
+    this.game.player.pos.set(...this.game.player.seatPos);
+    return true;
   }
 
   /** Rampe, in deren Rakete ich bin (oder null) */
@@ -87,7 +127,7 @@ export class RocketClient {
     }
     const left = mode === 'up' ? countdownLeft(data) : null;
     // t: Sekunden seit dem Abheben (negativ im Countdown), null ohne Start
-    this.seat = { id: data.id, view, data, mode, t: left === null ? null : -left, hold: 0 };
+    this.seat = { id: data.id, view, data, mode, t: left === null ? null : -left, hold: 0, from: mode === 'up' ? this.seat?.from : null };
     view?.setInside?.(true);
   }
 
@@ -96,20 +136,26 @@ export class RocketClient {
     const s = this.seat,
       g = this.game;
     if (s.mode === 'up' && s.t > 0) {
-      // Steigflug geschafft, die Reise wird vorbereitet: bis zum Ladebildschirm an Bord bleiben
+      // Die Rampe ist leer: Der Host zieht uns gerade auf den Zielplaneten um
       s.mode = 'gone';
     } else if (s.mode === 'down') {
       // Gelandet: an Bord bleiben, bis man selbst durch die Luke geht
       s.mode = 'landed';
       s.ask = 0;
+      const p = planetByKey(g.state.meta.planet);
+      if (this.ramps.size) g.ui?.toast(`${p.icon} Willkommen auf ${p.name}!`, 'good', 6000);
     }
     if (s.mode === 'landed' && (s.ask -= dt) <= 0) {
       s.ask = ASK_AGAIN;
       g.net.sendToHost({ t: 'rseat', id: s.id, on: true });
     }
     s.hold += dt;
-    s.t = s.mode === 'gone' ? s.t + dt : s.t;
-    if (s.mode === 'gone' ? s.hold < HOLD_GONE : s.mode === 'landed' && s.hold < HOLD_LANDED && rocketReady(g.state.machines.get(s.id))) return;
+    if (s.mode === 'gone') {
+      // Steht die Landschaft am Ziel? Bis dahin geht der Reiseflug einfach weiter
+      s.ready ||= !!s.arrived && ((g.chunks.settled && !g.machines.filling) || s.hold > HOLD_BUILD);
+      s.t = s.ready ? s.t + dt : Math.min(s.t + dt, Math.max(s.t, HOLD_AT));
+    }
+    if (s.mode === 'gone' ? (s.ready ? s.t < ASCENT + 4 : s.hold < HOLD_GONE) : s.mode === 'landed' && s.hold < HOLD_LANDED && rocketReady(g.state.machines.get(s.id))) return;
     const spot = this.exitSpot();
     this.leave();
     g.player.setPosition(spot);
@@ -147,8 +193,9 @@ export class RocketClient {
 
   /** Mitte des Kabinenbodens der Rakete auf Rampe id (Welt) – aus der Ansicht, damit alles darin genau mitfährt */
   cabinFloor(id) {
+    if (this.floor && this.seat?.mode === 'gone' && this.shares(id)) return this.floor;
     const v = this.game.machines?.views.get(id);
-    if (!v?.rocket || !(v.data.stage >= 3)) return null;
+    if (!v?.rocket || v.away || !(v.data.stage >= 3)) return null;
     const d = v.data,
       half = (MACHINES[d.type]?.size || 5) / 2;
     return [d.x + half, d.baseY + 1 + CABIN_FLOOR + v.rocket.position.y, d.z + half];
@@ -191,9 +238,10 @@ export class RocketClient {
     if ((s.mode === 'up' || s.mode === 'gone') && t !== null) {
       s.dest ??= d.dest || this.dest || 'terra';
       this.dest = s.dest;
+      s.from ??= here;
       if (t > ASCENT - 2) carry = { cab: { ...c }, yaw: p.yaw, pitch: p.pitch, at: Date.now() };
-      this.flight.update('up', t, dt, { from: here, to: s.dest, total: ASCENT, spaceAt: SPACE_AT, look: PLANET_YAW, eye });
-    } else if (s.mode === 'down') this.flight.update('down', t, dt, { from: null, to: here, look: PLANET_YAW, eye });
+      this.flight.update('up', t, dt, { from: s.from, to: s.dest, total: ASCENT, spaceAt: SPACE_AT, look: PLANET_YAW, eye });
+    } else if (s.mode === 'down' && t !== null) this.flight.update('down', t, dt, { from: null, to: here, look: PLANET_YAW, eye });
     else this.flight.stop();
   }
 
@@ -222,7 +270,7 @@ export class RocketClient {
     if (!s || !this.floor) return;
     this.model ??= new CabinModel(g.scene);
     this.model.setEnabled(true);
-    this.model.update(dt, this.flight.light(), cabinState(s.mode, this.flightTime(), s.data, { here: g.state.meta.planet || 'terra', dest: s.dest || s.data.dest, total: ASCENT, spaceAt: SPACE_AT }));
+    this.model.update(dt, this.flight.light(), cabinState(s.mode, this.flightTime(), s.data, { here: s.from || g.state.meta.planet || 'terra', dest: s.dest || s.data.dest, total: ASCENT, spaceAt: SPACE_AT }));
     g.sound?.setRocket?.(this.flight.now.rumble, this.flight.now.fire);
   }
 
@@ -294,6 +342,7 @@ export class RocketClient {
     this.cab = null;
     this.floor = null;
     this.dest = null;
+    this.ramps.clear();
     p.seatPos = null;
     p.seatEye = null;
     this.flight.stop();

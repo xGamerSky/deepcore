@@ -148,6 +148,35 @@ export class ChunkRenderer {
     this.buildFarTiles();
   }
 
+  /**
+   * Anderes Gelände zeigen (Ankunft mit der Rakete). Materialien, Spiegelung und Schatten bleiben; das neue Gelände entsteht
+   * nach und nach, auch die ferne Landschaft. Ob alles da ist, sagt settled.
+   */
+  setWorld(world) {
+    this._off?.();
+    this.stopWorkers();
+    for (const k of [...this.meshes.keys()]) this.disposeEntry(k);
+    this.ready = [];
+    for (const c of [this.dirty, this.wanted, this.urgent, this.links, this.ver, this.lavaLights, this.farTreeCache, this.farCache]) c.clear();
+    this.wanted = new Set();
+    this.farCols = null;
+    this.center = this.camChunk = this.farAt = '';
+    this.farNext = this.ahead = this.warming = this.warmed = null;
+    this.farTodo = [];
+    this.visDirty = 2;
+    for (const m of [this.farTile, this.farTrunk, this.farCrown, this.farCone]) m.isVisible = false;
+    this.world = world;
+    /** niemand sieht zu: ferne Landschaft verteilt berechnen, dafür mehr Zeit je Bild */
+    this.hurry = true;
+    this.startWorkers();
+    this._off = world.on('change', (x, y, z) => this.onBlockChange(x, y, z));
+  }
+
+  /** Ist alles in Sichtweite gebaut? */
+  get settled() {
+    return !!this.center && !this.dirty.size && !this.inFlight && !this.ready.length && !this.farNext && !this.farTodo?.length;
+  }
+
   startWorkers() {
     if (typeof Worker === 'undefined') return;
     const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
@@ -345,7 +374,7 @@ export class ChunkRenderer {
     if (at === this.farAt) return; // nur höher oder tiefer: die ferne Landschaft bleibt gleich
     this.farAt = at;
     // Neue Chunks am äußersten Rand (im Dunst) kommen über die nächsten Bilder dazu, der Rest ist fertig
-    const first = !this.farCache.size;
+    const first = !this.farCache.size && !this.hurry;
     this.farTodo = [];
     // Boden, Stämme, Kronen, Kegel – je [Matrizen, Farben]
     const parts = Array.from({ length: 8 }, () => []);
@@ -389,7 +418,7 @@ export class ChunkRenderer {
   stepFar() {
     if (!this.farTodo?.length || this.farHidden) return;
     const t0 = performance.now();
-    while (this.farTodo.length && performance.now() - t0 < 2) this.farChunk(...this.farTodo.pop());
+    while (this.farTodo.length && performance.now() - t0 < (this.hurry ? 5 : 2)) this.farChunk(...this.farTodo.pop());
     if (this.farTodo.length) return;
     const [x, z, R] = this.farAt.split(',').map(Number);
     this.farAt = '';
@@ -453,6 +482,13 @@ export class ChunkRenderer {
     const R = GameConfig.render;
     const center = `${pcx},${pcy},${pcz},${R.surfaceRadius},${R.deepRadius}`;
     if (center === this.center) return;
+    if (this.hurry && !this.center && this.warmed !== center) {
+      // neues Gelände: erst die Geländehöhen über mehrere Bilder verteilt bestimmen (stepAhead), dann den Sichtbereich
+      if (this.warming !== center) this.ahead = [pcx, pcz, R.surfaceRadius, 0];
+      this.warming = center;
+      if (this.ahead) return;
+      this.warmed = center;
+    }
     this.center = center;
     const g = this.world.gen;
     // an der Oberfläche weiter sehen; unter Tage reicht ein kleiner Radius (Nebel, Dunkelheit)
@@ -543,7 +579,7 @@ export class ChunkRenderer {
     const [cx, cz, R] = this.ahead,
       W = 2 * R + 1,
       t0 = performance.now();
-    while (performance.now() - t0 < 0.7) {
+    while (performance.now() - t0 < (this.hurry ? 5 : 0.7)) {
       const i = this.ahead[3]++;
       if (i >= W * W) return void (this.ahead = null);
       const x = cx - R + (i % W),
@@ -616,7 +652,7 @@ export class ChunkRenderer {
     lt.vOffset = Math.sin(this.fluidT * 0.2) * 0.05;
     lt.level = 0.9 + Math.sin(this.fluidT * 2.1) * 0.08;
     const t0 = performance.now();
-    const budget = GameConfig.render.meshBudgetMs;
+    const budget = GameConfig.render.meshBudgetMs + (this.hurry ? 3 : 0);
     // fertige Worker-Ergebnisse übernehmen
     while (this.ready.length) {
       this.applyResult(this.ready.shift());

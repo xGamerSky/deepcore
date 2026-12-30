@@ -205,6 +205,7 @@ export class RocketFlight {
     const n = this.now;
     this.lastMode = mode;
     this.lastTo = to;
+    this.lastFrom = from;
     if (mode === 'up') {
       n.space = t >= spaceAt;
       n.cloud = smooth(spaceAt - 2.1, spaceAt - 0.35, t) * (1 - smooth(spaceAt + 0.15, spaceAt + 1.7, t)) + smooth(total - 1.1, total - 0.25, t);
@@ -281,7 +282,8 @@ export class RocketFlight {
     this.run = (this.run + dt * speed) % 100;
     this.burn = (this.burn + dt * 3.2) % 100;
     const L = mode === 'up' && t > 10 ? 0.9 : this.dayLight(),
-      tint = planetByKey(this.game.state.meta.planet || 'terra').sky || [1, 1, 1];
+      // mitten im Flug wechselt das Spiel schon zum Zielplaneten, draußen zählt noch der Start
+      tint = planetByKey((mode === 'up' && this.lastFrom) || this.game.state.meta.planet || 'terra').sky || [1, 1, 1];
     const far = mode === 'up' && t > 10 ? planetLook(this.lastTo).air : null;
     const col = (r, g, b) => (far ? new Vector3(r * (0.7 + 0.3 * far[0]), g * (0.7 + 0.3 * far[1]), b * (0.7 + 0.3 * far[2])) : new Vector3(r * tint[0], g * tint[1], b * tint[2])).scaleInPlace(0.07 + 0.93 * L);
     const m = this.shell.material;

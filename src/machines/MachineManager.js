@@ -70,10 +70,25 @@ export class MachineManager {
     this.getState = getState;
     /** @type {Map<string, MachineView>} */
     this.views = new Map();
+    /** Darf die Landung arr jetzt beginnen? (RocketClient: die Crew wartet im All, bis die Landschaft steht) */
+    this.mayLand = null;
+    /** Bin ich mit dieser Rakete gekommen? */
+    this.isCrew = null;
+    /** nach einem Planetenwechsel: Modelle über mehrere Bilder verteilt bauen */
+    this.filling = false;
+  }
+
+  /** Anderer Planet: alle Modelle weg, die neuen entstehen nach und nach */
+  reset() {
+    this.dispose();
+    this._edges = null;
+    this.filling = true;
   }
 
   update(dt) {
-    const machines = this.getState().machines;
+    const machines = this.getState().machines,
+      t0 = performance.now();
+    let open = false;
     for (const [id, v] of this.views) {
       if (!machines.has(id)) {
         this.drop(v);
@@ -85,13 +100,20 @@ export class MachineManager {
     for (const [id, m] of machines) {
       let v = this.views.get(id);
       if (!v) {
+        if (this.filling && performance.now() - t0 > 5) {
+          open = true;
+          continue;
+        }
         this.views.set(id, (v = createMachineView(this.scene, m, this.getState().world)));
       }
       // gerade mit der Rakete angekommen: Landung zeigen (sie läuft erst los, wenn der Ladebildschirm weg ist).
       // Gemerkt wird auf diesem Rechner, nicht im Weltstand: sonst verpasst sie, wer nach dem Host ankommt.
       const arr = this.getState().meta?.arrival;
       if (arr && arr.id === id) {
-        if (!v.landing && landed() !== arr.at && Date.now() - arr.at < 180000) v.landing = { t: 0, arr };
+        // die Crew darf sich Zeit lassen (Neuladen), Zuschauer sehen nur eine Landung, die gerade ansteht
+        const fresh = !v.landing && landed() !== arr.at && Date.now() - (arr.due || arr.at) < (this.isCrew?.(arr) ? 180000 : 15000);
+        v.away = fresh && this.mayLand?.(arr) === false; // noch im All: der Landeplatz ist leer
+        if (fresh && !v.away) v.landing = { t: 0, arr };
         if (v.landing?.t > 0 && landed() !== arr.at) landed(arr.at);
       }
       const p = machinePower(machines, m, nets);
@@ -101,7 +123,8 @@ export class MachineManager {
       v.update(dt);
       this.updateIssue(v, m, issueOf(m, p), dt);
     }
-    this.updateCables(machines);
+    if (!open) this.filling = false;
+    if (!this.filling) this.updateCables(machines);
   }
 
   /**
@@ -289,6 +312,7 @@ export class MachineManager {
     for (const c of this.cables || []) c.dispose();
     this.cables = [];
     this.cableMat?.dispose();
+    this.cableMat = null;
     for (const mt of Object.values(this.issueMats || {})) {
       mt.diffuseTexture?.dispose();
       mt.dispose();

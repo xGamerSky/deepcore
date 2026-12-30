@@ -326,7 +326,8 @@ export class AchievementTracker {
     const deepWorld = (g.state.world?.gen?.coreDepth || GameConfig.world.coreDepth) > 3000;
     u(RESEARCH.every((r) => g.state.research?.[r.id] || (r.tier >= 4 && !deepWorld)), 'research_all');
     // Planeten (Teamleistung)
-    for (const p of ['ignis', 'glacius', 'nexaris']) u(g.state.planets?.unlocked?.includes(p), 'planet_' + p);
+    // erst nach der Landung: Freigeschaltet ist der Planet schon mitten im Flug
+    if (!g.rocket?.flying) for (const p of ['ignis', 'glacius', 'nexaris']) u(g.state.planets?.unlocked?.includes(p), 'planet_' + p);
     // Schmelzofen (Teamleistung)
     u((g.state.stats.bars || 0) >= 1, 'smelt');
     u((g.state.stats.bars || 0) >= 100, 'bars_100');

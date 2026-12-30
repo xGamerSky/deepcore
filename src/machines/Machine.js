@@ -13,7 +13,7 @@
 import { MeshBuilder, TransformNode, StandardMaterial, Color3, Vector4 } from '../core/babylon.js';
 import { repeatTexture } from '../world/TextureAtlas.js';
 import { MACHINES } from './MachineRegistry.js';
-import { rocketLift, countdownLeft, CABIN_FLOOR, CABIN_H, ENGINE_TOP, ROCKET_TOP } from './Rocket.js';
+import { rocketLift, countdownLeft, ASCENT, LAND_FROM, CABIN_FLOOR, CABIN_H, ENGINE_TOP, ROCKET_TOP } from './Rocket.js';
 import { batCap } from './Power.js';
 import { batteryCap } from './MachineRegistry.js';
 import { windFactor } from '../world/WeatherState.js';
@@ -1012,11 +1012,11 @@ export class LaunchPadView extends View {
   }
   setData(data) {
     super.setData(data);
-    const s = data.stage || 0;
+    const s = flownOff(this, data) ? 3 : data.stage || 0;
     this.parts.engine.setEnabled(s >= 1);
     this.parts.tank.setEnabled(s >= 2);
     this.parts.capsule.setEnabled(s >= 3);
-    rocketSolid(this, Math.min(3, s), 0.3);
+    rocketSolid(this, Math.min(3, data.stage || 0), 0.3);
   }
   setInside(on) {
     setCabinView(this, on);
@@ -1060,7 +1060,7 @@ export class LandingPadView extends View {
   setData(data) {
     super.setData(data);
     const on = (data.stage || 0) >= 3;
-    this.rocket.setEnabled(on);
+    this.rocket.setEnabled((on && !this.away) || flownOff(this, data));
     rocketSolid(this, on ? 3 : 0, 0.4);
   }
   setInside(on) {
@@ -1070,6 +1070,13 @@ export class LandingPadView extends View {
     super.update(dt);
     rocketMotion(this, dt);
   }
+}
+
+/** Die Rakete gehört schon zum Zielplaneten, ist von hier aus aber noch am Himmel zu sehen? */
+function flownOff(v, data) {
+  if (data.stage || !v.liftAt || Date.now() - v.liftAt > ASCENT * 1000) v.gone = false;
+  else v.gone = true;
+  return v.gone;
 }
 
 /** Start (Countdown, Flammen, Steigflug) und Landung (Ankunft aus dem All) einer Rakete */
@@ -1082,7 +1089,11 @@ function rocketMotion(v, dt) {
   if (left !== null) {
     fire = left < 3;
     y = base + rocketLift(m);
+    v.liftAt = left <= 0 ? Date.now() + left * 1000 : 0;
     if (v.arm) v.arm.rotation.y = Math.min(1.2, Math.max(0, (3 - left) * 0.4));
+  } else if (v.gone) {
+    y = base + 2.2 * ((Date.now() - v.liftAt) / 1000) ** 2;
+    fire = true;
   } else if (v.arm) v.arm.rotation.y = 0;
   // Landung: einmal nach der Ankunft von oben herab
   const arr = v.landing;
@@ -1090,7 +1101,7 @@ function rocketMotion(v, dt) {
     // erst landen, wenn die Welt fertig geladen ist (sonst verpasst die Crew die Landung)
     if (document.getElementById('loading')?.classList.contains('hidden') !== false) arr.t += dt;
     const k = Math.min(1, arr.t / 5);
-    y = base + 45 * Math.pow(1 - k, 2);
+    y = base + LAND_FROM * Math.pow(1 - k, 2);
     fire = k < 1;
     if (k >= 1) v.landing = null;
   }

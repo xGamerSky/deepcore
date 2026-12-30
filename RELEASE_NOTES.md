@@ -1,5 +1,11 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Fliegen ohne Ladebildschirm:** Ihr sitzt vom Start bis zur Landung durchgehend in der Rakete. Der neue Planet entsteht schon während des Flugs, und nach dem Aufsetzen steigt ihr direkt aus. Ist ein Rechner etwas langsamer, dauert der Flug durchs All ein paar Sekunden länger
+- **Wer zurückbleibt, spielt weiter:** Fliegt jemand los, auch der Host, läuft das Spiel für alle anderen ohne Unterbrechung weiter. Sie sehen die Rakete im Himmel verschwinden, und wer schon am Ziel ist, sieht sie dort landen
+- Alle Mitspieler brauchen die neue Version, um zusammen zu spielen
+
 **Neu in 0.16.0 – Pilzgrotte, Hexengarten und Werwölfe**
 
 - **Pilzgrotte (ab Level 8):** Ein neuer Dungeon mit haushohen, leuchtenden Pilzen. Am Ende wartet der Pilzkönig
