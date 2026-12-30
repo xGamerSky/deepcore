@@ -2,6 +2,18 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
+- **Riesenhöhlen in der Tiefe:** Ab 2.500 m öffnen sich gewaltige Höhlen, und jede Schicht hat ihre eigene: Marmorhallen, Leuchtpilzwälder, Riesenkristalle, Magmakammern und mehr. Auch Ignis, Glacius und Nexaris haben ihre eigenen
+- **Tiefe Seen mit Wasserfällen:** Dort beißen drei neue Fische, die es oben nicht gibt
+- **Die Versunkene Stadt:** Sie liegt um 12.000 m Tiefe und es gibt sie nur einmal in jeder Welt
+- **Die Kernkammer:** Ganz unten auf jedem Planeten schlägt sein Herz. Wer es findet, bekommt eine große Belohnung fürs Team
+- **Verschlossene Türen:** Tresorräume öffnet ein Tiefenschlüssel, in der Kammer der vier Farben müssen die Kristalle in der richtigen Reihenfolge erklingen. Der Hinweis hängt an der Wand
+- **Forschungsstationen und Schatzkarten:** In verlassenen Stationen liegen oft Schlüssel. Karten aus den Truhen führen zu verborgenen Schatzkammern, die ihr sonst nicht findet
+- **Das Tiefenvolk:** Kleine Siedlungen, deren Bewohner Dinge von der Oberfläche lieben. Dafür geben sie Kristalle, Leuchtpilze, Schlüssel, Karten und Mineralien
+- **Mineralien für eure Sammlung:** Jedes Stück ist einmalig, mit eigener Form, eigenen Farben und eigenem Muster. Seht sie euch mit [L] im Fundbuch an, stellt sie in Vitrinen aus (Kreissäge) oder verkauft sie
+- **Echolot:** Im Shop unter Ausrüstung. Mit [U] horcht ihr durch das Gestein und seht, wo Höhlen und Orte liegen
+- **Tiere der Tiefe:** Kristallkrabben, Höhlenmolche, Lavaschnecken, Glimmkäfer und Leuchtmotten, alle friedlich
+- **Truhen in der Tiefe lohnen sich:** Unter 2.500 m enthalten sie Erze ihrer Schicht statt Kupfer und Quarz
+- **Eure Welten bleiben, wie sie sind:** In bestehenden Welten gibt es die Höhlen nur unterhalb der tiefsten Stelle, an der ihr schon gegraben habt
 - **Fliegen ohne Ladebildschirm:** Ihr sitzt vom Start bis zur Landung durchgehend in der Rakete. Der neue Planet entsteht schon während des Flugs, und nach dem Aufsetzen steigt ihr direkt aus. Ist ein Rechner etwas langsamer, dauert der Flug durchs All ein paar Sekunden länger
 - **Wer zurückbleibt, spielt weiter:** Fliegt jemand los, auch der Host, läuft das Spiel für alle anderen ohne Unterbrechung weiter. Sie sehen die Rakete im Himmel verschwinden, und wer schon am Ziel ist, sieht sie dort landen
 - Alle Mitspieler brauchen die neue Version, um zusammen zu spielen

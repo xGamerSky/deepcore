@@ -3475,7 +3475,7 @@ export const EN_PATTERNS = [
   [/^Durchs Fernrohr entdeckt: (.+), etwa ([\d,.]+) km im (\S+)\. Wegpunkt gesetzt\.$/, (p, n, d) => `Spotted through the telescope: ${t(p)}, about ${n.replace(',', '.')} km to the ${t(d)}. Waypoint set.`],
   [/^(.+) hat die Melodie nachgespielt: Der Steinkreis öffnet sich!$/, '$1 played the melody: the stone circle opens!'],
   [/^([\d.]+) m tief$/, (n) => `${n.replace(/\./g, ',')} m deep`],
-  [/^Richtung (.+)$/, (d) => `to the ${t(d).toLowerCase()}`],
+  [/^Richtung (.+)$/, (d) => `to the ${t(d).toLowerCase().replace(/^the /, '')}`],
   [/^Schlüssel: (\d+)$/, 'Keys: $1'],
   [/^Verkaufen · (.+ ¢)$/, 'Sell · $1'],
   [/^Echolot lädt noch \((\d+) s\)\.$/, 'The echo sounder is still charging ($1 s).'],
