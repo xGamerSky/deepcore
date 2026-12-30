@@ -169,7 +169,7 @@ export class AbyssFx {
       t = performance.now() / 1000,
       fog = this.lit ? Color3.Lerp(s.fogColor, this.mood.fog, this.mood.k) : s.fogColor;
     // unten versinkt alles im Dunst des Rings und wird dunkler, oben schimmert Licht herein
-    fog.scaleToRef(depth < 400 ? 0.62 : 0.7, this.veil.down);
+    fog.scaleToRef(lerp(0.36, 0.7, clamp(depth / 700, 0, 1)), this.veil.down);
     Color3.LerpToRef(fog, WHITE, 0.28 * clamp(1 - depth / 9000, 0.25, 1) * (0.3 + 0.7 * g.day.light), this.veil.up);
     for (const { m, mat, up, off, i } of this.discs) {
       const y = up ? py + off : py - off,

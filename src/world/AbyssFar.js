@@ -8,7 +8,7 @@ import { Mesh, VertexData, ShaderMaterial, Effect, Color3, Vector3 } from '../co
 import { bindOrigin } from '../core/LargeWorld.js';
 import { hash3 } from './Noise.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
-import { PITCH, PLATE, WOB } from './Abyss.js';
+import { PITCH, PLATE, WOB, shelfEdge, shelfDeep } from './Abyss.js';
 
 const TAU = Math.PI * 2;
 /** Höhe einer Scheibe, Zellen: Höhe und Anzahl rundherum */
@@ -67,6 +67,8 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const POND = [0.3, 0.6, 0.72];
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const colOf = (k) => rgb((typeof k === 'number' ? BLOCKS[k] : BLOCK_BY_KEY[k]).color);
 /** Kronen der Bäume je Ring: Farben und Stamm */
@@ -138,6 +140,8 @@ export class AbyssFar {
     this.clipR = 56;
     this.t = 0;
     this.colors = abyss.rings.map((r) => ({ rock: colOf(r.rock), moss: colOf(r.mossId).map((v) => v * 0.8), stars: r.stars || 0 }));
+    this.earth = colOf('rimearth');
+    this.lilac = rgb('#8a63c4');
     this.dirs = Array.from({ length: AROUND + 1 }, (_, i) => [Math.cos((i / AROUND) * TAU), Math.sin((i / AROUND) * TAU)]);
   }
 
@@ -303,52 +307,79 @@ export class AbyssFar {
     }
   }
 
-  /** Terrasse, Insel oder Garten: Scheibe mit Moos, darunter ein Kegel aus Fels, darauf ein paar Bäume */
+  /** Terrasse, Insel oder Garten: dieselbe Form wie in echt, in Stufen von einigen Metern, darauf ein paar Bäume */
   shelf(f, t, top) {
     const A = this.A,
-      cx = t.x + 0.5 - A.x,
-      cz = t.z + 0.5 - A.z,
+      ox = t.x - A.x,
+      oz = t.z - A.z,
       y = t.y + 0.6 + top,
       c = this.colors[t.ring.i],
-      n = 12,
+      key = t.ring.key,
+      earth = key === 'rim' || key === 'hang' ? this.earth : c.moss,
+      C = t.size > 20 ? 4 : 3,
+      n = Math.ceil(t.size / C) + 1,
+      W = 2 * n + 1,
       r = (i) => hash3(t.x, i, t.z, A.seed ^ t.y),
-      pts = Array.from({ length: n }, (_, i) => {
-        const a = (i / n) * TAU,
-          q = t.size * (0.88 + r(i) * 0.18);
-        return [cx + Math.cos(a) * q, y, cz + Math.sin(a) * q];
-      }),
-      wet = t.ring.key === 'still' ? 0.62 : t.ring.key === 'cup' ? 0.52 : 0;
-    for (let i = 0; i < n; i++) {
-      const a = pts[i],
-        b = pts[(i + 1) % n],
-        ang = ((i + 0.5) / n) * TAU,
-        m = (p) => [cx + (p[0] - cx) * 0.6, y - t.size * 0.34, cz + (p[2] - cz) * 0.6];
-      f.tri([cx, y, cz], a, b, [0, 1, 0], c.moss);
-      f.quad(a, b, m(b), m(a), [Math.cos(ang) * 0.8, -0.6, Math.sin(ang) * 0.8], c.rock, 0.95);
-      f.tri(m(a), m(b), [cx, y - t.size * 0.58, cz], [Math.cos(ang) * 0.4, -0.9, Math.sin(ang) * 0.4], c.rock, 0.8);
-      if (wet) {
-        const w = (p) => [cx + (p[0] - cx) * wet, y + 0.12, cz + (p[2] - cz) * wet];
-        f.tri([cx, y + 0.12, cz], w(a), w(b), [0, 1, 0], [0.3, 0.62, 0.72], 1, 0.25);
+      wet = key === 'still' ? 0.7 : key === 'cup' ? 0.6 : key === 'rim' && hash3(t.x, 1, t.z, A.seed ^ t.y) < 0.35 ? 0.45 : 0,
+      deep = new Float32Array(W * W),
+      edge = new Float32Array(W * W);
+    for (let k = -n, i = 0; k <= n; k++)
+      for (let l = -n; l <= n; l++, i++) {
+        const v = (edge[i] = shelfEdge(A, t, l * C, k * C));
+        deep[i] = v < 1 ? Math.max(1.5, Math.round(shelfDeep(A, t, l * C, k * C, Math.max(0, v)) / 2) * 2) : 0;
       }
-    }
-    const [crowns, trunk] = CROWNS[t.ring.key],
-      hang = t.ring.key === 'hang',
-      gem = t.ring.key === 'star' || t.ring.key === 'core';
+    for (let k = -n, i = 0; k <= n; k++)
+      for (let l = -n; l <= n; l++, i++) {
+        const h = deep[i];
+        if (!h) continue;
+        const a = ox + (l - 0.5) * C,
+          b = a + C,
+          d = oz + (k - 0.5) * C,
+          e = d + C,
+          m = 0.93 + hash3(t.x + l, t.y, t.z + k, 7) * 0.14,
+          pond = edge[i] < wet,
+          Y = pond ? y - 0.2 : y;
+        f.quad([a, Y, d], [b, Y, d], [b, Y, e], [a, Y, e], [0, 1, 0], pond ? POND : c.moss, m, pond ? 0.2 : 0);
+        f.quad([a, y - h, d], [b, y - h, d], [b, y - h, e], [a, y - h, e], [0, -1, 0], c.rock, m);
+        // Seiten nur dort, wo der Nachbar fehlt oder dünner ist: oben Erde, darunter Fels
+        for (const [dl, dk] of SIDES) {
+          const w = Math.abs(l + dl) > n || Math.abs(k + dk) > n ? 0 : deep[i + dl + dk * W];
+          if (w >= h) continue;
+          const p = dl ? [dl > 0 ? b : a, d] : [a, dk > 0 ? e : d],
+            q = dl ? [p[0], e] : [b, p[1]],
+            wall = (from, to, col) => f.quad([p[0], y - from, p[1]], [q[0], y - from, q[1]], [q[0], y - to, q[1]], [p[0], y - to, p[1]], [dl, 0, dk], col, m * 0.95);
+          if (w < 2.5) wall(w, Math.min(h, 2.5), earth);
+          if (h > 2.5) wall(Math.max(w, 2.5), h, c.rock);
+        }
+      }
+    const [crowns, trunk] = CROWNS[key],
+      wood = rgb(trunk);
     for (let i = 0, e = 1 + Math.round((t.size * t.size) / 90); i < e; i++) {
       const a = r(20 + i) * TAU,
-        q = t.size * (wet ? 0.7 + r(40 + i) * 0.12 : Math.sqrt(r(40 + i)) * 0.75),
-        x = cx + Math.cos(a) * q,
-        z = cz + Math.sin(a) * q,
-        h = 4 + r(60 + i) * 4,
+        q = t.size * (wet ? wet + 0.1 + r(40 + i) * 0.1 : Math.sqrt(r(40 + i)) * 0.7),
+        x = ox + Math.round(Math.cos(a) * q),
+        z = oz + Math.round(Math.sin(a) * q),
+        v = r(60 + i),
+        h = 4 + Math.round(v * 4),
         col = rgb(crowns[i % crowns.length]);
-      if (t.ring.key === 'mist' || t.ring.key === 'bell') f.box(x, y, z, 1.6, h * 1.4, col);
-      else if (gem) f.box(x, y, z, 1.4, h * 1.2, col, 0.6);
+      if (key === 'mist') f.box(x, y, z, 3.4, h * 0.6, col), f.box(x, y, z, 1.7, h * 1.7, col);
+      else if (key === 'bell') f.box(x, y, z, 1.2, h, col), f.box(x, y + h, z, 2.6, 1, col);
+      else if (key === 'star' || key === 'core') f.box(x, y, z, 2.6, h * 0.6, col, 0.6), f.box(x, y, z, 1.2, h * 1.5, col, 0.6);
+      else if (key === 'cup') f.box(x, y, z, 1, h + 4, wood), f.box(x, y + h + 3, z, 4, 1.5, col), f.box(x, y + h + 4.5, z, 7, 2, col);
       else {
-        f.box(x, y, z, 1, h, rgb(trunk));
-        f.box(x, y + h - 0.5, z, 5.5, 3.6, col);
-        if (hang) f.box(x + 2, y - t.size * 0.3 - h * 2, z + 2, 6, 4, col, 0), f.box(x + 2, y - t.size * 0.3 - h * 2, z + 2, 1, h * 2, rgb(trunk));
+        this.tree(f, x, y, z, h, 5 + Math.round(v * 2), col, wood, 1);
+        if (key === 'hang') this.tree(f, x + 2, y - t.size * 0.3, z - 3, 9 + v * 9, 7, i % 3 ? col : this.lilac, wood, -1);
       }
     }
+  }
+
+  /** Baum aus Stamm und gestufter Krone, dir −1: hängt kopfüber */
+  tree(f, x, y, z, h, w, col, wood, dir) {
+    const at = (a, b, q, k) => f.box(x, y + (dir > 0 ? a : -b), z, q, b - a, k);
+    at(0, h, 1, wood);
+    at(h - 1.5, h, w - 2, col);
+    at(h, h + 2, w, col);
+    at(h + 2, h + 3.5, w - 2, col);
   }
 
   falls(f, top) {

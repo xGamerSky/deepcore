@@ -198,6 +198,8 @@ export class Abyss {
           depth = 26 + k * BAND + Math.round(r(10 + j) * (BAND - 8)),
           ring = this.ringAt(depth);
         if (depth - ring.from < 14 || ring.to - depth < 30 || depth > 24850 || (ring.key === 'core' && j % 4)) continue;
+        // im Kragen ist die Luft klar: Dort bleibt die Mitte frei, Inseln schweben erst im Dunst darunter
+        if (isle && ring.key === 'rim') continue;
         const a = isle ? r(20 + j) * TAU : turn + (j * TAU) / TERRACES + (r(20 + j) - 0.5) * 0.5,
           size = Math.round((ring.key === 'core' ? 6 : 11) + r(40 + j) ** 1.7 * (ring.key === 'core' ? 6 : 22)),
           R = isle ? Math.sqrt(r(60 + j)) * (this.base(depth) - INNER - size * 1.4) : this.base(depth) + this.sway(Math.cos(a), Math.sin(a), -1 - depth) - size * 0.22;
@@ -512,6 +514,11 @@ function chalice(b, x, y, z, h, r) {
   }
 }
 
+/** Umriss einer Terrasse: 0 Mitte … 1 Rand (x, z von ihrer Mitte aus) */
+export const shelfEdge = (A, t, x, z) => Math.hypot(x, z) / t.size + (noise2((t.x + x) / 6, (t.z + z) / 6, A.seed + t.y) - 0.5) * 0.3;
+/** Dicke einer Terrasse an einer Stelle mit Umriss v */
+export const shelfDeep = (A, t, x, z, v) => Math.max(1, Math.ceil(t.size * 0.55 * (1 - v ** 1.7) + (noise2((t.x + x) / 4, (t.z + z) / 4, A.seed + 9) - 0.5) * 4));
+
 function plant(A, b, ring, size) {
   const { x: sx, y: sy, z: sz } = b.site,
     G = A.gen,
@@ -520,8 +527,7 @@ function plant(A, b, ring, size) {
     rock = G.layerFor(sx, sy, sz, depth).base,
     r = (n) => hash3(sx, n, sz, s ^ sy),
     lamps = (b.site.lamps = []);
-  /** Teil der Terrasse? 0 Mitte … 1 Rand */
-  const q = (x, z) => Math.hypot(x, z) / size + (noise2((sx + x) / 6, (sz + z) / 6, s + sy) - 0.5) * 0.3;
+  const q = (x, z) => shelfEdge(A, b.site, x, z);
   const free = (x, y, z) => {
     const d = A.dist(sx + x, sz + z);
     return d < A.wall(sx + x, sy + y, sz + z, d, A.base(Math.max(0, depth - y))) - 0.5;
@@ -535,7 +541,7 @@ function plant(A, b, ring, size) {
       // Nische: über der Terrasse weicht die Wand zurück
       const roof = Math.floor(size * 0.62 * Math.sqrt(1 - v * v));
       for (let y = 1; y <= roof; y++) if (!free(x, y, z)) b.set(x, y, z, null);
-      const h = Math.max(1, Math.ceil(size * 0.55 * (1 - v ** 1.7) + (noise2((sx + x) / 4, (sz + z) / 4, s + 9) - 0.5) * 4)),
+      const h = shelfDeep(A, b.site, x, z, v),
         wet = pond && v < pond;
       for (let y = 0; y > -h - (wet ? 3 : 0); y--) b.set(x, y, z, y === 0 && !wet ? ring.moss : wet && y > -3 && v < pond ? 'water' : y > -3 ? (ring.moss === 'rimmoss' ? 'rimearth' : ring.moss) : rock);
       if (!wet) tops.push([x, z, v, h]);
