@@ -325,7 +325,8 @@ export class ChunkRenderer {
         for (const [dx, dz] of FAR_SUB) {
           const x = cx * CS + dx,
             z = cz * CS + dz;
-          const t = this.world.gen.abyss?.clears(x, z, -6) ? -170 : this.world.gen.surfaceTop(x, z),
+          if (this.world.gen.abyss?.over(x, z)) continue; // offener Schacht: den zeigt AbyssFar
+          const t = this.world.gen.surfaceTop(x, z),
             water = t < -1 && this.world.gen.wetAt(x, z);
           const top = (water ? 0 : t + 1) - 0.03,
             bottom = Math.min(-8, top - 40);
@@ -453,6 +454,8 @@ export class ChunkRenderer {
     this.farCache.delete(cx * 65536 + cz);
     // Ein Turm wächst über die geladenen Ebenen hinaus: Sichtbereich neu bestimmen
     if (cy > 0 && !this.wanted.has(chunkKey(cx, cy, cz)) && this.wanted.has(chunkKey(cx, cy - 1, cz))) this.center = null;
+    // Im Abgrund sind leere Chunks gar nicht angemeldet: Steht jetzt etwas darin, muss er dazu
+    else if (this.shaft && !this.wanted.has(chunkKey(cx, cy, cz))) this.center = null;
     this.markDirty(cx, cy, cz, true);
     // Nachbarchunks bei Randblöcken (Flächen + AO)
     const lx = toLocal(x),
@@ -524,15 +527,17 @@ export class ChunkRenderer {
     for (const k of g.deep?.innerChunks(playerPos.x, playerPos.y, playerPos.z) || []) next.add(k);
     // Abgrund: rundum bis zur anderen Wand und weit hinunter
     const deepView = Math.max(4, Math.min(7, R.surfaceRadius)),
-      shaft = g.abyss?.innerChunks(playerPos.x, playerPos.y, playerPos.z, deepView) || [];
-    this.shaftY = [-deepView, deepView - 1];
+      wideView = Math.max(6, Math.min(9, R.surfaceRadius + 2)),
+      inner = g.abyss?.innerChunks(playerPos.x, playerPos.y, playerPos.z, deepView, wideView, mods),
+      shaft = inner || [];
+    this.shaft = inner ? [deepView, wideView] : null;
     for (const k of shaft) next.add(k);
     this.showFar(under < FAR_HIDE_DEPTH);
     if (this.farHidden) this.farAt = '';
     else this.farNext = [pcx, pcz, surfR]; // im nächsten Bild (siehe stepAhead), sonst ruckelt es beim Chunkwechsel
     this.ahead = [pcx, pcz, surfR + 2, 0];
     // Speicher: weit entfernte, ungeänderte Chunk-Rohdaten verwerfen (werden bei Bedarf neu erzeugt)
-    this.world.evictFar?.(pcx, pcy, pcz, Math.max(R.surfaceRadius, R.deepRadius) + 4);
+    this.world.evictFar?.(pcx, pcy, pcz, Math.max(R.surfaceRadius, R.deepRadius, inner ? wideView : 0) + 4);
     // Entladen
     for (const k of this.wanted) {
       if (!next.has(k)) {
@@ -553,9 +558,9 @@ export class ChunkRenderer {
     // Zähler verlassener Chunks nicht ewig sammeln (nur, wenn kein Worker mehr rechnet)
     if (this.ver.size > 20000 && !this.inFlight && !this.ready.length) this.ver.clear();
     // Bereich für die Sichtprüfung: an der Oberfläche alle geladenen Ebenen, tief unter Tage nur rund um den Spieler
-    this.visR = shaft.length ? Math.max(surfR, 10) : surfR;
+    this.visR = inner ? Math.max(surfR, wideView) : surfR;
     this.visY = [pcy - R.chunksBelow, pcy + R.chunksAbove];
-    if (under < FAR_HIDE_DEPTH + CS * 2 || shaft.length)
+    if (under < FAR_HIDE_DEPTH + CS * 2 || inner)
       for (const k of next) {
         const cy = keyToChunk(k)[1];
         if (cy < this.visY[0]) this.visY[0] = cy;

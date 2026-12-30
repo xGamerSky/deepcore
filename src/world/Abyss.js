@@ -18,11 +18,21 @@ const TAU = Math.PI * 2;
 export const PITCH = 40;
 /** Terrassen: Höhe eines Bands */
 const BAND = 44;
+/** so weit weicht die Wand höchstens vom Halbmesser des Rings ab */
+export const WOB = 31;
+/** so weit ragt der Pfad höchstens über die Wand hinaus */
+export const INNER = WOB + 14;
 /** weiter als das reicht der Schacht nirgends */
-export const REACH = 82;
-/** Dicke der Zwischenböden, Halbmesser ihrer Löcher */
-const PLATE = 8,
-  HOLE = 15;
+export const REACH = 515 + WOB;
+/** Dicke der Zwischenböden */
+export const PLATE = 8;
+/** Höhenabstand der Brücken und der Wasserfälle */
+const BRIDGE = 90,
+  FALL = 40;
+/** Terrassen an der Wand und freie Inseln je Band, Gärten auf einem Zwischenboden */
+const TERRACES = 11,
+  ISLES = 5,
+  GARDENS = 60;
 /** Der Schacht mündet in die Kernkammer */
 const OPEN_TO = 24958,
   LAST = 24936;
@@ -33,14 +43,14 @@ const OPEN_TO = 24958,
  */
 // prettier-ignore
 const LOOK = [
-  { to: 900,   key: 'rim',   r: 58, moss: 'rimmoss',   plants: [['tallgrass', 6], ['lanternbloom', 2], ['fern', 3]], grow: 0.3, falls: 0.9, mood: [0.72, '#f2f6e4', '#a9c8c4', 0.0085] },
-  { to: 2600,  key: 'hang',  r: 63, moss: 'rimmoss',   plants: [['fern', 6], ['lanternbloom', 2]], grow: 0.34, falls: 0.5, mood: [0.62, '#dcf5c2', '#4f7a5a', 0.0105] },
-  { to: 5000,  key: 'mist',  r: 56, moss: 'mistrock',  plants: [['lanternbloom', 1], ['fern', 1]], grow: 0.05, falls: 0.7, mood: [0.7, '#e4eef8', '#9db4c6', 0.0135] },
-  { to: 9000,  key: 'cup',   r: 68, moss: 'cupmoss',   plants: [['skychalice', 5], ['fern', 1]], grow: 0.3, falls: 1.2, mood: [0.74, '#ffe2ee', '#b9809c', 0.0085] },
-  { to: 14000, key: 'still', r: 60, moss: 'stillmoss', plants: [['skychalice', 1], ['glowcap', 3]], grow: 0.12, falls: 0.5, mood: [0.68, '#cbf6f6', '#1f6872', 0.0095] },
-  { to: 19500, key: 'bell',  r: 65, moss: 'bellmoss',  plants: [['lanternbloom', 4], ['tallgrass', 1]], grow: 0.2, falls: 0.2, mood: [0.76, '#ffe6b0', '#8a5e28', 0.009] },
-  { to: 24000, key: 'star',  r: 60, moss: 'starmoss',  plants: [['starlichen', 5], ['glowcap', 1]], grow: 0.24, falls: 0.1, stars: 0.022, mood: [0.62, '#c8ccff', '#191a4a', 0.0085] },
-  { to: 25001, key: 'core',  r: 36, moss: 'glowmoss',  plants: [['glowcap', 1], ['starlichen', 1]], grow: 0.16, falls: 0, stars: 0.03, mood: [0.7, '#c0fff0', '#0a3a34', 0.0095] },
+  { to: 900,   key: 'rim',   r: 485, hole: 120, moss: 'rimmoss',   plants: [['tallgrass', 6], ['lanternbloom', 2], ['fern', 3]], grow: 0.3, falls: 0.9, mood: [0.72, '#f2f6e4', '#a9c8c4', 0.0016] },
+  { to: 2600,  key: 'hang',  r: 505, hole: 110, moss: 'rimmoss',   plants: [['fern', 6], ['lanternbloom', 2]], grow: 0.34, falls: 0.5, mood: [0.62, '#dcf5c2', '#4f7a5a', 0.0019] },
+  { to: 5000,  key: 'mist',  r: 480, hole: 130, moss: 'mistrock',  plants: [['lanternbloom', 1], ['fern', 1]], grow: 0.05, falls: 0.7, mood: [0.7, '#e4eef8', '#9db4c6', 0.0024] },
+  { to: 9000,  key: 'cup',   r: 515, hole: 120, moss: 'cupmoss',   plants: [['skychalice', 5], ['fern', 1]], grow: 0.3, falls: 1.2, mood: [0.74, '#ffe2ee', '#b9809c', 0.0016] },
+  { to: 14000, key: 'still', r: 490, hole: 110, moss: 'stillmoss', plants: [['skychalice', 1], ['glowcap', 3]], grow: 0.12, falls: 0.5, mood: [0.68, '#cbf6f6', '#1f6872', 0.0018] },
+  { to: 19500, key: 'bell',  r: 505, hole: 120, moss: 'bellmoss',  plants: [['lanternbloom', 4], ['tallgrass', 1]], grow: 0.2, falls: 0.2, mood: [0.76, '#ffe6b0', '#8a5e28', 0.0017] },
+  { to: 24000, key: 'star',  r: 485, hole: 70, moss: 'starmoss',  plants: [['starlichen', 5], ['glowcap', 1]], grow: 0.24, falls: 0.1, stars: 0.022, mood: [0.62, '#c8ccff', '#191a4a', 0.0016] },
+  { to: 25001, key: 'core',  r: 150, hole: 15, moss: 'glowmoss',  plants: [['glowcap', 1], ['starlichen', 1]], grow: 0.16, falls: 0, stars: 0.03, mood: [0.7, '#c0fff0', '#0a3a34', 0.004] },
 ];
 const STARS = ['crystal_white', 'crystal_blue', 'crystal_violet', 'crystal_white'];
 
@@ -57,7 +67,8 @@ export class Abyss {
     this.gen = gen;
     const s = (this.seed = gen.seed ^ 0xab55);
     this.x = Math.round((hash3(1, 5, 9, s) - 0.5) * 50);
-    this.z = gen.baseZ - 122;
+    // Die Kante liegt gut 60 m vor der Basis, egal wie sie dort gerade verläuft
+    this.z = gen.baseZ - 64 - Math.round(LOOK[0].r + this.sway(0, 1, 0));
     let from = 0;
     this.rings = LOOK.map((l, i) => {
       const a = (hash3(i, 7, 3, s) + i * 0.42) * TAU,
@@ -65,7 +76,7 @@ export class Abyss {
           ...l, i, from, name: gen.layers.find((q) => q.to >= Math.min(l.to, 25000)).name, rock: gen.layers.find((q) => q.to >= Math.min(l.to, 25000)).baseId, mossId: ID(l.moss),
           plantIds: l.plants.map(([k, w]) => [ID(k), w]),
           // Loch im Zwischenboden am Ende des Rings; das letzte liegt mitten über der Kernkammer
-          hx: this.x + Math.cos(a) * 24, hz: this.z + Math.sin(a) * 24,
+          hx: this.x + Math.cos(a) * (l.key === 'star' ? 40 : 230), hz: this.z + Math.sin(a) * (l.key === 'star' ? 40 : 230),
         };
       from = l.to;
       return r;
@@ -100,7 +111,16 @@ export class Abyss {
     const u = d > 1 ? (x - this.x) / d : 1,
       v = d > 1 ? (z - this.z) / d : 0,
       s = this.seed;
-    return base + (noise3(u * 1.7, y / 64, v * 1.7, s) - 0.5) * 17 + (noise3(x / 9, y / 7, z / 9, s + 1) - 0.5) * 6;
+    return base + this.sway(u, v, y) + (noise3(x / 38, y / 30, z / 38, s + 2) - 0.5) * 16 + (noise3(x / 9, y / 7, z / 9, s + 1) - 0.5) * 6;
+  }
+  /** große Buchten und Vorsprünge der Wand in Richtung (u, v) */
+  sway(u, v, y) {
+    return (noise3(u * 2.2, y / 90, v * 2.2, this.seed) - 0.5) * 40;
+  }
+  /** Loch in der Oberfläche? */
+  over(x, z) {
+    const d = this.dist(x, z);
+    return d < LOOK[0].r + WOB && d < this.wall(x, -2, z, d, LOOK[0].r);
   }
 
   /** 0 am Schacht … 1 weit weg: dort flachen Berge und Flüsse ab */
@@ -109,7 +129,7 @@ export class Abyss {
   }
   /** Liegt die Spalte im Schacht oder dicht am Rand (kein Baum, kein Teich, kein Ort)? */
   clears(x, z, margin = 5) {
-    return this.dist(x, z) < REACH - 14 + margin || (Math.abs(x - this.camp?.x) < 17 && z > this.z && z < this.camp?.z + 20);
+    return this.dist(x, z) < LOOK[0].r + WOB + margin || (Math.abs(x - this.camp?.x) < 17 && z > this.z && z < this.camp?.z + 20);
   }
   /** Ist hier Luft des Schachts? Liefert den Ring oder null */
   here(x, y, z) {
@@ -118,8 +138,8 @@ export class Abyss {
     const d = this.dist(x, z);
     const ring = this.ringAt(Math.max(0, depth)),
       base = this.base(depth);
-    if (d > base + 26) return null;
-    if (d < base - 12 || d < this.wall(x, y, z, d, base) + 3) return ring;
+    if (d > base + WOB + 26) return null;
+    if (d < base - WOB || d < this.wall(x, y, z, d, base) + 3) return ring;
     // in der Nische über einer Terrasse
     const k = Math.floor((depth - 26) / BAND);
     for (let i = k - 1; i <= k + 1; i++) for (const t of this.band(i)) if (y >= t.y - 1 && y < t.y + t.size * 0.7 && Math.hypot(x - t.x, z - t.z) < t.size * 1.1) return ring;
@@ -129,7 +149,7 @@ export class Abyss {
   hollow(ox, oy, oz) {
     if (oy > -17 || -1 - oy > OPEN_TO - 20) return false;
     const far = Math.max(this.dist(ox, oz), this.dist(ox + 15, oz), this.dist(ox, oz + 15), this.dist(ox + 15, oz + 15));
-    return far < Math.min(this.base(-1 - oy), this.base(-17 - oy)) - 13;
+    return far < Math.min(this.base(-1 - oy), this.base(-17 - oy)) - WOB - 1;
   }
 
   // ------------------------------------------------------------------ Bauteile
@@ -140,24 +160,26 @@ export class Abyss {
     let b = c.get(k);
     if (b !== undefined) return b;
     const r = (n) => hash3(k, n, 77, this.seed),
-      depth = Math.round(120 + k * 260 + r(1) * 120),
+      depth = Math.round(120 + k * BRIDGE + r(1) * (BRIDGE - 20)),
       ring = this.ringAt(depth),
-      a = r(2) * Math.PI;
-    b = r(3) < 0.75 && ring.to - depth > 40 && depth - ring.from > 60 && depth < 24600 ? { y: -1 - depth, cos: Math.cos(a), sin: Math.sin(a), off: (r(4) - 0.5) * 44, w: 2.4 + r(5) * 1.8, rise: 5 + r(6) * 7, ring } : null;
+      a = r(2) * TAU,
+      // Bögen über die Buchten der Wand: Ganz hinüber reicht hier keine Brücke
+      off = ring.r - 18 - r(4) * 34;
+    b = r(3) < 0.8 && ring.to - depth > 40 && depth - ring.from > 60 && depth < 23900 ? { y: -1 - depth, cos: Math.cos(a), sin: Math.sin(a), off, half: Math.sqrt(ring.r ** 2 - off ** 2) + 6, w: 3 + r(5) * 3, rise: 6 + r(6) * 10, ring } : null;
     if (c.size > 400) c.clear();
     c.set(k, b);
     return b;
   }
 
-  /** Wasserfälle: je 200 m höchstens einer */
+  /** Wasserfälle: je Stufe höchstens einer */
   fall(k) {
     const c = (this.falls ||= new Map());
     let f = c.get(k);
     if (f !== undefined) return f;
     const r = (n) => hash3(k, n, 78, this.seed),
-      from = k * 200 + Math.round(r(1) * 60),
+      from = k * FALL + Math.round(r(1) * 30),
       ring = this.ringAt(from + 20);
-    f = k >= 0 && from < 24000 && (k === 0 || r(2) < ring.falls) ? { from: k ? from : 0, to: Math.min(from + 90 + Math.round(r(3) * 100), ring.to - 1), a: k ? r(4) * TAU : 1.1, w: 1.6 + r(5) * 1.6 } : null;
+    f = k >= 0 && from < 24000 && (k === 0 || r(2) < ring.falls * 0.9) ? { from: k ? from : 0, to: Math.min(from + 90 + Math.round(r(3) * 100), ring.to - 1), a: k ? r(4) * TAU : 1.1, w: 2 + r(5) ** 2 * 6 } : null;
     if (c.size > 400) c.clear();
     c.set(k, f);
     return f;
@@ -170,17 +192,30 @@ export class Abyss {
     l = [];
     const r = (n) => hash3(k, n, 79, this.seed),
       turn = r(1) * TAU;
-    if (k >= 0)
-      for (let j = 0; j < 3; j++) {
-        const depth = 26 + k * BAND + Math.round(r(10 + j) * (BAND - 8)),
+    if (k >= 0) {
+      for (let j = 0; j < TERRACES + ISLES; j++) {
+        const isle = j >= TERRACES,
+          depth = 26 + k * BAND + Math.round(r(10 + j) * (BAND - 8)),
           ring = this.ringAt(depth);
-        if (j === 2 && r(30) > 0.4) continue;
-        if (depth - ring.from < 14 || ring.to - depth < 26 || depth > 24850) continue;
-        const a = turn + (j * TAU) / 3 + (r(20 + j) - 0.5) * 1.2,
-          size = Math.round((ring.key === 'core' ? 6 : 10) + r(40 + j) ** 1.6 * (ring.key === 'core' ? 5 : 15)),
-          R = this.base(depth) - size * 0.22;
+        if (depth - ring.from < 14 || ring.to - depth < 30 || depth > 24850 || (ring.key === 'core' && j % 4)) continue;
+        const a = isle ? r(20 + j) * TAU : turn + (j * TAU) / TERRACES + (r(20 + j) - 0.5) * 0.5,
+          size = Math.round((ring.key === 'core' ? 6 : 11) + r(40 + j) ** 1.7 * (ring.key === 'core' ? 6 : 22)),
+          R = isle ? Math.sqrt(r(60 + j)) * (this.base(depth) - INNER - size * 1.4) : this.base(depth) + this.sway(Math.cos(a), Math.sin(a), -1 - depth) - size * 0.22;
         l.push(this.shelf(ring, Math.round(this.x + Math.cos(a) * R), -1 - depth, Math.round(this.z + Math.sin(a) * R), size, a));
       }
+      // Gärten auf dem Zwischenboden, in dessen Höhe dieses Band liegt
+      const q = this.ringAt(26 + k * BAND),
+        floor = q.to - PLATE - 1;
+      if (q.key !== 'core' && Math.floor((floor - 26) / BAND) === k)
+        for (let j = 0; j < GARDENS; j++) {
+          const a = r(100 + j) * TAU,
+            size = Math.round(9 + r(200 + j) ** 1.7 * 16),
+            R = Math.sqrt(r(300 + j)) * (Math.min(q.r, this.rings[q.i + 1].r + 300) - INNER - size),
+            x = Math.round(this.x + Math.cos(a) * R),
+            z = Math.round(this.z + Math.sin(a) * R);
+          if (Math.hypot(x - q.hx, z - q.hz) > q.hole + size + 6) l.push(this.shelf(q, x, -1 - floor, z, size, a));
+        }
+    }
     if (this.shelves.size > 300) for (const key of [...this.shelves.keys()].slice(0, 150)) this.shelves.delete(key);
     this.shelves.set(k, l);
     return l;
@@ -206,11 +241,11 @@ export class Abyss {
     const s = this.seed,
       bridges = [],
       falls = [];
-    for (let k = Math.floor((low - 260) / 260); k <= Math.floor((top + 40) / 260); k++) {
+    for (let k = Math.floor((low - 120 - BRIDGE - 30) / BRIDGE); k <= Math.floor((top - 120 + 30) / BRIDGE); k++) {
       const b = this.bridge(k);
       if (b && Math.abs(oy + 8 - b.y) < 30) bridges.push(b);
     }
-    for (let k = Math.floor((low - 220) / 200); k <= Math.floor(top / 200); k++) {
+    for (let k = Math.floor((low - 230) / FALL); k <= Math.floor(top / FALL); k++) {
       const f = this.fall(k);
       if (f && f.from <= top && f.to >= low) falls.push(f);
     }
@@ -224,7 +259,7 @@ export class Abyss {
         if (d > REACH) continue;
         const ang = mod(Math.atan2(z - this.z, x - this.x), TAU),
           turn = Math.floor((ang / TAU) * PITCH),
-          wide = 4.6 + noise2(x / 13, z / 13, s + 4) * 3.4;
+          wide = 7 + noise2(x / 13, z / 13, s + 4) * 5;
         let above = -1; // Block über der Zelle (−1 = unbekannt)
         for (let ly = CS - 1; ly >= 0; ly--) {
           const y = oy + ly,
@@ -232,8 +267,8 @@ export class Abyss {
           if (depth < -8 || depth > OPEN_TO) continue;
           const at = lx + lz * CS + ly * CS * CS,
             base = bases[ly];
-          if (d > base + 14) continue;
-          const R = d < base - 24 ? 1e3 : this.wall(x, y, z, d, base);
+          if (d > base + WOB + 3) continue;
+          const R = d < base - INNER ? 1e4 : this.wall(x, y, z, d, base);
           // Hügel am Kragen enden an der Kante
           if (depth < 0) {
             if (d < R) data[at] = 0;
@@ -276,7 +311,7 @@ export class Abyss {
     const depth = -1 - y;
     if (depth < 0) return true;
     const base = this.base(depth),
-      R = d < base - 24 ? 1e3 : this.wall(x, y, z, d, base);
+      R = d < base - INNER ? 1e4 : this.wall(x, y, z, d, base);
     return d < R && !this.solid(x, y, z, d, R, depth, this.ringAt(depth), mod(depth - turn, PITCH), wide, bridges);
   }
 
@@ -287,15 +322,15 @@ export class Abyss {
     if (ring.to - depth <= PLATE + 3) {
       const bump = noise2(x / 12, z / 12, this.seed + 5) * 5 - 2,
         t = ring.to - depth; // Abstand zur Ringgrenze
-      if (t <= PLATE + bump && t > (noise2(x / 6, z / 6, this.seed + 6) - 0.4) * 4 && Math.hypot(x - ring.hx, z - ring.hz) > HOLE - t * 0.3 + (noise2(x / 5, z / 5, this.seed + 7) - 0.5) * 5) return ring.rock;
+      if (t <= PLATE + bump && t > (noise2(x / 6, z / 6, this.seed + 6) - 0.4) * 4 && Math.hypot(x - ring.hx, z - ring.hz) > ring.hole - t * 0.3 + (noise2(x / 5, z / 5, this.seed + 7) - 0.5) * 5) return ring.rock;
     }
     for (const b of bridges) {
       const dx = x - this.x,
         dz = z - this.z,
         across = Math.abs(-dx * b.sin + dz * b.cos - b.off),
-        along = (dx * b.cos + dz * b.sin) / 62,
+        along = (dx * b.cos + dz * b.sin) / b.half,
         w = b.w + (noise2(x / 8, z / 8, this.seed + 8) - 0.5) * 2.4;
-      if (across > w) continue;
+      if (across > w || Math.abs(along) > 1.2) continue;
       const yt = Math.round(b.y + b.rise * (1 - along * along)),
         thick = 2.4 + 6 * along * along * along * along - (across / w) ** 2 * 1.6;
       if (y <= yt && y > yt - thick) return b.ring.rock;
@@ -305,21 +340,47 @@ export class Abyss {
 
   // ------------------------------------------------------------------ Sicht
 
+  /** Gibt es in diesem Chunk mitten im Schacht überhaupt etwas zu zeichnen? */
+  blank(ox, oy, oz) {
+    if (!this.hollow(ox, oy, oz)) return false;
+    const top = -1 - oy,
+      low = top - 15,
+      x = ox + 8,
+      z = oz + 8,
+      d = this.dist(x, z);
+    if (d > this.base(top) - INNER - 12) return false; // Pfad
+    const q = this.ringAt(top);
+    if (q.to - top < PLATE + 6 || low - q.from < 1) return false;
+    for (let k = Math.floor((low - 120 - BRIDGE - 30) / BRIDGE); k <= Math.floor((top - 120 + 30) / BRIDGE); k++) {
+      const b = this.bridge(k);
+      if (b && Math.abs(oy + 8 - b.y) < 34 && Math.abs(-(x - this.x) * b.sin + (z - this.z) * b.cos - b.off) < b.w + 14) return false;
+    }
+    for (let k = Math.floor((low - 90) / BAND); k <= Math.floor((top + 60) / BAND); k++)
+      for (const t of this.band(k)) if (Math.abs(x - t.x) < t.r + 8 && Math.abs(z - t.z) < t.r + 8 && oy < t.y + 40 && oy + CS > t.y - 58) return false;
+    return true;
+  }
+
   /**
-   * Chunks des Schachts um den Spieler: Er sieht hier viel weiter als sonst unter Tage.
+   * Chunks des Schachts um den Spieler: Er sieht hier viel weiter als sonst unter Tage. Was dahinter liegt, zeigt AbyssFar.
+   * Null, wenn er gar nicht im Schacht ist.
    * @param {number} n  Sichtweite in Chunks nach unten (nach oben eine weniger)
+   * @param {number} R  Sichtweite in Chunks zur Seite
+   * @param {{has: Function}} mods  bebaute Chunks: Die zählen auch dann, wenn sonst nur Luft darin wäre
    */
-  innerChunks(x, y, z, n) {
+  innerChunks(x, y, z, n, R, mods) {
     // (das Lager steht oben am Rand und lädt mit dem Land)
     const depth = -1 - y;
-    if (this.dist(x, z) > REACH + (depth < 24 ? 60 : 4) || depth > OPEN_TO || (depth > 24 && !this.here(x, y, z))) return [];
-    const f = (v) => Math.floor(v / CS),
-      cy = f(y),
+    if (this.dist(x, z) > REACH + (depth < 24 ? 60 : 4) || depth > OPEN_TO || (depth > 24 && !this.here(x, y, z))) return null;
+    const [px, cy, pz] = [x, y, z].map((v) => Math.floor(v / CS)),
       out = [];
-    for (let cx = f(this.x - REACH); cx <= f(this.x + REACH); cx++)
-      for (let cz = f(this.z - REACH); cz <= f(this.z + REACH); cz++) {
-        if (this.dist(cx * CS + 8, cz * CS + 8) > REACH + 3) continue;
-        for (let k = cy - n; k <= Math.min(cy + n - 1, 0); k++) out.push(chunkKey(cx, k, cz));
+    for (let cx = px - R; cx <= px + R; cx++)
+      for (let cz = pz - R; cz <= pz + R; cz++) {
+        const d = this.dist(cx * CS + 8, cz * CS + 8);
+        if ((cx - px) ** 2 + (cz - pz) ** 2 > R * R || d > REACH + 12) continue;
+        for (let k = cy - n; k <= Math.min(cy + n - 1, 0); k++) {
+          const key = chunkKey(cx, k, cz);
+          if (mods?.has(key) || (d < this.base(Math.max(0, -9 - k * CS)) + WOB + 12 && !this.blank(cx * CS, k * CS, cz * CS))) out.push(key);
+        }
       }
     return out;
   }
@@ -344,7 +405,7 @@ export class Abyss {
  */
 function camp(A) {
   const b = new Builder({ kind: 'camp', name: 'Taucherlager', size: 'camp', r: 26, key: 'camp' });
-  let z0 = A.z + 40;
+  let z0 = A.z + LOOK[0].r - WOB - 1;
   while (A.dist(A.x, z0) < A.wall(A.x, -2, z0, z0 - A.z, A.base(1)) && z0 < A.z + REACH) z0++;
   b.at(A.x, 0, z0 + 2);
   b.site.plan = () => {
@@ -478,7 +539,6 @@ function plant(A, b, ring, size) {
         wet = pond && v < pond;
       for (let y = 0; y > -h - (wet ? 3 : 0); y--) b.set(x, y, z, y === 0 && !wet ? ring.moss : wet && y > -3 && v < pond ? 'water' : y > -3 ? (ring.moss === 'rimmoss' ? 'rimearth' : ring.moss) : rock);
       if (!wet) tops.push([x, z, v, h]);
-      else if (ring.key === 'still' && b.rnd(x, 9, z) < 0.03) b.set(x, 1, z, 'leaves_cherry');
     }
   // gut verteilte Plätze auf dem Trockenen
   const taken = [],

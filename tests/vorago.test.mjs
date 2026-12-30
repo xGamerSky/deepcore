@@ -51,7 +51,7 @@ test('Der Schacht ist offen, sein Pfad führt durchgehend hinab', () => {
     const a = ((i + 0.5) / 90) * Math.PI * 2,
       y = -1 - PITCH * 4 - Math.floor((a / (Math.PI * 2)) * PITCH);
     let ok = false;
-    for (let d = 40; d < 80 && !ok; d++) {
+    for (let d = 440; d < 520 && !ok; d++) {
       const x = Math.round(A.x + Math.cos(a) * d),
         z = Math.round(A.z + Math.sin(a) * d);
       for (const j of [-1, 0, 1]) if (SOLID[at(x, y + j, z)] && !SOLID[at(x, y + j + 1, z)] && !SOLID[at(x, y + j + 2, z)]) ok = true;
@@ -66,7 +66,7 @@ test('Nichts schwebt über dem Loch, der Rand ist eben erreichbar', () => {
     A = g.abyss,
     at = reader(g);
   for (let a = 0; a < 6.28; a += 0.3)
-    for (const d of [10, 25, 40]) {
+    for (const d of [10, 200, 330, 440]) {
       const x = Math.round(A.x + Math.cos(a) * d),
         z = Math.round(A.z + Math.sin(a) * d);
       if (Math.abs(x - A.camp.x) < 6 && z > A.z) continue; // Steg und Kran
@@ -92,7 +92,7 @@ test('Jede Ringgrenze hat einen Boden mit Loch, unten wartet die Kernkammer', ()
   assert.deepEqual([heart.x, heart.z], [A.x, A.z]);
   for (let y = -24910; y > -24960; y--) assert.ok(!SOLID[at(A.x, y, A.z)], 'offen bis zum Herz: ' + y);
   // keine anderen Höhlen im Schacht
-  for (let gy = -170; gy < -20; gy += 7) for (const { site } of g.deep.around(A.x, gy * 144, A.z, 120)) assert.ok(A.dist(site.x, site.z) > 150 || site === heart);
+  for (let gy = -170; gy < -20; gy += 7) for (const { site } of g.deep.around(A.x, gy * 144, A.z, 120)) assert.ok(A.dist(site.x, site.z) > 560 || site === heart);
 });
 
 test('Gleicher Seed, gleicher Abgrund; Wasser läuft nirgends aus der Wand', () => {
@@ -103,10 +103,33 @@ test('Gleicher Seed, gleicher Abgrund; Wasser läuft nirgends aus der Wand', () 
     lava = new Set(BLOCKS.filter((q) => q && FLUID[q.id] === FLUID[BLOCK_BY_KEY.lava.id]).map((q) => q.id));
   for (let y = -3000; y > -3080; y -= 2)
     for (let i = 0; i < 40; i++) {
-      const x = Math.round(A.x + Math.cos(i * 0.157) * 50),
-        z = Math.round(A.z + Math.sin(i * 0.157) * 50);
+      const x = Math.round(A.x + Math.cos(i * 0.157) * 430),
+        z = Math.round(A.z + Math.sin(i * 0.157) * 430);
       assert.ok(!lava.has(at(x, y, z)));
     }
+});
+
+test('Der Schacht ist rund 1000 Blöcke weit, leere Chunks werden nicht angemeldet', () => {
+  const g = gen(),
+    A = g.abyss;
+  for (const D of [100, 3000, 7000, 12000, 22000]) {
+    let sum = 0;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      let d = 400;
+      while (d < 600 && A.dist(A.x + Math.cos(a) * d, 0) >= 0 && d < A.wall(A.x + Math.cos(a) * d, -1 - D, A.z + Math.sin(a) * d, d, A.base(D))) d++;
+      sum += d;
+    }
+    assert.ok(Math.abs((sum / 24) * 2 - 1000) < 70, `Durchmesser in ${D} m: ${(sum / 12).toFixed(0)}`);
+  }
+  let blank = 0;
+  for (let i = 0; i < 260; i++) {
+    const [x, y, z] = [A.x + ((i * 97) % 900) - 450, -60 - i * 91, A.z + ((i * 53) % 900) - 450].map((v) => Math.floor(v / 16));
+    if (!A.blank(x * 16, y * 16, z * 16)) continue;
+    blank++;
+    assert.ok(g.generateChunk(x, y, z).every((v) => !v), `leer: ${x},${y},${z}`);
+  }
+  assert.ok(blank > 60, 'leere Chunks: ' + blank);
 });
 
 test('Terrassen tragen Gärten, Relikte sind selten, aber vorhanden', () => {
@@ -116,13 +139,13 @@ test('Terrassen tragen Gärten, Relikte sind selten, aber vorhanden', () => {
   for (let k = 0; k < 560; k += 1)
     for (const s of A.band(k)) {
       shelves++;
-      if (k % 4) continue;
+      if (k % 24) continue;
       s.ready();
       for (const l of s.chunks.values()) for (let i = 1; i < l.length; i += 3) if (BLOCKS[l[i]]?.key.startsWith('relic_')) found[BLOCKS[l[i]].key] = (found[BLOCKS[l[i]].key] || 0) + 1;
     }
   const n = Object.values(found).reduce((a, b) => a + b, 0);
-  assert.ok(shelves > 700, 'Terrassen: ' + shelves);
-  assert.ok(n >= 6 && n < shelves / 4 / 6, 'Relikte: ' + n);
+  assert.ok(shelves > 5000, 'Terrassen: ' + shelves);
+  assert.ok(n >= 6 && n < shelves / 24 / 6, 'Relikte: ' + n);
   for (const k of RELICS) assert.ok(BLOCK_BY_KEY[k].value > 1e5);
 });
 

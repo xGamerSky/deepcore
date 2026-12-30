@@ -165,7 +165,8 @@ export class SceneManager {
 
   /** Sonne/Mond auf ihre Bahn setzen und zur Kamera drehen */
   placeBody(mesh, dir) {
-    mesh.position.copyFrom(dir.scale(700));
+    mesh.position.copyFrom(dir.scale(700 * (this.skyScale || 1)));
+    mesh.scaling.setAll(this.skyScale || 1);
     mesh.lookAt(Vector3.Zero().add(mesh.position.scale(2)));
   }
 
@@ -234,6 +235,14 @@ export class SceneManager {
     this.headlamp.position.copyFrom(camPos);
     let fc = Color3.Lerp(surf, DEEP, t);
     let density = lerp(lerp(0.012, 0.006, L) + wc * 0.004 + wx.rain * 0.009, 0.045, t);
+    // wide: am großen Schacht von Vorago ist die Luft klar, man sieht bis zur anderen Seite (AbyssFar.js)
+    this.wideK = clamp((this.wideK || 0) + clamp((this.wide || 0) - (this.wideK || 0), -dt, dt), 0, 1);
+    density *= 1 - this.wideK * (1 - t) * 0.83;
+    this.camera.maxZ = this.wideK > 0 ? 2600 : 900;
+    // der Himmel liegt sonst 800 m weit weg und verdeckte die andere Seite des Schachts
+    this.skyScale = this.wideK > 0 ? 3 : 1;
+    this.sky.scaling.setAll(this.skyScale);
+    this.stars?.scaling.setAll(this.skyScale);
     // Wetter-Nebel (Nebel, Sand-/Schneesturm, Asche, Hitze): nur an der Oberfläche
     const wf = (wx.fog || 0) * (1 - t);
     if (wf > 0.001) {

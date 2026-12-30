@@ -6,6 +6,8 @@ import { MeshBuilder, StandardMaterial, DynamicTexture, Color3 } from '../core/b
 import { tr } from '../core/i18n.js';
 import { AbyssCurse } from './AbyssCurse.js';
 import { AbyssLife } from './AbyssLife.js';
+import { AbyssFar } from './AbyssFar.js';
+import { REACH } from './Abyss.js';
 
 /** Rang der Taucher nach dem tiefsten Ring, den man betreten hat */
 export const RANKS = ['Randläufer', 'Seilgänger', 'Nebeltaucher', 'Gartentaucher', 'Stillwassertaucher', 'Glockentaucher', 'Sternentaucher', 'Sternentaucher'];
@@ -18,17 +20,19 @@ const BLEND = 45;
 /** Aufwind: so schnell sinkt man höchstens, mit der Sprinttaste schneller */
 const GLIDE = 13,
   DIVE = 30;
-/** Schleier: Abstand zum Ende der geladenen Chunks (m), Deckkraft */
-const VEILS = [[66, 0.12], [57, 0.15], [48, 0.19], [40, 0.23], [32, 0.28], [24, 0.35], [16, 0.45], [9, 0.62], [2, 1]];
+/** Schleier: Abstand zum Spieler nach oben und unten (m), Deckkraft; der letzte schließt die Fernsicht ab */
+const VEILS = [[210, 0.1], [285, 0.14], [350, 0.2], [414, 1]];
 
 export class AbyssFx {
   constructor(game) {
     this.game = game;
     this.near = [];
     this.t = 0;
+    this.veil = { up: new Color3(), down: new Color3() };
     this.curse = new AbyssCurse(game);
     this.mood = { light: 0.7, col: new Color3(1, 1, 1), fog: new Color3(), density: 0.01, k: 1 };
     this.life = this.abyss ? new AbyssLife(game, this.abyss) : null;
+    this.far = this.abyss ? new AbyssFar(game, this.abyss) : null;
     this.moods = this.abyss?.rings.map(({ mood: m }) => ({ light: m[0], col: Color3.FromHexString(m[1]), fog: Color3.FromHexString(m[2]), density: m[3] }));
   }
 
@@ -62,7 +66,12 @@ export class AbyssFx {
     } else if (sm.mood === this.mood) sm.mood = null;
     // Tageslicht fällt weit in den Schacht
     sm.skylight = ring ? 150 : 0;
-    this.veils(ring || (depth < 24 && A.dist(p.x, p.z) < 160 ? A.rings[0] : null), depth);
+    // Weitblick: am Rand und im Schacht reicht die Sicht bis zur anderen Seite
+    const out = A.dist(p.x, p.z) - REACH,
+      near = depth < 24 && !g.player.seatPos ? clamp(1 - (out - 140) / 260, 0, 1) : 0;
+    sm.wide = ring ? 1 : near;
+    this.far.update(dt, !!ring || near > 0, this.veil);
+    this.veils(ring || (near > 0 ? A.rings[0] : null), depth);
   }
 
   /** Licht und Dunst zwischen zwei Ringen */
@@ -142,7 +151,7 @@ export class AbyssFx {
         m.applyFog = false;
         m.alwaysSelectAsActiveMesh = true;
         // von fern nach nah zeichnen
-        m.alphaIndex = up ? 20 - i : 10 - i;
+        m.alphaIndex = up ? 10 + i : i;
         this.discs.push({ m, mat, up, off, i });
       });
   }
@@ -156,21 +165,21 @@ export class AbyssFx {
     const g = this.game,
       A = this.abyss,
       s = g.scene,
-      [lo, hi] = g.chunks.shaftY || [-7, 6],
-      cy = Math.floor(g.player.pos.y / 16),
+      py = g.player.pos.y,
       t = performance.now() / 1000,
-      fog = this.lit ? this.mood.fog : s.fogColor;
+      fog = this.lit ? Color3.Lerp(s.fogColor, this.mood.fog, this.mood.k) : s.fogColor;
+    // unten versinkt alles im Dunst des Rings und wird dunkler, oben schimmert Licht herein
+    fog.scaleToRef(depth < 400 ? 0.62 : 0.7, this.veil.down);
+    Color3.LerpToRef(fog, WHITE, 0.28 * clamp(1 - depth / 9000, 0.25, 1) * (0.3 + 0.7 * g.day.light), this.veil.up);
     for (const { m, mat, up, off, i } of this.discs) {
-      const y = up ? (cy + hi + 1) * 16 - off : (cy + lo) * 16 + off,
-        on = up ? y < -30 : -1 - y < 24900 && -1 - y > 8;
+      const y = up ? py + off : py - off,
+        on = up ? y < -30 : -1 - y < 24900;
       m.setEnabled(on);
       if (!on) continue;
       m.position.set(A.x, y, A.z);
       m.scaling.setAll(A.base(Math.max(0, -1 - y)) + 16);
       m.rotation.y = t * 0.01 * (i & 1 ? 1 : -1.4) + i;
-      // unten versinkt alles im Dunst des Rings, oben schimmert Licht herein
-      if (up) Color3.LerpToRef(fog, WHITE, 0.28 * clamp(1 - depth / 9000, 0.25, 1) * (0.3 + 0.7 * g.day.light), mat.emissiveColor);
-      else fog.scaleToRef(0.96 - i * (depth < 400 ? 0.07 : 0.05), mat.emissiveColor); // nach unten hin immer dunkler
+      mat.emissiveColor.copyFrom(up ? this.veil.up : this.veil.down);
     }
   }
 
@@ -192,6 +201,8 @@ export class AbyssFx {
     g.player.updraft = 0;
     this.curse.dispose();
     this.life?.dispose();
+    this.far?.dispose();
+    g.sceneManager.wide = 0;
     for (const { m, mat } of this.discs || []) {
       m.dispose();
       mat.dispose();

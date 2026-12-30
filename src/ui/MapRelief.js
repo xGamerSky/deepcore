@@ -78,6 +78,12 @@ export class MapRelief {
       this.outside(x, z, i);
       return true;
     }
+    // Der Abgrund von Vorago: ein dunkles Loch in der Karte
+    if (g.abyss?.over(x, z)) {
+      this.id[i] = 0;
+      this.h[i] = -70;
+      return true;
+    }
     const top = g.surfaceTop(x, z);
     const wet = top < -1 && g.wetAt(x, z);
     if (!w.hasChunkAt(x, top, z) || (wet && !w.hasChunkAt(x, -1, z))) {
@@ -155,7 +161,7 @@ export class MapRelief {
                 z = tz * size + j * M8 + 4,
                 top = g.surfaceTop(x, z),
                 wet = top < -1 && g.wetAt(x, z),
-                col = wet ? [38, 104, 176] : rgb(g.biomes.at(x, z).ground || '#6db644'),
+                col = g.abyss?.over(x, z) ? [18, 26, 32] : wet ? [38, 104, 176] : rgb(g.biomes.at(x, z).ground || '#6db644'),
                 f = wet ? 1 + Math.max(-0.35, top * 0.02) : 1 + Math.max(-0.3, Math.min(0.3, (top - (before?.[i] ?? top)) * 0.07 + (top - (row[i - 1] ?? top)) * 0.05)) + (rnd(x, z) - 0.5) * 0.06;
               row.push(top);
               const p = (j * N + i) * 4;

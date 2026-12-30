@@ -2,7 +2,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
-- **Neuer Planet Vorago:** Der fünfte Planet, erreichbar nach Nexaris. Vor eurer Basis öffnet sich ein riesiger Abgrund, der offen bis zum Kern hinabreicht
+- **Neuer Planet Vorago:** Der fünfte Planet, erreichbar nach Nexaris. Vor eurer Basis öffnet sich ein riesiger Abgrund, rund 1000 Blöcke im Durchmesser und offen bis hinab zum Kern. Ihr seht von einer Seite bis zur anderen, dazwischen schweben Inseln
 - **Sieben Ringe, sieben Welten:** Kragen, Hängewald, Dunststufen, Kelchgärten, Stilles Wasser, Glockengrund und Sternengrund haben eigenes Licht, eigenes Gestein, eigene Erze und eigene Gärten auf Terrassen. Ein Pfad windet sich an der Wand hinab
 - **Hinabsegeln:** Springt einfach in den Schacht, der Aufwind trägt euch. Mit der Sprinttaste sinkt ihr schneller. Am Ende jedes Rings liegt ein Boden mit einem Loch, das ihr finden müsst
 - **Der Fluch des Abgrunds:** Steigt ihr ab 150 m Tiefe zu schnell auf, wird euch schwindlig, das Bild verschwimmt und ihr werdet langsamer. Kurz stehen bleiben hilft. Ihr verliert dabei nichts, und die Rückkehr mit [H] und das Portal lösen ihn nicht aus

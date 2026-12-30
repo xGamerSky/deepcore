@@ -6,10 +6,12 @@ import { hash3 } from './Noise.js';
 import { SOLID } from './BlockRegistry.js';
 import { DeepLife } from './deep/DeepLife.js';
 import { ABYSS_MODELS, SHELF_LIFE, SHAFT_LIFE } from './AbyssAnimals.js';
+import { INNER, REACH } from './Abyss.js';
 
 const SHOW = 64;
-/** Abschnitte des Schachts, in denen je eine Gruppe zieht (m) */
-const SPAN = 110;
+/** Zellen des Schachts, in denen je eine Gruppe ziehen kann: Höhe und Breite (m) */
+const SPAN = 90,
+  AREA = 130;
 const SIZE = { mossling: 1, petal: 0.85, jelly: 0.8, stilt: 1.25 };
 const turnTo = (a, b, k) => a + (((((b - a + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI) * Math.min(1, k);
 
@@ -155,51 +157,70 @@ export class AbyssLife extends DeepLife {
     if (v.tail) v.tail.rotation.y = Math.sin(t * 1.6) * 0.3;
   }
 
-  /** Höhe, in der eine Gruppe zieht, oder null (Brücke oder Zwischenboden im Weg) */
-  lane(k, y0) {
+  /**
+   * Freier Halbmesser um einen Punkt im Schacht: So weit ist weder die Wand noch eine Terrasse oder Insel im Weg
+   * (Bäume und Unterseite mitgerechnet). Null oder weniger: kein Platz.
+   */
+  room(x, y, z) {
     const A = this.abyss,
-      depth = -1 - y0;
-    for (let i = Math.floor((depth - 280) / 260); i <= Math.floor((depth + 20) / 260); i++) {
+      depth = -1 - y,
+      ring = A.ringAt(depth);
+    if (depth < 40 || depth - ring.from < 24 || ring.to - depth < 34) return 0;
+    let free = A.base(depth) - INNER - A.dist(x, z);
+    for (let k = Math.floor((depth - 90) / 44); k <= Math.floor((depth + 60) / 44); k++)
+      for (const t of A.band(k)) if (t.y + 18 > y && t.y - t.size * 0.55 - 7 < y) free = Math.min(free, Math.hypot(t.x - x, t.z - z) - t.size * 1.15);
+    for (let i = Math.floor((depth - 180) / 90); i <= Math.floor((depth - 80) / 90) + 1; i++) {
       const b = A.bridge(i);
-      if (b && Math.abs(b.y + 4 - y0) < 17) return null;
+      if (b && Math.abs(b.y + 6 - y) < 26) free = Math.min(free, Math.abs(-(x - A.x) * b.sin + (z - A.z) * b.cos - b.off) - b.w - 2);
     }
-    const ring = A.ringAt(depth);
-    return depth > 40 && depth - ring.from > 24 && ring.to - depth > 30 ? ring : null;
+    return free;
   }
 
-  /** Rochen, Quallen und der Dunstwal kreisen in der Mitte des Schachts */
+  /** Rochen, Quallen und der Dunstwal: Der Schacht ist in Zellen geteilt, in mancher kreist eine Gruppe */
   shaft(dt, p, made) {
     const A = this.abyss,
       seed = A.seed,
-      far = 100,
-      k0 = Math.floor((-1 - p.y - far) / SPAN),
-      k1 = Math.floor((-1 - p.y + far) / SPAN),
-      on = A.dist(p.x, p.z) < 150;
-    for (let k = k0; k <= k1 && on; k++) {
-      if (k < 0 || this.groups.has(k)) continue;
-      const y = -1 - k * SPAN - 20 - Math.round(hash3(k, 3, 5, seed) * 60),
-        ring = this.lane(k, y),
-        life = ring && SHAFT_LIFE[ring.key];
-      this.groups.set(k, { k, y, life, beasts: [], n: life ? life[1] : 0 });
-    }
-    for (const [k, o] of this.groups) {
-      if (!on || k < k0 || k > k1) {
+      on = A.dist(p.x, p.z) < REACH + 40 && p.y > -24950,
+      [cx, cy, cz] = [p.x - A.x, -1 - p.y, p.z - A.z].map((v, i) => Math.floor(v / (i === 1 ? SPAN : AREA)));
+    if (on)
+      for (let k = cy - 1; k <= cy + 1; k++)
+        for (let i = cx - 1; i <= cx + 1; i++)
+          for (let j = cz - 1; j <= cz + 1; j++) {
+            const key = `${k},${i},${j}`;
+            if (k < 0 || this.groups.has(key)) continue;
+            const r = (n) => hash3(i * 31 + n, k, j * 17, seed ^ 0x51f),
+              x = A.x + (i + 0.25 + r(1) * 0.5) * AREA,
+              z = A.z + (j + 0.25 + r(2) * 0.5) * AREA,
+              y = -1 - (k + 0.2 + r(3) * 0.6) * SPAN,
+              life = SHAFT_LIFE[A.ringAt(-1 - y).key],
+              whale = life?.[0] === 'whale',
+              ok = life && r(4) < (whale ? 0.4 : 0.55) && this.room(x, y, z) > (whale ? 24 : 14);
+            this.groups.set(key, { k, i, j, x, y, z, life, beasts: [], n: ok ? life[1] : 0 });
+          }
+    for (const [key, o] of this.groups) {
+      if (!on || Math.abs(o.k - cy) > 1 || Math.abs(o.i - cx) > 1 || Math.abs(o.j - cz) > 1) {
         for (const b of o.beasts) b.v.root.dispose(false, false);
-        this.groups.delete(k);
+        this.groups.delete(key);
         continue;
       }
       if (o.beasts.length < o.n && !made) {
         const i = o.beasts.length,
-          r = (n) => hash3(k, i, n + 40, seed),
-          id = o.life[0];
-        o.beasts.push({ id, r: id === 'whale' ? 15 : 8 + r(1) * 17, y: o.y + (id === 'whale' ? 0 : (r(2) - 0.5) * 34), a: r(3) * 6.283, w: (id === 'whale' ? 0.085 : id === 'jelly' ? 0.03 : 0.2 + r(4) * 0.12) * (r(5) < 0.5 ? -1 : 1), k: r(6) * 10, v: this.build(id, ABYSS_MODELS[id], o.life[2] * (0.8 + r(7) * 0.4)) });
+          r = (n) => hash3(o.k * 7 + i, o.i * 13 + n + 40, o.j, seed),
+          id = o.life[0],
+          whale = id === 'whale',
+          size = o.life[2] * (0.8 + r(7) * 0.4),
+          y = o.y + (whale ? 0 : (r(2) - 0.5) * 26),
+          // Flossen und Schwingen reichen gut anderthalb Längen weit: Die Bahn bleibt so weit von allem weg
+          far = Math.max(3, this.room(o.x, y, o.z) - size * (id === 'jelly' ? 0.7 : 1.55) - 1),
+          w = (whale ? 0.05 : id === 'jelly' ? 0.03 : 0.16 + r(4) * 0.1) * (r(5) < 0.5 ? -1 : 1);
+        o.beasts.push({ id, r: Math.min(far, whale ? 34 : 8 + r(1) * 24), y, a: r(3) * 6.283, w, k: r(6) * 10, v: this.build(id, ABYSS_MODELS[id], size) });
         made = 1;
       }
       for (const b of o.beasts) {
         const t = this.t + b.k,
           a = b.a + this.t * b.w,
           jelly = b.id === 'jelly';
-        b.v.root.position.set(A.x + Math.cos(a) * b.r, b.y + Math.sin(t * (b.id === 'whale' ? 0.16 : 0.4)) * (jelly ? 4 : 2.4), A.z + Math.sin(a) * b.r);
+        b.v.root.position.set(o.x + Math.cos(a) * b.r, b.y + Math.sin(t * (b.id === 'whale' ? 0.16 : 0.4)) * (jelly ? 4 : 2.4), o.z + Math.sin(a) * b.r);
         // Blick entlang der Bahn, Rochen legen sich in die Kurve
         b.v.root.rotation.y = Math.atan2(-Math.sin(a) * b.w, Math.cos(a) * b.w);
         b.v.root.rotation.z = jelly ? 0 : Math.sign(b.w) * (b.id === 'whale' ? 0.1 : 0.28);
