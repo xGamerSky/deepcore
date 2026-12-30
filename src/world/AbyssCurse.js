@@ -5,9 +5,9 @@
  * `low` ist die Höhe, an die sich der Körper gewöhnt hat. Sie folgt beim Abstieg sofort, beim Aufstieg nur langsam und in
  * Ruhe schneller. Erst wenn man weiter als `free` Meter darüber ist, beginnt der Fluch. Portal und Rückkehr zählen nicht.
  */
+import { CURSE_FROM } from './Abyss.js';
 import { tr } from '../core/i18n.js';
 
-export const CURSE_FROM = 150;
 /** je Ring: [freie Meter, größte Stärke 0–1] */
 export const CURSE_RINGS = [[30, 0.35], [27, 0.5], [25, 0.6], [23, 0.7], [21, 0.8], [19, 0.9], [17, 1], [16, 1]];
 /** Gewöhnung in m/s: beim Klettern und in Ruhe */

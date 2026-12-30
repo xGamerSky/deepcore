@@ -16,6 +16,9 @@ import { AbyssTown, TOWN } from './AbyssTown.js';
 const CS = 16;
 const ID = (k) => BLOCK_BY_KEY[k].id;
 const TAU = Math.PI * 2;
+/** Ab dieser Tiefe wirkt der Fluch; er hält auch die Rohrpost auf */
+export const CURSE_FROM = 150;
+export const tubeBlocked = (planet, y) => planet === 'vorago' && y < -1 - CURSE_FROM;
 /** Höhe einer Umrundung des Pfads */
 export const PITCH = 40;
 /** Terrassen: Höhe eines Bands */

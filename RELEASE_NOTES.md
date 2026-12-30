@@ -2,13 +2,17 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 
 **Neu in der nächsten Version**
 
-- **Neuer Planet Vorago:** Der fünfte Planet, erreichbar nach Nexaris. Vor eurer Basis öffnet sich ein riesiger Abgrund, rund 1000 Blöcke im Durchmesser und offen bis hinab zum Kern. Ihr seht von einer Seite bis zur anderen, unterhalb des ersten Rings schweben Inseln im Dunst
-- **Sieben Ringe, sieben Welten:** Kragen, Hängewald, Dunststufen, Kelchgärten, Stilles Wasser, Glockengrund und Sternengrund haben eigenes Licht, eigenes Gestein, eigene Erze und eigene Gärten auf Terrassen. Ein Pfad windet sich an der Wand hinab
-- **Hinabsegeln:** Springt einfach in den Schacht, der Aufwind trägt euch. Mit der Sprinttaste sinkt ihr schneller. Am Ende jedes Rings liegt ein Boden mit einem Loch, das ihr finden müsst
-- **Der Fluch des Abgrunds:** Steigt ihr ab 150 m Tiefe zu schnell auf, wird euch schwindlig, das Bild verschwimmt und ihr werdet langsamer. Kurz stehen bleiben hilft. Ihr verliert dabei nichts, und die Rückkehr mit [H] und das Portal lösen ihn nicht aus
+- **Neuer Planet Vorago:** Der fünfte Planet, erreichbar nach Nexaris. Vor eurer Basis öffnet sich ein riesiger Abgrund, am Rand rund 1000 Blöcke im Durchmesser und offen bis hinab zum Kern. Ihr seht von einer Seite bis zur anderen
+- **Die Stadt am Abgrund:** Einmal rund um das Loch stehen Häuser, Türme, Werkstätten, Gärten und Gildenhallen in acht Vierteln mit eigenen Farben. Auf der Promenade gehen Leute spazieren. Mit [E] erzählen sie euch, was unten wartet, und auf den Marktplätzen könnt ihr einkaufen
+- **Sieben Ringe, sieben Welten:** Jeder Ring sieht anders aus. Der Kragen mit Steinbögen und Doppelwasserfällen, der Hängewald, der in der unteren Hälfte kopfüber wächst, die engen Dunststufen voller Höhlen, Kelchgärten mit warmem Wasser, das weite gefrorene Stille Wasser, die versunkene Stadt im Glockengrund und der Sternengrund
+- **Hinabsegeln und aufsteigen:** Springt einfach in den Schacht, der Aufwind trägt euch. Mit der Sprinttaste sinkt ihr schneller. Im kopfstehenden Teil des Hängewalds trägt euch die Leertaste sogar nach oben. Am Ende jedes Rings liegt ein Boden mit einem Loch, das ihr finden müsst
+- **Fünf besondere Orte:** Eine Windmühle, ein Beobachtungslager im Riesenbaum, die Stille Wiese, auf der der Fluch ruht, eine Forschungsstation auf dem Eis und der Turm der Großen Glocke. Läutet sie, hält unten alles kurz still. Die Fernrohre verraten euch, wo ihr suchen müsst
+- **Der Fluch des Abgrunds:** Steigt ihr ab 150 m Tiefe zu schnell auf, trifft er euch, und in jedem Ring anders: Schwindel, Trugbilder, Doppelsehen, verblassende Farben, Stille und mehr. Kurz stehen bleiben hilft, warmes Kelchwasser noch besser. Ihr verliert dabei nichts, und die Rückkehr mit [H] und das Portal lösen ihn nicht aus
+- **Postballons statt Rohrpost:** Der Fluch hält ab 150 m Tiefe jede Rohrpost auf. Mit einem Postballon aus dem Shop schickt ihr den Rucksack trotzdem mit [V] ins Lager. Das geht auch mit Kisten und Maschinen
 - **Tiefenanzug und Taucherränge:** Der Anzug aus dem Shop halbiert den Fluch fast. Jeder neue Ring bringt außerdem einen Rang, mit dem ihr weiter am Stück aufsteigen könnt
-- **Friedliche Wesen:** Mooslinge, Segelrochen, Kelchfalter, Schwebequallen, haushohe Glockenstelzen, Sternenrochen und der gewaltige Dunstwal
-- **Relikte:** Auf den Terrassen liegen selten Fundstücke eines vergessenen Volkes, in jedem Ring eine andere Art. Ihr könnt sie aufstellen oder teuer verkaufen
+- **Über zwanzig neue Wesen:** Vom Moosling bis zum gewaltigen Dunstwal. Manche haben ihren eigenen Kopf: Der Raunvogel ahmt Stimmen nach, die Windschlange jagt Segler, der Stachelwart ahnt jede Bewegung, und auf dem Säulenwandler könnt ihr reiten. Sie erschrecken und schubsen, verletzen aber niemanden
+- **Der Himmelsschreiter:** Ein Riesenvogel, der nur selten vorbeizieht. Richtig gut seht ihr ihn durchs Fernrohr
+- **Relikte in vier Stufen:** Fundstück, Selten, Kostbar und Einzigartig. Ihr könnt sie aufstellen oder teuer verkaufen. Die drei einzigartigen helfen euch, solange ihr sie im Rucksack tragt: gegen den Fluch, beim Aufsteigen oder beim Finden weiterer Relikte
 - **Neun neue Beschichtungen:** Härte 45 bis 53, dazu neun neue Erze und vier neue Aufträge
 - **Eure Welten bleiben, wie sie sind:** Vorago gibt es auch in bestehenden Welten, an den anderen Planeten ändert sich nichts
 - Alle Mitspieler brauchen dieselbe Version, um zusammen zu spielen

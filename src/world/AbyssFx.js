@@ -2,12 +2,15 @@
  * Der Abgrund beim Spieler (nur auf Vorago): Licht und Dunst der Ringe, Nebelschleier über und unter einem, Aufwind,
  * Lampen der Terrassen und der Fluch beim Aufsteigen (AbyssCurse.js).
  */
-import { MeshBuilder, StandardMaterial, DynamicTexture, Color3 } from '../core/babylon.js';
+import { MeshBuilder, TransformNode, StandardMaterial, DynamicTexture, Color3 } from '../core/babylon.js';
 import { tr } from '../core/i18n.js';
 import { AbyssCurse } from './AbyssCurse.js';
 import { AbyssLife } from './AbyssLife.js';
 import { AbyssFar } from './AbyssFar.js';
 import { AbyssProps } from './AbyssProps.js';
+import { AbyssFolk } from './AbyssFolk.js';
+import { BLOCKS, resourceName } from './BlockRegistry.js';
+import { RELIC_POWER, RELIC_TIERS, relicTier } from './BuildParts.js';
 import { RIM } from './Abyss.js';
 
 /** Rang der Taucher nach dem tiefsten Ring, den man betreten hat */
@@ -22,7 +25,9 @@ const BLEND = 45;
 const GLIDE = 13,
   DIVE = 30,
   /** im kopfstehenden Hängewald trägt der Wind mit der Leertaste nach oben */
-  LIFT = 9;
+  LIFT = 9,
+  /** mit der Feder des Himmelsschreiters geht das überall, nur langsamer */
+  FEATHER = 5;
 /** Schleier: Abstand zum Spieler nach oben und unten (m), Deckkraft; der letzte schließt die Fernsicht ab */
 const VEILS = [[210, 0.1], [285, 0.14], [350, 0.2], [414, 1]];
 
@@ -37,6 +42,8 @@ export class AbyssFx {
     this.life = this.abyss ? new AbyssLife(game, this.abyss) : null;
     this.far = this.abyss ? new AbyssFar(game, this.abyss) : null;
     this.props = this.abyss ? new AbyssProps(game, this.abyss) : null;
+    this.folk = this.abyss ? new AbyssFolk(game, this.abyss) : null;
+    this.balloons = [];
     this.moods = this.abyss?.rings.map(({ mood: m }) => ({ light: m[0], col: Color3.FromHexString(m[1]), fog: Color3.FromHexString(m[2]), density: m[3] }));
   }
 
@@ -48,6 +55,7 @@ export class AbyssFx {
     const g = this.game,
       A = this.abyss,
       sm = g.sceneManager;
+    this.fly(dt);
     if (!A) return;
     const p = g.player.pos,
       depth = Math.max(0, -1 - p.y),
@@ -59,13 +67,19 @@ export class AbyssFx {
       if (ring?.key === 'mist') this.near.push(...A.dens(p.x, p.y, p.z, 60));
       for (const { site } of this.near) site.ready?.();
       if (Math.hypot(p.x - A.camp.x, p.y, p.z - A.camp.z) < 80) this.near.push({ site: A.camp.ready(), d: 99 });
+      this.street = depth < 40 ? A.town.around(p.x, p.z, 46) : [];
+      for (const { site } of this.street) site.ready();
+      this.parapet = A.town.lamps(p);
+      if (this.has('relic_eye')) this.gleam(p);
     }
+    this.curse.bonus = this.has('relic_heart') ? 5 : 0;
     // Aufwind trägt jeden, der in den Schacht springt
     g.player.updraft = ring && p.y < -5 ? (g.input.isDown('ShiftLeft') || g.input.isDown('ShiftRight') ? DIVE : GLIDE) : 0;
-    g.player.lift = ring && A.flipped(depth) ? LIFT : 0;
+    g.player.lift = !ring ? 0 : A.flipped(depth) ? LIFT : this.has('relic_feather') ? FEATHER : 0;
     this.props.update(dt, ring, depth < 40);
     this.life.update(this.props.still ? 0 : dt, this.near);
     this.props.bird = this.life.at;
+    this.folk.update(dt);
     const calm = A.marks.find((m) => m.calm && Math.abs(p.y - m.y) < 60 && Math.hypot(p.x - m.x, p.z - m.z) < m.calm);
     this.curse.update(dt, ring, depth, !!calm || this.props.still);
     this.visit(p);
@@ -87,7 +101,89 @@ export class AbyssFx {
 
   /** Fernrohr und anderes, das man mit E bedient */
   spotNear(p) {
-    return this.abyss ? this.life.spotNear(p) || this.props.spotNear(p) : null;
+    return this.abyss ? this.life.spotNear(p) || this.props.spotNear(p) || this.folk.spotNear(p) : null;
+  }
+
+  has(k) {
+    return this.game.playerState.inventory[k] > 0;
+  }
+
+  /** Auge der Tiefe: Relikte in der Nähe funkeln */
+  gleam(p) {
+    const g = this.game;
+    for (const { site: s } of this.near) {
+      const r = s.relic;
+      if (!r || !BLOCKS[g.state.world.getBlock(r.x, r.y, r.z)]?.key.startsWith('relic_')) continue;
+      const d = Math.hypot(r.x - p.x, r.y - p.y, r.z - p.z);
+      if (d > 66) continue;
+      g.effects.burst(r.x + 0.5, r.y + 1, r.z + 0.5, Math.random() < 0.5 ? '#ffe9a8' : '#7fe8ff', 5, 0.8);
+      if (this.hint === s) continue;
+      this.hint = s;
+      g.sound.chime(1318, 0.5);
+      g.ui.toast(`Das Auge der Tiefe funkelt: Ein Relikt liegt ${Math.round(d)} m entfernt.`, 'info', 4000);
+    }
+  }
+
+  /** Relikt aufgehoben: beim ersten Mal sagen, wie selten es ist und was es bewirkt */
+  onRelic(k) {
+    const g = this.game,
+      t = relicTier(k),
+      list = (g.playerState.deepPlaces ||= []);
+    if (t < 0 || list.includes('vorago:' + k)) return;
+    list.push('vorago:' + k);
+    g.ui.toast(`${tr(resourceName(k))} (${tr(RELIC_TIERS[t].name)})${RELIC_POWER[k] ? '. ' + tr(RELIC_POWER[k]) : ''}`, 'good', RELIC_POWER[k] ? 9000 : 5000);
+    [659, 784, 988, 1318].slice(0, t + 1).forEach((f, i) => setTimeout(() => g.sound.chime(f, 0.6), i * 130));
+    if (t === 3) g.achievements?.unlock('abyss_unique');
+    if (list.filter((x) => x.startsWith('vorago:relic_')).length >= 10) g.achievements?.unlock('abyss_relics');
+  }
+
+  /** Postballon steigen lassen */
+  onBalloon({ x, y, z }) {
+    const g = this.game,
+      p = g.player.pos,
+      d = Math.hypot(x - p.x, y - p.y, z - p.z);
+    if (d > 220) return;
+    const s = g.scene,
+      root = new TransformNode('balloon', s),
+      mats = [],
+      paint = (hex) => {
+        const m = new StandardMaterial('balloon', s);
+        m.diffuseColor = Color3.FromHexString(hex);
+        m.emissiveColor = m.diffuseColor.scale(0.35);
+        m.specularColor = Color3.Black();
+        mats.push(m);
+        return m;
+      },
+      [red, white, wood] = ['#e0503a', '#fff1dc', '#a0703c'].map(paint),
+      put = (w, h, dp, px, py, pz, m) => {
+        const b = MeshBuilder.CreateBox('balloon', { width: w, height: h, depth: dp }, s);
+        b.position.set(px, py, pz);
+        b.material = m;
+        b.parent = root;
+        b.isPickable = false;
+      };
+    // Hülle aus Blöcken, passend zur Welt
+    for (const [q, w, h] of [[1.5, 0.7, 0.3], [1.85, 1.2, 0.4], [2.45, 1.6, 0.8], [3.05, 1.3, 0.4], [3.35, 0.8, 0.2]]) put(w, h, w, 0, q, 0, red), put(w + 0.02, h, w * 0.3, 0, q, 0, white), put(w * 0.3, h, w + 0.02, 0, q, 0, white);
+    put(0.6, 0.4, 0.6, 0, 0.3, 0, wood);
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(0.04, 0.9, 0.04, a * 0.26, 0.95, b * 0.26, wood);
+    root.position.set(x, y, z);
+    this.balloons.push({ root, mats, x, z, y, t: 0 });
+    g.sound.chime(523, 0.5 * Math.max(0.1, 1 - d / 120));
+    setTimeout(() => g.sound.chime(784, 0.4 * Math.max(0.1, 1 - d / 120)), 160);
+  }
+  fly(dt) {
+    for (const b of this.balloons) {
+      b.t += dt;
+      b.y += dt * Math.min(9, 1 + b.t * 1.6);
+      b.root.position.set(b.x + Math.sin(b.t * 0.9) * 0.6, b.y, b.z + Math.cos(b.t * 0.7) * 0.6 - 0.6);
+      b.root.rotation.y = b.t * 0.3;
+      if (b.t > 20) this.drop(b);
+    }
+    if (this.balloons.some((b) => b.t > 20)) this.balloons = this.balloons.filter((b) => b.t <= 20);
+  }
+  drop(b) {
+    b.root.dispose();
+    for (const m of b.mats) m.dispose();
   }
 
   /** besonderen Ort betreten: Name anzeigen und merken */
@@ -217,8 +313,8 @@ export class AbyssFx {
   /** Lampen für den Lichtpool (WorldFx) */
   lampsNear(p) {
     const out = [];
-    for (const { site } of this.near)
-      for (const l of site.lamps || []) {
+    for (const lamps of [this.parapet || [], ...[...this.near, ...(this.street || [])].map(({ site }) => site.lamps || [])])
+      for (const l of lamps) {
         const d = (l.x - p.x) ** 2 + (l.y - p.y) ** 2 + (l.z - p.z) ** 2;
         if (d < 54 * 54) out.push({ x: l.x, y: l.y, z: l.z, d, lava: false, lamp: l.range, col: l.col });
       }
@@ -234,6 +330,8 @@ export class AbyssFx {
     this.life?.dispose();
     this.far?.dispose();
     this.props?.dispose();
+    this.folk?.dispose();
+    this.balloons.forEach((b) => this.drop(b));
     g.player.lift = 0;
     g.sceneManager.wide = 0;
     for (const { m, mat } of this.discs || []) {

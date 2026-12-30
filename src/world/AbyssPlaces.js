@@ -29,6 +29,11 @@ function mark(A, key, name, [x, y, z], o, plan) {
   };
   return b.site;
 }
+/** einzigartiges Relikt an seinem festen Platz */
+function treasure(b, x, y, z, key) {
+  b.set(x, y, z, key);
+  b.site.relic = b.world(x, y, z);
+}
 /** runde Felsplatte mit Belag; edge(x, z) liefert die Dicke am Rand */
 function disc(b, R, top, under, thick, wob = 0.12) {
   for (let z = -R; z <= R; z++)
@@ -168,6 +173,10 @@ export function marksOf(A) {
           for (let z = -n; z <= n; z++) for (let x = -n; x <= n; x++) if (Math.hypot(x, z) < q && Math.hypot(x, z) > q - 2.2) b.set(x, y, z, 'stem');
         }
         tree(b, 0, 5, 0, 11, 6, 'cherry_log', 'leaves_cherry');
+        // unter dem Baum liegt das Herz des Abgrunds
+        const ly = Math.round(Math.cos((9 / R) * 1.5) * 5 + (noise2(9 / 14, 0, A.seed) - 0.5) * 3) + 1;
+        b.set(9, ly, 0, 'marble');
+        treasure(b, 9, ly + 1, 0, 'relic_heart');
         for (let i = 0; i < 8; i++) {
           const w = (i / 8) * TAU,
             [x, z] = [Math.round(Math.cos(w) * 34), Math.round(Math.sin(w) * 34)];
@@ -219,6 +228,7 @@ export function marksOf(A) {
       for (let j = 0; j < 4; j++) for (let k = -1; k <= 1; k++) b.set(k, 3 - j, 7 + j, 'steel');
       // Einrichtung: Pulte, Regale, Betten
       for (const [x, y, z, k] of [[-6, 4, -4, 'screen'], [-5, 4, -4, 'screen'], [-3, 4, -4, 'table'], [5, 4, -4, 'shelf_n'], [6, 4, -4, 'shelf_n'], [-7, 4, 4, 'crate'], [6, 4, 4, 'barrel'], [-23, 4, 9, 'crate'], [-22, 4, 9, 'mineral'], [21, 4, -12, 'treasure'], [16, 4, -12, 'shelf_n'], [20, 4, -4, 'table']]) b.set(x, y, z, k);
+      treasure(b, 1, 4, -4, 'relic_eye');
       // Funkmast, Behälter, Schlittenspur aus Kisten
       for (let y = 1; y < 40; y++) for (const [x, z] of y < 26 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : [[0, 0]]) if (y < 26 || y < 40) b.set(4 + x, y, -20 + z, y % 6 === 0 ? 'steel' : 'fence_metal');
       for (let y = 6; y < 26; y += 6) for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) b.set(4 + x, y, -20 + z, 'fence_metal');
@@ -261,6 +271,9 @@ export function marksOf(A) {
         column(b, x, 1, z, 6 + (i % 3) * 2, i % 4 !== 1);
         if (i % 3 === 0) b.set(Math.round(x * 0.85), 1, Math.round(z * 0.85), 'crystal_amber'), lamp(x * 0.85, 1, z * 0.85, 22, [1, 0.76, 0.34]);
       }
+      for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) b.set(x, 1, z, 'oldgold');
+      b.set(0, 2, 0, 'marble');
+      treasure(b, 0, 3, 0, 'relic_feather');
       for (const y of [18, 40, 62]) lamp(0, y, 0, 40, [1, 0.8, 0.4]);
       b.site.spots.bell = b.world(0.5, 74.5, 0.5);
     }),

@@ -315,6 +315,10 @@ part('dangleroot', 'Hängewurzel', 'plant', 0.1, 1, 3, '#8a7048', {
 });
 /** Relikte: Fundstücke eines vergessenen Volkes, je Ring eine Art. Sie liegen selten auf den Terrassen. */
 const PLINTH = [0.18, 0, 0.18, 0.82, 0.14, 0.82, 1];
+function relic([key, name, value, color, tiles, boxes]) {
+  part(key, name, 'rock', 2, 1, value, color, { shape: 'furniture', tiles, boxes: [PLINTH, ...boxes] });
+  return key;
+}
 // prettier-ignore
 export const RELICS = [
   ['relic_compass', 'Relikt: Kompass ohne Nadel',  5e5,  '#e2b84a', ['goldblock', 'stonebrick', { t: 'diamond', c: '#8fe6ff' }], [[0.26, 0.2, 0.42, 0.74, 0.28, 0.58], [0.26, 0.72, 0.42, 0.74, 0.8, 0.58], [0.2, 0.26, 0.42, 0.28, 0.74, 0.58], [0.72, 0.26, 0.42, 0.8, 0.74, 0.58], [0.42, 0.42, 0.42, 0.58, 0.58, 0.58, 2]]],
@@ -324,4 +328,28 @@ export const RELICS = [
   ['relic_mirror',  'Relikt: Spiegel der Stille',  2.6e6, '#6fd8e0', [{ t: 'goldblock', c: '#bfe8e8' }, 'stonebrick', { t: 'diamond', c: '#a8f8ff' }], [[0.24, 0.14, 0.44, 0.32, 0.9, 0.56], [0.68, 0.14, 0.44, 0.76, 0.9, 0.56], [0.32, 0.82, 0.44, 0.68, 0.9, 0.56], [0.32, 0.14, 0.44, 0.68, 0.22, 0.56], [0.32, 0.22, 0.48, 0.68, 0.82, 0.52, 2]]],
   ['relic_bell',    'Relikt: Stumme Glocke',       3.8e6, '#ffcf5a', ['goldblock', 'stonebrick', 'metal_dark'], [[0.42, 0.8, 0.42, 0.58, 0.9, 0.58, 2], [0.36, 0.62, 0.36, 0.64, 0.8, 0.64], [0.3, 0.38, 0.3, 0.7, 0.62, 0.7], [0.24, 0.26, 0.24, 0.76, 0.38, 0.76], [0.45, 0.16, 0.45, 0.55, 0.26, 0.55, 2]]],
   ['relic_star',    'Relikt: Gefangener Stern',    5.5e6, '#c4ccff', [{ t: 'diamond', c: '#d8deff' }, 'stonebrick', 'metal_dark'], [[0.4, 0.38, 0.4, 0.6, 0.72, 0.6], [0.3, 0.46, 0.4, 0.7, 0.64, 0.6], [0.4, 0.46, 0.3, 0.6, 0.64, 0.7], [0.22, 0.14, 0.22, 0.28, 0.9, 0.28, 2], [0.72, 0.14, 0.72, 0.78, 0.9, 0.78, 2], [0.72, 0.14, 0.22, 0.78, 0.9, 0.28, 2], [0.22, 0.14, 0.72, 0.28, 0.9, 0.78, 2], [0.22, 0.86, 0.22, 0.78, 0.92, 0.78, 2]]],
-].map(([key, name, value, color, tiles, boxes]) => (part(key, name, 'rock', 2, 1, value, color, { shape: 'furniture', tiles, boxes: [PLINTH, ...boxes] }), key));
+].map(relic);
+// prettier-ignore
+const MORE = [
+  ['relic_shard',     'Relikt: Beschriftete Scherbe',  9e4,   '#c98a5a', [{ t: 'marble', c: '#d99a68' }, 'stonebrick', { t: 'diamond', c: '#7fd8e8' }], [[0.26, 0.14, 0.44, 0.74, 0.44, 0.54], [0.34, 0.44, 0.44, 0.66, 0.62, 0.54], [0.44, 0.62, 0.44, 0.56, 0.72, 0.54], [0.36, 0.24, 0.42, 0.42, 0.4, 0.56, 2], [0.48, 0.24, 0.42, 0.62, 0.3, 0.56, 2], [0.48, 0.36, 0.42, 0.54, 0.54, 0.56, 2]]],
+  ['relic_lamp',      'Relikt: Lampe der ersten Taucher', 1.6e5, '#ffca70', ['metal_dark', 'stonebrick', { t: 'lamp', c: '#ffd890' }], [[0.32, 0.14, 0.32, 0.68, 0.22, 0.68], [0.36, 0.22, 0.36, 0.64, 0.56, 0.64, 2], [0.32, 0.56, 0.32, 0.68, 0.64, 0.68], [0.3, 0.2, 0.3, 0.36, 0.6, 0.36], [0.64, 0.2, 0.64, 0.7, 0.6, 0.7], [0.64, 0.2, 0.3, 0.7, 0.6, 0.36], [0.3, 0.2, 0.64, 0.36, 0.6, 0.7], [0.38, 0.72, 0.46, 0.62, 0.78, 0.54], [0.38, 0.64, 0.46, 0.44, 0.72, 0.54], [0.56, 0.64, 0.46, 0.62, 0.72, 0.54]]],
+  ['relic_hourglass', 'Relikt: Stehende Sanduhr',      9e6,   '#ffe08a', ['goldblock', 'stonebrick', { t: 'diamond', c: '#fff0b8' }], [[0.26, 0.14, 0.26, 0.74, 0.22, 0.74], [0.26, 0.84, 0.26, 0.74, 0.92, 0.74], [0.34, 0.22, 0.34, 0.66, 0.44, 0.66, 2], [0.45, 0.44, 0.45, 0.55, 0.62, 0.55, 2], [0.34, 0.62, 0.34, 0.66, 0.84, 0.66, 2], [0.27, 0.22, 0.27, 0.32, 0.84, 0.32], [0.68, 0.22, 0.68, 0.73, 0.84, 0.73], [0.68, 0.22, 0.27, 0.73, 0.84, 0.32], [0.27, 0.22, 0.68, 0.32, 0.84, 0.73]]],
+  ['relic_crown',     'Relikt: Krone ohne König',      1.3e7, '#ffc94a', ['goldblock', { t: 'marble', c: '#7a2f4a' }, { t: 'diamond', c: '#c06bff' }], [[0.24, 0.14, 0.24, 0.76, 0.24, 0.76, 1], [0.24, 0.24, 0.24, 0.76, 0.42, 0.32], [0.24, 0.24, 0.68, 0.76, 0.42, 0.76], [0.24, 0.24, 0.32, 0.32, 0.42, 0.68], [0.68, 0.24, 0.32, 0.76, 0.42, 0.68], [0.24, 0.42, 0.24, 0.34, 0.6, 0.34], [0.66, 0.42, 0.24, 0.76, 0.6, 0.34], [0.24, 0.42, 0.66, 0.34, 0.6, 0.76], [0.66, 0.42, 0.66, 0.76, 0.6, 0.76], [0.44, 0.42, 0.22, 0.56, 0.7, 0.32], [0.45, 0.3, 0.2, 0.55, 0.38, 0.24, 2]]],
+  ['relic_heart',     'Relikt: Herz des Abgrunds',     2.4e7, '#ff5a7a', [{ t: 'diamond', c: '#ff5a7a' }, 'goldblock', { t: 'diamond', c: '#ffd0da' }], [[0.36, 0.3, 0.4, 0.64, 0.46, 0.6], [0.28, 0.46, 0.38, 0.72, 0.7, 0.62], [0.28, 0.7, 0.4, 0.46, 0.8, 0.6], [0.54, 0.7, 0.4, 0.72, 0.8, 0.6], [0.44, 0.2, 0.44, 0.56, 0.3, 0.56], [0.44, 0.5, 0.36, 0.56, 0.62, 0.64, 2]]],
+  ['relic_eye',       'Relikt: Auge der Tiefe',        2.4e7, '#7fe8ff', [{ t: 'marble', c: '#f0f6ff' }, 'goldblock', { t: 'diamond', c: '#38c8ff' }], [[0.3, 0.3, 0.3, 0.7, 0.7, 0.7], [0.36, 0.24, 0.36, 0.64, 0.76, 0.64], [0.38, 0.38, 0.26, 0.62, 0.62, 0.3, 2], [0.38, 0.38, 0.7, 0.62, 0.62, 0.74, 2], [0.26, 0.38, 0.38, 0.3, 0.62, 0.62, 2], [0.7, 0.38, 0.38, 0.74, 0.62, 0.62, 2], [0.44, 0.14, 0.44, 0.56, 0.24, 0.56, 1]]],
+  ['relic_feather',   'Relikt: Feder des Himmelsschreiters', 2.4e7, '#b8f0ff', [{ t: 'snow', c: '#cdf4ff' }, 'goldblock', { t: 'diamond', c: '#6ad8ff' }], [[0.47, 0.14, 0.47, 0.53, 0.94, 0.53, 2], [0.36, 0.3, 0.48, 0.47, 0.72, 0.52], [0.53, 0.36, 0.48, 0.66, 0.78, 0.52], [0.4, 0.72, 0.48, 0.47, 0.88, 0.52], [0.53, 0.78, 0.48, 0.6, 0.9, 0.52], [0.31, 0.36, 0.48, 0.36, 0.62, 0.52], [0.66, 0.44, 0.48, 0.7, 0.68, 0.52]]],
+];
+MORE.forEach(relic);
+/** Relikte nach Seltenheit: was es ist, Farbe der Meldung und was die einzigartigen bewirken, solange man sie trägt */
+export const RELIC_TIERS = [
+  { name: 'Fundstück', keys: ['relic_shard', 'relic_lamp'] },
+  { name: 'Selten', keys: RELICS },
+  { name: 'Kostbar', keys: ['relic_hourglass', 'relic_crown'] },
+  { name: 'Einzigartig', keys: ['relic_heart', 'relic_eye', 'relic_feather'] },
+];
+export const RELIC_POWER = {
+  relic_heart: 'Im Rucksack: Der Fluch lässt dir viel mehr Spielraum.',
+  relic_eye: 'Im Rucksack: Relikte in deiner Nähe funkeln und klingen.',
+  relic_feather: 'Im Rucksack: Die Leertaste trägt dich im ganzen Schacht langsam nach oben.',
+};
+export const relicTier = (key) => RELIC_TIERS.findIndex((t) => t.keys.includes(key));

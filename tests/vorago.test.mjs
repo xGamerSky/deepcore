@@ -6,8 +6,11 @@ import { BLOCKS, BLOCK_BY_KEY, SOLID, FLUID } from '../src/world/BlockRegistry.j
 import { PLANETS, planetByKey } from '../src/progression/PlanetManager.js';
 import { COATINGS, MAX_HARD } from '../src/progression/Coatings.js';
 import { CurseState, CURSE_RINGS } from '../src/world/AbyssCurse.js';
-import { RELICS } from '../src/world/BuildParts.js';
-import { PITCH } from '../src/world/Abyss.js';
+import { RELICS, RELIC_TIERS, RELIC_POWER, relicTier } from '../src/world/BuildParts.js';
+import { hostWorld } from './host-suite.mjs';
+import { relicFor } from '../src/world/AbyssGardens.js';
+import { PITCH, tubeBlocked } from '../src/world/Abyss.js';
+import { ABYSS_NAMES, SHELF_LIFE, SHAFT_LIFE, BURROW_LIFE } from '../src/world/AbyssAnimals.js';
 
 const gen = (seed = 'v1') => new TerrainGenerator(seed, 'vorago', { gen: 12, deep: 0 });
 /** Blöcke lesen wie im Spiel: aus fertigen Chunks */
@@ -101,26 +104,37 @@ test('Gleicher Seed, gleicher Abgrund; Wasser läuft nirgends aus der Wand', () 
   const A = a.abyss,
     at = reader(a),
     lava = new Set(BLOCKS.filter((q) => q && FLUID[q.id] === FLUID[BLOCK_BY_KEY.lava.id]).map((q) => q.id));
+  let firm = 0;
   for (let y = -3000; y > -3080; y -= 2)
     for (let i = 0; i < 40; i++) {
-      const x = Math.round(A.x + Math.cos(i * 0.157) * 430),
-        z = Math.round(A.z + Math.sin(i * 0.157) * 430);
-      assert.ok(!lava.has(at(x, y, z)));
+      // vom Schacht aus bis in die Wand: die ersten Blöcke dahinter sind fest
+      const u = Math.cos(i * 0.157),
+        v = Math.sin(i * 0.157);
+      let d = 330,
+        deep = 0;
+      for (; d < 440 && deep < 2; d++) {
+        const id = at(Math.round(A.x + u * d), y, Math.round(A.z + v * d));
+        assert.ok(!lava.has(id), `Lava an der Wand: ${d} m, y ${y}`);
+        if (SOLID[id]) deep++;
+      }
+      if (deep === 2) firm++;
     }
+  // der Rest sind Höhleneingänge und der Weg, der hier in der Wand verläuft
+  assert.ok(firm > 1360, 'feste Wand: ' + firm);
 });
 
-test('Der Schacht ist rund 1000 Blöcke weit, leere Chunks werden nicht angemeldet', () => {
+test('Jeder Ring hat seine eigene Weite, am Rand rund 1000 Blöcke, leere Chunks werden nicht angemeldet', () => {
   const g = gen(),
     A = g.abyss;
-  for (const D of [100, 3000, 7000, 12000, 22000]) {
+  for (const [D, want] of [[100, 1000], [1500, 1000], [4000, 780], [7000, 1010], [12000, 1280], [17000, 1080], [22000, 940]]) {
     let sum = 0;
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      let d = 400;
-      while (d < 600 && A.dist(A.x + Math.cos(a) * d, 0) >= 0 && d < A.wall(A.x + Math.cos(a) * d, -1 - D, A.z + Math.sin(a) * d, d, A.base(D))) d++;
+      let d = 300;
+      while (d < 720 && A.dist(A.x + Math.cos(a) * d, 0) >= 0 && d < A.wall(A.x + Math.cos(a) * d, -1 - D, A.z + Math.sin(a) * d, d, A.base(D))) d++;
       sum += d;
     }
-    assert.ok(Math.abs((sum / 24) * 2 - 1000) < 70, `Durchmesser in ${D} m: ${(sum / 12).toFixed(0)}`);
+    assert.ok(Math.abs((sum / 24) * 2 - want) < 80, `Durchmesser in ${D} m: ${(sum / 12).toFixed(0)}`);
   }
   let blank = 0;
   for (let i = 0; i < 260; i++) {
@@ -171,4 +185,102 @@ test('Fluch: Pfad und Pausen sind frei, schnelles Klettern nicht, Sprünge zähl
   c.step(0.05, -12000, 4);
   for (let i = 0; i < 40; i++) c.step(0.05, -500, 4);
   assert.equal(c.level, 0);
+});
+
+test('Die Stadt umschließt den Abgrund, ohne dass sich Häuser überschneiden oder die Basis zubauen', () => {
+  const g = gen('v4'),
+    A = g.abyss,
+    all = A.town.all(),
+    half = (s) => (s.what === 'square' ? 11 : s.what === 'garden' ? 6 : Math.max(s.w, s.dp));
+  assert.ok(all.length > 300, 'Bauplätze: ' + all.length);
+  // rundherum: in jedem Zwölftel des Kreises stehen Häuser, auf der Seite der Basis weniger
+  const part = Array(12).fill(0);
+  for (const s of all) part[Math.floor(((Math.atan2(s.z - A.z, s.x - A.x) / (Math.PI * 2) + 1) % 1) * 12)]++;
+  assert.ok(part.filter((n) => n > 15).length >= 10, part.join(' '));
+  for (const s of all) assert.ok(!A.town.blocked(s.x, s.z), s.key);
+  for (let i = 0; i < all.length; i++)
+    for (let j = i + 1; j < all.length; j++) {
+      const [a, b] = [all[i], all[j]];
+      assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= half(a) + half(b) || Math.max(Math.abs(a.x - b.x), Math.abs(a.z - b.z)) > half(a) + half(b), `${a.key} ${b.key}`);
+    }
+  assert.ok(all.filter((s) => s.what === 'square').every((s) => (s.ready(), s.keepers.length === 2)), 'Händler auf jedem Platz');
+});
+
+test('Fünf besondere Orte, drei davon hüten ein einzigartiges Relikt', () => {
+  const g = gen(),
+    A = g.abyss,
+    at = reader(g);
+  assert.equal(A.marks.length, 5);
+  const found = [];
+  for (const m of A.marks) {
+    m.ready();
+    assert.equal(A.ringAt(-1 - m.y), m.ring);
+    if (!m.relic) continue;
+    const { x, y, z } = m.relic;
+    found.push(BLOCKS[at(x, y, z)].key);
+    assert.ok(SOLID[at(x, y - 1, z)], m.name + ': steht auf festem Grund');
+  }
+  assert.deepEqual(found.sort(), Object.keys(RELIC_POWER).sort());
+});
+
+test('Relikte in vier Stufen: je seltener, desto wertvoller, Einzigartiges erst in der Tiefe', () => {
+  const A = gen().abyss,
+    count = [0, 0, 0, 0],
+    N = 200;
+  const worth = RELIC_TIERS.map((t) => t.keys.map((k) => BLOCK_BY_KEY[k].value));
+  assert.ok(Math.max(...worth[0]) < Math.min(...worth[1]) && Math.max(...worth[1]) < Math.min(...worth[2]) && Math.max(...worth[2]) < Math.min(...worth[3]));
+  for (const ring of A.rings)
+    for (let i = 0; i < N; i++) {
+      const k = relicFor(ring, 0.01, (i + 0.5) / N),
+        t = relicTier(k);
+      count[t]++;
+      assert.ok(BLOCK_BY_KEY[k] && (t < 3 || ring.i > 2), `${ring.key}: ${k}`);
+    }
+  assert.ok(count[1] > count[2] && count[0] > count[2] && count[2] > count[3] && count[3] > 0, count.join(' '));
+  assert.equal(relicFor(A.rings[3], 0.5, 0.5), null);
+});
+
+test('Jeder Ring hat eigene Bewohner, alle tragen einen Namen', () => {
+  const kinds = [...Object.values(SHELF_LIFE), ...Object.values(SHAFT_LIFE), BURROW_LIFE].flat().map(([id]) => id);
+  for (const id of kinds) assert.ok(ABYSS_NAMES[id], id);
+  assert.ok(new Set(kinds).size >= 20, 'Arten: ' + new Set(kinds).size);
+  const life = Object.values(SHELF_LIFE).map((l) => l.map(([id]) => id).join());
+  assert.equal(new Set(life).size, life.length);
+});
+
+test('Die Rohrpost endet auf Vorago bei 150 m, überall sonst nicht', () => {
+  assert.equal(tubeBlocked('vorago', -100), false);
+  assert.equal(tubeBlocked('vorago', -152), true);
+  assert.equal(tubeBlocked('terra', -9000), false);
+});
+
+test('Postballon: bringt Rucksack und Kiste aus der Tiefe ins Lager und wird dabei verbraucht', () => {
+  const s = hostWorld();
+  s.state.meta.planet = 'vorago';
+  const g = s.join(1),
+    inv = g.game.playerState.inventory,
+    store = s.state.economy.storage;
+  Object.assign(inv, { stone: 12, balloon: 2 });
+  s.host.players.get(g.id).loadout.upgrades = { pneumatic: 1 };
+  s.at(4, -400, 4, g.id);
+  // die Rohrpost kommt hier nicht durch
+  g.send({ t: 'deposit', items: { stone: 5 }, remote: true });
+  assert.ok(g.pull().some((m) => m.t === 'fail' && m.msg.includes('Postballon')));
+  assert.equal(store.stone || 0, 0);
+  g.send({ t: 'deposit', items: { stone: 12, balloon: 1 }, remote: true, balloon: true });
+  assert.ok(g.pull().some((m) => m.t === 'fx' && m.k === 'balloon'));
+  assert.deepEqual([inv.stone || 0, inv.balloon, store.stone, store.balloon], [0, 1, 12, undefined]);
+  // Kiste
+  s.state.chests.set('5,-401,4', { items: { stone: 7 }, by: 'x' });
+  g.send({ t: 'chestShip', k: '5,-401,4' });
+  assert.equal(store.stone, 12);
+  g.send({ t: 'chestShip', k: '5,-401,4', balloon: true });
+  g.pull();
+  assert.deepEqual([inv.balloon || 0, store.stone], [0, 19]);
+  // oben gilt wieder die Rohrpost, ein mitgeschickter Ballon wird nicht verbraucht
+  Object.assign(inv, { stone: 3, balloon: 1 });
+  s.at(4, 2, 4, g.id);
+  g.send({ t: 'deposit', items: { stone: 3 }, remote: true, balloon: true });
+  g.pull();
+  assert.deepEqual([inv.balloon, store.stone], [1, 22]);
 });

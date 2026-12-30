@@ -27,6 +27,43 @@ const DRAW = {
     }
     c.globalAlpha = 1;
   },
+  balloon(c) {
+    // Postballon: gestreifte Hülle, darunter ein Korb mit Paket
+    c.lineWidth = 6;
+    c.fillStyle = '#e0503a';
+    const hull = () => {
+      c.beginPath();
+      c.moveTo(48, 82);
+      c.bezierCurveTo(6, 58, 16, 8, 64, 8);
+      c.bezierCurveTo(112, 8, 122, 58, 80, 82);
+      c.closePath();
+    };
+    hull();
+    c.fill();
+    c.save();
+    c.clip();
+    c.fillStyle = '#fff1dc';
+    for (const x of [30, 78]) c.fillRect(x, 0, 18, 90);
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    c.beginPath();
+    c.ellipse(44, 34, 10, 18, 0.5, 0, 7);
+    c.fill();
+    c.restore();
+    hull();
+    c.stroke();
+    c.lineWidth = 4;
+    for (const [a, b] of [[50, 48], [78, 80]]) {
+      c.beginPath();
+      c.moveTo(a, 82);
+      c.lineTo(b, 98);
+      c.stroke();
+    }
+    c.lineWidth = 6;
+    c.fillStyle = '#a0703c';
+    path(c, [[44, 98], [84, 98], [79, 122], [49, 122]]);
+    c.fillStyle = '#22d3bf';
+    path(c, [[54, 90], [74, 90], [74, 98], [54, 98]]);
+  },
   deepkey(c) {
     c.lineWidth = 7;
     c.fillStyle = '#e2b84a';

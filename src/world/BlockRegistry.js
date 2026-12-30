@@ -484,6 +484,7 @@ for (const b of BLOCKS) {
 RESOURCES.ladder = { key: 'ladder', name: 'Leiter', value: 1, color: '#a0703c', item: true };
 RESOURCES.torch = { key: 'torch', name: 'Fackel', value: 1, color: '#ffb347', item: true };
 RESOURCES.dynamite = { key: 'dynamite', name: 'Dynamit', value: 5, color: '#e53935', item: true };
+RESOURCES.balloon = { key: 'balloon', name: 'Postballon', value: 200, color: '#e0503a', item: true };
 RESOURCES.chest = { key: 'chest', name: 'Kiste', value: 5, color: '#a0703c', item: true };
 RESOURCES.belt = { key: 'belt', name: 'Förderband', value: 5, color: '#2b2d33', item: true };
 RESOURCES.belt2 = { key: 'belt2', name: 'Schnelles Förderband', value: 12, color: '#e0a53a', item: true };

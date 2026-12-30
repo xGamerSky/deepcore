@@ -26,6 +26,7 @@ import { fluidMachineAt, takesFluid } from '../machines/FluidNet.js';
 import { checkPlacement } from '../machines/Placement.js';
 import { slotSpec, slotCount, CHEST_CAP, undergroundAt, BAT_CAP, machinePower } from '../machines/Power.js';
 const BAT_CAP_HALF = BAT_CAP / 2;
+import { tubeBlocked } from '../world/Abyss.js';
 import { canAfford, pay, addItems, itemsValue, itemsCount, missingFor, costLabel, tradeable, isGearItem } from '../resources/Economy.js';
 import { PROTOCOL_VERSION } from './Protocol.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
@@ -1909,14 +1910,32 @@ export class HostManager {
     if (team) team.earned += value;
   }
 
+  /** Wie kommt etwas von y aus ins Lager? 'tube' | 'balloon'; sonst Meldung an den Spieler und null */
+  shipWay(pl, y, msg) {
+    if (tubeBlocked(this.state.meta.planet, y)) {
+      if (msg.balloon) return 'balloon';
+      this.fail(pl.id, 'Der Fluch hält die Rohrpost auf. Du brauchst einen Postballon.');
+      return null;
+    }
+    if (pl.loadout.upgrades.pneumatic > 0) return 'tube';
+    this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
+    return null;
+  }
+  riseBalloon(x, y, z) {
+    this.bcast({ t: 'fx', k: 'balloon', x, y, z }, { includeLocal: true });
+  }
+
   onDeposit(pl, msg) {
     const remote = !!msg.remote;
-    if (remote && !(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
+    const way = remote && this.shipWay(pl, pl.p[1], msg);
+    if (remote && !way) return;
     if (!remote && !this.nearStation(pl, 'storage') && !this.nearStation(pl, 'sell')) return this.fail(pl.id, 'Du musst am Lager stehen.');
     const items = tradeable(this.sanitizeItems(msg.items));
     if (!itemsCount(items)) return;
     this.toStorage(items);
-    this.reply(pl.id, { t: 'deposited', items, value: 0, remote });
+    if (way === 'balloon') items.balloon = 1;
+    this.reply(pl.id, { t: 'deposited', items, value: 0, remote, balloon: way === 'balloon' });
+    if (way === 'balloon') this.riseBalloon(pl.p[0], pl.p[1] + 1, pl.p[2]);
   }
 
   /** Aus dem gemeinsamen Lager in den Rucksack (nur am Lager bzw. an der Verkaufsstation) */
@@ -2582,15 +2601,18 @@ export class HostManager {
 
   /** Kiste per Rohrpost ins gemeinsame Lager schicken (Rohstoffe, keine Ausrüstung) */
   onChestShip(pl, msg) {
-    if (!(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
     const c = this.chestNear(pl, msg.k);
     if (!c) return this.fail(pl.id, 'Die Kiste ist zu weit weg.');
+    const [bx, by, bz] = String(msg.k).split(',').map(Number),
+      way = this.shipWay(pl, by, msg);
+    if (!way) return;
     const items = tradeable(c.items);
     if (!itemsCount(items)) return this.fail(pl.id, 'Keine Rohstoffe in der Kiste.');
     for (const k of Object.keys(items)) delete c.items[k];
     this.toStorage(items);
     this.events.push(['ch', String(msg.k), c.items, c.by]);
-    this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: 0 });
+    this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: 0, balloon: way === 'balloon' });
+    if (way === 'balloon') this.riseBalloon(bx + 0.5, by + 1, bz + 0.5);
   }
 
   /** Raketenstart (nur der Host): beim ersten Flug wird die Rakete bezahlt */
@@ -2882,12 +2904,14 @@ export class HostManager {
       if (def.kind) return;
       for (const k of Object.keys(m.out || {})) if (!pickupAllowed(m.keepSkip, k)) delete m.out[k];
     } else if (msg.op === 'ship') {
-      if (!(pl.loadout.upgrades.pneumatic > 0)) return this.fail(pl.id, 'Rohrpost-Upgrade benötigt.');
+      const way = this.shipWay(pl, m.y, msg);
+      if (!way) return;
       const items = tradeable(m.out || {});
       if (!itemsCount(items)) return this.fail(pl.id, 'Der Speicher ist leer.');
       for (const k of Object.keys(items)) delete m.out[k];
       this.toStorage(items);
-      this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: 0 });
+      this.reply(pl.id, { t: 'chestShipped', n: itemsCount(items), value: 0, balloon: way === 'balloon' });
+      if (way === 'balloon') this.riseBalloon(m.x + 1, m.y + 3, m.z + 1);
     } else return;
     if (m.status === 'blocked') m.status = 'active'; // sofort neu prüfen
     this.changedMachines.add(m.id);

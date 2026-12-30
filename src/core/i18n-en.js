@@ -3272,6 +3272,101 @@ Marmorhalle|Marble hall
 Peridotgrotte|Peridot grotto
 Sporengarten|Spore garden
 Tiefer See|Deep lake
+Relikt: Beschriftete Scherbe|Relic: Inscribed shard
+Relikt: Lampe der ersten Taucher|Relic: Lamp of the first divers
+Relikt: Stehende Sanduhr|Relic: Frozen hourglass
+Relikt: Krone ohne König|Relic: Crown without a king
+Relikt: Herz des Abgrunds|Relic: Heart of the abyss
+Relikt: Auge der Tiefe|Relic: Eye of the deep
+Relikt: Feder des Himmelsschreiters|Relic: Feather of the sky strider
+Fundstück|Find
+Terrassen im Abgrund von Vorago|Terraces in the abyss of Vorago
+Im Rucksack: Der Fluch lässt dir viel mehr Spielraum.|In your backpack: the curse gives you much more leeway.
+Im Rucksack: Relikte in deiner Nähe funkeln und klingen.|In your backpack: relics near you sparkle and chime.
+Im Rucksack: Die Leertaste trägt dich im ganzen Schacht langsam nach oben.|In your backpack: the space bar slowly carries you upward anywhere in the shaft.
+Postballon|Mail balloon
+Postballons (3 Stück)|Mail balloons (3 pieces)
+Im Abgrund von Vorago hält der Fluch ab 150 m Tiefe jede Rohrpost auf. Ein Ballon trägt den ganzen Rucksack nach oben ins gemeinsame Lager, auch ohne Rohrpost-Upgrade. Auch Kisten und Maschinen dort unten verschicken damit.|In the abyss of Vorago the curse stops all tube mail below 150 m. A balloon carries your whole backpack up to the shared storage, even without the tube mail upgrade. Chests and machines down there ship with it too.
+Auf Vorago unter 150 m Tiefe [V] drücken.|Press [V] on Vorago below 150 m.
+Der Fluch hält die Rohrpost auf. Du brauchst einen Postballon.|The curse stops the tube mail. You need a mail balloon.
+Der Fluch hält die Rohrpost auf. Postballons aus dem Shop tragen deine Funde nach oben.|The curse stops the tube mail. Mail balloons from the shop carry your finds to the surface.
+Der Fluch hält die Rohrpost auf: Dafür brauchst du einen Postballon (Shop → Ausrüstung)|The curse stops the tube mail: you need a mail balloon for this (Shop → Gear)
+Marktstand ansehen|Browse the market stall
+Absteigen|Dismount
+Fernrohr verlassen|Leave the telescope
+Auf den Säulenwandler klettern|Climb onto the pillar walker
+Hier ruht der Fluch.|The curse rests here.
+Kartograf des Abgrunds|Cartographer of the abyss
+Besuche alle fünf besonderen Orte im Abgrund von Vorago.|Visit all five special places in the abyss of Vorago.
+Unheimliche Nachbarn|Uncanny neighbours
+Mach auf Vorago Bekanntschaft mit acht eigenwilligen Wesen.|Get to know eight peculiar creatures on Vorago.
+Entdecke auf Vorago den Riesenvogel durchs Fernrohr.|Spot the giant bird on Vorago through the telescope.
+Sammler der Tiefe|Collector of the deep
+Finde auf Vorago zehn verschiedene Relikte.|Find ten different relics on Vorago.
+Unschätzbar|Priceless
+Finde auf Vorago ein einzigartiges Relikt.|Find a unique relic on Vorago.
+Windmühle am Kragen|Windmill on the rim
+Beobachtungslager|Observation camp
+Stille Wiese|Silent meadow
+Forschungsstation Stillwasser|Stillwater research station
+Turm der Großen Glocke|Tower of the Great Bell
+Himmelsschreiter|Sky strider
+Raunvogel|Whisper bird
+Funkenschnabel|Sparkbeak
+Windschlange|Wind serpent
+Stachelwart|Thorn warden
+Säulenwandler|Pillar walker
+Blütenlauscher|Blossom lurker
+Nebelkrake|Mist octopus
+Löcherling|Burrowling
+Reifkarpfen|Frost carp
+Tintenschleier|Ink veil
+Kreiselstein|Spinstone
+Blendling|Dazzler
+Astwerfer|Branch thrower
+Pumpkröte|Puff toad
+Astwerfer mögen keine Gäste. Ihre Nüsse schubsen nur, aber pass auf die Kante auf!|Branch throwers dislike guests. Their nuts only push you, but mind the edge!
+Da zieht er wieder, der Himmelsschreiter.|There it goes again, the sky strider.
+Das war gar keine Blume, sondern ein Blütenlauscher!|That was no flower, it was a blossom lurker!
+Die Große Glocke läutet: Alles hält inne, sogar der Fluch.|The Great Bell tolls: everything stands still, even the curse.
+Du hast den Himmelsschreiter gesehen! Kaum jemand kann das von sich sagen.|You have seen the sky strider! Hardly anyone can say that.
+Du reitest auf einem Säulenwandler! Vorwärts läuft er, wohin du schaust. Mit E steigst du ab.|You are riding a pillar walker! Forward takes it where you look. Press E to dismount.
+Ein Blendling! Schau nicht direkt hin, wenn er zu funkeln beginnt.|A dazzler! Do not look straight at it when it starts to sparkle.
+Ein Raunvogel! Er ahmt Stimmen nach und lockt Taucher vom Weg.|A whisper bird! It mimics voices and lures divers off the path.
+Ein Stachelwart bewacht sein Revier. Er ahnt jede Bewegung. Geh langsam außen herum!|A thorn warden guards its ground. It senses every move. Walk around it slowly!
+Eine Nebelkrake! Ihre Wolke ist harmlos, aber man sieht die Hand vor Augen nicht.|A mist octopus! Its cloud is harmless, but you cannot see your hand in front of your face.
+Eine Windschlange jagt dich! Auf festem Boden verliert sie das Interesse.|A wind serpent is hunting you! It loses interest once you are on solid ground.
+Kreiselsteine sehen aus wie Findlinge, bis man ihnen zu nahe kommt.|Spinstones look like boulders until you get too close.
+Pumpkröten warnen erst: Bläht sich die Kehle, geh lieber ein Stück zurück.|Puff toads warn you first: when the throat swells, step back a little.
+Tintenschleier hüllen alles in Dunkel, wenn man sie erschreckt.|Ink veils shroud everything in darkness when startled.
+Hallo? Ist da wer?|Hello? Is anyone there?
+Hier drüben …|Over here …
+Hilf mir hoch …|Help me up …
+Komm her …|Come here …
+Das warme Wasser tut gut|The warm water does you good
+Schwindel|Dizziness
+Höhenrausch|Height rapture
+Trugbilder|Mirages
+Doppelsehen|Double vision
+Verblassen|Fading
+Große Stille|Great silence
+Sternenblind|Star blindness
+Ruf der Tiefe|Call of the deep
+Hinunter kommt jeder. Hinauf geht man langsam, sonst holt einen der Fluch.|Anyone can get down. You go up slowly, or the curse will catch you.
+Rohrpost? Ab 150 Metern kommt nichts mehr an, der Fluch hält sie auf. Nimm Ballons mit!|Tube mail? Nothing arrives from below 150 metres, the curse stops it. Take balloons!
+Auf dem Markt gibt es Ballons. Ohne die schleppst du alles selbst nach oben.|The market sells balloons. Without them you haul everything up yourself.
+Weiter unten wächst der Wald verkehrt herum. Dort trägt dich der Wind sogar hinauf.|Further down the forest grows upside down. The wind there even carries you up.
+In den Dunststufen führen Höhlen durch die Wand. Wer dort wohnt, sieht nicht gut, hört aber alles.|In the mist steps, caves lead through the wall. Those who live there see poorly but hear everything.
+Hörst du unten jemanden deinen Namen rufen? Dann geh nicht hin.|Do you hear someone calling your name down there? Then do not go.
+Das warme Wasser in den großen Kelchen tut gut. Der Fluch lässt darin schneller nach.|The warm water in the great chalices does you good. The curse fades faster in it.
+Es soll eine Wiese geben, auf der der Fluch ruht. Mein Bruder ist einfach dort geblieben.|They say there is a meadow where the curse rests. My brother simply stayed there.
+Auf dem Eis im Stillen Wasser steht eine Station. Die Leute sind weg, aber das Licht brennt noch.|There is a station on the ice of the Still Water. The people are gone, but the light is still on.
+Vier Arten von Relikten gibt es. Die einzigartigen helfen dir, solange du sie bei dir trägst.|There are four kinds of relics. The unique ones help you as long as you carry them.
+Vor dem Säulenwandler musst du keine Angst haben. Manche reiten sogar auf ihm.|You need not fear the pillar walker. Some even ride it.
+Der Stachelwart weiß, was du tust, bevor du es tust. Halt lieber Abstand.|The thorn warden knows what you will do before you do it. Better keep your distance.
+Schau durchs Fernrohr am Lager. Mit etwas Glück siehst du, was da unten alles steht.|Look through the telescope at the camp. With some luck you will see what stands down there.
+Ich war einmal bis zum zweiten Ring. Einmal reicht.|I once went as far as the second ring. Once is enough.
+Schnell, ans Fernrohr! Der Riesenvogel kreist gerade über dem Abgrund!|Quick, to the telescope! The giant bird is circling above the abyss right now!
 `;
 
 export const EN = {};
@@ -3285,6 +3380,17 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  [/^Durchs Fernrohr entdeckt: (.+), ([\d.]+) m tief\. Wegpunkt gesetzt\.$/, (p, n) => `Spotted through the telescope: ${t(p)}, ${n.replace(/\./g, ',')} m deep. Waypoint set.`],
+  [/^(.+): Hier ruht der Fluch\.$/, (p) => `${t(p)}: The curse rests here.`],
+  [/^Das Auge der Tiefe funkelt: Ein Relikt liegt (\d+) m entfernt\.$/, 'The eye of the deep sparkles: a relic lies $1 m away.'],
+  [/^Der Ballon trägt deine Funde ins Lager\. Noch (\d+) übrig\.$/, 'The balloon carries your finds to the storage. $1 left.'],
+  [/^Der nächste Ballon ist gleich startklar \((\d+) s\)\.$/, 'The next balloon is almost ready ($1 s).'],
+  [/^Per Ballon ins Lager: (.+) Items$/, 'By balloon to storage: $1 items'],
+  [/^(?:🎈 )?Mit Ballon ins Lager \((\d+)\)( \(\d+ s\))?$/, (n, w) => `🎈 To storage by balloon (${n})${w || ''}`],
+  [/^Die Große Glocke läutet in etwa (\d+) Minuten wieder\. Dann hält unten alles still\.$/, 'The Great Bell tolls again in about $1 minutes. Then everything down there stands still.'],
+  [/^Der Riesenvogel\? Der kommt wohl erst in etwa (\d+) Minuten wieder vorbei\.$/, 'The giant bird? It will probably not come by for another $1 minutes or so.'],
+  [/^(Relikt: .+) \((.+)\)$/, (a, b) => `${t(a)} (${t(b)})`],
+  [/^(Fundstück|Selten|Kostbar|Einzigartig) · (.+)$/, (a, b) => `${t(a)} · ${t(b)}`],
   [/^„(.+)“ \(rev (\d+)\) importieren\?$/, 'Import “$1” (rev $2)?'],
   [/^Ein älterer Stand \(rev (\d+)\) wird ersetzt und als Backup gesichert\.$/, 'An older version (rev $1) is replaced and backed up.'],
   [/^Gegner: Level (\d+) bis (\d+)$/, 'Enemies: level $1 to $2'],

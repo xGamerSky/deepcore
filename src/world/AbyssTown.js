@@ -12,8 +12,8 @@ import { RIM } from './Abyss.js';
 const TAU = Math.PI * 2;
 const CS = 16;
 /** Bauplätze je Umrundung und Reihen: Abstand zur Kante (m) */
-const PLOTS = 204,
-  ROWS = [17, 37, 57];
+export const PLOTS = 204;
+const ROWS = [17, 37, 57];
 /** so weit reicht die Stadt hinter die Kante */
 export const TOWN = 72;
 /** Viertel: Name, Wände, Eckpfosten, Dächer */
@@ -92,7 +92,7 @@ export class AbyssTown {
       // alle siebzehn Plätze führt eine Straße hinaus, hinten stehen die Häuser lockerer
       street = i % 17 === 0 || (k === 1 && i % 17 === 16),
       special = k === 0 && !street && i % 34 === 9 ? 'square' : k === 1 && i % 51 === 26 ? 'hall' : k === 0 && i % 51 === 38 ? 'light' : null,
-      near = [-1, 0, 1].some((j) => (k === 0 || k === 1) && j && (this.kind(i + j) === 'square' || (k === 1 && (i + j) % 51 === 26)));
+      near = k < 2 && [-1, 0, 1].some((j) => (j || k) && (this.kind(i + j) === 'square' || (k && j && (i + j) % 51 === 26)));
     if (!this.blocked(x, z, 9) && !street && !near && (special || r(2) < [0.93, 0.84, 0.5][k])) {
       const kind = special || (r(3) < [0.02, 0.1, 0.45][k] ? 'garden' : r(3) < 0.2 ? 'tower' : r(3) < 0.4 && !k ? 'shop' : 'house'),
         b = new Builder({ kind: 'town', what: kind, key: `t${i},${k}`, size: 8, r: special ? 15 : 9, a, i, k, q: this.quarter(a), lamps: [], w: 0, h: 0 });
@@ -260,7 +260,12 @@ function raise(T, b0, r) {
       lamp(x, 2, z, 12);
     });
     for (const [x, z] of [[7, 7], [-7, 7], [7, -7], [-7, -7]]) tree(b0, x, -1, z, 5, 2.6, 'cherry_log', 'leaves_magnolia');
-    s.stall = b0.world(0.5, 0, 6.5);
+    // Händler hinter zwei der drei Auslagen
+    s.keepers = [[-8, 0], [8, 0]].map(([x, z]) => {
+      const [a, c] = b.at(x, z),
+        [e, f] = b.at(x, z + 1);
+      return { ...b0.world(a + 0.5, 0, c + 0.5), yaw: Math.atan2(e - a, f - c) };
+    });
     return;
   }
   b0.base((x, z) => Math.abs(x) <= Math.max(w, dp) + 1 && Math.abs(z) <= Math.max(w, dp) + 1, Math.max(w, dp) + 1, 'cobble', 5);
@@ -341,6 +346,5 @@ function raise(T, b0, r) {
     spike(b, 0, h + dp + 8, 0, 6, 2.6, 'oldgold');
     b.set(0, h + dp + 5, 0, 'crystal_amber');
     lamp(0, 5, dp + 2, 20);
-    s.stall = null;
   }
 }

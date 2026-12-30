@@ -96,6 +96,7 @@ export class SyncManager {
         if (Object.values(overflow).some((n) => n > 0)) g.net.sendToHost({ t: 'dropItems', items: overflow });
         if (msg.cores) g.ui.toast(`✦ ${msg.cores} Energiekern gefunden!`, 'good');
         g.hud.flashItems(msg.items);
+        for (const k of Object.keys(msg.items || {})) if (k.startsWith('relic_')) g.abyssFx.onRelic(k);
         break;
       }
       case 'ladderPlaced':
@@ -197,7 +198,8 @@ export class SyncManager {
         g.ui.refresh();
         break;
       case 'chestShipped':
-        g.ui.toast(`Per Rohrpost ins Lager: ${fmt(msg.n)} Items`, 'good');
+        if (msg.balloon) g.inventory.remove({ balloon: 1 });
+        g.ui.toast(`${msg.balloon ? 'Per Ballon' : 'Per Rohrpost'} ins Lager: ${fmt(msg.n)} Items`, 'good');
         g.ui.refresh();
         break;
       case 'slotPut':
@@ -218,7 +220,7 @@ export class SyncManager {
       }
       case 'deposited':
         g.inventory.remove(msg.items);
-        g.ui.toast(`${msg.remote ? 'Per Rohrpost' : 'Ins Lager'} eingelagert.`, 'good');
+        g.ui.toast(msg.balloon ? `Der Ballon trägt deine Funde ins Lager. Noch ${g.playerState.inventory.balloon || 0} übrig.` : `${msg.remote ? 'Per Rohrpost' : 'Ins Lager'} eingelagert.`, 'good');
         g.ui.refresh();
         break;
       case 'withdrew': {
@@ -255,6 +257,7 @@ export class SyncManager {
           g.effects.burst(msg.x, msg.y + 1, msg.z, '#b18cff', 26, 1.4);
           g.sound.playFx('slotout', 0.7);
         } else if (msg.k === 'gate' || msg.k === 'chime' || msg.k === 'heart') g.deepFx.onFx(msg);
+        else if (msg.k === 'balloon') g.abyssFx.onBalloon(msg);
         else if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
         else if (msg.k === 'boom') g.worldFx.onBoom(msg);
         else if (msg.k === 'rlaunch' || msg.k === 'rabort') {

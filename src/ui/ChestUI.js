@@ -51,9 +51,11 @@ export function openChest(game, key) {
     footer: () => {
       const c = chest();
       if (!c) return '';
-      const pn = game.playerState.upgrades?.pneumatic > 0;
+      const deep = game.tubeBlocked(+key.split(',')[1]),
+        left = game.playerState.inventory.balloon || 0,
+        pn = deep ? left > 0 : game.playerState.upgrades?.pneumatic > 0;
       const wait = Math.ceil(game.pneumaticT || 0);
-      return `${pn ? `<button data-act="ship" ${itemsCount(tradeable(c.items)) && wait <= 0 ? '' : 'disabled'} title="Rohstoffe der Kiste ins gemeinsame Lager schicken">📮 Per Rohrpost ins Lager${wait > 0 ? ` (${wait} s)` : ''}</button>` : ''}
+      return `${pn ? `<button data-act="ship" ${itemsCount(tradeable(c.items)) && wait <= 0 ? '' : 'disabled'} title="Rohstoffe der Kiste ins gemeinsame Lager schicken">${deep ? `🎈 Mit Ballon ins Lager (${left})` : '📮 Per Rohrpost ins Lager'}${wait > 0 ? ` (${wait} s)` : ''}</button>` : ''}
         <button data-act="takeAll" ${itemsCount(c.items) ? '' : 'disabled'}>Alles nehmen</button>
         <button class="primary" data-act="putAll" ${itemsCount(tradeable(game.playerState.inventory)) ? '' : 'disabled'}>Rohstoffe einlagern</button>`;
     },
@@ -69,8 +71,10 @@ export function openChest(game, key) {
       putAll: () => put(tradeable(game.playerState.inventory)),
       ship: () => {
         if ((game.pneumaticT || 0) > 0) return;
-        game.net.sendToHost({ t: 'chestShip', k: key });
-        game.pneumaticT = playerStats(game.playerState).pneumaticCooldown;
+        const balloon = game.tubeBlocked(+key.split(',')[1]);
+        if (balloon && !(game.inventory.spare('balloon') > 0)) return;
+        game.net.sendToHost({ t: 'chestShip', k: key, balloon });
+        game.pneumaticT = balloon ? 4 : playerStats(game.playerState).pneumaticCooldown;
         game.sound.playFx('pneumatic');
       },
       takeAll: () => {

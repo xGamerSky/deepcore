@@ -422,7 +422,8 @@ export class AbyssProps {
   }
 }
 /** Zeitplan des Himmelsschreiters: zeigt sich alle 13 Minuten für gut zwei */
+export const BIRD_EVERY = 780;
 export const birdShow = (now = Date.now(), seed = 0) => {
-  const t = (now / 1000 + (hash3(seed, 1, 2, 3) * 780) | 0) % 780;
+  const t = (now / 1000 + (hash3(seed, 1, 2, 3) * BIRD_EVERY) | 0) % BIRD_EVERY;
   return t < 140 ? t : -1;
 };

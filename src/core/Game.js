@@ -49,6 +49,8 @@ import { SyncManager } from '../multiplayer/SyncManager.js';
 import { SnapshotManager } from '../multiplayer/SnapshotManager.js';
 import { checkBeforeHosting } from '../multiplayer/WorldVersionManager.js';
 import { playerStats, RETIRED_UPGRADES } from '../progression/UpgradeManager.js';
+import { tubeBlocked } from '../world/Abyss.js';
+import { RELIC_POWER } from '../world/BuildParts.js';
 import { itemsCount, tradeable } from '../resources/Economy.js';
 import { HUD } from '../ui/HUD.js';
 import { ChatUI } from '../ui/ChatUI.js';
@@ -904,7 +906,8 @@ export class Game extends Emitter {
         break;
       case 'KeyV': {
         const st = playerStats(this.playerState);
-        if (!st.pneumaticCooldown) this.ui.toast('Rohrpost-Upgrade im Shop kaufen, um von überall einzulagern.', 'warn');
+        if (this.tubeBlocked()) this.sendBalloon();
+        else if (!st.pneumaticCooldown) this.ui.toast('Rohrpost-Upgrade im Shop kaufen, um von überall einzulagern.', 'warn');
         else if (this.pneumaticT > 0) this.ui.toast(`Rohrpost lädt noch (${Math.ceil(this.pneumaticT)} s).`, 'warn');
         else if (!itemsCount(tradeable(this.playerState.inventory))) this.ui.toast('Keine Rohstoffe im Rucksack.', 'info');
         else {
@@ -922,6 +925,24 @@ export class Game extends Emitter {
         this.chat.openInput();
         break;
     }
+  }
+
+  /** Hält der Fluch hier die Rohrpost auf? (Abgrund von Vorago) */
+  tubeBlocked(y = this.player.pos.y) {
+    return tubeBlocked(this.state.meta.planet, y);
+  }
+
+  /** Rucksack mit einem Postballon ins gemeinsame Lager schicken; einzigartige Relikte behält man bei sich */
+  sendBalloon() {
+    const load = tradeable(this.playerState.inventory);
+    for (const k of Object.keys(RELIC_POWER)) delete load[k];
+    if (!(this.inventory.spare('balloon') > 0)) return this.ui.toast('Der Fluch hält die Rohrpost auf. Postballons aus dem Shop tragen deine Funde nach oben.', 'warn', 6000);
+    if (this.pneumaticT > 0) return this.ui.toast(`Der nächste Ballon ist gleich startklar (${Math.ceil(this.pneumaticT)} s).`, 'warn');
+    if (!itemsCount(load)) return this.ui.toast('Keine Rohstoffe im Rucksack.', 'info');
+    const items = this.inventory.claim({ ...load, balloon: 1 }, 'deposited');
+    if (!items.balloon) return;
+    this.net.sendToHost({ t: 'deposit', items, remote: true, balloon: true });
+    this.pneumaticT = 4;
   }
 
   resume() {

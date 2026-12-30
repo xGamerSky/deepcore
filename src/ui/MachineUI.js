@@ -160,7 +160,10 @@ export function openMachine(game, machineId) {
         sendKeep(game, machineId, keys.every((k) => skip.includes(k)) ? skip.filter((k) => !keys.includes(k)) : [...skip, ...keys]);
       },
       ship: () => {
-        game.net.sendToHost({ t: 'mstore', id: machineId, op: 'ship' });
+        const balloon = game.tubeBlocked(game.state.machines.get(machineId)?.y);
+        if (balloon && (!(game.inventory.spare('balloon') > 0) || game.pneumaticT > 0)) return;
+        if (balloon) game.pneumaticT = 4;
+        game.net.sendToHost({ t: 'mstore', id: machineId, op: 'ship', balloon });
         game.sound.play('ui');
       },
       takeAll: () => {
@@ -483,7 +486,9 @@ function storeHtml(game, m, { filter = true } = {}) {
     cap = storeCap(m);
   const lvl = m.store || 0;
   const cost = storeUpgradeCost(m);
-  const pneu = (game.playerState.upgrades?.pneumatic || 0) > 0;
+  const deep = game.tubeBlocked(m.y),
+    left = game.playerState.inventory.balloon || 0,
+    pneu = deep ? left > 0 : (game.playerState.upgrades?.pneumatic || 0) > 0;
   const cur = m.beltFilter || 'all';
   return `<div class="section-title" style="margin-top:12px">📦 Speicher · ${fmt(used)} / ${fmt(cap)}</div>
     ${batteryBar(used / cap, used >= cap ? 'bad' : 'good')}
@@ -494,7 +499,7 @@ function storeHtml(game, m, { filter = true } = {}) {
       .join('')}</table>` : '<p class="muted small-note">Leer.</p>'}
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
       <button class="small primary" data-act="takeAll" ${out.length ? '' : 'disabled'}>🎒 Alles in den Rucksack</button>
-      <button class="small" data-act="ship" ${out.length && pneu ? '' : 'disabled'} title="${pneu ? 'Alle Rohstoffe direkt ins gemeinsame Lager' : 'Braucht das Rohrpost-Upgrade (Shop → Upgrades)'}">📮 Per Rohrpost ins Lager</button>
+      <button class="small" data-act="ship" ${out.length && pneu ? '' : 'disabled'} title="${pneu ? 'Alle Rohstoffe direkt ins gemeinsame Lager' : deep ? 'Der Fluch hält die Rohrpost auf: Dafür brauchst du einen Postballon (Shop → Ausrüstung)' : 'Braucht das Rohrpost-Upgrade (Shop → Upgrades)'}">${deep ? `🎈 Mit Ballon ins Lager (${left})` : '📮 Per Rohrpost ins Lager'}</button>
       <button class="small" data-act="storeUp" ${lvl < STORE_MAX && game.state.economy.credits >= cost ? '' : 'disabled'}>${lvl < STORE_MAX ? `⬆ Speicher ×2 (${fmt(cap * 2)}) · ${fmt(cost)} ¢` : 'Speicher voll ausgebaut'}</button>
     </div>
     ${filter ? `<div class="section-title" style="margin-top:12px">Aufs Förderband</div>

@@ -7,6 +7,7 @@ import { KIND_ORDER, TOOL_KINDS, toolFor } from '../progression/ToolRegistry.js'
 import { resourceName, resourceColor, resourceValue, RESOURCES, BLOCK_BY_KEY, isPlaceable } from '../world/BlockRegistry.js';
 import { blockIconUrl } from '../world/TextureAtlas.js';
 import { iconImg, itemIcon, toolIcon } from './Icons.js';
+import { RELIC_POWER, RELIC_TIERS, relicTier } from '../world/BuildParts.js';
 import { itemsValue, itemsCount, netWorth, tradeable } from '../resources/Economy.js';
 import { MACHINES } from '../machines/MachineRegistry.js';
 import { isResearched } from '../progression/Research.js';
@@ -105,6 +106,7 @@ export function resIcon(key) {
 
 /** In welchen Schichten kommt eine Ressource vor? */
 function whereFound(key) {
+  if (key.startsWith('relic_')) return `${RELIC_TIERS[relicTier(key)].name} · ${RELIC_POWER[key] || 'Terrassen im Abgrund von Vorago'}`;
   const out = [];
   for (const p of PLANETS) {
     for (const l of p.layers) {
@@ -121,6 +123,7 @@ function whereFound(key) {
     ladder: 'Shop → Ausrüstung',
     torch: 'Shop → Ausrüstung',
     dynamite: 'Shop → Ausrüstung',
+    balloon: 'Shop → Ausrüstung',
     feed: 'Shop → Ausrüstung',
     wheat: 'Selbst anbauen (Saat im Shop)',
     carrot: 'Selbst anbauen (Saat im Shop)',

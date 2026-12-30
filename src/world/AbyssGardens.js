@@ -4,7 +4,7 @@
  */
 import { hash3 } from './Noise.js';
 import { Builder } from './SiteBuilder.js';
-import { RELICS } from './BuildParts.js';
+import { RELICS, RELIC_TIERS } from './BuildParts.js';
 import { WOB, REACH, shelfEdge, shelfDeep } from './Abyss.js';
 
 const TAU = Math.PI * 2;
@@ -311,7 +311,10 @@ export function plant(A, b, ring, size) {
   const relic = relicFor(ring, r(4), r(5));
   if (relic) {
     const t = spot(3, 0, 0.9, 91);
-    if (t) b.set(t[0], 1, t[1], relic);
+    if (t) {
+      b.set(t[0], 1, t[1], relic);
+      b.site.relic = b.world(t[0], 1, t[1]);
+    }
   }
   const glow = { rim: [1, 0.85, 0.55], hang: [0.8, 1, 0.6], mist: [0.85, 0.92, 1], cup: [1, 0.72, 0.86], still: [0.7, 0.9, 1], bell: [1, 0.78, 0.35], star: [0.66, 0.66, 1], core: [0.5, 1, 0.9] }[ring.key];
   lamps.push({ ...b.world(0.5, 4, 0.5), range: 16 + size * 0.7, col: glow });
@@ -319,4 +322,13 @@ export function plant(A, b, ring, size) {
 }
 
 /** Fund einer Terrasse: roll entscheidet, ob dort überhaupt ein Relikt liegt, which über seine Stufe */
-export const relicFor = (ring, roll, which) => (roll < 0.07 ? RELICS[ring.i] : null);
+export function relicFor(ring, roll, which) {
+  // je tiefer, desto eher etwas Besonderes; Einzigartiges liegt frühestens in den Kelchgärten
+  if (roll > 0.09) return null;
+  const deep = Math.min(ring.i, 6) * 0.012,
+    pick = (t, share) => RELIC_TIERS[t].keys[Math.floor(share * RELIC_TIERS[t].keys.length) % RELIC_TIERS[t].keys.length],
+    rest = (which * 97) % 1;
+  if (which < 0.012 + deep * 0.4 && ring.i > 2) return pick(3, rest);
+  if (which < 0.07 + deep * 1.4 && ring.i) return pick(2, rest);
+  return which < 0.5 + deep ? RELICS[ring.i] || RELICS.at(-1) : pick(0, rest);
+}
