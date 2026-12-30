@@ -245,8 +245,30 @@ export function iconTiles(b) {
   return [[b.key === 'border' ? 'stonebrick' : b.key]];
 }
 
-/** Isometrisches Inventar-Icon eines Blocks (Data-URL) */
+/** Ersatzbild in der Farbe des Blocks */
+const spare = new Map();
+function spareIcon(key) {
+  if (!spare.has(key)) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = (BLOCK_BY_KEY[key] || PART_BLOCK[key])?.color || '#8b9099';
+    g.fillRect(10, 10, 44, 44);
+    spare.set(key, c.toDataURL());
+  }
+  return spare.get(key);
+}
+/** Isometrisches Inventar-Icon eines Blocks (Data-URL). Ein fehlendes Bild darf nie ein ganzes Fenster lahmlegen. */
 export function blockIconUrl(key) {
+  if (spare.has(key)) return spare.get(key);
+  try {
+    return drawBlockIcon(key);
+  } catch (e) {
+    console.error('[icons] Bild fehlt:', key, e);
+    return spareIcon(key);
+  }
+}
+function drawBlockIcon(key) {
   const b = BLOCK_BY_KEY[key] || PART_BLOCK[key];
   if (!b || !image || !b.solid) return null;
   if (b.boxes) return shapeIcon(key, b);

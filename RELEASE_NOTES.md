@@ -1,8 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.17.0 – Die Welt in der Tiefe**
 
 - **Riesenhöhlen in der Tiefe:** Ab 2.500 m öffnen sich gewaltige Höhlen, und jede Schicht hat ihre eigene: Marmorhallen, Leuchtpilzwälder, Riesenkristalle, Magmakammern und mehr. Auch Ignis, Glacius und Nexaris haben ihre eigenen
+- **Riesenkristalle:** Glatte Amethyste, die beim Abbauen als Ganzes zerspringen, oder hohe Kristallsäulen, je nach Höhle
 - **Tiefe Seen mit Wasserfällen:** Dort beißen drei neue Fische, die es oben nicht gibt
 - **Die Versunkene Stadt:** Sie liegt um 12.000 m Tiefe und es gibt sie nur einmal in jeder Welt
 - **Die Kernkammer:** Ganz unten schlägt das Herz des Planeten, auf jedem Planeten in eigenen Farben. Wer es findet, bekommt eine große Belohnung fürs Team
@@ -13,10 +14,11 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Echolot:** Im Shop unter Ausrüstung. Mit [U] horcht ihr durch das Gestein und seht, wo Höhlen und Orte liegen
 - **Tiere der Tiefe:** Kristallkrabben, Höhlenmolche, Lavaschnecken, Glimmkäfer und Leuchtmotten, alle friedlich
 - **Truhen in der Tiefe lohnen sich:** Unter 2.500 m enthalten sie Erze ihrer Schicht statt Kupfer und Quarz
+- **Fenster stürzen nicht mehr wegen eines fehlenden Bildes ab:** Fehlt einmal ein Bild wie damals beim Strohballen, erscheint ein einfarbiges Feld, und alles läuft weiter
 - **Eure Welten bleiben, wie sie sind:** In bestehenden Welten gibt es die Höhlen nur unterhalb der tiefsten Stelle, an der ihr schon gegraben habt
 - **Fliegen ohne Ladebildschirm:** Ihr sitzt vom Start bis zur Landung durchgehend in der Rakete. Der neue Planet entsteht schon während des Flugs, und nach dem Aufsetzen steigt ihr direkt aus. Ist ein Rechner etwas langsamer, dauert der Flug durchs All ein paar Sekunden länger
 - **Wer zurückbleibt, spielt weiter:** Fliegt jemand los, auch der Host, läuft das Spiel für alle anderen ohne Unterbrechung weiter. Sie sehen die Rakete im Himmel verschwinden, und wer schon am Ziel ist, sieht sie dort landen
-- Alle Mitspieler brauchen die neue Version, um zusammen zu spielen
+- Alle Mitspieler brauchen 0.17.0, um zusammen zu spielen
 
 **Neu in 0.16.0 – Pilzgrotte, Hexengarten und Werwölfe**
 
