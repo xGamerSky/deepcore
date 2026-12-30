@@ -7,7 +7,8 @@ import { tr } from '../core/i18n.js';
 import { AbyssCurse } from './AbyssCurse.js';
 import { AbyssLife } from './AbyssLife.js';
 import { AbyssFar } from './AbyssFar.js';
-import { REACH } from './Abyss.js';
+import { AbyssProps } from './AbyssProps.js';
+import { RIM } from './Abyss.js';
 
 /** Rang der Taucher nach dem tiefsten Ring, den man betreten hat */
 export const RANKS = ['Randläufer', 'Seilgänger', 'Nebeltaucher', 'Gartentaucher', 'Stillwassertaucher', 'Glockentaucher', 'Sternentaucher', 'Sternentaucher'];
@@ -19,7 +20,9 @@ const WHITE = new Color3(1, 1, 1);
 const BLEND = 45;
 /** Aufwind: so schnell sinkt man höchstens, mit der Sprinttaste schneller */
 const GLIDE = 13,
-  DIVE = 30;
+  DIVE = 30,
+  /** im kopfstehenden Hängewald trägt der Wind mit der Leertaste nach oben */
+  LIFT = 9;
 /** Schleier: Abstand zum Spieler nach oben und unten (m), Deckkraft; der letzte schließt die Fernsicht ab */
 const VEILS = [[210, 0.1], [285, 0.14], [350, 0.2], [414, 1]];
 
@@ -33,6 +36,7 @@ export class AbyssFx {
     this.mood = { light: 0.7, col: new Color3(1, 1, 1), fog: new Color3(), density: 0.01, k: 1 };
     this.life = this.abyss ? new AbyssLife(game, this.abyss) : null;
     this.far = this.abyss ? new AbyssFar(game, this.abyss) : null;
+    this.props = this.abyss ? new AbyssProps(game, this.abyss) : null;
     this.moods = this.abyss?.rings.map(({ mood: m }) => ({ light: m[0], col: Color3.FromHexString(m[1]), fog: Color3.FromHexString(m[2]), density: m[3] }));
   }
 
@@ -51,13 +55,20 @@ export class AbyssFx {
     if ((this.t -= dt) <= 0) {
       this.t = 0.5;
       this.near = A.around(p.x, p.y, p.z, 66);
-      for (const { site } of this.near) site.ready();
+      // Höhlen der Dunststufen mit ihren Bewohnern
+      if (ring?.key === 'mist') this.near.push(...A.dens(p.x, p.y, p.z, 60));
+      for (const { site } of this.near) site.ready?.();
       if (Math.hypot(p.x - A.camp.x, p.y, p.z - A.camp.z) < 80) this.near.push({ site: A.camp.ready(), d: 99 });
     }
-    this.life.update(dt, this.near);
     // Aufwind trägt jeden, der in den Schacht springt
     g.player.updraft = ring && p.y < -5 ? (g.input.isDown('ShiftLeft') || g.input.isDown('ShiftRight') ? DIVE : GLIDE) : 0;
-    this.curse.update(dt, ring, depth);
+    g.player.lift = ring && A.flipped(depth) ? LIFT : 0;
+    this.props.update(dt, ring, depth < 40);
+    this.life.update(this.props.still ? 0 : dt, this.near);
+    this.props.bird = this.life.at;
+    const calm = A.marks.find((m) => m.calm && Math.abs(p.y - m.y) < 60 && Math.hypot(p.x - m.x, p.z - m.z) < m.calm);
+    this.curse.update(dt, ring, depth, !!calm || this.props.still);
+    this.visit(p);
     this.lit = !!ring && !g.deepFx.site;
     if (this.lit) {
       this.blend(ring, depth);
@@ -67,11 +78,31 @@ export class AbyssFx {
     // Tageslicht fällt weit in den Schacht
     sm.skylight = ring ? 150 : 0;
     // Weitblick: am Rand und im Schacht reicht die Sicht bis zur anderen Seite
-    const out = A.dist(p.x, p.z) - REACH,
+    const out = A.dist(p.x, p.z) - RIM,
       near = depth < 24 && !g.player.seatPos ? clamp(1 - (out - 140) / 260, 0, 1) : 0;
     sm.wide = ring ? 1 : near;
     this.far.update(dt, !!ring || near > 0, this.veil);
     this.veils(ring || (near > 0 ? A.rings[0] : null), depth);
+  }
+
+  /** Fernrohr und anderes, das man mit E bedient */
+  spotNear(p) {
+    return this.abyss ? this.life.spotNear(p) || this.props.spotNear(p) : null;
+  }
+
+  /** besonderen Ort betreten: Name anzeigen und merken */
+  visit(p) {
+    const m = this.near.find(({ site: s }) => s.mark && Math.hypot(p.x - s.x, p.z - s.z) < s.r && p.y > s.y - s.low * 0.3 && p.y < s.y + s.high)?.site;
+    if (m === this.at) return;
+    this.at = m;
+    if (!m) return;
+    const g = this.game,
+      list = (g.playerState.deepPlaces ||= []),
+      k = 'vorago:' + m.key,
+      first = !list.includes(k);
+    if (first) list.push(k);
+    g.ui.toast(m.calm ? `${tr(m.name)}: ${tr('Hier ruht der Fluch.')}` : tr(m.name), first ? 'good' : 'info', 5000);
+    if (first && this.abyss.marks.every((q) => list.includes('vorago:' + q.key))) g.achievements?.unlock('abyss_places');
   }
 
   /** Licht und Dunst zwischen zwei Ringen */
@@ -202,6 +233,8 @@ export class AbyssFx {
     this.curse.dispose();
     this.life?.dispose();
     this.far?.dispose();
+    this.props?.dispose();
+    g.player.lift = 0;
     g.sceneManager.wide = 0;
     for (const { m, mat } of this.discs || []) {
       m.dispose();

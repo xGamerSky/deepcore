@@ -3755,6 +3755,20 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 /* Fluch des Abgrunds (Vorago) */
 #curse { position: absolute; inset: 0; pointer-events: none; }
 .cu-veil { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 34%, rgba(38, 10, 58, 0.55) 74%, rgba(16, 2, 30, 0.92) 100%); }
+.cu-ghost { position: absolute; animation: cuGhost 2.6s ease-in-out forwards; }
+.cu-ghost svg { display: block; width: 100%; filter: blur(3px); fill: rgba(10, 12, 18, 0.78); }
+.cu-ghost circle { fill: rgba(190, 240, 255, 0.95); }
+@keyframes cuGhost { 0% { opacity: 0; transform: translateX(0) scale(0.92); } 30%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--dx)) scale(1.06); } }
+.abyss-voice { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-size: 17px; font-style: italic; color: rgba(222, 232, 238, 0.9); text-shadow: 0 1px 6px #000; animation: abyssVoice 4.2s ease forwards; pointer-events: none; }
+@keyframes abyssVoice { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+.abyss-hit { position: absolute; inset: 0; pointer-events: none; animation: abyssHit 1s ease-out forwards; }
+.abyss-hit.bump { background: radial-gradient(ellipse at center, transparent 45%, rgba(255, 190, 120, 0.35)); }
+.abyss-hit.dazzle { background: radial-gradient(ellipse at center, #fff, rgba(214, 220, 255, 0.9) 60%, rgba(168, 148, 255, 0.7)); }
+.abyss-hit.ink { background: radial-gradient(ellipse at center, rgba(28, 12, 40, 0.72), rgba(14, 4, 24, 0.97)); }
+.abyss-hit.fog { background: radial-gradient(ellipse at center, rgba(214, 222, 228, 0.72), rgba(196, 206, 214, 0.97)); backdrop-filter: blur(5px); }
+@keyframes abyssHit { 0% { opacity: 0; } 12%, 45% { opacity: 1; } 100% { opacity: 0; } }
+.abyss-scope { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at center, transparent 0 41vh, rgba(24, 16, 6, 0.9) 41.6vh 43vh, #000 44vh); }
+.abyss-scope::after { content: ''; position: absolute; inset: calc(50% - 42vh) calc(50% - 42vh); border-radius: 50%; box-shadow: inset 0 0 9vh rgba(0, 0, 0, 0.75); background: radial-gradient(circle at 34% 26%, rgba(190, 230, 255, 0.1), transparent 45%); }
 .cu-box { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; opacity: 0; transition: opacity 0.35s; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
 .cu-box.on { opacity: 1; }
 .cu-box b { font-size: 13px; letter-spacing: 0.04em; color: #d9e6ea; }

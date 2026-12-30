@@ -1,4 +1,6 @@
 /** Die Wesen des Abgrunds (Vorago), gemalt wie alle anderen Tiere (Teile: siehe AnimalPaint.js, Kopf zeigt nach -z) */
+import { BEAST_MODELS, BEAST_NAMES } from './AbyssBeasts.js';
+
 const M = (p) => {
   const o = p[7],
     r = o?.r && [o.r[0], -o.r[1], -o.r[2]];
@@ -114,15 +116,31 @@ export const ABYSS_MODELS = {
   },
 };
 
-/** Wer auf den Terrassen lebt: [Art, Anzahl] … und wer frei durch den Schacht zieht: [Art, Anzahl je Abschnitt, Größe] */
+Object.assign(ABYSS_MODELS, BEAST_MODELS);
+
+/**
+ * Wer auf den Terrassen lebt: [Art, Anzahl, Anteil der Terrassen mit dieser Art, nur dort (wall, isle, floor)]
+ * und wer frei durch den Schacht zieht: [[Art, Anzahl je Abschnitt, Größe, Anteil der Abschnitte] …]
+ */
 export const SHELF_LIFE = {
-  rim: [['mossling', 3], ['petal', 2]],
-  hang: [['mossling', 2], ['petal', 3]],
-  cup: [['petal', 7]],
-  still: [['jelly', 4]],
-  bell: [['stilt', 1], ['petal', 2]],
-  star: [['jelly', 2]],
-  core: [['jelly', 3]],
+  rim: [['mossling', 3], ['petal', 2], ['mimic', 1, 0.14]],
+  hang: [['mossling', 2, 0.6], ['petal', 3], ['thrower', 1, 0.4], ['bloom', 2, 0.3], ['mimic', 1, 0.16]],
+  mist: [['burrower', 3, 0.8], ['thorn', 1, 0.35], ['mimic', 1, 0.25], ['fogpus', 1, 0.3], ['pillar', 1, 0.3, 'floor']],
+  cup: [['petal', 5], ['bloom', 3, 0.5, 'floor'], ['bloom', 1, 0.5, 'isle'], ['puffer', 1, 0.6]],
+  still: [['jelly', 3, 0.5], ['pillar', 1, 0.4, 'floor'], ['thorn', 1, 0.25]],
+  bell: [['stilt', 1, 0.6], ['petal', 2, 0.4], ['spinner', 2, 0.5], ['inkveil', 2, 0.4], ['pillar', 1, 0.2, 'floor']],
+  star: [['jelly', 2, 0.5], ['dazzler', 3, 0.7], ['spinner', 1, 0.25]],
+  core: [['jelly', 3], ['dazzler', 2]],
 };
-export const SHAFT_LIFE = { rim: ['ray', 2, 1.5], hang: ['ray', 4, 1.9], mist: ['whale', 1, 6.4], cup: ['ray', 2, 1.6], still: ['jelly', 7, 1.8], bell: ['ray', 2, 2], star: ['starray', 5, 2.1] };
-export const ABYSS_NAMES = { mossling: 'Moosling', ray: 'Segelrochen', starray: 'Sternenrochen', whale: 'Dunstwal', petal: 'Kelchfalter', jelly: 'Schwebequalle', stilt: 'Glockenstelze' };
+/** Bewohner der Höhlen in den Dunststufen */
+export const BURROW_LIFE = [['burrower', 4, 0.9], ['fogpus', 1, 0.45]];
+export const SHAFT_LIFE = {
+  rim: [['ray', 2, 1.5, 0.35], ['clash', 2, 2.2, 0.3]],
+  hang: [['ray', 4, 1.9, 0.4], ['serpent', 1, 2.4, 0.22]],
+  mist: [['whale', 1, 6.4, 0.4], ['clash', 2, 2.4, 0.2], ['serpent', 1, 2.8, 0.16]],
+  cup: [['ray', 2, 1.6, 0.35], ['serpent', 1, 2.4, 0.16]],
+  still: [['frostfish', 7, 1.8, 0.45], ['jelly', 7, 1.8, 0.3]],
+  bell: [['ray', 2, 2, 0.35], ['inkveil', 5, 1.8, 0.3]],
+  star: [['starray', 5, 2.1, 0.5], ['dazzler', 9, 1.3, 0.3]],
+};
+export const ABYSS_NAMES = { mossling: 'Moosling', ray: 'Segelrochen', starray: 'Sternenrochen', whale: 'Dunstwal', petal: 'Kelchfalter', jelly: 'Schwebequalle', stilt: 'Glockenstelze', ...BEAST_NAMES };

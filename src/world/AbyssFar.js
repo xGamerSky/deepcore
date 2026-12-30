@@ -75,16 +75,16 @@ const colOf = (k) => rgb((typeof k === 'number' ? BLOCKS[k] : BLOCK_BY_KEY[k]).c
 const CROWNS = {
   rim: [['#efc3d6', '#8fae4c'], '#4a2b2e'],
   hang: [['#7fae4a', '#6f9a44'], '#6a3a26'],
-  mist: [['#aab8c4'], '#8d99a4'],
+  mist: [['#98a3ac'], '#8d99a4'],
   cup: [['#e98fb8', '#f2a9cb'], '#5a2f3a'],
-  still: [['#7fae4a'], '#5c5238'],
-  bell: [['#6f7680'], '#6f7680'],
+  still: [['#a9dcf2', '#d9f2ff'], '#a9dcf2'],
+  bell: [['#8a6a3c', '#a07a40'], '#4c4640'],
   star: [['#8a7cf0', '#7fb4ff', '#dfe6ff'], '#8a7cf0'],
   core: [['#ff8ad0', '#9a7cff'], '#9a7cff'],
 };
 
 /** sammelt Flächen eines Netzes */
-class Faces {
+export class Faces {
   constructor() {
     this.p = [];
     this.n = [];
@@ -139,7 +139,8 @@ export class AbyssFar {
     this.slabs = new Map();
     this.clipR = 56;
     this.t = 0;
-    this.colors = abyss.rings.map((r) => ({ rock: colOf(r.rock), moss: colOf(r.mossId).map((v) => v * 0.8), stars: r.stars || 0 }));
+    this.colors = abyss.rings.map((r) => ({ rock: colOf(r.rock), moss: colOf(r.mossId).map((v) => v * (r.key === 'still' ? 1 : 0.8)), path: r.path ? colOf(r.path).map((v) => v * 0.85) : colOf(r.mossId).map((v) => v * 0.8), stars: r.stars || 0 }));
+    this.coats = Object.fromEntries(['rimmoss', 'rimearth', 'cupmoss', 'cap_pink', 'ice', 'blueice', 'snow', 'oldbrick', 'stem', 'rootrock'].map((k) => [k, colOf(k)]));
     this.earth = colOf('rimearth');
     this.lilac = rgb('#8a63c4');
     this.dirs = Array.from({ length: AROUND + 1 }, (_, i) => [Math.cos((i / AROUND) * TAU), Math.sin((i / AROUND) * TAU)]);
@@ -169,10 +170,12 @@ export class AbyssFar {
     if (!on) {
       for (const m of this.slabs.values()) m.setEnabled(false);
       this.landMesh?.setEnabled(false);
+      this.townMesh?.setEnabled(false);
       return;
     }
     this.mat ||= this.material('abyssFar', false);
     this.landMat ||= this.material('abyssLand', true);
+    this.townMat ||= this.material('abyssTown', true);
     // Scheiben: die nächste fehlende bauen, weit entfernte abräumen
     const lo = Math.max(0, Math.floor((depth - VIEW) / SLAB)),
       hi = Math.min(Math.floor(24935 / SLAB), Math.floor((depth + VIEW) / SLAB));
@@ -192,6 +195,8 @@ export class AbyssFar {
       } else if (k < lo || k > hi) m.setEnabled(false);
     if (depth < VIEW) this.land();
     this.landMesh?.setEnabled(depth < VIEW);
+    if (depth < VIEW && this.landMesh && !this.townMesh) this.town();
+    this.townMesh?.setEnabled(depth < VIEW);
     // Ausgeblendet wird nur, was wirklich geladen ist: nach einem Sprung wächst der Kreis erst wieder.
     // Ganz nah steht die grobe Wand nie, sie schnitte sonst durch die Nischen der Terrassen
     const c = g.chunks,
@@ -205,10 +210,10 @@ export class AbyssFar {
       n = s ? s[0] * 16 : 0,
       sm = g.sceneManager,
       scene = g.scene;
-    for (const m of [this.mat, this.landMat]) {
+    for (const m of [this.mat, this.landMat, this.townMat]) {
       m.setVector3('camPos', sm.camera.position);
       m.setVector3('me', new Vector3(p.x, p.y, p.z));
-      m.setVector4('clip', { x: this.clipR, y: cy - n + 40, z: cy + n - 36, w: c.farHidden ? 0 : 400 });
+      m.setVector4('clip', { x: this.clipR, y: cy - n + 40, z: cy + n - 36, w: m === this.townMat ? Math.max(0, (c.visR || 0) * 16 - 26) : c.farHidden ? 0 : 400 });
       m.setColor3('hemiCol', sm.hemi.diffuse.scale(sm.hemi.intensity));
       m.setColor3('groundCol', sm.hemi.groundColor.scale(sm.hemi.intensity));
       m.setColor3('sunCol', sm.sun.diffuse.scale(sm.sun.intensity));
@@ -255,7 +260,17 @@ export class AbyssFar {
           h = hash3(j, k * ROWS + i, 5, s),
           q = 0.86 + h * 0.26,
           n = [-D[j][0], 0, -D[j][1]];
-        f.quad(at(j, R, d0), at(j + 1, R, d0), at(j + 1, R, d1), at(j, R, d1), n, rock, q);
+        const coat = A.coat(ring, A.x + D[j][0] * R, -1 - d0 - 4, A.z + D[j][1] * R);
+        f.quad(at(j, R, d0), at(j + 1, R, d0), at(j + 1, R, d1), at(j, R, d1), n, coat ? this.coats[coat] : rock, q);
+        // Fenster der Hausfronten
+        if (coat === 'oldbrick' && h > 0.35 && A.rings[ring.i].to - d0 > 12)
+          for (const [l, m] of [[0.2, 1.5], [0.62, 1.5], [0.2, 5], [0.62, 5]]) {
+            const w = hash3(j * 4 + m, k * ROWS + i, l * 50, s);
+            if (w < 0.4) continue;
+            const P = (e, y) => [(D[j][0] + (D[j + 1][0] - D[j][0]) * e) * (R - 0.4), -(d0 - top) - y, (D[j][1] + (D[j + 1][1] - D[j][1]) * e) * (R - 0.4)],
+              lit = w > 0.8;
+            f.quad(P(l, m), P(l + 0.2, m), P(l + 0.2, m + 2), P(l, m + 2), n, lit ? [1, 0.72, 0.3] : [0.13, 0.11, 0.1], 1, lit ? 1 : 0);
+          }
         // Absatz zur Zelle darüber und Kante zur Zelle daneben
         if (k || i) {
           const U = up[j];
@@ -277,6 +292,9 @@ export class AbyssFar {
       }
     }
     this.path(f, k, rows, at);
+    this.mouths(f, top);
+    this.arches(f, top);
+    for (const m of A.marks) if (-1 - m.y >= top && -1 - m.y < top + SLAB) this.coarse(f, m, top);
     for (let b = Math.floor((top - 70) / 44); b <= Math.floor((top + SLAB) / 44); b++)
       for (const t of A.band(b)) if (-1 - t.y >= top && -1 - t.y < top + SLAB) this.shelf(f, t, top);
     this.falls(f, top);
@@ -301,7 +319,12 @@ export class AbyssFar {
         const R = rows[1 + Math.min(ROWS - 1, Math.floor((d - top) / CELL))][j],
           I = R - 9.5,
           c = this.colors[ring.i];
-        f.quad(at(j, I, d + 0.4), at(j + 1, I, e + 0.4), at(j + 1, R + 6, e + 0.4), at(j, R + 6, d + 0.4), [0, 1, 0], c.moss, 1);
+        if (ring.key === 'mist') {
+          // hier läuft der Weg als Gang in der Wand: Man sieht nur seine Öffnungen
+          if (j % 4 < 2) f.quad(at(j, R - 0.3, d - 5), at(j + 1, R - 0.3, e - 5), at(j + 1, R - 0.3, e - 1.5), at(j, R - 0.3, d - 1.5), [-this.dirs[j][0], 0, -this.dirs[j][1]], [0.12, 0.13, 0.15], 1);
+          continue;
+        }
+        f.quad(at(j, I, d + 0.4), at(j + 1, I, e + 0.4), at(j + 1, R + 6, e + 0.4), at(j, R + 6, d + 0.4), [0, 1, 0], c.path, 1);
         f.quad(at(j, I, d + 0.4), at(j + 1, I, e + 0.4), at(j + 1, I + 2.5, e + 3), at(j, I + 2.5, d + 3), [-this.dirs[j][0], 0, -this.dirs[j][1]], c.rock, 0.85);
       }
     }
@@ -320,7 +343,10 @@ export class AbyssFar {
       n = Math.ceil(t.size / C) + 1,
       W = 2 * n + 1,
       r = (i) => hash3(t.x, i, t.z, A.seed ^ t.y),
-      wet = key === 'still' ? 0.7 : key === 'cup' ? 0.6 : key === 'rim' && hash3(t.x, 1, t.z, A.seed ^ t.y) < 0.35 ? 0.45 : 0,
+      cup = key === 'cup' && t.at === 'wall',
+      stone = cup ? this.coats.stem : key === 'still' ? this.coats.ice : c.rock,
+      green = cup || (key === 'cup' && t.at === 'isle') ? this.coats.cap_pink : t.flip ? this.coats.rootrock : key === 'bell' && t.at !== 'isle' ? this.coats.oldbrick : c.moss,
+      wet = cup ? 0.84 : key === 'rim' && hash3(t.x, 1, t.z, A.seed ^ t.y) < 0.35 ? 0.45 : 0,
       deep = new Float32Array(W * W),
       edge = new Float32Array(W * W);
     for (let k = -n, i = 0; k <= n; k++)
@@ -338,9 +364,9 @@ export class AbyssFar {
           e = d + C,
           m = 0.93 + hash3(t.x + l, t.y, t.z + k, 7) * 0.14,
           pond = edge[i] < wet,
-          Y = pond ? y - 0.2 : y;
-        f.quad([a, Y, d], [b, Y, d], [b, Y, e], [a, Y, e], [0, 1, 0], pond ? POND : c.moss, m, pond ? 0.2 : 0);
-        f.quad([a, y - h, d], [b, y - h, d], [b, y - h, e], [a, y - h, e], [0, -1, 0], c.rock, m);
+          Y = pond ? y - (cup ? 1.2 : 0.2) : y;
+        f.quad([a, Y, d], [b, Y, d], [b, Y, e], [a, Y, e], [0, 1, 0], pond ? POND : green, m, pond ? 0.2 : 0);
+        f.quad([a, y - h, d], [b, y - h, d], [b, y - h, e], [a, y - h, e], [0, -1, 0], t.flip ? c.moss : stone, m, key === 'still' ? 0.45 : cup ? 0.3 : 0);
         // Seiten nur dort, wo der Nachbar fehlt oder dünner ist: oben Erde, darunter Fels
         for (const [dl, dk] of SIDES) {
           const w = Math.abs(l + dl) > n || Math.abs(k + dk) > n ? 0 : deep[i + dl + dk * W];
@@ -348,10 +374,23 @@ export class AbyssFar {
           const p = dl ? [dl > 0 ? b : a, d] : [a, dk > 0 ? e : d],
             q = dl ? [p[0], e] : [b, p[1]],
             wall = (from, to, col) => f.quad([p[0], y - from, p[1]], [q[0], y - from, q[1]], [q[0], y - to, q[1]], [p[0], y - to, p[1]], [dl, 0, dk], col, m * 0.95);
-          if (w < 2.5) wall(w, Math.min(h, 2.5), earth);
-          if (h > 2.5) wall(Math.max(w, 2.5), h, c.rock);
+          if (w < 2.5) wall(w, Math.min(h, 2.5), cup ? green : key === 'still' ? stone : earth);
+          if (h > 2.5) wall(Math.max(w, 2.5), h, t.flip && h < 6 ? c.moss : stone);
         }
       }
+    if (cup) {
+      // Stiel im Bogen zur Wand, Steg vom Rand zum Fels
+      const u = Math.cos(t.a),
+        w = Math.sin(t.a),
+        N = Math.round(t.size * 1.6 + 16);
+      for (let i = 0; i < 9; i++) {
+        const e = (i + 0.5) / 9,
+          big = 4 + t.size * 0.12 + e * 3;
+        f.box(ox + u * N * e * e * 0.95, y - 5 - t.size * 0.55 - Math.sin(e * 1.57) * t.size * 0.75, oz + w * N * e * e * 0.95, big, big, this.coats.stem);
+      }
+      for (let i = t.size * 0.95; i < t.size * 1.3 + 14; i += 3) f.box(ox + u * i, y - 1, oz + w * i, 3, 1, rgb('#6a3f4a'));
+      return;
+    }
     const [crowns, trunk] = CROWNS[key],
       wood = rgb(trunk);
     for (let i = 0, e = 1 + Math.round((t.size * t.size) / 90); i < e; i++) {
@@ -363,13 +402,121 @@ export class AbyssFar {
         h = 4 + Math.round(v * 4),
         col = rgb(crowns[i % crowns.length]);
       if (key === 'mist') f.box(x, y, z, 3.4, h * 0.6, col), f.box(x, y, z, 1.7, h * 1.7, col);
-      else if (key === 'bell') f.box(x, y, z, 1.2, h, col), f.box(x, y + h, z, 2.6, 1, col);
-      else if (key === 'star' || key === 'core') f.box(x, y, z, 2.6, h * 0.6, col, 0.6), f.box(x, y, z, 1.2, h * 1.5, col, 0.6);
-      else if (key === 'cup') f.box(x, y, z, 1, h + 4, wood), f.box(x, y + h + 3, z, 4, 1.5, col), f.box(x, y + h + 4.5, z, 7, 2, col);
-      else {
-        this.tree(f, x, y, z, h, 5 + Math.round(v * 2), col, wood, 1);
-        if (key === 'hang') this.tree(f, x + 2, y - t.size * 0.3, z - 3, 9 + v * 9, 7, i % 3 ? col : this.lilac, wood, -1);
+      else if (key === 'still') f.box(x, y, z, 2.4, h * 0.8, col, 0.15), f.box(x + 1.5, y, z, 1.4, h * 1.5, rgb(crowns[(i + 1) % 2]), 0.15), f.box(x, y - t.size * 0.3 - h * 1.6, z, 1.6, h * 1.6, col, 0.1);
+      else if (key === 'bell') {
+        // Türme und Häuser mit Licht in den Fenstern
+        const tall = t.at === 'floor' && v < 0.35,
+          H = tall ? 14 + v * 130 : h + 2;
+        if (i % 3 === 2) f.box(x, y, z, 1.2, h, col), f.box(x, y + h, z, 2.6, 1, col);
+        else {
+          f.box(x, y, z, 7, H, this.coats.oldbrick);
+          f.box(x, y + H, z, tall ? 5 : 8, tall ? 5 : 1.6, tall ? rgb('#d9a93a') : wood), f.box(x, y + H + (tall ? 5 : 1.6), z, tall ? 2.4 : 4.5, tall ? 5 : 1.6, tall ? rgb('#d9a93a') : wood);
+          for (let e = 2; e < H - 1; e += 5) f.box(x, y + e, z, 7.3, 1.6, hash3(t.x + i, e, t.z, 3) < 0.45 ? [1, 0.72, 0.3] : [0.16, 0.13, 0.12], 0.8);
+        }
       }
+      else if (key === 'star' || key === 'core') f.box(x, y, z, 2.6, h * 0.6, col, 0.6), f.box(x, y, z, 1.2, h * 1.5, col, 0.6);
+      else if (key === 'cup') t.at === 'floor' && (f.box(x, y, z, 1, h + 4, wood), f.box(x, y + h + 3, z, 4, 1.5, col), f.box(x, y + h + 4.5, z, 7, 2, col));
+      else {
+        if (!t.flip) this.tree(f, x, y, z, key === 'hang' ? h * 2.4 : h, (key === 'hang' ? 7 : 5) + Math.round(v * 2), col, wood, 1);
+        else for (const e of [0, 1]) this.tree(f, x + 2 - e * 7, y - t.size * 0.3, z - 3 + e * 6, 14 + ((v + e * 0.37) % 1) * 18, 8, (i + e) % 3 ? col : this.lilac, wood, -1);
+      }
+    }
+  }
+
+  /** Höhlen der Dunststufen: dunkle Tore in der Wand */
+  mouths(f, top) {
+    const A = this.A;
+    for (let k = Math.floor((top - 20) / 38); k <= Math.floor((top + SLAB) / 38); k++)
+      for (const m of A.mouths(k)) {
+        const y = -(-1 - m.y - top),
+          b = A.base(-1 - m.y),
+          R = A.wall(A.x + m.u * b, m.y, A.z + m.v * b, b, b) - 5;
+        if (y > 0 || y <= -SLAB) continue;
+        const N = 12;
+        for (let i = 0; i < N; i++) {
+          const P = (e) => {
+              const a = (e / N) * TAU,
+                w = Math.cos(a) * m.r;
+              return [m.u * R - m.v * w, y + m.r * 0.5 + Math.max(-m.r * 0.5, Math.sin(a) * m.r), m.v * R + m.u * w];
+            };
+          f.tri([m.u * R, y + m.r * 0.5, m.v * R], P(i), P(i + 1), [-m.u, 0, -m.v], [0.1, 0.11, 0.13], 1);
+        }
+      }
+  }
+
+  /** Bögen quer über die Buchten: Mauerwerk, Wurzeln, Eis und Kristall als Folge von Klötzen */
+  arches(f, top) {
+    const A = this.A;
+    for (let k = Math.floor((top - 230) / 90); k <= Math.floor((top + SLAB) / 90); k++) {
+      const b = A.bridge(k);
+      if (!b || -1 - b.y < top || -1 - b.y >= top + SLAB) continue;
+      const col = colOf(b.id),
+        n = Math.round(b.half / 2.5),
+        stone = b.kind === 'stone',
+        glow = b.kind === 'crystal' ? 0.5 : 0,
+        at = (e, side, y) => [b.cos * e * b.half - b.sin * (b.off + side), y + top, b.sin * e * b.half + b.cos * (b.off + side)],
+        S = [-b.sin, 0, b.cos];
+      for (let i = -Math.round(n * 1.15); i < n * 1.15; i++) {
+        const e0 = i / n,
+          e1 = (i + 1) / n,
+          m = ((e0 + e1) / 2) * b.half,
+          t = Math.abs((((m % 20) + 20) % 20) - 10) / 10,
+          y0 = A.span(b, e0) + 1,
+          y1 = A.span(b, e1) + 1,
+          h = stone ? 3 + 11 * t ** 5 : b.kind === 'rock' || b.kind === 'ice' ? 2.4 + 6 * e0 ** 4 : b.w * 2,
+          w = b.w + 0.5,
+          sway = b.kind === 'root' || b.kind === 'vine' ? -Math.sin(((e0 + e1) / 2) * 9 + b.k) * 5 : 0,
+          q = 0.92 + hash3(k, i + 99, 3, A.seed) * 0.16;
+        f.quad(at(e0, sway - w, y0), at(e1, sway - w, y1), at(e1, sway + w, y1), at(e0, sway + w, y0), [0, 1, 0], col, q, glow);
+        f.quad(at(e0, sway - w, y0 - h), at(e1, sway - w, y1 - h), at(e1, sway + w, y1 - h), at(e0, sway + w, y0 - h), [0, -1, 0], col, q * 0.8, glow);
+        for (const e of [-1, 1]) f.quad(at(e0, sway + e * w, y0 + (stone ? 1 : 0)), at(e1, sway + e * w, y1 + (stone ? 1 : 0)), at(e1, sway + e * w, y1 - h), at(e0, sway + e * w, y0 - h), S.map((v) => v * e), col, q, glow);
+        if (stone && t > 0.88) for (const e of [-1, 1]) { const p = at(e0, e * w * 0.9, y0 + 1); f.box(p[0], p[1], p[2], 1, 2, [1, 0.8, 0.45], 1); }
+      }
+    }
+  }
+
+  /** Besonderer Ort in Klötzen von 2–4 m, gewonnen aus seinen echten Blöcken */
+  coarse(f, site, top) {
+    site.ready();
+    const C = site.r > 50 ? 4 : 2,
+      A = this.A,
+      cells = new Map(),
+      K = (x, y, z) => ((x + 512) * 1024 + z + 512) * 1024 + y + 512;
+    for (const [key, l] of site.chunks) {
+      const [cx, cy, cz] = key.split(',').map(Number);
+      for (let i = 0; i < l.length; i += 3) {
+        const id = l[i + 1];
+        if (!id || BLOCKS[id].shape === 'plant' || BLOCKS[id].shape === 'fence') continue;
+        const x = Math.floor((cx * 16 + (l[i] & 15) - site.x) / C),
+          z = Math.floor((cz * 16 + ((l[i] >> 4) & 15) - site.z) / C),
+          y = Math.floor((cy * 16 + (l[i] >> 8) - site.y) / C),
+          k = K(x, y, z),
+          c = cells.get(k);
+        if (!c) cells.set(k, { x, y, z, id, n: 1, top: l[i] >> 8 });
+        else {
+          c.n++;
+          if (l[i] >> 8 >= c.top) (c.top = l[i] >> 8), (c.id = id);
+        }
+      }
+    }
+    const min = C * C * C * 0.22,
+      ox = site.x - A.x,
+      oz = site.z - A.z,
+      oy = site.y + top + 1;
+    for (const [k, c] of cells) if (c.n < min) cells.delete(k);
+    for (const c of cells.values()) {
+      const col = colOf(c.id),
+        glow = BLOCKS[c.id].light || /^crystal|lightbox/.test(BLOCKS[c.id].key) ? 0.9 : 0,
+        q = 0.93 + hash3(c.x, c.y, c.z, 4) * 0.14,
+        [a, y, d] = [ox + c.x * C, oy + c.y * C - 0.4, oz + c.z * C],
+        [b, t, e] = [a + C, y + C, d + C],
+        no = (i, j, l) => !cells.has(K(c.x + i, c.y + j, c.z + l));
+      if (no(0, 1, 0)) f.quad([a, t, d], [b, t, d], [b, t, e], [a, t, e], [0, 1, 0], col, q, glow);
+      if (no(0, -1, 0)) f.quad([a, y, d], [b, y, d], [b, y, e], [a, y, e], [0, -1, 0], col, q * 0.85, glow);
+      if (no(0, 0, -1)) f.quad([a, y, d], [b, y, d], [b, t, d], [a, t, d], [0, 0, -1], col, q, glow);
+      if (no(0, 0, 1)) f.quad([a, y, e], [b, y, e], [b, t, e], [a, t, e], [0, 0, 1], col, q, glow);
+      if (no(-1, 0, 0)) f.quad([a, y, d], [a, y, e], [a, t, e], [a, t, d], [-1, 0, 0], col, q, glow);
+      if (no(1, 0, 0)) f.quad([b, y, d], [b, y, e], [b, t, e], [b, t, d], [1, 0, 0], col, q, glow);
     }
   }
 
@@ -386,7 +533,7 @@ export class AbyssFar {
     const A = this.A;
     for (let k = Math.floor((top - 230) / 40); k <= Math.floor((top + SLAB) / 40); k++) {
       const w = A.fall(k);
-      if (!w || w.to < top || w.from > top + SLAB) continue;
+      if (!w || w.up || w.to < top || w.from > top + SLAB) continue; // aufwärts strömendes Wasser zeichnet AbyssProps
       const j = Math.floor((w.a / TAU) * AROUND),
         n = [-Math.cos(w.a), 0, -Math.sin(w.a)];
       for (let d = Math.max(top, w.from); d < Math.min(top + SLAB, w.to); d += CELL) {
@@ -394,7 +541,7 @@ export class AbyssFar {
           R = this.radius(j + 0.5, Math.floor(d / CELL) * CELL + 4) - 2.6,
           q = w.w / R,
           P = (a, y) => [Math.cos(a) * R, -(y - top), Math.sin(a) * R];
-        f.quad(P(w.a - q, d), P(w.a + q, d), P(w.a + q, e), P(w.a - q, e), n, [0.62, 0.82, 0.92], 1, 0.35);
+        f.quad(P(w.a - q, d), P(w.a + q, d), P(w.a + q, e), P(w.a - q, e), n, w.ice ? this.coats.blueice : [0.62, 0.82, 0.92], 1, w.ice ? 0.1 : 0.35);
       }
     }
   }
@@ -425,7 +572,7 @@ export class AbyssFar {
       f.quad(a.at(0, y), b.at(0, y), b.at(0, low), a.at(0, low), [-a.u, 0, -a.v], c.rock, 0.9);
       for (let m = 0; m < M; m++) {
         const q = 0.9 + hash3(i, m, r.i, A.seed) * 0.2;
-        f.quad(a.at(m, y), b.at(m, y), b.at(m + 1, y), a.at(m + 1, y), [0, 1, 0], hash3(m, i, r.i, A.seed) < 0.74 ? c.moss : c.rock, q);
+        f.quad(a.at(m, y), b.at(m, y), b.at(m + 1, y), a.at(m + 1, y), [0, 1, 0], r.key === 'still' ? (hash3(m, i, r.i, A.seed) < 0.55 ? this.coats.ice : c.moss) : hash3(m, i, r.i, A.seed) < 0.74 ? c.moss : c.rock, q);
         f.quad(a.at(m, low), b.at(m, low), b.at(m + 1, low), a.at(m + 1, low), [0, -1, 0], c.rock, q * 0.85);
       }
     }
@@ -476,8 +623,8 @@ export class AbyssFar {
         const l = Math.hypot(...n) * (n[1] < 0 ? -1 : 1) || 1;
         n = n.map((w) => w / l);
         f.quad(p, q, r, o, n, a[m].c, 0.94 + hash3(i, m, 9, s) * 0.12);
-        // Bäume als Klötze
-        const many = !m ? 0 : a[m].wood ? 2 : hash3(i, m, 11, s) < 0.16 ? 1 : 0;
+        // Bäume als Klötze, erst hinter der Stadt
+        const many = steps[m] < 78 ? 0 : a[m].wood ? 2 : hash3(i, m, 11, s) < 0.16 ? 1 : 0;
         for (let t = 0; t < many; t++) {
           const w = hash3(i, m, 20 + t, s),
             x = p[0] + (r[0] - p[0]) * w,
@@ -494,12 +641,51 @@ export class AbyssFar {
     this.landMesh.position.set(A.x, 0, A.z);
   }
 
+  /** Häuser der Stadt von weitem: Rumpf, Dach und Lichter */
+  town() {
+    const A = this.A,
+      f = new Faces();
+    for (const t of A.town.all()) {
+      const x = t.x - A.x + 0.5,
+        z = t.z - A.z + 0.5,
+        y = t.y - 0.8;
+      if (!t.h) {
+        if (t.what === 'garden') f.box(x, y, z, 1, 5, rgb('#6a4a36')), f.box(x, y + 4, z, 6, 4, rgb('#d9a8c0'));
+        continue;
+      }
+      const wall = colOf(t.wall),
+        roof = colOf(t.roof),
+        big = t.w + t.dp + 1,
+        h = t.h + 0.8;
+      f.box(x, y, z, big, h, wall);
+      for (let e = 2; e < h - 1; e += 4) f.box(x, y + e, z, big + 0.3, 1.1, [1, 0.8, 0.46], 0.4);
+      if (t.spire) f.box(x, y + h, z, big + 1.4, 3, roof), f.box(x, y + h + 3, z, big * 0.6, 3, roof), f.box(x, y + h + 6, z, big * 0.26, 4, roof);
+      else f.box(x, y + h, z, big + 1.6, 1.6, roof), f.box(x, y + h + 1.6, z, big * 0.72, 1.5, roof), f.box(x, y + h + 3.1, z, big * 0.36, 1.2, roof);
+      if (t.what === 'light') f.box(x, y + h + 0.5, z, 3, 4, [1, 0.8, 0.4], 1);
+    }
+    // Brüstung als helles Band an der Kante
+    for (let i = 0, N = 408; i < N; i++) {
+      const [a, b] = [(i / N) * TAU, ((i + 1) / N) * TAU],
+        [R, Q] = [A.town.edge(a), A.town.edge(b)];
+      if (A.town.blocked(A.x + Math.cos(a) * R, A.z + Math.sin(a) * R)) continue;
+      const P = (w, r, y) => [Math.cos(w) * r, y, Math.sin(w) * r],
+        col = [0.84, 0.8, 0.7];
+      f.quad(P(a, R, 1.2), P(b, Q, 1.2), P(b, Q, -0.8), P(a, R, -0.8), [-Math.cos(a), 0, -Math.sin(a)], col);
+      f.quad(P(a, R, 1.2), P(b, Q, 1.2), P(b, Q + 1.2, 1.2), P(a, R + 1.2, 1.2), [0, 1, 0], col);
+      f.quad(P(a, R + 1.2, 0.3), P(b, Q + 1.2, 0.3), P(b, Q + 8, 0.6), P(a, R + 8, 0.6), [0, 1, 0], [0.56, 0.56, 0.57]);
+    }
+    this.townMesh = f.mesh('abyssTown', this.game.scene, this.townMat);
+    this.townMesh.position.set(A.x, 0, A.z);
+  }
+
   dispose() {
     for (const m of this.slabs.values()) m.dispose();
     this.slabs.clear();
     this.landMesh?.dispose();
     this.mat?.dispose();
     this.landMat?.dispose();
-    this.landMesh = this.mat = this.landMat = null;
+    this.townMesh?.dispose();
+    this.townMat?.dispose();
+    this.landMesh = this.mat = this.landMat = this.townMesh = this.townMat = null;
   }
 }

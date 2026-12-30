@@ -232,6 +232,15 @@ export class Player {
       this.camera.rotation.set(this.pitch, this.yaw, 0);
       return;
     }
+    if (this.mount) {
+      // auf dem Rücken eines Säulenwandlers (Vorago): getragen statt gelaufen
+      this.pos.set(...this.mount);
+      this.vel.set(0, 0, 0);
+      this.onGround = true;
+      this.camera.position.set(this.pos.x, this.pos.y + 1.62, this.pos.z);
+      this.camera.rotation.set(this.pitch, this.yaw, 0);
+      return;
+    }
     this.unstuck();
     this.senseFluids();
     // Eingabe -> gewünschte Bewegung
@@ -353,7 +362,9 @@ export class Player {
       this.vel.y -= cfg.gravity * dt;
       if (this.vel.y < -55) this.vel.y = -55;
       // Aufwind im Abgrund von Vorago: Man segelt hinab, statt zu stürzen
-      if (this.updraft && this.vel.y < -this.updraft) this.vel.y += (-this.updraft - this.vel.y) * Math.min(1, dt * 5);
+      // kopfstehender Hängewald: Mit gehaltener Leertaste trägt der Wind nach oben
+      if (this.lift && input.isDown('Space') && this.vel.y < this.lift) this.vel.y += (this.lift - this.vel.y) * Math.min(1, dt * 2.5) + cfg.gravity * dt;
+      else if (this.updraft && this.vel.y < -this.updraft) this.vel.y += (-this.updraft - this.vel.y) * Math.min(1, dt * 5);
     }
 
     // In Teilschritten bewegen (verhindert Tunneln bei hohen Geschwindigkeiten)

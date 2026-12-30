@@ -498,7 +498,7 @@ export class Game extends Emitter {
     if (host) return { kind: 'resident', site: host, label: '<span class="key">E</span>Ansprechen' };
     const plant = this.siteFx.consoleNear(p);
     if (plant) return { kind: 'station', site: plant, label: '<span class="key">E</span>Generator' };
-    const spot = this.siteFx.spotNear(p);
+    const spot = this.siteFx.spotNear(p) || this.abyssFx.spotNear(p);
     if (spot) return spot;
     const pet = this.gear.taming.label();
     if (pet) return { kind: 'pet', label: pet };
