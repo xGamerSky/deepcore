@@ -78,7 +78,7 @@ export class Cavern {
 
   /** { f: oberster Bodenblock, c: unterster Deckenblock } einer Spalte, null außerhalb */
   col(x, z) {
-    const key = (x - this.x + 128) * 256 + (z - this.z + 128);
+    const key = (x - this.x + 512) * 1024 + (z - this.z + 512);
     let v = this.cols.get(key);
     if (v !== undefined) return v;
     const q = this.rho(x, z);
@@ -88,7 +88,7 @@ export class Cavern {
         s = this.seed;
       const bump = ((noise2(x / 9, z / 9, s + 6) - 0.5) * 3 + (noise2(x / 24, z / 24, s + 10) - 0.5) * this.down * 0.95) * e,
         hang = noise2(x / 11, z / 11, s + 7) * 0.45 * e;
-      const f = Math.round(this.y - this.down * e + bump),
+      const f = Math.round(this.y - this.down * e + (this.C.flat ? 0 : bump)),
         c = Math.round(this.y + this.up * e * (1.12 - hang));
       v = c - f < 3 ? null : { f, c };
     }
@@ -157,7 +157,7 @@ const FLUID_HOT = (C) => C.fluid === 'lava';
 /** Bauhilfen: Alles relativ zur Höhlenmitte */
 class Tools {
   constructor(c, b) {
-    Object.assign(this, { c, b, lamps: [], chests: [], minerals: [], falls: [], n: 0 });
+    Object.assign(this, { c, b, lamps: [], chests: [], falls: [], gates: [], folk: [], hoards: [], heart: null, n: 0 });
   }
   /** fortlaufender Zufall */
   r(a = 1, z = 0) {

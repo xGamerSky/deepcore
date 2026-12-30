@@ -8,6 +8,7 @@ import { hash3 } from '../Noise.js';
 import { chunkKey } from '../Chunk.js';
 import { Builder } from '../SiteBuilder.js';
 import { Cavern, CAVERN_OF, CAVERNS } from './Caverns.js';
+import './DeepSites.js';
 
 export const CELL = 192,
   BAND = 144;
@@ -23,12 +24,35 @@ export function untouchedBelow(terrain) {
 /** Abstand der Mitte zum Zellenrand */
 const EDGE = 74;
 
+/** Anteile der Zellen, aufsummiert */
+const SHARES = [[0.035, 'station'], [0.075, 'vault'], [0.115, 'riddle'], [0.155, 'village'], [0.27, 'lake'], [0.47, 'cache']];
+
 export class Deep {
   constructor(gen, from = 0) {
     this.gen = gen;
     this.from = Math.max(DEEP_FROM, from);
     this.cache = new Map();
     this.last = null;
+    /** Einmalige Orte, größer als eine Zelle: Kernkammer und (nur auf Terra) die Versunkene Stadt */
+    this.big = [this.heart(), gen.terra ? this.city() : null].filter(Boolean);
+  }
+
+  /** Kernkammer: ganz unten, nicht weit neben dem Startpunkt */
+  heart() {
+    const g = this.gen,
+      a = hash3(1, 2, 3, g.seed ^ 0x4ea7) * Math.PI * 2,
+      d = 110 + hash3(4, 5, 6, g.seed ^ 0x4ea7) * 90;
+    return -46 - g.coreDepth + 14 < -this.from ? this.cavern('heart', Math.round(Math.cos(a) * d), -(g.coreDepth - 24), Math.round(Math.sin(a) * d), g.seed ^ 0xdee9) : null;
+  }
+
+  /** Versunkene Stadt um 12.000 m; in älteren Welten tiefer, falls dort schon gegraben wurde */
+  city() {
+    const g = this.gen,
+      r = (n) => hash3(n, 8, 9, g.seed ^ 0xc17a),
+      a = r(1) * Math.PI * 2,
+      d = 260 + r(2) * 260,
+      depth = Math.max(11700 + r(3) * 700, this.from + 120);
+    return depth < g.coreDepth - 400 ? this.cavern('city', Math.round(Math.cos(a) * d), -Math.round(depth), Math.round(Math.sin(a) * d), g.seed ^ 0xdee9) : null;
   }
 
   cell(gx, gy, gz) {
@@ -46,7 +70,9 @@ export class Deep {
   }
 
   near(x, y, z) {
-    return y > -this.from ? null : this.cell(Math.floor(x / CELL), Math.floor(y / BAND), Math.floor(z / CELL));
+    if (y > -this.from) return null;
+    for (const b of this.big) if (Math.abs(x - b.x) < b.r + 6 && Math.abs(z - b.z) < b.r + 6 && y > b.y - 34 && y < b.y + 56) return b;
+    return this.cell(Math.floor(x / CELL), Math.floor(y / BAND), Math.floor(z / CELL));
   }
 
   make(gx, gy, gz) {
@@ -58,10 +84,11 @@ export class Deep {
       z = gz * CELL + EDGE + Math.floor(r(3) * (CELL - 2 * EDGE));
     // ganz im erlaubten Bereich, mit Abstand zum Planetenkern und zum Weltrand
     if (-1 - (gy + 1) * BAND < this.from || -1 - gy * BAND > g.coreDepth - 20 || g.rim(x, z) < 90) return null;
+    if (this.big.some((b) => Math.abs(b.x - x) < b.r + 70 && Math.abs(b.z - z) < b.r + 70 && Math.abs(b.y - y) < 120)) return null;
     const roll = r(4);
-    if (roll > 0.8) return null;
+    // seltene Orte zuerst, dann Seen, meist die Höhle der Schicht; der Rest ist Gestein mit einer verborgenen Schatzkammer
     const base = g.layerFor(x, y, z, -1 - y).base,
-      kind = roll < 0.13 ? 'lake' : CAVERN_OF[base];
+      kind = SHARES.find(([p]) => roll < p)?.[1] || CAVERN_OF[base];
     return kind ? this.cavern(kind, x, y, z, seed) : null;
   }
 
@@ -71,7 +98,7 @@ export class Deep {
     b.at(x, y, z);
     b.site.plan = () => {
       const t = c.furnish(b);
-      Object.assign(b.site, { lamps: t.lamps, falls: t.falls });
+      Object.assign(b.site, { lamps: t.lamps, falls: t.falls, gates: t.gates, folk: t.folk, hoards: t.hoards, heart: t.heart });
       b.done();
     };
     return b.site;
@@ -79,16 +106,21 @@ export class Deep {
 
   apply(data, ox, oy, oz) {
     if (oy > -this.from) return;
-    const s = this.near(ox, oy, oz);
+    for (const s of this.big)
+      if (Math.abs(ox + 8 - s.x) < s.r + 24 && Math.abs(oz + 8 - s.z) < s.r + 24 && Math.abs(oy + 8 - s.y) < 75) {
+        s.cavern.carve(data, ox, oy, oz);
+        s.apply(data, ox, oy, oz);
+      }
+    const s = this.cell(Math.floor(ox / CELL), Math.floor(oy / BAND), Math.floor(oz / CELL));
     if (!s) return;
-    s.cavern?.carve(data, ox, oy, oz);
+    s.cavern.carve(data, ox, oy, oz);
     s.apply(data, ox, oy, oz);
   }
 
   /** Ort, in dem man gerade steht, oder null */
   here(x, y, z) {
     const s = this.near(x, y, z);
-    return s && (s.cavern ? s.cavern.contains(x, y, z, 1) : s.inside?.(x, y, z)) ? s : null;
+    return s && (s.cavern.contains(x, y, z, 1) || (this.big.includes(s) && Math.hypot(x - s.x, z - s.z) < 30 && y < s.y)) ? s : null;
   }
 
   /** Alle Chunks der Höhle, in der man steht (Sicht reicht dort weiter als sonst unter Tage) */
@@ -96,7 +128,7 @@ export class Deep {
     const s = this.here(x, y, z);
     if (!s) return [];
     if (s.inner) return s.inner;
-    const [rx, up, down] = s.cavern ? [s.r + 6, s.cavern.up * 1.15 + 2, s.cavern.down + 6] : [s.r + 1, s.high, 4],
+    const [rx, up, down] = [s.r + 6, s.cavern.up * 1.15 + 2, s.cavern.down + (this.big.includes(s) ? 14 : 6)],
       out = [],
       f = (v) => Math.floor(v / 16);
     for (let cx = f(s.x - rx); cx <= f(s.x + rx); cx++)
@@ -116,6 +148,10 @@ export class Deep {
             d = site ? Math.hypot(site.x - x, site.y - y, site.z - z) : 1e9;
           if (d <= dist) out.push({ d, site });
         }
+    for (const site of this.big) {
+      const d = Math.hypot(site.x - x, site.y - y, site.z - z);
+      if (d <= dist + site.r) out.push({ d, site });
+    }
     return out.sort((a, b) => a.d - b.d);
   }
 }
