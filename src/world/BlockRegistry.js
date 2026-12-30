@@ -348,6 +348,7 @@ for (const [id, key, name, type, hp, tier, value, color, pattern, extra = {}] of
     /** Bauteil (BuildParts.js): Kacheln je Teil, Quader, Verbindung mit Nachbarn (Zaun, Rohr) */
     tiles: extra.tiles || null,
     boxes: extra.boxes || null,
+    hit: extra.hit || null,
     join: extra.join || null,
     mask: extra.mask || 0,
     /** Halbstufe: voller Block, der aus zwei Stufen entsteht */
@@ -410,7 +411,7 @@ for (const b of BLOCKS) {
   FENCE[b.id] = b.join === 'fence' ? 1 : 0;
   if (b.shape) {
     SHAPE_BOXES[b.id] = shapeOf(b);
-    SHAPE_HIT[b.id] = b.shape === 'sapling' || b.shape === 'plant' ? [] : SHAPE_BOXES[b.id];
+    SHAPE_HIT[b.id] = b.hit ? b.hit : b.shape === 'sapling' || b.shape === 'plant' ? [] : SHAPE_BOXES[b.id];
     SOFT[b.id] = SHAPE_HIT[b.id].length ? 0 : 1;
   }
   GRAVITY[b.id] = b.gravity ? 1 : 0;

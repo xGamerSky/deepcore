@@ -9,6 +9,8 @@ import { mineralOf, mineralSeed, mineralMesh, mineralWorth, FORMS } from '../src
 import { CELL, BAND } from '../src/world/deep/Deep.js';
 import { HEARTS } from '../src/world/deep/DeepSites.js';
 import { World } from '../src/world/World.js';
+import { crystalsAt } from '../src/world/deep/GiantCrystals.js';
+import { SOFT, SHAPE_HIT } from '../src/world/BlockRegistry.js';
 
 /** nächster Ort einer Art */
 function find(gen, kind) {
@@ -291,4 +293,46 @@ test('Jeder Planet hat ein eigenes Herz, dessen Graben dicht ist', () => {
     assert.ok(wet > 1000, `${planet}: Graben leer`);
     assert.equal(open, 0, `${planet}: offene Stellen`);
   }
+});
+
+test('Riesenkristalle: beide Arten kommen vor, sind fest, Truhen bleiben frei, und sie zerspringen ganz', () => {
+  const w = s.state.world,
+    big = id('bigcrystal'),
+    rose = id('bigcrystal_rose'),
+    kinds = { smooth: [], blocks: 0 };
+  assert.equal(SOFT[big], 0);
+  assert.equal(SHAPE_HIT[big].length, 1);
+  for (let gx = -2; gx < 3; gx++)
+    for (let gz = -2; gz < 3; gz++)
+      for (let gy = -50; gy < -18; gy++) {
+        const q = gen.deep.cell(gx, gy, gz);
+        if (q?.kind !== 'giants') continue;
+        q.ready();
+        if (q.crystals.length) kinds.smooth.push(q);
+        else kinds.blocks++;
+      }
+  assert.ok(kinds.smooth.length > 3 && kinds.blocks > 3, `${kinds.smooth.length} / ${kinds.blocks}`);
+  const solid = (b) => b === big || b === rose;
+  for (const q of kinds.smooth.slice(0, 3)) for (const c of q.crystals) for (const [x, y, z] of c.cells) assert.ok(solid(w.getBlock(q.x + x, q.y + y, q.z + z)));
+  const site = kinds.smooth[0],
+    at = (c) => c.cells.map(([x, y, z]) => [site.x + x, site.y + y, site.z + z]),
+    whole = (c) => at(c).every((q) => solid(w.getBlock(...q)));
+  const [a, b] = site.crystals.filter((c) => c.cells.length > 20),
+    [x, y, z] = at(a)[10],
+    others = site.crystals.filter((c) => c !== a);
+  // von Hand
+  mine({ x, y, z });
+  assert.ok(at(a).every((q) => !w.getBlock(...q)), 'zerspringt ganz');
+  assert.ok(others.every(whole), 'die anderen bleiben stehen');
+  // Boden darunter weg
+  const n = s.state.drops.size;
+  s.host.setBlock(b.foot[0] + site.x, b.foot[1] + site.y, b.foot[2] + site.z, 0);
+  assert.ok(at(b).every((q) => !w.getBlock(...q)), 'ohne Boden kein Kristall');
+  assert.ok(crystalsAt(site, b.foot[0] + site.x, b.foot[1] + site.y, b.foot[2] + site.z).includes(b));
+  // dort darf man danach bauen und wieder abbauen, ohne noch einmal Kristalle zu bekommen
+  const drops = s.state.drops.size;
+  s.host.setBlock(x, y, z, id('stone'));
+  s.host.setBlock(x, y, z, 0);
+  assert.equal(s.state.drops.size, drops);
+  assert.ok(drops >= n);
 });

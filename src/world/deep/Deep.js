@@ -99,7 +99,7 @@ export class Deep {
     if (kind === 'heart') b.site.mood = HEARTS[this.gen.planet.key]?.mood;
     b.site.plan = () => {
       const t = c.furnish(b);
-      Object.assign(b.site, { lamps: t.lamps, falls: t.falls, gates: t.gates, folk: t.folk, hoards: t.hoards, heart: t.heart });
+      Object.assign(b.site, { lamps: t.lamps, falls: t.falls, gates: t.gates, folk: t.folk, hoards: t.hoards, heart: t.heart, crystals: t.crystals });
       b.done();
     };
     return b.site;

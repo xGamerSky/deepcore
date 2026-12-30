@@ -258,7 +258,7 @@ export function blockIconUrl(key) {
 
 /** Bauteile, deren Gegenstand kein eigener Block ist (Stuhl, Fenster …): schönste Ansicht fürs Bild */
 const PART_BLOCK = {};
-for (const b of BLOCKS) if (b.boxes && (!PART_BLOCK[b.drop] || b.mask === 10 || b.key === 'chair_s')) PART_BLOCK[b.drop] = b;
+for (const b of BLOCKS) if (b.boxes?.length && (!PART_BLOCK[b.drop] || b.mask === 10 || b.key === 'chair_s')) PART_BLOCK[b.drop] = b;
 /** Isometrisches Bild aus den Quadern eines Bauteils (sichtbar: oben, +x und −z) */
 const shapeIcons = new Map();
 function shapeIcon(key, b) {

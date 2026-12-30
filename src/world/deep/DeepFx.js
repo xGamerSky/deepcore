@@ -7,6 +7,7 @@ import { tr } from '../../core/i18n.js';
 import { deepState, gateKey } from './DeepRules.js';
 import { mineralOf, RARITY } from './Minerals.js';
 import { DeepLife } from './DeepLife.js';
+import { CrystalView } from './CrystalView.js';
 import { ShowcaseRenderer } from './Showcases.js';
 import { openFolk } from '../../ui/FolkUI.js';
 import { mineralName } from '../../ui/FindsUI.js';
@@ -39,6 +40,7 @@ export class DeepFx {
     this.t = 0;
     this.life = new DeepLife(game);
     this.cases = new ShowcaseRenderer(game);
+    this.crystals = new CrystalView(game);
   }
 
   get deep() {
@@ -59,8 +61,10 @@ export class DeepFx {
       this.near = p.y < -D.from + SEE ? D.around(p.x, p.y, p.z, SEE) : [];
       // die Ausstattung der nahen Höhlen wird für Lampen und Wasserfälle gebraucht
       for (const { site, d } of this.near) if (d < SEE * 0.8 || d < site.r + 40) site.ready();
+      this.crystals.update(this.near);
       this.discover();
     }
+    this.crystals.frame();
     this.site = p.y < -D.from ? D.here(p.x, p.y, p.z) : null;
     const m = this.site?.mood || this.site?.cavern?.C.mood;
     if (m) g.sceneManager.mood = moodOf(m);
@@ -177,5 +181,6 @@ export class DeepFx {
     if (this.lit) this.game.sceneManager.mood = null;
     this.life.dispose();
     this.cases.dispose();
+    this.crystals.dispose();
   }
 }

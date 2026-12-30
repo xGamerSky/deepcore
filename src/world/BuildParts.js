@@ -265,3 +265,6 @@ export const PART_MASONRY = [
   { key: 'slab_limebrick', in: { limebrick: 1 }, out: 2 },
   { key: 'slab_granitebrick', in: { granitebrick: 1 }, out: 2 },
 ];
+/** Körper der Riesenkristalle: unsichtbar, aber fest. Gezeichnet werden sie glatt (deep/CrystalView.js) */
+for (const [key, drop, c] of [['bigcrystal', 'crystal_violet', '#a07cff'], ['bigcrystal_rose', 'crystal_pink', '#ff9ae0']])
+  part(key, 'Riesenkristall', 'rock', 3, 1, 12, c, { shape: 'furniture', drop, tiles: [{ t: 'diamond', c }], boxes: [], hit: [[0, 0, 0, 1, 1, 1]] });

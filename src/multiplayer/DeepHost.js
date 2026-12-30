@@ -2,10 +2,11 @@
  * Die Tiefe beim Host (seit 0.17): Truhen, Schlüssel, Tore, Rätsel, Schatzkarten, Mineralien, Vitrinen, Tiefenvolk und Herz.
  * Änderungen am gemeinsamen Stand gehen als ['dp', was, Wert] an alle (auch an Spieler auf anderen Planeten).
  */
-import { BLOCK_BY_KEY, resourceName } from '../world/BlockRegistry.js';
+import { BLOCKS, BLOCK_BY_KEY, resourceName } from '../world/BlockRegistry.js';
 import { residentState, RESTOCK_MIN } from './Residents.js';
 import { deepState, gateKey, folkKey, siteAt, deepLoot, nearestCache, folkOffers, folkName, stockOf, MAX_FINDS, HEART_CORES } from '../world/deep/DeepRules.js';
 import { mineralOf, mineralSeed, mineralWorth } from '../world/deep/Minerals.js';
+import { crystalsAt } from '../world/deep/GiantCrystals.js';
 import { hash3 } from '../world/Noise.js';
 
 const near = (pl, q, d) => q && Math.hypot(pl.p[0] - q.x, pl.p[1] - q.y, pl.p[2] - q.z) <= d;
@@ -70,6 +71,27 @@ export function openDeepChest(h, pl, x, y, z) {
 
 /** Mineralstufe abgebaut (von Hand, mit Dynamit oder vom Bohrer) */
 export const onMineral = (h, pl, x, y, z) => addFind(h, pl, x, y, z);
+
+/** Ein Block ist weg (was: vorher): Riesenkristalle, zu denen er gehört oder die darauf wuchsen, zerspringen ganz */
+export function shatter(h, x, y, z, was) {
+  const w = h.state.world,
+    D = w.gen.deep,
+    site = D && y <= -D.from && D.near(x, y, z)?.ready();
+  if (!site) return;
+  const big = (id) => !!BLOCKS[id]?.key.startsWith('bigcrystal'),
+    hit = big(BLOCK_BY_KEY[was]?.id);
+  for (const c of crystalsAt(site, x, y, z)) {
+    if (h.breaking?.has(c)) continue;
+    const left = c.cells.map((q) => [q[0] + site.x, q[1] + site.y, q[2] + site.z]).filter((q) => big(w.getBlock(...q)));
+    // Wo er schon zersprungen ist, darf man wieder bauen und graben
+    if (!left.length && !hit) continue;
+    (h.breaking ||= new Set()).add(c);
+    const drop = BLOCKS[left.length ? w.getBlock(...left[0]) : BLOCK_BY_KEY[was].id].drop;
+    for (const q of left) h.setBlock(...q, 0);
+    h.breaking.delete(c);
+    if (left.length > 3) h.spawnDrop(drop, Math.min(24, Math.round(left.length / 4)), x, y, z);
+  }
+}
 
 function openGate(h, pl, site, i) {
   const st = deepState(h.state.meta),

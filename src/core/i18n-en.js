@@ -3074,6 +3074,7 @@ Leuchtranke|Glow vine
 Altes Tor|Old gate
 Versiegelte Mauer|Sealed wall
 Mineralstufe|Mineral cluster
+Riesenkristall|Giant crystal
 Vitrine|Showcase
 Blinder Höhlenfisch|Blind cavefish
 Laternenfisch|Lantern fish

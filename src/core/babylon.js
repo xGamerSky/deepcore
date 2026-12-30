@@ -11,6 +11,7 @@ export { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
 export { PointLight } from '@babylonjs/core/Lights/pointLight.js';
 export { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 export { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial.js';
+export { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters.js';
 export { Effect } from '@babylonjs/core/Materials/effect.js';
 export { Texture } from '@babylonjs/core/Materials/Textures/texture.js';
 export { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture.js';

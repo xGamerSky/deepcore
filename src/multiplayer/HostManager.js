@@ -46,7 +46,7 @@ import { buildPlan } from './BuildPlans.js';
 import { WorldEvents } from './WorldEvents.js';
 import { onResident } from './Residents.js';
 import { onPower, onSong, onBridge, lockedAt } from './SitePower.js';
-import { onDeep, openDeepChest, onMineral, dropShowcase } from './DeepHost.js';
+import { onDeep, openDeepChest, onMineral, dropShowcase, shatter } from './DeepHost.js';
 import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -446,6 +446,7 @@ export class HostManager {
         this.events.push(['sg-', k0]);
       }
       if (was?.key === 'showcase' && id !== BLOCK_BY_KEY.showcase.id) dropShowcase(this, k0);
+      if (!id) shatter(this, x, y, z, was?.key);
       if (this.state.sorters.has(k0) && id !== BLOCK_BY_KEY.sorter.id) {
         this.state.sorters.delete(k0);
         this.events.push(['so-', k0]);

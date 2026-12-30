@@ -7,6 +7,7 @@
  */
 import { BLOCK_BY_KEY, FLUID } from '../BlockRegistry.js';
 import { hash3, noise2 } from '../Noise.js';
+import { planClusters } from './GiantCrystals.js';
 
 const CS = 16;
 const ID = (k) => BLOCK_BY_KEY[k].id;
@@ -18,7 +19,7 @@ const TAU = Math.PI * 2;
  */
 export const CAVERNS = {
   marble: { name: 'Marmorhalle', R: [30, 44], up: [15, 22], down: [7, 10], p: 3, floor: ['marble', 'gneiss'], roof: ['marble', 'gneiss'], lake: 0.22, build: marble, mood: [0.62, '#fff2dc', '#3a342b', 0.013] },
-  giants: { name: 'Höhle der Riesenkristalle', R: [30, 44], up: [18, 26], down: [9, 13], p: 2.4, floor: ['pegmatite', 'crystal_white'], roof: ['pegmatite', 'quartz'], build: giants, mood: [0.66, '#eadcff', '#2c2244', 0.013] },
+  giants: { name: 'Höhle der Riesenkristalle', R: [30, 44], up: [18, 26], down: [9, 13], p: 2.4, floor: ['pegmatite', 'pegmatite'], roof: ['pegmatite', 'pegmatite'], build: giants, mood: [0.62, '#e2d6ff', '#241a3c', 0.012] },
   fungus: { name: 'Leuchtpilzwald', R: [34, 50], up: [20, 27], down: [6, 9], p: 3.4, floor: ['glowmoss', 'deepmoss'], sub: 'mycel', roof: ['granulite', 'granulite'], lake: 0.16, build: fungus, mood: [0.58, '#b8fff0', '#0c2c30', 0.014] },
   pipe: { name: 'Diamantschlot', R: [15, 19], up: [44, 50], down: [44, 50], p: 9, floor: ['blueground', 'blueground'], roof: ['blueground', 'crystal_white'], rim: [['diamond', 0.05], ['crystal_blue', 0.05], ['crystal_white', 0.04]], lake: 0.8, build: pipe, mood: [0.6, '#d6ecff', '#10263c', 0.012] },
   grotto: { name: 'Peridotgrotte', R: [32, 46], up: [14, 20], down: [8, 12], p: 2.6, floor: ['deepmoss', 'peridotite'], roof: ['peridotite', 'peridotite'], rim: [['peridot', 0.05], ['crystal_green', 0.08]], lake: 0.32, build: grotto, mood: [0.6, '#dcffb0', '#1a2c10', 0.014] },
@@ -157,7 +158,7 @@ const FLUID_HOT = (C) => C.fluid === 'lava';
 /** Bauhilfen: Alles relativ zur Höhlenmitte */
 class Tools {
   constructor(c, b) {
-    Object.assign(this, { c, b, lamps: [], chests: [], falls: [], gates: [], folk: [], hoards: [], heart: null, n: 0 });
+    Object.assign(this, { c, b, lamps: [], crystals: [], chests: [], falls: [], gates: [], folk: [], hoards: [], heart: null, n: 0 });
   }
   /** fortlaufender Zufall */
   r(a = 1, z = 0) {
@@ -306,26 +307,26 @@ function marble(t) {
   t.loot(2, 2);
 }
 
+/** Zwei Arten im Wechsel: glatte Amethystgruppen oder gerade Säulen aus Kristallblöcken */
 function giants(t) {
-  const cols = [['crystal_white', [0.92, 0.95, 1]], ['crystal_violet', [0.75, 0.55, 1]], ['crystal_pink', [1, 0.6, 0.9]], ['crystal_green', [0.65, 1, 0.55]]];
-  const n = 15 + Math.floor(t.r(8));
-  for (let i = 0; i < n; i++) {
-    const s = t.spot(0.9, 0.05);
-    if (!s) continue;
-    const [k, col] = cols[i % 3 ? 0 : 1 + (Math.floor(i / 3) % 3)],
-      up = t.r() < 0.7,
-      len = t.r(26, 11),
-      a = t.r(TAU),
-      tilt = t.r(0.95, 0.2),
-      y = up ? s[2] - 1 : s[3] + 1;
-    t.beam([s[0], y, s[1]], [s[0] + Math.cos(a) * len * tilt, y + (up ? len : -len) * Math.sqrt(1 - tilt * tilt * 0.7), s[1] + Math.sin(a) * len * tilt], t.r(2.3, 1), k);
-    if (i % 2 === 0) t.lamp(s[0], y + (up ? 6 : -6), s[1], col, 20);
-  }
-  for (let i = 0; i < 16; i++) {
-    const s = t.spot(0.95);
-    if (s) t.cluster(s[0], s[1], cols[Math.floor(t.r(4))][0], 1 + t.r(4), t.r() < 0.6 ? 1 : -1);
-  }
   t.loot(2, 3);
+  if (hash3(t.c.x, t.c.y, t.c.z, 0x6a7) < 0.5) return planClusters(t);
+  for (let i = 0; i < 17; i++) {
+    const s = t.spot(0.9, 0.08);
+    // Truhen bleiben frei
+    if (!s || t.chests.some((c) => Math.hypot(c[0] - s[0], c[1] - s[1]) < 6)) continue;
+    const up = i % 4 !== 3,
+      h = t.r(20, 8);
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 6) * TAU,
+        q = k ? 2.4 : 0,
+        x = Math.round(s[0] + Math.cos(a) * q),
+        z = Math.round(s[1] + Math.sin(a) * q),
+        l = Math.min(s[3] - s[2] - 3, h * (k ? t.r(0.8, 0.2) : 1));
+      for (let y = -1; y <= l; y++) t.disc(x, up ? s[2] + y : s[3] - y, z, y > l - 1 ? 0.3 : 1.1, y > l * 0.72 ? 'crystal_white' : 'crystal_violet');
+    }
+    t.lamp(s[0], up ? s[2] + h * 0.6 : s[3] - h * 0.6, s[1], [0.75, 0.6, 1], 22);
+  }
 }
 
 function fungus(t) {
