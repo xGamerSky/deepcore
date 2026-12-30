@@ -240,11 +240,23 @@ function cache(t) {
 
 // ------------------------------------------------------------------ Kernkammer
 
+/**
+ * Jeder Planet hat sein eigenes Herz: moat Graben, bank Ufer, gem Kristall [Kern, viel, wenig], pair Kristalle am Rand,
+ * light Lichtfarben [Herz, Rand], mood Stimmung wie bei den Höhlen, rock Bodenflecken.
+ */
+export const HEARTS = {
+  terra: { moat: 'lava', bank: 'obsidian', gem: ['crystal_white', 'crystal_teal', 'crystal_blue'], pair: ['crystal_teal', 'crystal_violet'], light: [[0.45, 1, 0.95], [0.75, 0.55, 1]], mood: [0.72, '#c0fff6', '#0a2c30', 0.0105] },
+  ignis: { moat: 'lava', bank: 'magmarock', gem: ['crystal_amber', 'crystal_red', 'crystal_amber'], pair: ['crystal_red', 'crystal_amber'], light: [[1, 0.5, 0.25], [1, 0.75, 0.3]], mood: [0.72, '#ffd0a8', '#38130a', 0.0105] },
+  glacius: { moat: 'water', bank: 'blueice', floe: 'ice', gem: ['crystal_white', 'crystal_blue', 'crystal_white'], pair: ['crystal_blue', 'crystal_white'], light: [[0.6, 0.82, 1], [0.85, 0.95, 1]], mood: [0.78, '#dcefff', '#12304c', 0.0095] },
+  nexaris: { moat: 'water', bank: 'glowmoss', gem: ['crystal_white', 'crystal_violet', 'crystal_pink'], pair: ['crystal_violet', 'crystal_green'], light: [[0.8, 0.5, 1], [0.5, 1, 0.6]], mood: [0.74, '#ecd2ff', '#26123c', 0.0105] },
+};
+
 function heart(t) {
+  const H = HEARTS[t.c.gen.planet.key] || HEARTS.terra;
   const F = -t.c.down,
     R = t.c.R,
     b = t.b;
-  // Ringgraben mit Lava, vier Brücken, in der Mitte die Insel mit dem Herz
+  // Ringgraben, vier Brücken, in der Mitte die Insel mit dem Herz
   for (let z = -R; z <= R; z++)
     for (let x = -R; x <= R; x++) {
       const d = Math.hypot(x, z),
@@ -252,7 +264,7 @@ function heart(t) {
       if (!v) continue;
       const lane = Math.min(Math.abs(x), Math.abs(z)) <= 2;
       if (d > 13 && d < 25) {
-        for (let y = F - 5; y <= F; y++) t.put(x, y, z, lane && y >= F - 1 ? (Math.min(Math.abs(x), Math.abs(z)) === 2 ? 'oldgold' : 'oldbrick_dark') : y === F - 5 ? 'obsidian' : y <= F - 2 ? 'lava' : null);
+        for (let y = F - 5; y <= F; y++) t.put(x, y, z, lane && y >= F - 1 ? (Math.min(Math.abs(x), Math.abs(z)) === 2 ? 'oldgold' : 'oldbrick_dark') : y === F - 5 || (y <= F - 1 && (d < 14 || d > 24)) ? H.bank : y <= F - 2 ? (H.floe && y === F - 2 && b.rnd(x >> 1, 5, z >> 1) < 0.24 ? H.floe : H.moat) : null);
       } else if (d <= 27) t.put(x, F, z, Math.abs(d - 9) < 0.6 || Math.abs(d - 26) < 0.6 ? 'oldgold' : (x + z) & 1 ? 'oldbrick' : 'oldbrick_dark');
       else if (lane) t.put(x, F, z, 'oldbrick');
     }
@@ -261,8 +273,8 @@ function heart(t) {
   for (let j = 1; j <= 3; j++) t.disc(0, F + j, 0, 8 - j * 1.6, 'oldbrick');
   t.disc(0, F + 3, 0, 1.6, 'oldgold');
   // Das Herz: schwebender Kristall
-  for (let j = -7; j <= 7; j++) t.disc(0, F + 15 + j, 0, Math.max(0, 4.4 * (1 - Math.abs(j) / 7.6)), (x, y, z) => (Math.hypot(x, z) < 1.2 ? 'crystal_white' : b.rnd(x, y, z) < 0.3 ? 'crystal_blue' : 'crystal_teal'), 0.4);
-  for (let k = 0; k < 3; k++) t.lamp(0, F + 8 + k * 7, 0, [0.45, 1, 0.95], 34);
+  for (let j = -7; j <= 7; j++) t.disc(0, F + 15 + j, 0, Math.max(0, 4.4 * (1 - Math.abs(j) / 7.6)), (x, y, z) => H.gem[Math.hypot(x, z) < 1.2 ? 0 : b.rnd(x, y, z) < 0.3 ? 2 : 1], 0.4);
+  for (let k = 0; k < 3; k++) t.lamp(0, F + 8 + k * 7, 0, H.light[0], 34);
   // Pfeiler rundherum mit Kristallen
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + Math.PI / 12,
@@ -274,9 +286,9 @@ function heart(t) {
     for (let j = 0; j < 4; j++) {
       const c = Math.round(Math.cos(a) * 26),
         d = Math.round(Math.sin(a) * 26);
-      t.put(c, F + 1 + j, d, i % 2 ? 'crystal_teal' : 'crystal_violet');
+      t.put(c, F + 1 + j, d, H.pair[i % 2]);
     }
-    if (i % 2) t.lamp(Math.round(Math.cos(a) * 25), F + 6, Math.round(Math.sin(a) * 25), i % 4 === 1 ? [0.45, 1, 0.95] : [0.75, 0.55, 1], 20);
+    if (i % 2) t.lamp(Math.round(Math.cos(a) * 25), F + 6, Math.round(Math.sin(a) * 25), H.light[i % 4 === 1 ? 0 : 1], 20);
   }
   for (const [x, z] of DIRS) t.chests.push([x * 34, z * 34, F]) && t.col(x * 34, z * 34) && t.put(x * 34, F + 1, z * 34, 'treasure');
   t.heart = b.world(0.5, F + 4, 0.5);
@@ -438,6 +450,6 @@ Object.assign(CAVERNS, {
   station: { ...flat, name: 'Verlassene Forschungsstation', R: [27, 29], up: [11, 13], down: [7, 7], p: 5, floor: ['gravel', 'cobble'], build: station, mood: [0.62, '#dff2ff', '#1a262e', 0.014] },
   village: { ...flat, name: 'Siedlung des Tiefenvolks', R: [31, 35], up: [18, 21], down: [7, 7], p: 4, floor: ['deepmoss', 'glowmoss'], build: village, mood: [0.7, '#ffe6bf', '#1f2a24', 0.013] },
   cache: { ...flat, name: 'Verborgene Schatzkammer', R: [7, 7], up: [6, 6], down: [3, 3], p: 3, floor: ['cobble', 'gravel'], build: cache, mood: [0.62, '#ffe2a8', '#2a200e', 0.018] },
-  heart: { ...flat, name: 'Kernkammer', R: [42, 42], up: [30, 30], down: [12, 12], p: 5, floor: ['obsidian', 'xenocore'], build: heart, mood: [0.72, '#c0fff6', '#0a2c30', 0.0105] },
+  heart: { ...flat, name: 'Kernkammer', R: [42, 42], up: [30, 30], down: [12, 12], p: 5, floor: ['obsidian', 'xenocore'], build: heart, mood: HEARTS.terra.mood },
   city: { ...flat, name: 'Versunkene Stadt', R: [96, 96], up: [44, 44], down: [12, 12], p: 6, floor: ['cobble', 'deepmoss'], build: city, mood: [0.8, '#cfeaf2', '#15323a', 0.0068] },
 });

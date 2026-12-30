@@ -7,6 +7,8 @@ import { BLOCKS, BLOCK_BY_KEY, SOLID, FLUID, RESOURCES } from '../src/world/Bloc
 import { deepState, gateKey, folkOffers, siteAt, deepLoot, FOLK, stockOf } from '../src/world/deep/DeepRules.js';
 import { mineralOf, mineralSeed, mineralMesh, mineralWorth, FORMS } from '../src/world/deep/Minerals.js';
 import { CELL, BAND } from '../src/world/deep/Deep.js';
+import { HEARTS } from '../src/world/deep/DeepSites.js';
+import { World } from '../src/world/World.js';
 
 /** nächster Ort einer Art */
 function find(gen, kind) {
@@ -267,4 +269,26 @@ test('Höhlen laufen nicht aus: kein Wasser an offener Luft', () => {
         for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (!w.getBlock(x + a, y + b, z + c)) bad++;
       }
   assert.ok(bad < 40, `${bad} offene Stellen`);
+});
+
+test('Jeder Planet hat ein eigenes Herz, dessen Graben dicht ist', () => {
+  for (const [planet, H] of Object.entries(HEARTS)) {
+    for (const k of [H.moat, H.bank, H.floe, ...H.gem, ...H.pair]) if (k) assert.ok(BLOCK_BY_KEY[k], `${planet}: ${k}`);
+    const w = new World('tiefe-1', planet, { gen: s.state.meta.gen, deep: 0 }),
+      h = find(w.gen, 'heart'),
+      gem = BLOCKS[w.getBlock(h.x + 2, h.y + 3, h.z)]?.key;
+    assert.deepEqual(h.mood, H.mood);
+    assert.ok(H.gem.includes(gem), `${planet}: ${gem}`);
+    let wet = 0,
+      open = 0;
+    for (let x = h.x - 28; x <= h.x + 28; x++)
+      for (let z = h.z - 28; z <= h.z + 28; z++)
+        for (let y = h.y - 18; y < h.y - 10; y++) {
+          if (!FLUID[w.getBlock(x, y, z)]) continue;
+          wet++;
+          for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]]) if (!w.getBlock(x + a, y + b, z + c)) open++;
+        }
+    assert.ok(wet > 1000, `${planet}: Graben leer`);
+    assert.equal(open, 0, `${planet}: offene Stellen`);
+  }
 });

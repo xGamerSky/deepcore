@@ -8,7 +8,7 @@ import { hash3 } from '../Noise.js';
 import { chunkKey } from '../Chunk.js';
 import { Builder } from '../SiteBuilder.js';
 import { Cavern, CAVERN_OF, CAVERNS } from './Caverns.js';
-import './DeepSites.js';
+import { HEARTS } from './DeepSites.js';
 
 export const CELL = 192,
   BAND = 144;
@@ -96,6 +96,7 @@ export class Deep {
     const c = new Cavern(this.gen, kind, x, y, z, seed),
       b = new Builder({ kind, name: CAVERNS[kind].name, deep: true, size: 'deep', r: c.R, cavern: c, key: `d${x},${y},${z}` });
     b.at(x, y, z);
+    if (kind === 'heart') b.site.mood = HEARTS[this.gen.planet.key]?.mood;
     b.site.plan = () => {
       const t = c.furnish(b);
       Object.assign(b.site, { lamps: t.lamps, falls: t.falls, gates: t.gates, folk: t.folk, hoards: t.hoards, heart: t.heart });

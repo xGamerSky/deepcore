@@ -5,7 +5,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Riesenhöhlen in der Tiefe:** Ab 2.500 m öffnen sich gewaltige Höhlen, und jede Schicht hat ihre eigene: Marmorhallen, Leuchtpilzwälder, Riesenkristalle, Magmakammern und mehr. Auch Ignis, Glacius und Nexaris haben ihre eigenen
 - **Tiefe Seen mit Wasserfällen:** Dort beißen drei neue Fische, die es oben nicht gibt
 - **Die Versunkene Stadt:** Sie liegt um 12.000 m Tiefe und es gibt sie nur einmal in jeder Welt
-- **Die Kernkammer:** Ganz unten auf jedem Planeten schlägt sein Herz. Wer es findet, bekommt eine große Belohnung fürs Team
+- **Die Kernkammer:** Ganz unten schlägt das Herz des Planeten, auf jedem Planeten in eigenen Farben. Wer es findet, bekommt eine große Belohnung fürs Team
 - **Verschlossene Türen:** Tresorräume öffnet ein Tiefenschlüssel, in der Kammer der vier Farben müssen die Kristalle in der richtigen Reihenfolge erklingen. Der Hinweis hängt an der Wand
 - **Forschungsstationen und Schatzkarten:** In verlassenen Stationen liegen oft Schlüssel. Karten aus den Truhen führen zu verborgenen Schatzkammern, die ihr sonst nicht findet
 - **Das Tiefenvolk:** Kleine Siedlungen, deren Bewohner Dinge von der Oberfläche lieben. Dafür geben sie Kristalle, Leuchtpilze, Schlüssel, Karten und Mineralien
