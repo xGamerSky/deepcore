@@ -40,7 +40,7 @@ export class AbyssLife extends DeepLife {
       const kinds = site.kind === 'burrow' ? BURROW_LIFE : site.kind === 'shelf' && SHELF_LIFE[site.ring?.key];
       if (!kinds || d > SHOW || this.live.has(site.key)) continue;
       const todo = kinds.flatMap(([id, n, share = 1, only], j) =>
-        (only && only !== site.at) || (id === 'stilt' && site.size < 14) || hash3(site.x, j, site.z, site.y) > share ? [] : Array.from({ length: n === 1 ? 1 : Math.max(1, Math.round((n * site.size) / 16)) }, (_, i) => ({ id, i })),
+        (only && only !== site.at) || (id === 'stilt' && site.size < 14) || hash3(site.x, j, site.z, site.y) > share ? [] : Array.from({ length: n === 1 ? 1 : Math.max(1, Math.min(n * 2, Math.round((n * site.size) / 22))) }, (_, i) => ({ id, i })),
       );
       this.live.set(site.key, { site, todo, beasts: [], folk: [] });
     }
@@ -291,7 +291,7 @@ export class AbyssLife extends DeepLife {
     if (depth < 40 || depth - ring.from < 24 || ring.to - depth < 34) return 0;
     let free = A.base(depth) - INNER - A.dist(x, z);
     for (let k = Math.floor((depth - 90) / 44); k <= Math.floor((depth + 60) / 44); k++)
-      for (const t of A.band(k)) if (t.y + 18 > y && t.y - t.size * 0.55 - (t.flip ? 34 : 12) < y) free = Math.min(free, Math.hypot(t.x - x, t.z - z) - t.size * (t.ring.key === 'cup' ? 1.5 : 1.15));
+      for (const t of A.band(k)) if (t.y + 18 > y && t.y - Math.min(t.size, 30) * 0.55 - (t.flip ? 34 : 12) < y) free = Math.min(free, Math.hypot(t.x - x, t.z - z) - t.reach * (t.ring.key === 'cup' ? 1.5 : 1.15));
     for (let i = Math.floor((depth - 180) / 90); i <= Math.floor((depth - 80) / 90) + 1; i++) {
       const b = A.bridge(i);
       if (b && Math.abs(b.y - y) < 34) free = Math.min(free, Math.abs(-(x - A.x) * b.sin + (z - A.z) * b.cos - b.off) - b.w - 7);

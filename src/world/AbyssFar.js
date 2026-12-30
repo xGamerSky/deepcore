@@ -8,7 +8,9 @@ import { Mesh, VertexData, ShaderMaterial, Effect, Color3, Vector3 } from '../co
 import { bindOrigin } from '../core/LargeWorld.js';
 import { hash3 } from './Noise.js';
 import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
-import { PITCH, PLATE, WOB, shelfEdge, shelfDeep } from './Abyss.js';
+import { PITCH, PLATE, WOB, shelfEdge, shelfDeep, shelfPond } from './Abyss.js';
+import { crowd } from './AbyssGardens.js';
+import { LINKS } from './AbyssLinks.js';
 
 const TAU = Math.PI * 2;
 /** Höhe einer Scheibe, Zellen: Höhe und Anzahl rundherum */
@@ -296,7 +298,7 @@ export class AbyssFar {
     this.arches(f, top);
     for (const m of A.marks) if (-1 - m.y >= top && -1 - m.y < top + SLAB) this.coarse(f, m, top);
     for (let b = Math.floor((top - 70) / 44); b <= Math.floor((top + SLAB) / 44); b++)
-      for (const t of A.band(b)) if (-1 - t.y >= top && -1 - t.y < top + SLAB) this.shelf(f, t, top);
+      for (const t of A.band(b)) if (-1 - t.y >= top && -1 - t.y < top + SLAB) t.kind === 'link' ? this.link(f, t, top) : this.shelf(f, t, top);
     this.falls(f, top);
     for (const r of A.rings.slice(0, -1)) if (r.to - PLATE >= top && r.to - PLATE < top + SLAB) this.plate(f, r, top);
     const m = f.mesh('abyssFar' + k, this.game.scene, this.mat);
@@ -339,14 +341,15 @@ export class AbyssFar {
       c = this.colors[t.ring.i],
       key = t.ring.key,
       earth = key === 'rim' || key === 'hang' ? this.earth : c.moss,
-      C = t.size > 20 ? 4 : 3,
-      n = Math.ceil(t.size / C) + 1,
+      C = t.size > 34 ? 6 : t.size > 20 ? 5 : 3,
+      n = Math.ceil(Math.max(t.reach, t.at === 'wall' && !(t.ring.key === 'cup') ? t.size * 1.3 : 0) / C) + 1,
       W = 2 * n + 1,
       r = (i) => hash3(t.x, i, t.z, A.seed ^ t.y),
       cup = key === 'cup' && t.at === 'wall',
       stone = cup ? this.coats.stem : key === 'still' ? this.coats.ice : c.rock,
       green = cup || (key === 'cup' && t.at === 'isle') ? this.coats.cap_pink : t.flip ? this.coats.rootrock : key === 'bell' && t.at !== 'isle' ? this.coats.oldbrick : c.moss,
-      wet = cup ? 0.84 : key === 'rim' && hash3(t.x, 1, t.z, A.seed ^ t.y) < 0.35 ? 0.45 : 0,
+      wet = shelfPond(A, t),
+      thick = Math.min(t.size, 30),
       deep = new Float32Array(W * W),
       edge = new Float32Array(W * W);
     for (let k = -n, i = 0; k <= n; k++)
@@ -385,15 +388,15 @@ export class AbyssFar {
         N = Math.round(t.size * 1.6 + 16);
       for (let i = 0; i < 9; i++) {
         const e = (i + 0.5) / 9,
-          big = 4 + t.size * 0.12 + e * 3;
-        f.box(ox + u * N * e * e * 0.95, y - 5 - t.size * 0.55 - Math.sin(e * 1.57) * t.size * 0.75, oz + w * N * e * e * 0.95, big, big, this.coats.stem);
+          big = 4 + thick * 0.12 + e * 3;
+        f.box(ox + u * N * e * e * 0.95, y - 5 - thick * 0.55 - Math.sin(e * 1.57) * thick * 0.75, oz + w * N * e * e * 0.95, big, big, this.coats.stem);
       }
       for (let i = t.size * 0.95; i < t.size * 1.3 + 14; i += 3) f.box(ox + u * i, y - 1, oz + w * i, 3, 1, rgb('#6a3f4a'));
       return;
     }
     const [crowns, trunk] = CROWNS[key],
       wood = rgb(trunk);
-    for (let i = 0, e = 1 + Math.round((t.size * t.size) / 90); i < e; i++) {
+    for (let i = 0, e = 1 + crowd(t.size); i < e; i++) {
       const a = r(20 + i) * TAU,
         q = t.size * (wet ? wet + 0.1 + r(40 + i) * 0.1 : Math.sqrt(r(40 + i)) * 0.7),
         x = ox + Math.round(Math.cos(a) * q),
@@ -402,7 +405,7 @@ export class AbyssFar {
         h = 4 + Math.round(v * 4),
         col = rgb(crowns[i % crowns.length]);
       if (key === 'mist') f.box(x, y, z, 3.4, h * 0.6, col), f.box(x, y, z, 1.7, h * 1.7, col);
-      else if (key === 'still') f.box(x, y, z, 2.4, h * 0.8, col, 0.15), f.box(x + 1.5, y, z, 1.4, h * 1.5, rgb(crowns[(i + 1) % 2]), 0.15), f.box(x, y - t.size * 0.3 - h * 1.6, z, 1.6, h * 1.6, col, 0.1);
+      else if (key === 'still') f.box(x, y, z, 2.4, h * 0.8, col, 0.15), f.box(x + 1.5, y, z, 1.4, h * 1.5, rgb(crowns[(i + 1) % 2]), 0.15), f.box(x, y - 4 - h * 1.6, z, 1.6, h * 1.6, col, 0.1);
       else if (key === 'bell') {
         // Türme und Häuser mit Licht in den Fenstern
         const tall = t.at === 'floor' && v < 0.35,
@@ -418,8 +421,21 @@ export class AbyssFar {
       else if (key === 'cup') t.at === 'floor' && (f.box(x, y, z, 1, h + 4, wood), f.box(x, y + h + 3, z, 4, 1.5, col), f.box(x, y + h + 4.5, z, 7, 2, col));
       else {
         if (!t.flip) this.tree(f, x, y, z, key === 'hang' ? h * 2.4 : h, (key === 'hang' ? 7 : 5) + Math.round(v * 2), col, wood, 1);
-        else for (const e of [0, 1]) this.tree(f, x + 2 - e * 7, y - t.size * 0.3, z - 3 + e * 6, 14 + ((v + e * 0.37) % 1) * 18, 8, (i + e) % 3 ? col : this.lilac, wood, -1);
+        else for (const e of [0, 1]) this.tree(f, x + 2 - e * 7, y - thick * 0.3, z - 3 + e * 6, 14 + ((v + e * 0.37) % 1) * 18, 8, (i + e) % 3 ? col : this.lilac, wood, -1);
       }
+    }
+  }
+
+  /** Steg zwischen zwei Terrassen als Folge flacher Klötze */
+  link(f, t, top) {
+    const s = LINKS[t.ring.key],
+      col = rgb(s.far),
+      n = Math.max(2, Math.round(t.len / 3)),
+      w = s.w * 2 + 1.5;
+    for (let i = 0; i <= n; i++) {
+      const [x, y, z] = t.at(i / n);
+      f.box(x - this.A.x, y + top - 0.4, z - this.A.z, w, 1, col, s.glow || 0);
+      if (s.post && (i === 0 || i === n)) f.box(x - this.A.x, y + top + 3, z - this.A.z, 1.2, 1.2, [1, 0.8, 0.45], 1);
     }
   }
 

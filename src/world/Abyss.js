@@ -11,6 +11,7 @@ import { BLOCK_BY_KEY, FLUID } from './BlockRegistry.js';
 import { Builder } from './SiteBuilder.js';
 import { camp, pick, plant } from './AbyssGardens.js';
 import { marksOf } from './AbyssPlaces.js';
+import { linkOf } from './AbyssLinks.js';
 import { AbyssTown, TOWN } from './AbyssTown.js';
 
 const CS = 16;
@@ -53,14 +54,14 @@ const OPEN_TO = 24958,
  */
 // prettier-ignore
 const LOOK = [
-  { to: 900,   key: 'rim',   r: 485, hole: 120, moss: 'rimmoss',   plants: [['tallgrass', 6], ['lanternbloom', 2], ['fern', 3]], grow: 0.3, falls: 0.7, shelf: [11, 0, 11, 22], path: null, bridge: ['stone', 0.95], mood: [0.72, '#f2f6e4', '#9cc4cc', 0.0011] },
-  { to: 2600,  key: 'hang',  r: 500, hole: 110, moss: 'rimmoss',   plants: [['fern', 6], ['lanternbloom', 2]], grow: 0.34, falls: 0.8, shelf: [10, 6, 11, 20], path: 'rootrock', bridge: ['root', 1], mood: [0.62, '#dcf5c2', '#4f7a5a', 0.0019] },
-  { to: 5000,  key: 'mist',  r: 390, hole: 130, moss: 'mistrock',  plants: [['lanternbloom', 1], ['fern', 1]], grow: 0.03, falls: 0.35, shelf: [4, 0, 6, 7], path: null, bridge: ['rock', 0.35], mood: [0.72, '#e8ecf0', '#aab4bc', 0.0025] },
-  { to: 9000,  key: 'cup',   r: 505, hole: 120, moss: 'cupmoss',   plants: [['skychalice', 5], ['fern', 1]], grow: 0.3, falls: 0.9, shelf: [8, 5, 10, 16], path: 'cupmoss', bridge: ['vine', 0.5], mood: [0.76, '#ffe2ee', '#c08aa4', 0.0016] },
-  { to: 14000, key: 'still', r: 640, hole: 110, moss: 'snow',      plants: [['starlichen', 1]], grow: 0.02, falls: 0.5, shelf: [8, 9, 11, 22], path: 'snow', bridge: ['ice', 0.5], mood: [0.78, '#e4f3ff', '#86b2cc', 0.0016] },
-  { to: 19500, key: 'bell',  r: 540, hole: 120, moss: 'bellmoss',  plants: [['lanternbloom', 4], ['tallgrass', 1]], grow: 0.12, falls: 0.2, shelf: [11, 3, 13, 18], path: 'oldbrick', bridge: ['stone', 1], mood: [0.72, '#ffe0a4', '#7d5526', 0.0017] },
-  { to: 24000, key: 'star',  r: 470, hole: 70, moss: 'starmoss',   plants: [['starlichen', 5], ['glowcap', 1]], grow: 0.24, falls: 0.1, stars: 0.022, shelf: [9, 9, 9, 18], path: null, bridge: ['crystal', 1], mood: [0.62, '#c8ccff', '#191a4a', 0.0016] },
-  { to: 25001, key: 'core',  r: 150, hole: 15, moss: 'glowmoss',   plants: [['glowcap', 1], ['starlichen', 1]], grow: 0.16, falls: 0, stars: 0.03, shelf: [3, 1, 6, 6], path: null, bridge: ['rock', 0], mood: [0.7, '#c0fff0', '#0a3a34', 0.004] },
+  { to: 900,   key: 'rim',   r: 485, hole: 120, moss: 'rimmoss',   plants: [['tallgrass', 6], ['lanternbloom', 2], ['fern', 3]], grow: 0.3, falls: 0.7, shelf: [7, 0, 22, 30], path: null, bridge: ['stone', 0.95], mood: [0.72, '#f2f6e4', '#9cc4cc', 0.0011] },
+  { to: 2600,  key: 'hang',  r: 500, hole: 110, moss: 'rimmoss',   plants: [['fern', 6], ['lanternbloom', 2]], grow: 0.34, falls: 0.8, shelf: [7, 5, 22, 28], path: 'rootrock', bridge: ['root', 1], mood: [0.62, '#dcf5c2', '#4f7a5a', 0.0019] },
+  { to: 5000,  key: 'mist',  r: 390, hole: 130, moss: 'mistrock',  plants: [['lanternbloom', 1], ['fern', 1]], grow: 0.03, falls: 0.35, shelf: [4, 0, 11, 14], path: null, bridge: ['rock', 0.35], mood: [0.72, '#e8ecf0', '#aab4bc', 0.0025] },
+  { to: 9000,  key: 'cup',   r: 505, hole: 120, moss: 'cupmoss',   plants: [['skychalice', 5], ['fern', 1]], grow: 0.3, falls: 0.9, shelf: [6, 4, 17, 21], path: 'cupmoss', bridge: ['vine', 0.5], mood: [0.76, '#ffe2ee', '#c08aa4', 0.0016] },
+  { to: 14000, key: 'still', r: 640, hole: 110, moss: 'snow',      plants: [['starlichen', 1]], grow: 0.02, falls: 0.5, shelf: [7, 6, 22, 36], path: 'snow', bridge: ['ice', 0.5], mood: [0.78, '#e4f3ff', '#86b2cc', 0.0016] },
+  { to: 19500, key: 'bell',  r: 540, hole: 120, moss: 'bellmoss',  plants: [['lanternbloom', 4], ['tallgrass', 1]], grow: 0.12, falls: 0.2, shelf: [7, 3, 24, 26], path: 'oldbrick', bridge: ['stone', 1], mood: [0.72, '#ffe0a4', '#7d5526', 0.0017] },
+  { to: 24000, key: 'star',  r: 470, hole: 70, moss: 'starmoss',   plants: [['starlichen', 5], ['glowcap', 1]], grow: 0.24, falls: 0.1, stars: 0.022, shelf: [7, 6, 19, 26], path: null, bridge: ['crystal', 1], mood: [0.62, '#c8ccff', '#191a4a', 0.0016] },
+  { to: 25001, key: 'core',  r: 150, hole: 15, moss: 'glowmoss',   plants: [['glowcap', 1], ['starlichen', 1]], grow: 0.16, falls: 0, stars: 0.03, shelf: [3, 1, 9, 8], path: null, bridge: ['rock', 0], mood: [0.7, '#c0fff0', '#0a3a34', 0.004] },
 ];
 const STARS = ['crystal_white', 'crystal_blue', 'crystal_violet', 'crystal_white'];
 
@@ -90,7 +91,7 @@ export class Abyss {
     });
     Object.assign(this.rings.at(-1), { hx: this.x, hz: this.z, to: LAST });
     this.starIds = STARS.map(ID);
-    this.ids = Object.fromEntries(['oldbrick', 'oldbrick_dark', 'crystal_amber', 'redwood_log', 'cherry_log', 'ice', 'blueice', 'snow', 'crystal_violet', 'crystal_blue', 'crystal_white', 'rimmoss', 'rimearth', 'rimstone', 'rootrock', 'cupmoss', 'cap_pink', 'mistrock', 'limebrick', 'glowvine'].map((k) => [k, ID(k)]));
+    this.ids = Object.fromEntries(['oldbrick', 'oldbrick_dark', 'crystal_amber', 'redwood_log', 'cherry_log', 'ice', 'blueice', 'snow', 'crystal_violet', 'crystal_blue', 'crystal_white', 'rimmoss', 'rimearth', 'rimstone', 'rootrock', 'cupmoss', 'cap_pink', 'mistrock', 'limebrick', 'glowvine', 'water', 'stem', 'bellmoss'].map((k) => [k, ID(k)]));
     this.water = [ID('water'), ID('water_8')];
     this.shelves = new Map();
     this.burrows = new Map();
@@ -261,7 +262,7 @@ export class Abyss {
     if (ring.key === 'mist' && (d < R + 12 || this.burrow(this.burrowsAt(y), Math.floor(x), Math.floor(y) + 1, Math.floor(z), d - R))) return ring;
     // in der Nische über einer Terrasse
     const k = Math.floor((depth - 26) / BAND);
-    for (let i = k - 1; i <= k + 1; i++) for (const t of this.band(i)) if (y >= t.y - 1 && y < t.y + t.size * 0.7 && Math.hypot(x - t.x, z - t.z) < t.size * 1.1) return ring;
+    for (let i = k - 1; i <= k + 1; i++) for (const t of this.band(i)) if (y >= t.y - 1 && y < t.y + niche(t.size) + 2 && Math.hypot(x - t.x, z - t.z) < t.reach * 1.1) return ring;
     return null;
   }
   /** Liegt ein ganzer Chunk im Freien? Dann braucht er kein Gestein */
@@ -330,9 +331,11 @@ export class Abyss {
     if (l) return l;
     l = [];
     const r = (n) => hash3(k, n, 79, this.seed),
-      turn = r(1) * TAU;
+      links = [];
     if (k >= 0) {
-      const look = this.ringAt(26 + k * BAND).shelf;
+      const look = this.ringAt(26 + k * BAND).shelf,
+        // von Band zu Band um einen halben Abstand versetzt: So bleibt über den großen Terrassen Luft
+        turn = (k * Math.PI) / look[0] + noise2(k / 14, 3, this.seed) * 9;
       for (let j = 0; j < look[0] + look[1]; j++) {
         const isle = j >= look[0],
           depth = 26 + k * BAND + Math.round(r(10 + j) * (BAND - 8)),
@@ -340,7 +343,7 @@ export class Abyss {
         if (depth - ring.from < 14 || ring.to - depth < 30 || depth > 24850) continue;
         // im Kragen ist die Luft klar: Dort bleibt die Mitte frei, Inseln schweben erst im Dunst darunter
         if (isle && (ring.key === 'rim' || ring.key === 'mist')) continue;
-        const a = isle ? r(20 + j) * TAU : turn + (j * TAU) / look[0] + (r(20 + j) - 0.5) * 0.5,
+        const a = isle ? r(20 + j) * TAU : turn + (j * TAU) / look[0] + (r(20 + j) - 0.5) * 0.34,
           size = Math.round(look[2] + r(40 + j) ** 1.7 * look[3]),
           // Kelche stehen frei vor der Wand, Terrassen stecken darin
           out = ring.key === 'cup' ? size * 1.25 + 4 : size * 0.22,
@@ -348,15 +351,17 @@ export class Abyss {
           x = Math.round(this.x + Math.cos(a) * R),
           z = Math.round(this.z + Math.sin(a) * R);
         if (this.taken(x, -1 - depth, z, size)) continue;
-        l.push(this.shelf(ring, x, -1 - depth, z, size, a, isle ? 'isle' : 'wall'));
+        const main = this.shelf(ring, x, -1 - depth, z, size, a, isle ? 'isle' : 'wall');
+        l.push(main);
+        this.kin(main, j, r, l, links);
       }
       // Gärten auf dem Zwischenboden, in dessen Höhe dieses Band liegt
       const q = this.ringAt(26 + k * BAND),
         floor = q.to - PLATE - 1;
       if (q.key !== 'core' && Math.floor((floor - 26) / BAND) === k)
-        for (let j = 0; j < GARDENS * (q.key === 'bell' ? 2 : q.key === 'mist' ? 0.4 : 1); j++) {
+        for (let j = 0; j < GARDENS * (q.key === 'bell' ? 1.6 : q.key === 'mist' ? 0.4 : 0.8); j++) {
           const a = r(100 + j) * TAU,
-            size = Math.round(9 + r(200 + j) ** 1.7 * 16),
+            size = Math.round(12 + r(200 + j) ** 1.7 * 24),
             R = Math.sqrt(hash3(k, j, 80, this.seed)) * (Math.min(q.r, this.rings[q.i + 1].r + 300) - INNER - size),
             x = Math.round(this.x + Math.cos(a) * R),
             z = Math.round(this.z + Math.sin(a) * R);
@@ -364,21 +369,74 @@ export class Abyss {
         }
     }
     if (this.shelves.size > 300) for (const key of [...this.shelves.keys()].slice(0, 150)) this.shelves.delete(key);
+    // Stege zuletzt: Sie räumen an ihren Enden Bäume aus dem Weg
+    l.push(...links);
     this.shelves.set(k, l);
     return l;
   }
 
+  /** Nachbarn einer Terrasse: kleinere Plattformen daneben oder davor, durch einen Steg mit ihr verbunden */
+  kin(t, j, r, l, links) {
+    const { ring } = t,
+      n = [1, 1, 2, 2, 3, 0][Math.floor(r(300 + j) * 6)],
+      // Kragen und Dunststufen haben keine schwebenden Inseln: Dort hängt jede Plattform an der Wand
+      firm = ring.key === 'rim' || ring.key === 'mist';
+    let from = t;
+    for (let i = 0; i < n; i++) {
+      const q = (m) => r(320 + j * 24 + i * 6 + m),
+        size = Math.max(ring.key === 'mist' || ring.key === 'core' ? 7 : 11, Math.round(t.size * (0.42 + q(0) * 0.36))),
+        gap = 9 + q(1) * 15,
+        y = from.y + Math.round((q(2) - 0.5) * Math.min(14, gap * 0.8)),
+        depth = -1 - y;
+      if (depth - ring.from < 14 || ring.to - depth < 30) continue;
+      let x,
+        z,
+        a = t.a,
+        at = 'isle';
+      if (t.at === 'wall' && (firm || i !== 1)) {
+        // an der Wand entlang, abwechselnd zu beiden Seiten
+        const side = i % 2 ? -1 : 1,
+          R0 = this.base(depth);
+        a = t.a + (side * (t.reach + gap + size * 1.1)) / R0;
+        const R = R0 + this.sway(Math.cos(a), Math.sin(a), y) - (ring.key === 'cup' ? size * 1.25 + 4 : size * 0.22);
+        x = Math.round(this.x + Math.cos(a) * R);
+        z = Math.round(this.z + Math.sin(a) * R);
+        at = 'wall';
+        from = t;
+      } else {
+        // hinaus in den Schacht, auch von Insel zu Insel weiter
+        const w = (t.at === 'wall' ? t.a + Math.PI : r(310 + j) * TAU) + (q(3) - 0.5) * 1.5,
+          D = from.reach + gap + size;
+        x = Math.round(from.x + Math.cos(w) * D);
+        z = Math.round(from.z + Math.sin(w) * D);
+        if (this.dist(x, z) + size > this.base(depth) - INNER) continue;
+      }
+      if (this.taken(x, y, z, size)) continue;
+      const s = this.shelf(ring, x, y, z, size, a, at);
+      if (l.some((o) => o !== from && Math.abs(o.y - y) < 18 && Math.hypot(o.x - x, o.z - z) < o.reach + s.reach + 2)) continue;
+      const link = linkOf(this, from, s);
+      if (!link) continue;
+      l.push(s);
+      links.push(link);
+      if (at === 'isle') from = s;
+    }
+  }
+
   /** Ist der Platz von einem besonderen Ort belegt? */
   taken(x, y, z, size) {
-    return !!this.marks?.some((m) => y - 40 < m.y + m.high && y + 30 > m.y - m.low && Math.hypot(x - m.x, z - m.z) < m.r + size + 4);
+    return !!this.marks?.some((m) => y - 40 < m.y + m.high && y + 30 > m.y - m.low && Math.hypot(x - m.x, z - m.z) < m.r + size * 1.3 + 4);
   }
 
   /** @param {'wall'|'isle'|'floor'} at  steckt in der Wand, schwebt frei oder liegt auf dem Zwischenboden */
   shelf(ring, x, y, z, size, a, at) {
     const cup = ring.key === 'cup' && at === 'wall',
-      b = new Builder({ kind: 'shelf', ring, size, r: cup ? size * 2.6 + 12 : size + (ring.key === 'hang' ? 16 : 10), a, at, flip: ring.key === 'hang' && this.flipped(-1 - y), key: `a${x},${y},${z}` });
+      // Terrassen an der Wand sind entlang der Wand gestreckt
+      long = ring.key === 'cup' || at === 'floor' ? 1 : 1 + hash3(x, 4, z, this.seed) * (at === 'wall' ? 0.45 : 0.25),
+      reach = size * long,
+      b = new Builder({ kind: 'shelf', ring, size, long, reach, cu: Math.cos(a), su: Math.sin(a), r: cup ? size * 2.6 + 12 : Math.max(reach, at === 'wall' ? size * INTO : 0) + (ring.key === 'hang' ? 16 : 10), a, at, flip: ring.key === 'hang' && this.flipped(-1 - y), key: `a${x},${y},${z}` });
     b.at(x, y, z);
     b.site.plan = () => {
+      b.site.body = slab(this, b.site);
       plant(this, b, ring, size);
       b.done();
     };
@@ -602,7 +660,7 @@ export class Abyss {
     if (this.dist(x, z) > REACH + dist) return out;
     for (let k = Math.floor((depth - dist - 70) / BAND); k <= Math.floor((depth + dist) / BAND); k++)
       for (const site of this.band(k)) {
-        const d = Math.hypot(site.x - x, site.y - y, site.z - z);
+        const d = Math.hypot(Math.max(0, Math.hypot(site.x - x, site.z - z) - site.reach * 0.7), site.y - y);
         if (d < dist) out.push({ d, site });
       }
     for (const site of this.marks) {
@@ -613,13 +671,85 @@ export class Abyss {
   }
 }
 
+/** so weit (Anteil der Größe) reicht der Boden einer Wandterrasse in Richtung Fels, damit kein Spalt bleibt */
+const INTO = 1.55;
+/** Höhe der Nische über einer Terrasse */
+const niche = (size) => Math.min(20, size * 0.62);
 /** Umriss einer Terrasse: 0 Mitte … 1 Rand (x, z von ihrer Mitte aus) */
-export const shelfEdge = (A, t, x, z) => Math.hypot(x, z) / t.size + (noise2((t.x + x) / 6, (t.z + z) / 6, A.seed + t.y) - 0.5) * (t.ring.key === 'cup' ? 0.06 : t.ring.key === 'bell' ? 0.12 : 0.3);
-/** Dicke einer Terrasse an einer Stelle mit Umriss v */
+export const shelfEdge = (A, t, x, z) => {
+  const key = t.ring.key,
+    f = Math.max(6, t.size * 0.3);
+  let v;
+  if (key === 'cup') v = Math.hypot(x, z) / t.size;
+  else {
+    const u = x * t.cu + z * t.su,
+      w = (z * t.cu - x * t.su) / t.long;
+    v = Math.hypot(t.at === 'wall' && u > 0 ? u / INTO : u, w) / t.size;
+  }
+  return v + (noise2((t.x + x) / f, (t.z + z) / f, A.seed + t.y) - 0.5) * (key === 'cup' ? 0.06 : key === 'bell' ? 0.12 : 0.34);
+};
+/** Dicke einer Terrasse an einer Stelle mit Umriss v; große werden nicht beliebig dick */
 export const shelfDeep = (A, t, x, z, v) => {
   const key = t.ring.key,
+    S = Math.min(t.size, 30),
     n = noise2((t.x + x) / 4, (t.z + z) / 4, A.seed + 9) - 0.5;
-  if (key === 'cup') return Math.max(2, Math.ceil(t.at === 'isle' ? 2 + 2 * (1 - v) : 3 + t.size * 0.55 * Math.sqrt(Math.max(0, 1 - v * v))));
+  if (key === 'cup') return Math.max(2, Math.ceil(t.at === 'isle' ? 2 + 2 * (1 - v) : 3 + S * 0.55 * Math.sqrt(Math.max(0, 1 - v * v))));
   if (key === 'still' && t.at !== 'floor') return Math.max(1, Math.ceil(3 + 3 * (1 - v) + n * 3)); // Schollen sind flach
-  return Math.max(1, Math.ceil(t.size * (t.flip ? 0.38 : 0.55) * (1 - v ** 1.7) + n * 4));
+  return Math.max(1, Math.ceil(S * (t.flip ? 0.38 : 0.55) * (1 - v ** 1.7) + n * 4));
 };
+/** Anteil der Terrasse, der unter Wasser steht: Kelche fast ganz, manche Terrassen des Kragens haben einen Teich */
+export const shelfPond = (A, t) => (t.ring.key === 'cup' && t.at === 'wall' ? 0.84 : t.ring.key === 'rim' && hash3(t.x, 1, t.z, A.seed ^ t.y) < 0.35 ? 0.45 : 0);
+
+/** Boden einer Terrasse, chunkweise berechnet: Bei großen wären es sonst über hunderttausend Einzelblöcke auf einmal */
+function slab(A, t) {
+  const { ring, flip, at, size } = t,
+    key = ring.key,
+    rock = A.gen.layerFor(t.x, t.y, t.z, -1 - t.y).baseId,
+    I = A.ids,
+    cup = key === 'cup' && at === 'wall',
+    pond = shelfPond(A, t),
+    rnd = (x, y, z) => hash3(t.x + x, y * 16, t.z + z, 0x3c17),
+    kind = (x, y, z, v, h) => {
+      if (cup) {
+        const water = Math.max(1, Math.min(5, Math.floor(h * 0.4)));
+        if (v < pond) return !y ? 0 : y > -water || y === -1 ? I.water : y > -h + 2 ? I.stem : I.cap_pink;
+        return y > -2 ? I.cap_pink : I.stem;
+      }
+      if (key === 'cup' && at === 'isle') return y || v > 0.88 ? I.cap_pink : I.cupmoss; // treibendes Blütenblatt
+      const wet = v < pond;
+      if (wet && y > -3) return I.water;
+      if (flip) return !y ? I.rootrock : y < -h + 3 ? I.rimmoss : rock;
+      if (key === 'still') return y ? I.ice : rnd(x >> 1, 0, z >> 1) < 0.3 ? I.ice : I.snow;
+      if (key === 'bell' && at !== 'isle') return y ? (y > -3 ? I.oldbrick : rock) : (x + z) & 3 ? I.oldbrick : rnd(x, 0, z) < 0.5 ? I.bellmoss : I.oldbrick_dark;
+      return !y ? ring.mossId : y > -3 ? (ring.moss === 'rimmoss' ? I.rimearth : ring.mossId) : rock;
+    };
+  return (data, ox, oy, oz) => {
+    const y0 = oy - t.y;
+    if (y0 > niche(size) || y0 + CS < -40) return;
+    for (let lz = 0; lz < CS; lz++)
+      for (let lx = 0; lx < CS; lx++) {
+        const x = ox + lx - t.x,
+          z = oz + lz - t.z;
+        if (Math.abs(x) > t.r || Math.abs(z) > t.r) continue;
+        const v = shelfEdge(A, t, x, z);
+        if (v >= 1) continue;
+        const u = x * t.cu + z * t.su,
+          // hinten im Fels: nur Lücken schließen, nichts aushöhlen
+          back = at === 'wall' && !cup && u > size * 0.5,
+          h = shelfDeep(A, t, x, z, v),
+          low = -h - (v < pond && !cup ? 3 : 0),
+          roof = cup || back ? 0 : Math.floor(niche(size) * Math.sqrt(1 - v * v));
+        for (let ly = 0; ly < CS; ly++) {
+          const y = y0 + ly;
+          if (y <= low || y > roof) continue;
+          const i = lx + lz * CS + ly * CS * CS;
+          if (y > 0) {
+            // Nische: über der Terrasse weicht die Wand zurück
+            if (!data[i]) continue;
+            const d = A.dist(ox + lx, oz + lz);
+            if (d >= A.wall(ox + lx, oy + ly, oz + lz, d, A.base(Math.max(0, -1 - oy - ly))) - 0.5) data[i] = 0;
+          } else if (!back || !data[i] || FLUID[data[i]]) data[i] = kind(x, y, z, v, h);
+        }
+      }
+  };
+}

@@ -1,4 +1,5 @@
 /** Vorago: der offene Schacht, seine Ringe, der Fluch und die Beschichtungen */
+import { looseParts } from './model-parts.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TerrainGenerator } from '../src/world/TerrainGenerator.js';
@@ -10,7 +11,7 @@ import { RELICS, RELIC_TIERS, RELIC_POWER, relicTier } from '../src/world/BuildP
 import { hostWorld } from './host-suite.mjs';
 import { relicFor } from '../src/world/AbyssGardens.js';
 import { PITCH, tubeBlocked } from '../src/world/Abyss.js';
-import { ABYSS_NAMES, SHELF_LIFE, SHAFT_LIFE, BURROW_LIFE } from '../src/world/AbyssAnimals.js';
+import { ABYSS_MODELS, ABYSS_NAMES, SHELF_LIFE, SHAFT_LIFE, BURROW_LIFE } from '../src/world/AbyssAnimals.js';
 
 const gen = (seed = 'v1') => new TerrainGenerator(seed, 'vorago', { gen: 12, deep: 0 });
 /** Blöcke lesen wie im Spiel: aus fertigen Chunks */
@@ -283,4 +284,42 @@ test('Postballon: bringt Rucksack und Kiste aus der Tiefe ins Lager und wird dab
   g.send({ t: 'deposit', items: { stone: 3 }, remote: true, balloon: true });
   g.pull();
   assert.deepEqual([inv.balloon, store.stone], [1, 22]);
+});
+
+test('Große Plattformen, viele davon verbunden, und jeder Steg ist begehbar', () => {
+  const g = gen('v5'),
+    A = g.abyss,
+    at = reader(g);
+  let n = 0,
+    wide = 0,
+    links = 0,
+    good = 0,
+    tried = 0;
+  for (let k = 0; k < 560; k += 7)
+    for (const s of A.band(k)) {
+      if (s.kind === 'link') {
+        links++;
+        if (links % 6) continue;
+        tried++;
+        // von Rand zu Rand laufen: überall Boden, Kopffreiheit und höchstens eine Stufe
+        let y = null,
+          ok = true;
+        for (let i = 0; i <= s.len * 2 && ok; i++) {
+          const [X, Y, Z] = s.at(i / 2 / s.len),
+            [x, z] = [Math.round(X), Math.round(Z)];
+          let top = Math.round(Y) + 2;
+          while (top > Y - 3 && !SOLID[at(x, top, z)]) top--;
+          ok = top > Y - 3 && !SOLID[at(x, top + 1, z)] && !SOLID[at(x, top + 2, z)] && (y === null || Math.abs(top - y) <= 1);
+          y = top;
+        }
+        if (ok) good++;
+      } else if (s.at !== 'floor') n++, (wide += 2 * s.reach);
+    }
+  assert.ok(wide / n > 48, 'Breite im Mittel: ' + wide / n);
+  assert.ok(links > n * 0.4, `Stege: ${links} bei ${n} Plattformen`);
+  assert.ok(good >= tried * 0.98, `begehbar: ${good} von ${tried}`);
+});
+
+test('Kein Wesen hat lose Teile: Hals, Flügel und Hörner sitzen am Körper', () => {
+  for (const [id, m] of Object.entries(ABYSS_MODELS)) assert.deepEqual(looseParts(m), [], id);
 });

@@ -36,6 +36,8 @@ export class Site {
     // außerhalb der Reichweite muss nichts berechnet werden
     if (this.plan && (Math.abs(ox + 8 - this.x) > this.r + 16 || Math.abs(oz + 8 - this.z) > this.r + 16)) return;
     this.ready();
+    // Boden, der je Chunk berechnet wird (Terrassen des Abgrunds)
+    this.body?.(data, ox, oy, oz);
     const l = this.chunks.get(`${ox / CS},${oy / CS},${oz / CS}`);
     if (!l) return;
     // Eintrag: [Index, Block, nur in Luft oder Flüssigkeit?]

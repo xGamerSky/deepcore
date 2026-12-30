@@ -5,7 +5,7 @@
 import { hash3 } from './Noise.js';
 import { Builder } from './SiteBuilder.js';
 import { RELICS, RELIC_TIERS } from './BuildParts.js';
-import { WOB, REACH, shelfEdge, shelfDeep } from './Abyss.js';
+import { WOB, REACH, shelfEdge, shelfDeep, shelfPond } from './Abyss.js';
 
 const TAU = Math.PI * 2;
 export const pick = (list, roll) => {
@@ -171,12 +171,13 @@ export function spike(b, x, y0, z, n, w0, key, dir = 1, lean = 0, turn = 0) {
   }
 }
 
+/** Zahl der Bäume, Felsen und Ruinen je nach Größe */
+export const crowd = (size) => Math.round(size < 24 ? (size * size) / 90 : 6.4 + (size - 24) * 0.42);
+
 export function plant(A, b, ring, size) {
   const { x: sx, y: sy, z: sz } = b.site,
-    G = A.gen,
     s = A.seed,
     depth = -1 - sy,
-    rock = G.layerFor(sx, sy, sz, depth).base,
     r = (n) => hash3(sx, n, sz, s ^ sy),
     lamps = (b.site.lamps = []);
   const q = (x, z) => shelfEdge(A, b.site, x, z);
@@ -186,41 +187,31 @@ export function plant(A, b, ring, size) {
   };
   const { flip, at, a: out } = b.site,
     cup = ring.key === 'cup' && at === 'wall';
-  const pond = cup ? 0.84 : ring.key === 'rim' && r(1) < 0.35 ? 0.45 : 0,
-    tops = [];
-  for (let z = -size - 2; z <= size + 2; z++)
-    for (let x = -size - 2; x <= size + 2; x++) {
+  const pond = shelfPond(A, b.site),
+    tops = [],
+    { reach, cu, su } = b.site,
+    N = Math.ceil(Math.max(reach, size)) + 2;
+  // den Boden selbst legt slab() in Abyss.js; hier nur die trockenen Stellen für alles, was darauf steht
+  for (let z = -N; z <= N; z++)
+    for (let x = -N; x <= N; x++) {
       const v = q(x, z);
-      if (v >= 1) continue;
-      // Nische: über der Terrasse weicht die Wand zurück
-      const roof = cup ? 0 : Math.floor(size * 0.62 * Math.sqrt(1 - v * v));
-      for (let y = 1; y <= roof; y++) if (!free(x, y, z)) b.set(x, y, z, null);
-      const h = shelfDeep(A, b.site, x, z, v),
-        wet = v < pond;
-      if (cup) {
-        // Riesenkelch: Rand aus Blütenblatt, darin warmes Wasser, darunter die runde Schale
-        const water = Math.max(1, Math.min(5, Math.floor(h * 0.4)));
-        for (let y = 0; y > -h; y--) b.set(x, y, z, wet ? (y > -water ? 'water' : y > -h + 2 ? 'stem' : 'cap_pink') : y > -2 ? 'cap_pink' : 'stem');
-        if (wet) b.set(x, 0, z, null), b.set(x, -1, z, 'water');
-      } else if (ring.key === 'cup' && at === 'isle') for (let y = 0; y > -h; y--) b.set(x, y, z, y ? 'cap_pink' : v > 0.88 ? 'cap_pink' : 'cupmoss'); // treibendes Blütenblatt
-      else {
-        const [top, sub] = flip ? ['rootrock', rock] : ring.key === 'still' ? [b.rnd(x >> 1, 0, z >> 1) < 0.3 ? 'ice' : 'snow', 'ice'] : ring.key === 'bell' && at !== 'isle' ? [(x + z) & 3 ? 'oldbrick' : b.rnd(x, 0, z) < 0.5 ? 'bellmoss' : 'oldbrick_dark', 'oldbrick'] : [ring.moss, ring.moss === 'rimmoss' ? 'rimearth' : ring.moss];
-        for (let y = 0; y > -h - (wet ? 3 : 0); y--) b.set(x, y, z, y === 0 && !wet ? top : wet && y > -3 ? 'water' : flip && y < -h + 3 ? 'rimmoss' : y > -3 || ring.key === 'still' ? sub : rock);
-      }
-      if (!wet) tops.push([x, z, v, h]);
+      if (v >= 1 || v < pond) continue;
+      if (at === 'wall' && !cup && x * cu + z * su > size * 0.45 && !(free(x, 1, z) && free(x, 4, z))) continue;
+      tops.push([x, z, v, shelfDeep(A, b.site, x, z, v)]);
     }
   if (cup) {
     // Stiel im Bogen zurück in die Wand, dazu ein Steg vom Kelchrand zum Fels
     const u = Math.cos(out),
       w = Math.sin(out),
-      deep = 3 + size * 0.55,
+      thick = Math.min(size, 30),
+      deep = 3 + thick * 0.55,
       n = Math.round(size * 1.6 + 16);
     for (let i = 0; i <= n; i++) {
       const t = i / n,
         x = u * n * t * t * 0.95,
-        y = -deep - Math.sin(t * 1.57) * size * 0.75,
+        y = -deep - Math.sin(t * 1.57) * thick * 0.75,
         z = w * n * t * t * 0.95,
-        q = 1.8 + size * 0.06 + t * 1.6,
+        q = 1.8 + thick * 0.06 + t * 1.6,
         R = Math.ceil(q);
       for (let k = -R; k <= R; k++) for (let l = -R; l <= R; l++) for (let j = -R; j <= R; j++) if (Math.hypot(k, j, l) < q) b.set(Math.round(x + k), Math.round(y + j), Math.round(z + l), 'stem');
     }
@@ -241,12 +232,14 @@ export function plant(A, b, ring, size) {
         if (t) f(t[0], t[1], t[3], i, r(500 + n0 + i));
       }
     },
-    big = Math.round((size * size) / 90);
+    // große Terrassen bekommen auch freie Flächen
+    big = crowd(size);
   const roots = (count, len, key, n0) => each(count, 2, 0.1, 0.95, (x, z, h, i, v) => { for (let j = 0; j < len[0] + v * len[1]; j++) b.fill(x, -h - j, z, typeof key === 'function' ? key(i, j, v) : key); }, n0);
   if (ring.key === 'rim') {
-    if (size > 17 && r(6) < 0.4) {
-      const t = spot(8, 0, 0.35, 70);
-      if (t) house(b, t[0], 1, t[1], 3, 3, 4, { wall: r(7) < 0.5 ? 'limebrick' : 'planks', corner: 'dark_oak_log', roof: r(8) < 0.5 ? 'planks_dark' : 'granitebrick' });
+    // große Terrassen tragen ein, zwei Häuser oder einen kleinen Weiler
+    for (let i = 0; i < (size > 17 && r(6) < 0.45 ? 1 + Math.floor((size - 17) / 12) : 0); i++) {
+      const t = spot(10, 0, 0.62, 70 + i * 40);
+      if (t) house(b, t[0], 1, t[1], 3 + (r(30 + i) < 0.3), 3, 4, { wall: r(7) < 0.5 ? 'limebrick' : 'planks', corner: 'dark_oak_log', roof: r(8) < 0.5 ? 'planks_dark' : 'granitebrick' });
     }
     each(1 + big, 5, 0, 0.75, (x, z, h, i, v) => tree(b, x, 0, z, 4 + Math.round(v * 4), 2.6 + v * 1.4, i & 1 ? 'willow_log' : 'cherry_log', i & 1 ? 'leaves_willow' : 'leaves_magnolia'));
     roots(3 + big * 2, [3, 8], 'dangleroot', 40);
@@ -304,9 +297,10 @@ export function plant(A, b, ring, size) {
     each(3 + big * 2, 3, 0, 0.9, (x, z, h, i, v) => spike(b, x, -h, z, 5 + Math.round(v * 14), 1.4, gem[(i + 1) % 4], -1), 40);
   }
   for (const [x, z] of tops) if (b.get(x, 1, z) === undefined && !flip && b.rnd(x, 2, z) < ring.grow) b.set(x, 1, z, pick(ring.plants, b.rnd(x, 3, z)));
-  if (r(2) < 0.3 && size > 11) {
-    const t = spot(3, 0, 0.95, 90);
-    if (t) b.set(t[0], 1, t[1], r(3) < 0.45 ? 'treasure' : 'mineral');
+  for (let i = 0; i < 1 + (size > 34); i++) {
+    if (r(2 + i * 11) > 0.3 || size < 12) continue;
+    const t = spot(3, 0, 0.95, 90 + i * 7);
+    if (t) b.set(t[0], 1, t[1], r(3 + i * 11) < 0.45 ? 'treasure' : 'mineral');
   }
   const relic = relicFor(ring, r(4), r(5));
   if (relic) {
@@ -317,8 +311,9 @@ export function plant(A, b, ring, size) {
     }
   }
   const glow = { rim: [1, 0.85, 0.55], hang: [0.8, 1, 0.6], mist: [0.85, 0.92, 1], cup: [1, 0.72, 0.86], still: [0.7, 0.9, 1], bell: [1, 0.78, 0.35], star: [0.66, 0.66, 1], core: [0.5, 1, 0.9] }[ring.key];
-  lamps.push({ ...b.world(0.5, 4, 0.5), range: 16 + size * 0.7, col: glow });
-  if (size > 13) lamps.push({ ...b.world(0.5, -size * 0.5 - 6, 0.5), range: 20, col: glow });
+  lamps.push({ ...b.world(0.5, 4, 0.5), range: Math.min(40, 16 + size * 0.7), col: glow });
+  if (size > 28) for (const e of [-1, 1]) lamps.push({ ...b.world(-su * e * reach * 0.6 + 0.5, 4, cu * e * reach * 0.6 + 0.5), range: 26, col: glow });
+  if (size > 13) lamps.push({ ...b.world(0.5, -Math.min(size, 30) * 0.5 - 6, 0.5), range: 20, col: glow });
 }
 
 /** Fund einer Terrasse: roll entscheidet, ob dort überhaupt ein Relikt liegt, which über seine Stufe */
