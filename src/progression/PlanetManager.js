@@ -82,6 +82,21 @@ const IGNIS = withDepth(IGNIS_TOP, IGNIS_DEEP, TERRA_LAYERS.at(-1).hard + 1);
 const GLACIUS = withDepth(GLACIUS_TOP, GLACIUS_DEEP, IGNIS.layers.at(-1).hard + 1);
 const NEXARIS = withDepth(NEXARIS_TOP, NEXARIS_DEEP, GLACIUS.layers.at(-1).hard + 1);
 
+/** Vorago: die Ringe des Abgrunds, jeder mit eigenem Gestein. Der Schacht selbst steht in world/Abyss.js */
+// prettier-ignore
+const VORAGO_RINGS = [
+  { from: 0, to: 16, name: 'Kragenboden', base: 'rimearth', alt: [['rimstone', 0.3]], ores: [['sunstone', 0.85]] },
+  { from: 16, to: 900, name: 'Der Kragen', base: 'rimstone', alt: [], ores: [['sunstone', 0.8]] },
+  { from: 900, to: 2600, name: 'Hängewald', base: 'rootrock', alt: [], ores: [['rootamber', 0.81], ['verdelite', 0.82]] },
+  { from: 2600, to: 5000, name: 'Dunststufen', base: 'mistrock', alt: [], ores: [['mistpearl', 0.8], ['verdelite', 0.84]] },
+  { from: 5000, to: 9000, name: 'Kelchgärten', base: 'cupstone', alt: [], ores: [['kunzite', 0.81], ['mistpearl', 0.84]] },
+  { from: 9000, to: 14000, name: 'Stilles Wasser', base: 'stillrock', alt: [], ores: [['larimar', 0.81], ['kunzite', 0.84]] },
+  { from: 14000, to: 19500, name: 'Glockengrund', base: 'bellrock', alt: [], ores: [['bellore', 0.8], ['larimar', 0.84]] },
+  { from: 19500, to: 24000, name: 'Sternengrund', base: 'starrock', alt: [], ores: [['starshard', 0.81], ['nightopal', 0.82]] },
+  XENO_CORE,
+].map((l, i) => ({ ...l, hard: NEXARIS.layers.at(-1).hard + 1 + i }));
+const VORAGO = { layers: VORAGO_RINGS, legacyLayers: VORAGO_RINGS, coreDepth: CORE_DEPTH };
+
 export const PLANETS = [
   {
     key: 'terra',
@@ -134,6 +149,19 @@ export const PLANETS = [
     weather: 'rain',
     needs: 'glacius',
     unlock: { credits: 2500000, sapphire: 10, titanium_bar: 10, energyCores: 3 },
+  },
+  {
+    key: 'vorago',
+    name: 'Vorago',
+    icon: '🕳',
+    desc: 'Planet mit dem Abgrund – ein offener Schacht bis zum Kern, jeder Ring eine eigene Welt.',
+    color: '#5fc8b0',
+    ...VORAGO,
+    surface: { top: 'rimmoss', sub: 'rimearth', patch: 'rimearth', pond: 'water', lake: 1 },
+    sky: [0.94, 1.02, 0.98],
+    weather: 'rain',
+    needs: 'nexaris',
+    unlock: { credits: 40000000, plasmavein: 20, resocrystal: 20, energyCores: 8 },
   },
 ];
 

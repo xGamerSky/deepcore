@@ -46,6 +46,8 @@ export const ACHIEVEMENTS = [
   { id: 'planet_ignis', icon: '🌋', name: 'Vulkanlandung', desc: 'Landet mit der Rakete auf dem Vulkanplaneten Ignis.', reward: 1000 },
   { id: 'planet_glacius', icon: '❄', name: 'Eiszeit', desc: 'Landet auf dem Eisplaneten Glacius.', reward: 3000 },
   { id: 'planet_nexaris', icon: '🪐', name: 'Erstkontakt', desc: 'Landet auf der fremden Welt Nexaris.', reward: 10000 },
+  { id: 'planet_vorago', icon: '🕳', name: 'Am Rand des Abgrunds', desc: 'Landet auf Vorago, dem Planeten mit dem Abgrund.', reward: 30000 },
+  { id: 'abyss_bottom', icon: '🌠', name: 'Bis zum Grund', desc: 'Erreiche auf Vorago den Grund des Abgrunds.', reward: 60000 },
   { id: 'contract', icon: '📋', name: 'Lieferant', desc: 'Erfülle einen Lieferauftrag.', reward: 15 },
   { id: 'contracts_10', icon: '📋', name: 'Zuverlässiger Partner', desc: 'Erfüllt als Team 10 Lieferaufträge.', reward: 150 },
   { id: 'first_sale', icon: '💰', name: 'Erstes Geschäft', desc: 'Verkaufe Rohstoffe an der Verkaufsstation.', reward: 5 },
@@ -173,7 +175,11 @@ export const QUESTS = [
   { id: 'coat18', minCore: 20500, title: 'Kälter geht nicht', text: 'Bringt die Beschichtung auf Stufe 18.', reward: 70e6, progress: (ps, g) => [Math.min(18, coat(g)), 18] },
   { id: 'nexaris', minCore: 20500, title: 'Erstkontakt', text: 'Fliegt nach Nexaris – dafür braucht ihr Härte 37.', reward: 100e6, progress: (ps, g) => [visited(g, 'nexaris'), 1] },
   { id: 'resocrystal', minCore: 20500, title: 'Singender Stein', text: 'Baue 20 Resonanzkristalle ab – auf Nexaris ab 10.000 m.', reward: 120e6, progress: (ps) => [Math.min(20, ps.stats.mined?.resocrystal || 0), 20] },
-  { id: 'coat30', minCore: 20500, title: 'Am Ende des Weges', text: 'Tragt alle 30 Beschichtungen auf.', reward: 250e6, progress: (ps, g) => [Math.min(30, coat(g)), 30] },
+  { id: 'coat30', minCore: 20500, title: 'Dreißig Schichten', text: 'Bringt die Beschichtung auf Stufe 30.', reward: 250e6, progress: (ps, g) => [Math.min(30, coat(g)), 30] },
+  { id: 'vorago', minCore: 20500, title: 'Der Abgrund ruft', text: 'Fliegt nach Vorago – dort ist das Gestein ab Härte 45.', reward: 300e6, progress: (ps, g) => [visited(g, 'vorago'), 1] },
+  { id: 'mistpearl', minCore: 20500, title: 'Perlen im Dunst', text: 'Baue 20 Nebelperlen ab – auf Vorago ab 2.600 m.', reward: 350e6, progress: (ps) => [Math.min(20, ps.stats.mined?.mistpearl || 0), 20] },
+  { id: 'larimar', minCore: 20500, title: 'Stilles Wasser', text: 'Baue 30 Larimare ab – auf Vorago ab 9.000 m.', reward: 420e6, progress: (ps) => [Math.min(30, ps.stats.mined?.larimar || 0), 30] },
+  { id: 'coat39', minCore: 20500, title: 'Sternenstaub', text: 'Tragt alle 39 Beschichtungen auf.', reward: 600e6, progress: (ps, g) => [Math.min(39, coat(g)), 39] },
 ];
 export const QUEST_BY_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
 /** Gibt es den Auftrag in dieser Welt? (tiefe Aufträge nur bei tiefem Kern) */
@@ -334,7 +340,7 @@ export class AchievementTracker {
     u(RESEARCH.every((r) => g.state.research?.[r.id] || (r.tier >= 4 && !deepWorld)), 'research_all');
     // Planeten (Teamleistung)
     // erst nach der Landung: Freigeschaltet ist der Planet schon mitten im Flug
-    if (!g.rocket?.flying) for (const p of ['ignis', 'glacius', 'nexaris']) u(g.state.planets?.unlocked?.includes(p), 'planet_' + p);
+    if (!g.rocket?.flying) for (const p of ['ignis', 'glacius', 'nexaris', 'vorago']) u(g.state.planets?.unlocked?.includes(p), 'planet_' + p);
     // Schmelzofen (Teamleistung)
     u((g.state.stats.bars || 0) >= 1, 'smelt');
     u((g.state.stats.bars || 0) >= 100, 'bars_100');

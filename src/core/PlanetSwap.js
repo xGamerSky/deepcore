@@ -16,6 +16,7 @@ import { Weather } from '../world/Weather.js';
 import { Ambience } from '../world/Ambience.js';
 import { SiteFx } from '../world/SiteFx.js';
 import { DeepFx } from '../world/deep/DeepFx.js';
+import { AbyssFx } from '../world/AbyssFx.js';
 import { EventsFx } from '../world/EventsFx.js';
 import { WorldFx } from '../world/WorldFx.js';
 import { ReturnPortal } from '../world/ReturnPortal.js';
@@ -24,7 +25,7 @@ import { Pings } from '../ui/Pings.js';
 /** Fenster, die zu einer Maschine oder zum Gelände des alten Planeten gehören */
 const LOCAL_PANELS = new Set(['map', 'machine', 'chest', 'sorter', 'shop', 'sell', 'storage', 'trader', 'resident', 'station', 'folk', 'showcase', 'finds']);
 /** Teile, die ihren Planeten beim Anlegen kennenlernen: einfach neu anlegen */
-const PARTS = { drops: ItemDrops, falling: FallingBlocks, animals: Animals, fish: Fish, weather: Weather, ambience: Ambience, siteFx: SiteFx, deepFx: DeepFx, eventsFx: EventsFx, worldFx: WorldFx, portal: ReturnPortal, pings: Pings };
+const PARTS = { drops: ItemDrops, falling: FallingBlocks, animals: Animals, fish: Fish, weather: Weather, ambience: Ambience, siteFx: SiteFx, deepFx: DeepFx, abyssFx: AbyssFx, eventsFx: EventsFx, worldFx: WorldFx, portal: ReturnPortal, pings: Pings };
 
 /** Himmel, Gebäude und Farben des Planeten, auf dem state gerade steht (auch beim Spielstart) */
 export function setPlanetLook(g) {

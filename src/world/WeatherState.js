@@ -61,6 +61,14 @@ const NEXT = {
     xenostorm: [['rain', 3], ['cloudy', 2]],
     fog: [['clear', 2], ['cloudy', 2]],
   },
+  vorago: {
+    clear: [['clear', 3], ['cloudy', 3], ['fog', 2]],
+    cloudy: [['clear', 3], ['rain', 2], ['fog', 2], ['gale', 1]],
+    rain: [['cloudy', 3], ['rain', 1], ['storm', 1]],
+    storm: [['rain', 3], ['cloudy', 1]],
+    gale: [['cloudy', 3], ['clear', 1]],
+    fog: [['clear', 2], ['cloudy', 2]],
+  },
 };
 const DUR = {
   clear: [240, 600],

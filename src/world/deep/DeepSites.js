@@ -249,6 +249,7 @@ export const HEARTS = {
   ignis: { moat: 'lava', bank: 'magmarock', gem: ['crystal_amber', 'crystal_red', 'crystal_amber'], pair: ['crystal_red', 'crystal_amber'], light: [[1, 0.5, 0.25], [1, 0.75, 0.3]], mood: [0.72, '#ffd0a8', '#38130a', 0.0105] },
   glacius: { moat: 'water', bank: 'blueice', floe: 'ice', gem: ['crystal_white', 'crystal_blue', 'crystal_white'], pair: ['crystal_blue', 'crystal_white'], light: [[0.6, 0.82, 1], [0.85, 0.95, 1]], mood: [0.78, '#dcefff', '#12304c', 0.0095] },
   nexaris: { moat: 'water', bank: 'glowmoss', gem: ['crystal_white', 'crystal_violet', 'crystal_pink'], pair: ['crystal_violet', 'crystal_green'], light: [[0.8, 0.5, 1], [0.5, 1, 0.6]], mood: [0.74, '#ecd2ff', '#26123c', 0.0105] },
+  vorago: { moat: 'water', bank: 'starmoss', gem: ['crystal_white', 'crystal_teal', 'crystal_white'], pair: ['crystal_blue', 'crystal_amber'], light: [[0.7, 1, 0.95], [0.75, 0.7, 1]], mood: [0.78, '#d0fff2', '#0a3a34', 0.0095] },
 };
 
 function heart(t) {

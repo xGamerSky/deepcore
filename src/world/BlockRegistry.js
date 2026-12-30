@@ -298,10 +298,12 @@ for (const f of Object.values(FLUID_TYPES)) {
  */
 // prettier-ignore
 const PLANET_ROCK = { ash: 16, scoria: 17, magmarock: 18, tuff: 21, magmatite: 22, embermantle: 23, permafrost: 28, blueice: 31, saltrock: 32,
-  cryoslate: 33, hpice: 35, xenosoil: 37, voidstone: 38, lumenrock: 40, mycelrock: 41, resonite: 42, plasmarock: 43 };
+  cryoslate: 33, hpice: 35, xenosoil: 37, voidstone: 38, lumenrock: 40, mycelrock: 41, resonite: 42, plasmarock: 43,
+  rimmoss: 45, rimearth: 45, rimstone: 46, rootrock: 47, mistrock: 48, cupstone: 49, stillrock: 50, bellrock: 51, starrock: 52 };
 // prettier-ignore
 const PLANET_ORE = { sulfur: 16, ruby: 18, cobalt: 19, fireopal: 21, manganese: 22, frostcrystal: 27, sapphire: 29, methane: 31, potash: 32, borax: 32,
-  aquamarine: 33, nexium: 37, plasmaore: 39, glowcrystal: 40, sporecap: 41, resocrystal: 42, meteoriron: 42, plasmavein: 43 };
+  aquamarine: 33, nexium: 37, plasmaore: 39, glowcrystal: 40, sporecap: 41, resocrystal: 42, meteoriron: 42, plasmavein: 43,
+  sunstone: 46, rootamber: 47, verdelite: 47, mistpearl: 48, kunzite: 49, larimar: 50, bellore: 51, starshard: 52, nightopal: 52 };
 const byHardness = (start, hard) => Number((start * Math.pow(1.06, hard - 15)).toPrecision(2));
 const planetValue = (key) => (PLANET_ROCK[key] ? byHardness(1200, PLANET_ROCK[key]) : PLANET_ORE[key] ? byHardness(13000, PLANET_ORE[key]) : 0);
 

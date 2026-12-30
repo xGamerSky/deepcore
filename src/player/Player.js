@@ -238,7 +238,7 @@ export class Player {
     const [fx, fz] = input.moveAxes();
     const sprint = input.isDown('ShiftLeft') || input.isDown('ShiftRight');
     // slow: von außen gebremst (Kälte im Abenteuermodus)
-    const fluidSlow = (this.inFluid === 2 ? 0.4 : this.inFluid === 1 ? 0.6 : 1) * (this.slow || 1);
+    const fluidSlow = (this.inFluid === 2 ? 0.4 : this.inFluid === 1 ? 0.6 : 1) * (this.slow || 1) * (this.curse || 1);
     // back, steady: im Kampf rückwärts langsamer und beim Zuschlagen kein Sprint (Abenteuermodus)
     const speed = (sprint && !this.steady ? cfg.sprintSpeed : cfg.walkSpeed) * fluidSlow * (1 + ((this.back || 1) - 1) * Math.max(0, -fz));
     const sin = Math.sin(this.yaw),
@@ -352,6 +352,8 @@ export class Player {
       }
       this.vel.y -= cfg.gravity * dt;
       if (this.vel.y < -55) this.vel.y = -55;
+      // Aufwind im Abgrund von Vorago: Man segelt hinab, statt zu stürzen
+      if (this.updraft && this.vel.y < -this.updraft) this.vel.y += (-this.updraft - this.vel.y) * Math.min(1, dt * 5);
     }
 
     // In Teilschritten bewegen (verhindert Tunneln bei hohen Geschwindigkeiten)
@@ -372,7 +374,8 @@ export class Player {
     this.bob += moving ? dt * (sprint ? 13 : 9) : 0;
     const bobY = moving ? Math.sin(this.bob) * 0.045 : 0;
     this.camera.position.set(this.pos.x, this.pos.y + cfg.eye - this.eyeOffset + bobY, this.pos.z);
-    this.camera.rotation.set(this.pitch, this.yaw, 0);
+    // sway: Schwindel durch den Fluch des Abgrunds, sonst 0
+    this.camera.rotation.set(this.pitch, this.yaw + (this.swayYaw || 0), this.sway || 0);
   }
 
   moveStep(dt, wasGround) {

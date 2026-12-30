@@ -14,6 +14,7 @@ const LOOKS = {
   ignis: { kind: 1, air: [1.0, 0.42, 0.2], haze: 0.8, clouds: 0.55, cloudCol: [0.42, 0.34, 0.31], relief: 1.3, tilt: 0.15, start: 0.4 },
   glacius: { kind: 2, air: [0.5, 0.82, 1.0], haze: 0.9, clouds: 0.5, cloudCol: [0.96, 0.98, 1], relief: 1.0, tilt: 0.5, start: 2.2 },
   nexaris: { kind: 3, air: [0.72, 0.42, 1.0], haze: 1, clouds: 0.45, cloudCol: [0.85, 0.7, 1], relief: 1.1, tilt: 0.3, start: 0.9, ring: true },
+  vorago: { kind: 4, air: [0.42, 0.9, 0.82], haze: 1, clouds: 0.75, cloudCol: [0.96, 1, 0.98], relief: 1.1, tilt: 0.12, start: 0 },
 };
 export const planetLook = (key) => LOOKS[key] || LOOKS.terra;
 
@@ -53,17 +54,23 @@ vec3 dirAt(vec2 uv) {
   return vec3(cos(la) * cos(lo), sin(la), cos(la) * sin(lo));
 }
 vec3 warp(vec3 p, float f, float a) { return p + (vec3(fbm4(p * f), fbm4(p * f + 19.0), fbm4(p * f + 43.0)) - 0.47) * a; }
+// Vorago: Winkel zur Mitte des Abgrunds, am Rand leicht ausgefranst
+float pit(vec3 d) { return acos(clamp(dot(d, normalize(vec3(-0.35, 0.3, -0.89))), -1.0, 1.0)) + (fbm4(d * 9.0) - 0.47) * 0.05; }
 // Höhe der Landschaft (Meer bzw. Tiefland liegt unter 0)
 float height(vec3 d) {
   if (kind < 0.5) return fbm(warp(d, 1.6, 0.9) * 1.75 + 3.4) - 0.5;
   if (kind < 1.5) { float r = fbm(warp(d, 2.0, 0.7) * 2.6 + 8.0) - 0.47; return r + 0.12 * (0.5 - abs(fbm4(d * 6.0) - 0.47) * 3.0); }
   if (kind < 2.5) return (fbm(warp(d, 2.2, 0.5) * 2.4 + 21.0) - 0.47) * 0.8;
-  return fbm(warp(d, 1.4, 1.3) * 2.2 + 33.0) - 0.47;
+  if (kind < 3.5) return fbm(warp(d, 1.4, 1.3) * 2.2 + 33.0) - 0.47;
+  // Vorago: um den Abgrund herum steigt das Land an, darin fällt es ins Bodenlose
+  float a = pit(d);
+  return mix(fbm(warp(d, 1.7, 0.8) * 2.0 + 51.0) - 0.49, 0.16, smoothstep(0.62, 0.3, a)) - 0.9 * smoothstep(0.235, 0.17, a);
 }
 float lines(vec3 d) {
   if (kind < 0.5) return 0.0;
   if (kind < 1.5) return veins(d * 3.1 + 5.0, 0.035);
   if (kind < 2.5) return veins(d * 2.3 + 2.0, 0.022);
+  if (kind > 3.5) return 0.0;
   return veins(d * 2.7 + 9.0, 0.026);
 }
 void main() {
@@ -99,6 +106,20 @@ void main() {
       col = mix(col, vec3(0.62, 0.76, 0.88), smoothstep(0.08, 0.2, wide + fine * 0.4) * 0.6);
       col = mix(col, vec3(0.12, 0.3, 0.46), line * 0.75);
       gloss = 0.45 * (1.0 - smoothstep(-0.13, 0.03, h));
+    } else if (kind > 3.5) {
+      // Vorago: türkises Meer, grüne Hochländer, Terrassenringe hinab ins Schwarze
+      float a = pit(d), shore = smoothstep(-0.004, 0.006, h);
+      vec3 sea = mix(vec3(0.01, 0.12, 0.17), vec3(0.06, 0.46, 0.44), pow(smoothstep(-0.12, 0.0, h), 2.0));
+      vec3 land = mix(vec3(0.14, 0.31, 0.12), vec3(0.5, 0.55, 0.26), clamp(0.5 + fine * 3.0, 0.0, 1.0));
+      land = mix(land, vec3(0.66, 0.56, 0.4), smoothstep(0.06, 0.17, wide + fine * 0.6));
+      col = mix(sea, land * (0.95 + fine), max(shore, smoothstep(0.4, 0.3, a)));
+      col = mix(col, vec3(0.74, 0.64, 0.48) * (0.9 + fine), smoothstep(0.32, 0.25, a));
+      float deep = smoothstep(0.24, 0.0, a), steps = floor(deep * 7.0) / 7.0;
+      vec3 hole = mix(vec3(0.34, 0.42, 0.24), vec3(0.42, 0.24, 0.36), smoothstep(0.1, 0.4, steps));
+      hole = mix(hole, vec3(0.05, 0.22, 0.28), smoothstep(0.4, 0.62, steps)) * (1.0 - steps) * (0.75 + fine);
+      hole = mix(hole, vec3(0.004, 0.006, 0.016), smoothstep(0.55, 0.85, deep));
+      col = mix(col, hole, smoothstep(0.235, 0.215, a));
+      gloss = (1.0 - shore) * step(0.3, a);
     } else {
       // Nexaris: violette Ebenen in Schlieren, dunkle Becken, helle Kristallfelder
       float band = fbm(warp(d * vec3(1.0, 2.6, 1.0), 1.5, 1.6) * 1.8 + 12.0) - 0.47;
@@ -118,8 +139,15 @@ void main() {
     vec3 q = warp(d * vec3(1.0, 1.7, 1.0), 1.5, 1.5);
     float cl = fbm(q * 2.4 + 71.0) + (fbm4(d * 1.3 + 90.0) - 0.47) * 0.7;
     cl = smoothstep(0.47, 0.75, cl);
+    if (kind > 3.5) {
+      // Wolken drehen sich in Spiralarmen um den Abgrund und stürzen am Rand hinein
+      float a = pit(d); vec3 c0 = normalize(vec3(-0.35, 0.3, -0.89)), u = normalize(cross(c0, vec3(0.0, 1.0, 0.0))), v = cross(c0, u);
+      float arm = sin(atan(dot(d, v), dot(d, u)) * 3.0 + a * 22.0 + fbm4(d * 6.0) * 3.0) * 0.5 + 0.5;
+      cl = mix(cl, arm * smoothstep(0.17, 0.3, a) * (0.55 + 0.6 * fbm(d * 16.0)), smoothstep(0.62, 0.36, a));
+    }
     float glow = 0.0;
     if (kind > 0.5 && kind < 1.5) glow = max(line * line * smoothstep(0.2, -0.06, h), smoothstep(-0.1, -0.19, h + (fbm(d * 12.0) - 0.48) * 0.2));
+    else if (kind > 3.5) { float a = pit(d); glow = smoothstep(0.24, 0.05, a) * smoothstep(0.62, 0.8, fbm(d * 60.0) + 0.12) + 0.5 * smoothstep(0.06, 0.0, a); }
     else if (kind > 2.5) glow = line * line * smoothstep(-0.02, 0.14, fbm4(d * 2.0 + 5.0) - 0.42);
     else if (kind > 1.5) glow = smoothstep(0.1, 0.0, abs(lat - 0.86 + (fbm4(d * 3.0) - 0.47) * 0.22)) * fbm(d * vec3(9.0, 2.0, 9.0));
     gl_FragColor = vec4(clamp(slope * 0.5 + 0.5, 0.0, 1.0), cl, clamp(glow, 0.0, 1.0));
@@ -210,7 +238,8 @@ void main() {
   if (kind > 0.5 && kind < 1.5) {
     float pulse = 0.85 + 0.3 * texture2D(noiseTex, uv * vec2(6.0, 3.0) + time * 0.004).r;
     col += (vec3(1.0, 0.16, 0.02) * g + vec3(0.9, 0.55, 0.12) * g * g * g) * 1.15 * pulse * (1.0 - cl * 0.75);
-  } else if (kind > 2.5) col += mix(vec3(0.75, 0.25, 1.0), vec3(0.25, 0.85, 1.0), fine.r) * g * (0.35 + 0.75 * (1.0 - day)) * (1.0 - cl * 0.5);
+  } else if (kind > 3.5) col += vec3(0.35, 1.0, 0.85) * g * (0.3 + 0.5 * (1.0 - day)) * (1.0 - cl);
+  else if (kind > 2.5) col += mix(vec3(0.75, 0.25, 1.0), vec3(0.25, 0.85, 1.0), fine.r) * g * (0.35 + 0.75 * (1.0 - day)) * (1.0 - cl * 0.5);
   else if (kind > 1.5) col += vec3(0.15, 0.95, 0.65) * g * (1.0 - day) * (0.5 + texture2D(noiseTex, vec2(uv.x * 14.0 + time * 0.01, uv.y)).r) * 0.8;
   // Lufthülle: am Rand wird der Weg durch die Luft länger
   float rim = 1.0 - max(dot(N, -V), 0.0);

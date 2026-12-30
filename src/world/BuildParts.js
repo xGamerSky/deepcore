@@ -268,3 +268,60 @@ export const PART_MASONRY = [
 /** Körper der Riesenkristalle: unsichtbar, aber fest. Gezeichnet werden sie glatt (deep/CrystalView.js) */
 for (const [key, drop, c] of [['bigcrystal', 'crystal_violet', '#a07cff'], ['bigcrystal_rose', 'crystal_pink', '#ff9ae0']])
   part(key, 'Riesenkristall', 'rock', 3, 1, 12, c, { shape: 'furniture', drop, tiles: [{ t: 'diamond', c }], boxes: [], hit: [[0, 0, 0, 1, 1, 1]] });
+
+// ------------------------------------------------------------------ Vorago, der Planet mit dem Abgrund (seit 0.18)
+// prettier-ignore
+for (const [key, name, type, hp, tier, value, color, tex, tint, extra] of [
+  ['rimmoss',    'Kragenmoos',      'soil', 2,     2,  6,     '#7fae58', 'grass',      '#86b65c'],
+  ['rimearth',   'Kragenerde',      'soil', 2,     2,  6,     '#8a6a4c', 'dirt',       '#e0c0a0'],
+  ['rimstone',   'Kragenfels',      'rock', 9000,  14, 1200,  '#cdb894', 'limestone',  '#cdb894'],
+  ['rootrock',   'Wurzelgestein',   'rock', 9000,  14, 1200,  '#7d8a56', 'tuff',       '#a2b878'],
+  ['mistrock',   'Dunstfels',       'rock', 9000,  14, 1200,  '#9fb4c2', 'gneiss',     '#cfe4f2'],
+  ['cupstone',   'Kelchstein',      'rock', 9000,  14, 1200,  '#d79aa6', 'limestone',  '#dc9cab'],
+  ['stillrock',  'Stillstein',      'rock', 9000,  14, 1200,  '#6fb6bd', 'resonite',   '#86c6cc'],
+  ['bellrock',   'Glockenstein',    'rock', 9000,  14, 1200,  '#c79a52', 'pegmatite',  '#e0b87a'],
+  ['starrock',   'Sternenfels',     'rock', 9000,  14, 1200,  '#3b3f78', 'cryoslate',  '#8488d8'],
+  ['cupmoss',    'Kelchmoos',       'soil', 2,     2,  8,     '#e88fb4', 'grass',      '#e893b8'],
+  ['stillmoss',  'Stillmoos',       'soil', 2,     2,  8,     '#58c0b8', 'grass',      '#62cfc6'],
+  ['bellmoss',   'Goldmoos',        'soil', 2,     2,  8,     '#d8b04e', 'grass',      '#e0b956'],
+  ['starmoss',   'Sternmoos',       'soil', 2,     2,  8,     '#6a62d0', 'grass',      '#7a72e0'],
+  ['sunstone',   'Sonnenstein',     'ore',  9200,  14, 14000, '#ff9a4a', 'fireopal',   '#ffd9a8'],
+  ['rootamber',  'Wurzelharz',      'ore',  9200,  14, 14000, '#e0a030', 'amber',      '#ffe0a0'],
+  ['verdelite',  'Verdelith',       'ore',  9200,  14, 14000, '#4fc08a', 'emerald',    '#d8ffe8'],
+  ['mistpearl',  'Nebelperle',      'ore',  9200,  14, 14000, '#e6eef6', 'borax',      '#dcecff'],
+  ['kunzite',    'Kunzit',          'ore',  9200,  14, 14000, '#ff8fc8', 'potash',     '#ffb4e0'],
+  ['larimar',    'Larimar',         'ore',  9200,  14, 14000, '#5fd0e8', 'aquamarine', '#b4f4ff'],
+  ['bellore',    'Glockenerz',      'ore',  9200,  14, 14000, '#e8b048', 'gold',       '#ffd090', { metal: true }],
+  ['starshard',  'Sternsplitter',   'ore',  9200,  14, 14000, '#aab4ff', 'diamond',    '#b0b8ff', { glow: true }],
+  ['nightopal',  'Nachtopal',       'ore',  9200,  14, 14000, '#8a5cf0', 'sporecap',   '#c8b4ff', { glow: true }],
+])
+  part(key, name, type, hp, tier, value, color, { spot: color, tiles: [{ t: tex, c: tint }], ...extra });
+/** Pflanzen des Abgrunds: leuchtende Blüten und was von der Decke hängt */
+part('lanternbloom', 'Laternenblume', 'plant', 0.1, 1, 4, '#ffd27a', {
+  shape: 'plant', tiles: [{ t: 'snow', c: '#ffb52e' }, { t: 'leaf', c: '#5f9a4e' }],
+  boxes: [[0.47, 0, 0.47, 0.53, 0.7, 0.53, 1], [0.47, 0.66, 0.36, 0.53, 0.72, 0.5, 1], [0.38, 0.36, 0.22, 0.62, 0.64, 0.46, 0], [0.42, 0.3, 0.26, 0.58, 0.36, 0.42, 0], [0.24, 0, 0.6, 0.3, 0.34, 0.66, 1], [0.18, 0.3, 0.54, 0.36, 0.46, 0.72, 0], [0.56, 0, 0.6, 0.8, 0.06, 0.8, 1]],
+});
+part('skychalice', 'Himmelskelch', 'plant', 0.1, 1, 4, '#ffb0d8', {
+  shape: 'plant', tiles: [{ t: 'snow', c: '#ff86c2' }, { t: 'leaf', c: '#6aa884' }],
+  boxes: [[0.46, 0, 0.46, 0.54, 0.4, 0.54, 1], [0.36, 0.4, 0.36, 0.64, 0.48, 0.64, 0], [0.28, 0.48, 0.28, 0.72, 0.56, 0.72, 0], [0.24, 0.56, 0.24, 0.32, 0.72, 0.76, 0], [0.68, 0.56, 0.24, 0.76, 0.72, 0.76, 0], [0.32, 0.56, 0.24, 0.68, 0.72, 0.32, 0], [0.32, 0.56, 0.68, 0.68, 0.72, 0.76, 0], [0.12, 0, 0.3, 0.4, 0.08, 0.5, 1]],
+});
+part('starlichen', 'Sternflechte', 'plant', 0.1, 1, 4, '#9fb0ff', {
+  shape: 'plant', tiles: [{ t: 'snow', c: '#8ea6ff' }, { t: 'leaf', c: '#4a4a98' }],
+  boxes: [[0.1, 0, 0.1, 0.9, 0.04, 0.9, 1], [0.2, 0.04, 0.2, 0.32, 0.24, 0.32, 0], [0.6, 0.04, 0.24, 0.74, 0.16, 0.38, 0], [0.34, 0.04, 0.6, 0.46, 0.34, 0.72, 0], [0.7, 0.04, 0.68, 0.8, 0.22, 0.78, 0], [0.48, 0.04, 0.42, 0.56, 0.12, 0.5, 0]],
+});
+part('dangleroot', 'Hängewurzel', 'plant', 0.1, 1, 3, '#8a7048', {
+  shape: 'plant', tiles: [{ t: 'log_side', c: '#cdb088' }, { t: 'leaf', c: '#7fae58' }],
+  boxes: [[0.45, 0, 0.45, 0.55, 1, 0.55, 0], [0.24, 0.3, 0.6, 0.3, 1, 0.66, 0], [0.66, 0.5, 0.28, 0.72, 1, 0.34, 0], [0.34, 0.12, 0.38, 0.5, 0.24, 0.52, 1], [0.54, 0.6, 0.5, 0.7, 0.72, 0.64, 1]],
+});
+/** Relikte: Fundstücke eines vergessenen Volkes, je Ring eine Art. Sie liegen selten auf den Terrassen. */
+const PLINTH = [0.18, 0, 0.18, 0.82, 0.14, 0.82, 1];
+// prettier-ignore
+export const RELICS = [
+  ['relic_compass', 'Relikt: Kompass ohne Nadel',  5e5,  '#e2b84a', ['goldblock', 'stonebrick', { t: 'diamond', c: '#8fe6ff' }], [[0.26, 0.2, 0.42, 0.74, 0.28, 0.58], [0.26, 0.72, 0.42, 0.74, 0.8, 0.58], [0.2, 0.26, 0.42, 0.28, 0.74, 0.58], [0.72, 0.26, 0.42, 0.8, 0.74, 0.58], [0.42, 0.42, 0.42, 0.58, 0.58, 0.58, 2]]],
+  ['relic_seed',    'Relikt: Ewiger Keimling',     8e5,  '#8fe07a', [{ t: 'leaf', c: '#8fe07a' }, 'stonebrick', { t: 'diamond', c: '#c8ffb0' }], [[0.36, 0.14, 0.36, 0.64, 0.46, 0.64, 2], [0.46, 0.46, 0.46, 0.54, 0.7, 0.54], [0.54, 0.62, 0.44, 0.8, 0.7, 0.56], [0.22, 0.54, 0.44, 0.46, 0.62, 0.56]]],
+  ['relic_prism',   'Relikt: Nebelprisma',         1.2e6, '#dcecff', [{ t: 'diamond', c: '#e8f2ff' }, 'stonebrick'], [[0.32, 0.24, 0.32, 0.68, 0.44, 0.68], [0.38, 0.44, 0.38, 0.62, 0.66, 0.62], [0.44, 0.66, 0.44, 0.56, 0.84, 0.56], [0.42, 0.14, 0.42, 0.58, 0.24, 0.58]]],
+  ['relic_cup',     'Relikt: Kelch der Gärtner',   1.8e6, '#ff9ccc', [{ t: 'marble', c: '#ffb4d8' }, 'stonebrick', { t: 'diamond', c: '#9fe8ff' }], [[0.44, 0.14, 0.44, 0.56, 0.42, 0.56], [0.3, 0.42, 0.3, 0.7, 0.5, 0.7], [0.24, 0.5, 0.24, 0.32, 0.78, 0.76], [0.68, 0.5, 0.24, 0.76, 0.78, 0.76], [0.32, 0.5, 0.24, 0.68, 0.78, 0.32], [0.32, 0.5, 0.68, 0.68, 0.78, 0.76], [0.32, 0.5, 0.32, 0.68, 0.7, 0.68, 2]]],
+  ['relic_mirror',  'Relikt: Spiegel der Stille',  2.6e6, '#6fd8e0', [{ t: 'goldblock', c: '#bfe8e8' }, 'stonebrick', { t: 'diamond', c: '#a8f8ff' }], [[0.24, 0.14, 0.44, 0.32, 0.9, 0.56], [0.68, 0.14, 0.44, 0.76, 0.9, 0.56], [0.32, 0.82, 0.44, 0.68, 0.9, 0.56], [0.32, 0.14, 0.44, 0.68, 0.22, 0.56], [0.32, 0.22, 0.48, 0.68, 0.82, 0.52, 2]]],
+  ['relic_bell',    'Relikt: Stumme Glocke',       3.8e6, '#ffcf5a', ['goldblock', 'stonebrick', 'metal_dark'], [[0.42, 0.8, 0.42, 0.58, 0.9, 0.58, 2], [0.36, 0.62, 0.36, 0.64, 0.8, 0.64], [0.3, 0.38, 0.3, 0.7, 0.62, 0.7], [0.24, 0.26, 0.24, 0.76, 0.38, 0.76], [0.45, 0.16, 0.45, 0.55, 0.26, 0.55, 2]]],
+  ['relic_star',    'Relikt: Gefangener Stern',    5.5e6, '#c4ccff', [{ t: 'diamond', c: '#d8deff' }, 'stonebrick', 'metal_dark'], [[0.4, 0.38, 0.4, 0.6, 0.72, 0.6], [0.3, 0.46, 0.4, 0.7, 0.64, 0.6], [0.4, 0.46, 0.3, 0.6, 0.64, 0.7], [0.22, 0.14, 0.22, 0.28, 0.9, 0.28, 2], [0.72, 0.14, 0.72, 0.78, 0.9, 0.78, 2], [0.72, 0.14, 0.22, 0.78, 0.9, 0.28, 2], [0.22, 0.14, 0.72, 0.28, 0.9, 0.78, 2], [0.22, 0.86, 0.22, 0.78, 0.92, 0.78, 2]]],
+].map(([key, name, value, color, tiles, boxes]) => (part(key, name, 'rock', 2, 1, value, color, { shape: 'furniture', tiles, boxes: [PLINTH, ...boxes] }), key));

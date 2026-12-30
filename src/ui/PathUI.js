@@ -1,5 +1,5 @@
 /**
- * Wegkarte (Menü → Weg, Taste [N]): alle 44 Schichten der vier Planeten in der Reihenfolge ihrer Härte,
+ * Wegkarte (Menü → Weg, Taste [N]): alle Schichten der fünf Planeten in der Reihenfolge ihrer Härte,
  * eigener Stand und der nächste Schritt mit fehlendem Material.
  */
 import { PLANETS } from '../progression/PlanetManager.js';

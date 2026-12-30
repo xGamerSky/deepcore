@@ -51,6 +51,10 @@ export const BIOMES = [
   // Seit 0.10 (nur Welten mit meta.gen >= 4)
   { id: 'bamboo_forest', name: 'Bambuswald', ground: '#6fae3e', trees: [['bamboo', 8], ['cherry', 1]], density: 0.6, bush: 'leaves_bamboo', rocks: 0.3 },
   { id: 'mushroom_forest', name: 'Pilzwald', ground: '#6a3f8f', trees: [['mushroom', 4], ['jacaranda', 1]], density: 0.4, bush: null, rocks: 0.2, surface: ['mycel', 'xenosoil', 'mycel'] },
+  // Vorago (seit 0.18)
+  { id: 'rim_meadow', name: 'Kragenwiese', ground: '#8fb866', trees: [['cherry', 1], ['magnolia', 1]], density: 0.05, bush: 'leaves_cherry', rocks: 0.3, surface: ['rimmoss', 'rimearth', 'rimearth'] },
+  { id: 'rim_forest', name: 'Kragenwald', ground: '#6f9a4e', trees: [['willow', 2], ['jacaranda', 1]], density: 0.35, bush: 'leaves_jacaranda', rocks: 0.3, surface: ['rimmoss', 'rimearth', 'rimearth'] },
+  { id: 'rim_steps', name: 'Kahle Stufen', ground: '#c4ae88', trees: [['dead', 1]], density: 0.012, bush: null, rocks: 1, surface: ['rimstone', 'rimstone', 'rimearth'] },
 ];
 /**
  * Ab gen 5 (neue Welten seit 0.10): zusätzliche Baumarten und Bodenpflanzen je Biom.
@@ -106,12 +110,14 @@ const PLANET_BIOMES = {
   ignis: ['ashlands', 'cinder_fields'],
   glacius: ['ice_sheet', 'snowy_taiga'],
   nexaris: ['crystal_plains', 'alien_grove'],
+  vorago: ['rim_meadow', 'rim_forest'],
 };
 /** gen 3: je Planet 2 × 2 Biome nach [warm/kalt][trocken/feucht]; das erste liegt rund um die Basis */
 const PLANET_BIOMES3 = {
   ignis: [['ashlands', 'cinder_fields'], ['sulfur_flats', 'obsidian_fields']],
   glacius: [['ice_sheet', 'snowy_taiga'], ['frozen_tundra', 'glacier']],
   nexaris: [['crystal_plains', 'alien_grove'], ['mushroom_forest', 'alien_grove']],
+  vorago: [['rim_meadow', 'rim_forest'], ['rim_steps', 'rim_forest']],
 };
 
 const TROPICAL = BIOME_BY_ID.tropical.index,
@@ -150,6 +156,8 @@ const GEN6 = {
   crystal_plains:  { surface: ['voidstone', 'xenosoil', 'voidstone'], ground: '#2a1d44' },
   alien_grove:    { trees: [['jacaranda', 1]], bush: 'leaves_jacaranda' },
   mushroom_forest: { trees: [['mushroom', 1]] },
+  rim_meadow:     { flora: { plants: 0.14, mix: [['tallgrass', 6], ['lanternbloom', 2], ['daisy', 2]] } },
+  rim_forest:     { flora: { plants: 0.1, mix: [['fern', 5], ['lanternbloom', 1]] } },
 };
 const BIOMES6 = BIOMES.map((b) => ({ ...b, ...GEN6[b.id] }));
 
@@ -168,6 +176,7 @@ const GROUPS6 = {
   ignis: [[['ashlands']], [['cinder_fields', 'sulfur_flats']], [['obsidian_fields']]],
   glacius: [[['ice_sheet', 'snowy_taiga']], [['glacier']], [['frozen_tundra']]],
   nexaris: [[['alien_grove']], [['crystal_plains']], [['mushroom_forest']]],
+  vorago: [[['rim_meadow']], [['rim_forest']], [['rim_steps']]],
 };
 /** Abstand der Gebiete (m) und Reihenabstand des Sechseck-Rasters */
 const AREA = 340;

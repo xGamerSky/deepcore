@@ -2,7 +2,7 @@
  * Beschichtungen: der gemeinsame Weg durch alle Schichten nach dem letzten Bohrer.
  *
  * Jede Schicht ist genau eine Härtestufe härter als die davor: Terra 1–15, Ignis 16–25,
- * Glacius 26–36, Nexaris 37–44 (Feld `hard` der Schichten). Die Werkzeuge reichen bis Härte 14,
+ * Glacius 26–36, Nexaris 37–44, Vorago 45–53 (Feld `hard` der Schichten). Die Werkzeuge reichen bis Härte 14,
  * jede Beschichtung hebt den Rutil-Fusionsbohrer und voll ausgebaute Abbaumaschinen um eine Stufe an.
  * Bezahlt wird mit den Erzen der Schicht, die man mit der vorherigen Stufe gerade erreicht hat.
  * Der Stand gilt für die ganze Welt und liegt in state.research.coating (wird mit der Forschung verteilt).
@@ -52,6 +52,16 @@ export const COATINGS = [
   C('Sporenpanzer',         { sporecap: 60, plasmaore: 50 }),
   C('Resonanz',             { resocrystal: 55, meteoriron: 55 }),
   C('Plasmaader',           { plasmavein: 60, osmium: 60 }),
+  // Vorago
+  C('Plasmakern',           { xenite: 65, corecrystal: 45 }),
+  C('Sonnenstein',          { sunstone: 40, rimearth: 100 }),
+  C('Kragenkeramik',        { sunstone: 70, rimstone: 120 }),
+  C('Harzverbund',          { rootamber: 50, verdelite: 50 }),
+  C('Perlmutt',             { mistpearl: 60, verdelite: 60 }),
+  C('Kunzitglas',           { kunzite: 60, mistpearl: 60 }),
+  C('Larimarstille',        { larimar: 60, kunzite: 60 }),
+  C('Glockenbronze',        { bellore: 70, larimar: 60 }),
+  C('Sternenstaub',         { starshard: 70, nightopal: 60 }),
 ].map((c, i) => ({ name: c.name, level: i + 1, hard: COAT_BASE + 1 + i, cost: { credits: Math.round(20 * Math.pow(1.06, i)) * 1e6, ...c.mats } }));
 
 /** Höchste Härte, die es gibt */

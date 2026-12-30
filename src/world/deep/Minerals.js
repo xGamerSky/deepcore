@@ -89,7 +89,7 @@ export function mineralSeed(base, tries = 1) {
 export function mineralWorth(f) {
   const m = mineralOf(f.s),
     deep = Math.max(0, f.d || 0) / 1000;
-  return Math.round((900 + 260 * deep ** 2.2) * RARITY[m.rarity].worth * (0.7 + m.grams / 4000) * ({ ignis: 2, glacius: 3, nexaris: 4 }[f.p] || 1));
+  return Math.round((900 + 260 * deep ** 2.2) * RARITY[m.rarity].worth * (0.7 + m.grams / 4000) * ({ ignis: 2, glacius: 3, nexaris: 4, vorago: 5 }[f.p] || 1));
 }
 
 // ------------------------------------------------------------------ Körper

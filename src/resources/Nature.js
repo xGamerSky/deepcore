@@ -9,6 +9,7 @@ export const CATCH = {
   ignis: [['magmafish', 98], ['goldfish', 2]],
   glacius: [['icefish', 98], ['goldfish', 2]],
   nexaris: [['glowfish', 98], ['goldfish', 2]],
+  vorago: [['lanternfish', 60], ['crystalfish', 36], ['goldfish', 4]],
 };
 /** In den Seen der Tiefe beißt etwas ganz anderes (ab DEEP_LAKE m) */
 export const DEEP_LAKE = 2400;

@@ -95,7 +95,7 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 
 const GEAR_GROUPS = [
   { key: 'light', label: 'Licht & Orientierung', keys: ['compass', 'torches', 'lamp', 'scanner', 'echo'] },
   { key: 'climb', label: 'Klettern & Sprengen', keys: ['ladders', 'hook', 'bucket', 'dynamite'] },
-  { key: 'heat', label: 'Schutz vor Hitze, Kälte & Sporen', keys: ['coolsuit', 'coolsuit2', 'ashmask', 'thermosuit', 'sporefilter'] },
+  { key: 'heat', label: 'Schutz vor Hitze, Kälte, Sporen & Fluch', keys: ['coolsuit', 'coolsuit2', 'ashmask', 'thermosuit', 'sporefilter', 'divesuit'] },
   { key: 'nature', label: 'Angeln, Felder & Tiere', keys: ['rod', 'seed_wheat', 'seed_carrot', 'seed_pumpkin', 'feed'] },
   { key: 'logistics', label: 'Bauen, Logistik & Strom', keys: [] }, // alles Übrige
 ];

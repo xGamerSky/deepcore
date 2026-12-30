@@ -131,6 +131,7 @@ export class WorldFx {
       }
       for (const l of this.game.siteFx.lampsNear(pos)) cand.push(l);
       for (const l of this.game.deepFx.lampsNear(pos)) cand.push(l);
+      for (const l of this.game.abyssFx.lampsNear(pos)) cand.push(l);
       for (const l of this.game.chunks.lavaLightsNear(pos, 26)) cand.push(l);
       cand.sort((a, b) => a.d - b.d);
       this.active = cand.slice(0, LIGHTS);

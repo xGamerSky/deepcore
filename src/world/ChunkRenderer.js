@@ -325,7 +325,7 @@ export class ChunkRenderer {
         for (const [dx, dz] of FAR_SUB) {
           const x = cx * CS + dx,
             z = cz * CS + dz;
-          const t = this.world.gen.surfaceTop(x, z),
+          const t = this.world.gen.abyss?.clears(x, z, -6) ? -170 : this.world.gen.surfaceTop(x, z),
             water = t < -1 && this.world.gen.wetAt(x, z);
           const top = (water ? 0 : t + 1) - 0.03,
             bottom = Math.min(-8, top - 40);
@@ -522,6 +522,11 @@ export class ChunkRenderer {
     for (const k of g.sites?.innerChunks?.(playerPos.x, playerPos.y, playerPos.z) || []) next.add(k);
     // Riesenhöhle: ganz zeigen, solange man darin steht
     for (const k of g.deep?.innerChunks(playerPos.x, playerPos.y, playerPos.z) || []) next.add(k);
+    // Abgrund: rundum bis zur anderen Wand und weit hinunter
+    const deepView = Math.max(4, Math.min(7, R.surfaceRadius)),
+      shaft = g.abyss?.innerChunks(playerPos.x, playerPos.y, playerPos.z, deepView) || [];
+    this.shaftY = [-deepView, deepView - 1];
+    for (const k of shaft) next.add(k);
     this.showFar(under < FAR_HIDE_DEPTH);
     if (this.farHidden) this.farAt = '';
     else this.farNext = [pcx, pcz, surfR]; // im nächsten Bild (siehe stepAhead), sonst ruckelt es beim Chunkwechsel
@@ -548,9 +553,9 @@ export class ChunkRenderer {
     // Zähler verlassener Chunks nicht ewig sammeln (nur, wenn kein Worker mehr rechnet)
     if (this.ver.size > 20000 && !this.inFlight && !this.ready.length) this.ver.clear();
     // Bereich für die Sichtprüfung: an der Oberfläche alle geladenen Ebenen, tief unter Tage nur rund um den Spieler
-    this.visR = surfR;
+    this.visR = shaft.length ? Math.max(surfR, 10) : surfR;
     this.visY = [pcy - R.chunksBelow, pcy + R.chunksAbove];
-    if (under < FAR_HIDE_DEPTH + CS * 2)
+    if (under < FAR_HIDE_DEPTH + CS * 2 || shaft.length)
       for (const k of next) {
         const cy = keyToChunk(k)[1];
         if (cy < this.visY[0]) this.visY[0] = cy;

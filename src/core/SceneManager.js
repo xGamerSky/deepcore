@@ -192,7 +192,8 @@ export class SceneManager {
   /** Atmosphäre abhängig von Tiefe, Tageszeit und Flüssigkeit vor den Augen */
   updateAtmosphere(depth, camPos, dt, eyeFluid = 0, lamp = 0, day = this.day, lavaproof = false) {
     this.day = day;
-    const t = clamp((depth - 3) / 25, 0, 1);
+    // skylight: im offenen Schacht (Vorago) reicht das Tageslicht viele Meter hinab
+    const t = this.skylight ? clamp((depth - 25) / this.skylight, 0, 1) : clamp((depth - 3) / 25, 0, 1);
     const L = day.light,
       dusk = day.dusk * (1 - t);
     // Himmels-/Nebelfarbe an der Oberfläche
@@ -218,8 +219,9 @@ export class SceneManager {
     this.hemi.intensity = lerp(lerp(0.24, 0.75, L) * (1 - wc * 0.25) * (1 - storm * 0.22 * L), 0.06, t) + wx.flash * 0.8 * (1 - t);
     this.hemi.diffuse = Color3.Lerp(MOONLIGHT, WHITE, L);
     // Stimmung eines Ortes unter Tage (Dungeons): eigenes Grundlicht und eigener Dunst
-    const mk = (this.moodK = clamp((this.moodK || 0) + (this.mood ? dt : -dt) * 1.4, 0, 1));
+    this.moodK = clamp((this.moodK || 0) + (this.mood ? dt : -dt) * 1.4, 0, 1);
     if (this.mood) this.moodWas = this.mood;
+    const mk = this.moodK * (this.moodWas?.k ?? 1);
     const mood = mk > 0 && this.moodWas;
     if (mood) {
       this.hemi.intensity = lerp(this.hemi.intensity, mood.light, mk);

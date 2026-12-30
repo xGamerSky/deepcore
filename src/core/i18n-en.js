@@ -1409,6 +1409,88 @@ Die Welt wird gespeichert und auf dem neuen Planeten neu geladen. Mitspieler fli
 Ausgangsplanet – Wälder, Wasser, normale Metalle und erste Technologien.|Home planet – forests, water, common metals and first technologies.
 Vulkanplanet – Asche statt Gras, Lavateiche, Schwefel, Rubine und Kobalt.|Volcanic planet – ash instead of grass, lava ponds, sulfur, rubies and cobalt.
 Eisplanet – Schnee, Packeis, Frostkristalle, Lithium und Saphire.|Ice planet – snow, pack ice, frost crystals, lithium and sapphires.
+Kragenmoos|Rim moss
+Kragenerde|Rim soil
+Kragenfels|Rimstone
+Wurzelgestein|Rootrock
+Dunstfels|Mistrock
+Kelchstein|Chalice stone
+Stillstein|Stillstone
+Glockenstein|Bellstone
+Sternenfels|Starrock
+Kelchmoos|Chalice moss
+Stillmoos|Still moss
+Goldmoos|Golden moss
+Sternmoos|Star moss
+Sonnenstein|Sunstone
+Wurzelharz|Root amber
+Verdelith|Verdelite
+Nebelperle|Mist pearl
+Kunzit|Kunzite
+Larimar|Larimar
+Glockenerz|Bell ore
+Sternsplitter|Star shard
+Nachtopal|Night opal
+Laternenblume|Lantern bloom
+Himmelskelch|Sky chalice
+Sternflechte|Star lichen
+Hängewurzel|Hanging root
+Relikt: Kompass ohne Nadel|Relic: Compass without a needle
+Relikt: Ewiger Keimling|Relic: Eternal seedling
+Relikt: Nebelprisma|Relic: Mist prism
+Relikt: Kelch der Gärtner|Relic: Gardeners' chalice
+Relikt: Spiegel der Stille|Relic: Mirror of stillness
+Relikt: Stumme Glocke|Relic: Silent bell
+Relikt: Gefangener Stern|Relic: Captive star
+Kragenboden|Rim ground
+Der Kragen|The Rim
+Hängewald|Hanging Forest
+Dunststufen|Mist Steps
+Kelchgärten|Chalice Gardens
+Stilles Wasser|Still Waters
+Glockengrund|Bell Deep
+Sternengrund|Star Deep
+Kragenwiese|Rim meadow
+Kragenwald|Rim forest
+Kahle Stufen|Bare steps
+Plasmakern|Plasma core
+Kragenkeramik|Rim ceramic
+Harzverbund|Resin composite
+Perlmutt|Mother-of-pearl
+Kunzitglas|Kunzite glass
+Larimarstille|Larimar calm
+Glockenbronze|Bell bronze
+Sternenstaub|Stardust
+Tiefenanzug|Dive suit
+Druckanzug für den Abgrund von Vorago: Du darfst deutlich schneller aufsteigen, und der Fluch trifft dich nur noch halb so stark.|Pressure suit for the abyss of Vorago: you can climb much faster, and the curse hits you only half as hard.
+der Fluch des Abgrunds trifft dich jetzt viel schwächer.|the curse of the abyss now hits you much less.
+Schutz vor Hitze, Kälte, Sporen & Fluch|Protection from heat, cold, spores & curse
+Planet mit dem Abgrund – ein offener Schacht bis zum Kern, jeder Ring eine eigene Welt.|Planet of the abyss – an open shaft down to the core, every ring a world of its own.
+Dreißig Schichten|Thirty layers
+Bringt die Beschichtung auf Stufe 30.|Raise the coating to level 30.
+Der Abgrund ruft|The abyss calls
+Fliegt nach Vorago – dort ist das Gestein ab Härte 45.|Fly to Vorago – the rock there starts at hardness 45.
+Perlen im Dunst|Pearls in the mist
+Baue 20 Nebelperlen ab – auf Vorago ab 2.600 m.|Mine 20 mist pearls – on Vorago from 2,600 m.
+Baue 30 Larimare ab – auf Vorago ab 9.000 m.|Mine 30 larimar – on Vorago from 9,000 m.
+Tragt alle 39 Beschichtungen auf.|Apply all 39 coatings.
+Am Rand des Abgrunds|At the edge of the abyss
+Landet auf Vorago, dem Planeten mit dem Abgrund.|Land on Vorago, the planet of the abyss.
+Bis zum Grund|To the very bottom
+Erreiche auf Vorago den Grund des Abgrunds.|Reach the bottom of the abyss on Vorago.
+Fluch des Abgrunds|Curse of the abyss
+Es wird besser …|It is getting better …
+Bleib kurz stehen und ruh dich aus|Stop for a moment and rest
+Du gewöhnst dich an die Höhe|You are adjusting to the height
+Du steigst zu schnell auf|You are climbing too fast
+Grund des Abgrunds|Bottom of the abyss
+Randläufer|Rim walker
+Seilgänger|Ropewalker
+Nebeltaucher|Mist diver
+Gartentaucher|Garden diver
+Stillwassertaucher|Stillwater diver
+Glockentaucher|Bell diver
+Sternentaucher|Star diver
 Fremde Welt – violetter Boden, Leerenstein, Nexium und Plasmakristalle.|Alien world – violet soil, voidstone, nexium and plasma crystals.
 
 Kein Platz im Rucksack.|No room in the backpack.
@@ -3208,6 +3290,9 @@ export const EN_PATTERNS = [
   [/^Gegner: Level (\d+) bis (\d+)$/, 'Enemies: level $1 to $2'],
   [/^In dieses Fenster passen höchstens (\d+) %\.$/, 'This window fits at most $1 %.'],
   [/^(\d+) Titel$/, '$1 tracks'],
+  [/^(\d+)\. Ring$/, 'Ring $1'],
+  [/^(\d+\. Ring|Grund des Abgrunds): (.+)$/, (a, b) => `${t(a)}: ${t(b)}`],
+  [/^Neuer Taucherrang: (.+)\. Der Fluch lässt dir jetzt mehr Spielraum\.$/, (a) => `New diver rank: ${t(a)}. The curse now gives you more leeway.`],
   [/^(\d+) Minuten$/, '$1 minutes'],
   [/^Aufträge \((\d+)\)$/, 'Contracts ($1)'],
   [/^Erfüllte Aufträge insgesamt: (\d+)$/, 'Contracts completed in total: $1'],

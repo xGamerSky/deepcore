@@ -3751,3 +3751,15 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 .mineral-rare { color: var(--r); font-weight: 700; }
 .mineral-sort { gap: 6px; margin-bottom: 10px; }
 .mineral-count { font-size: 34px; min-width: 56px; text-align: right; color: var(--accent, #2fdccf); }
+
+/* Fluch des Abgrunds (Vorago) */
+#curse { position: absolute; inset: 0; pointer-events: none; }
+.cu-veil { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 34%, rgba(38, 10, 58, 0.55) 74%, rgba(16, 2, 30, 0.92) 100%); }
+.cu-box { position: absolute; left: 50%; top: 21%; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; opacity: 0; transition: opacity 0.35s; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
+.cu-box.on { opacity: 1; }
+.cu-box b { font-size: 13px; letter-spacing: 0.04em; color: #d9e6ea; }
+.cu-box.hit b { color: #dcb0ff; }
+.cu-box i { width: 220px; height: 6px; border-radius: 3px; background: rgba(8, 14, 20, 0.65); overflow: hidden; }
+.cu-box u { display: block; height: 100%; border-radius: 3px; background: #2fdccf; transition: width 0.2s; }
+.cu-box.hit u { background: #b26bff; }
+.cu-box span { font-size: 13px; color: #c3d2d8; }

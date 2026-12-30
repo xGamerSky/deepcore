@@ -17,6 +17,7 @@
  * "depth" bleibt die Tiefe unter der Grundoberfläche (y = -1); Berge liegen darüber (depth < 0).
  */
 import { Places } from './Places.js';
+import { Abyss } from './Abyss.js';
 import { Deep } from './deep/Deep.js';
 import { Sites, hasSites } from './Sites.js';
 import { AdventureSites } from '../adventure/world/AdventureSites.js';
@@ -31,7 +32,7 @@ import { COAT_BASE, HP_GROWTH } from '../progression/Coatings.js';
 
 const CS = GameConfig.chunkSize;
 /** Böden der Biome auf anderen Planeten (zusätzlich zu den Schichten) */
-const PLANET_GROUND = ['ash', 'scoria', 'basalt', 'obsidian', 'sulfur', 'snow', 'ice', 'permafrost', 'scree', 'xenosoil', 'voidstone', 'mycel'];
+const PLANET_GROUND = ['ash', 'scoria', 'basalt', 'obsidian', 'sulfur', 'snow', 'ice', 'permafrost', 'scree', 'xenosoil', 'voidstone', 'mycel', 'rimmoss', 'rimearth', 'cupmoss', 'stillmoss', 'bellmoss', 'starmoss'];
 /** Baum-Raster (m) und größte seitliche Ausdehnung einer Krone */
 const TREE_CELL = 5;
 const TREE_REACH = 7;
@@ -140,6 +141,8 @@ export class TerrainGenerator {
     };
     /** gen 7: verlassene Minen, Kristallhöhlen, Ruinen */
     this.places = this.genVersion >= 7 ? new Places(this) : null;
+    /** Vorago: der offene Schacht bis zum Kern */
+    this.abyss = planet.key === 'vorago' ? new Abyss(this) : null;
     /** Höhlen und Orte in der Tiefe, nur im Bergbau; opt.deep = ab welcher Tiefe (ältere Welten: unter der tiefsten Grabung) */
     this.deep = !opt.adventure && opt.deep !== undefined && this.genVersion >= 4 ? new Deep(this, opt.deep) : null;
     /** gen 8: Bauwerke und Spuren an der Oberfläche */
@@ -276,7 +279,7 @@ export class TerrainGenerator {
    * Rund um den Startbereich bleibt es trocken.
    */
   pondDepth(x, z) {
-    if (!this.inBounds(x, z)) return 0;
+    if (!this.inBounds(x, z) || this.abyss?.clears(x, z, 20)) return 0;
     const edge = Math.min(this.rim(x, z), this.bandEdge(z), this.plotEdge(x, z), this.baseEdge(x, z) + 4);
     if (edge < 8) return 0;
     if (Math.abs(x) < 16 && z > 6 && z < 90) return 0;
@@ -393,7 +396,7 @@ export class TerrainGenerator {
     o.shore = 1;
     o.canyon = 1;
     o.bank = false;
-    const k = smooth((edge - 76) / 220);
+    const k = smooth((edge - 76) / 220) * (this.abyss ? this.abyss.calm(x, z) : 1);
     if (k <= 0) return o;
     const s = this.seed;
     // Flüsse: gewundene Linien (Höhenlinie eines Rauschfelds) in etwa der Hälfte der Welt
@@ -439,7 +442,7 @@ export class TerrainGenerator {
    * h = kleine Grundhügel (0–2), die am Ufer ebenfalls verschwinden.
    */
   reliefAt(x, z, edge = this.baseEdge(x, z) + 3, h = 0) {
-    const k = smooth((edge - 76) / 220); // Start-Grundstück und Basis bleiben eben
+    const k = smooth((edge - 76) / 220) * (this.abyss ? this.abyss.calm(x, z) : 1); // Start-Grundstück und Basis bleiben eben
     if (k <= 0) return 0;
     const w = this.waterAt(x, z, edge);
     if (w.wet) return w.bed + 1 - h;
@@ -633,6 +636,10 @@ export class TerrainGenerator {
     const ox = cx * CS,
       oy = cy * CS,
       oz = cz * CS;
+    if (this.abyss?.hollow(ox, oy, oz)) {
+      this.abyss.apply(data, ox, oy, oz);
+      return data;
+    }
     // Höhen der Spalten (mit Rand für die Hangneigung)
     const W = CS + 2,
       tops = new Int32Array(W * W),
@@ -670,6 +677,7 @@ export class TerrainGenerator {
     if (oy + CS > Math.min(0, lo - 4) && oy < Math.max(32, hi + 48)) this.addTrees(data, ox, oy, oz);
     if (this.relief && oy + CS > lo && oy <= hi + 2) this.addPlants(data, ox, oy, oz, tops, wets);
     this.places?.apply(data, ox, oy, oz);
+    this.abyss?.apply(data, ox, oy, oz);
     this.deep?.apply(data, ox, oy, oz);
     this.sites?.apply(data, ox, oy, oz);
     return data;
@@ -728,7 +736,7 @@ export class TerrainGenerator {
 
   /** Keine Bäume: altes Grundstück alter Welten, Start-Grundstück, Weltrand */
   noTreeAt(x, z) {
-    if (this.places?.clears(x, z) || this.sites?.clears(x, z)) return true;
+    if (this.places?.clears(x, z) || this.sites?.clears(x, z) || this.abyss?.clears(x, z)) return true;
     if (this.legacyAt(x, z)) return true;
     if (x > -44 && x < 43 && z > -44 && z < 80) return true; // Start-Grundstück (−32…31) mit Rand und die Basis dahinter
     return Math.min(this.rim(x, z), this.bandEdge(z)) < 4;

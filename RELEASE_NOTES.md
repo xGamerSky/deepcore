@@ -1,5 +1,18 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Neuer Planet Vorago:** Der fünfte Planet, erreichbar nach Nexaris. Vor eurer Basis öffnet sich ein riesiger Abgrund, der offen bis zum Kern hinabreicht
+- **Sieben Ringe, sieben Welten:** Kragen, Hängewald, Dunststufen, Kelchgärten, Stilles Wasser, Glockengrund und Sternengrund haben eigenes Licht, eigenes Gestein, eigene Erze und eigene Gärten auf Terrassen. Ein Pfad windet sich an der Wand hinab
+- **Hinabsegeln:** Springt einfach in den Schacht, der Aufwind trägt euch. Mit der Sprinttaste sinkt ihr schneller. Am Ende jedes Rings liegt ein Boden mit einem Loch, das ihr finden müsst
+- **Der Fluch des Abgrunds:** Steigt ihr ab 150 m Tiefe zu schnell auf, wird euch schwindlig, das Bild verschwimmt und ihr werdet langsamer. Kurz stehen bleiben hilft. Ihr verliert dabei nichts, und die Rückkehr mit [H] und das Portal lösen ihn nicht aus
+- **Tiefenanzug und Taucherränge:** Der Anzug aus dem Shop halbiert den Fluch fast. Jeder neue Ring bringt außerdem einen Rang, mit dem ihr weiter am Stück aufsteigen könnt
+- **Friedliche Wesen:** Mooslinge, Segelrochen, Kelchfalter, Schwebequallen, haushohe Glockenstelzen, Sternenrochen und der gewaltige Dunstwal
+- **Relikte:** Auf den Terrassen liegen selten Fundstücke eines vergessenen Volkes, in jedem Ring eine andere Art. Ihr könnt sie aufstellen oder teuer verkaufen
+- **Neun neue Beschichtungen:** Härte 45 bis 53, dazu neun neue Erze und vier neue Aufträge
+- **Eure Welten bleiben, wie sie sind:** Vorago gibt es auch in bestehenden Welten, an den anderen Planeten ändert sich nichts
+- Alle Mitspieler brauchen dieselbe Version, um zusammen zu spielen
+
 **Neu in 0.17.0 – Die Welt in der Tiefe**
 
 - **Riesenhöhlen in der Tiefe:** Ab 2.500 m öffnen sich gewaltige Höhlen, und jede Schicht hat ihre eigene: Marmorhallen, Leuchtpilzwälder, Riesenkristalle, Magmakammern und mehr. Auch Ignis, Glacius und Nexaris haben ihre eigenen
