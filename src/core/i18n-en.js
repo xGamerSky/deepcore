@@ -3059,6 +3059,136 @@ Ein Upgrade bringt hier nichts mehr. Mehr Kraft geben nur weitere Beschichtungen
 Alle 12 Plätze für Pläne sind belegt. Diesen hier kannst du bauen, gespeichert ist er aber nicht. Lösche dafür erst einen alten.|All 12 blueprint slots are taken. You can build this one, but it is not saved. Delete an old one first.
 Geschützt – hier wird nicht abgebaut|Protected – no mining here
 Diesen Befehl gibt es nur im Bergbau-Modus.|This command is only available in Mining mode.
+
+Weißer Kristall|White crystal
+Grüner Kristall|Green crystal
+Roter Kristall|Red crystal
+Tiefenmoos|Deep moss
+Leuchtmoos|Glow moss
+Alter Tiefenziegel|Old deep brick
+Dunkler Tiefenziegel|Dark deep brick
+Goldverzierung|Gold ornament
+Tropfstein|Dripstone
+Leuchtpilz|Glowcap
+Leuchtranke|Glow vine
+Altes Tor|Old gate
+Versiegelte Mauer|Sealed wall
+Mineralstufe|Mineral cluster
+Vitrine|Showcase
+Blinder Höhlenfisch|Blind cavefish
+Laternenfisch|Lantern fish
+Kristallfisch|Crystal fish
+Angeln in den Seen der Tiefe (ab 2.500 m)|Fishing in the lakes of the deep (below 2,500 m)
+Angeln in den Seen der Tiefe, selten|Fishing in the lakes of the deep, rare
+Echolot|Echo sounder
+[U]: horcht 170 m weit durch das Gestein und zeigt Riesenhöhlen, Seen und besondere Orte ab 2.500 m Tiefe, aber keine Erze. Abklingzeit 20 s.|[U]: listens 170 m through the rock and shows giant caverns, lakes and special places below 2,500 m, but no ores. Cooldown 20 s.
+drücke [U] zum Horchen.|press [U] to listen.
+Kein Echolot – im Shop [E] unter „Ausrüstung“.|No echo sounder – buy one in the shop [E] under “Gear”.
+Echolot: Hier oben ist alles massiv. Große Hohlräume gibt es ab 2.500 m Tiefe.|Echo sounder: everything up here is solid. Large hollows start at 2,500 m depth.
+Echolot: ringsum nur Gestein. Geh ein Stück weiter und versuche es noch einmal.|Echo sounder: nothing but rock around you. Move on a bit and try again.
+Echolot: horcht nach Riesenhöhlen und Orten der Tiefe|Echo sounder: listens for giant caverns and places of the deep
+Großer Hohlraum|Large hollow
+Riesiger Hohlraum mit Mauern|Huge hollow with walls
+Etwas schlägt …|Something is beating …
+Metall und Hohlraum|Metal and a hollow
+Altes Gemäuer|Old walls
+Stimmen|Voices
+Unterirdischer See|Underground lake
+Fundbuch|Find book
+Fundbuch: Mineralien, Tiefenschlüssel und Schatzkarten|Find book: minerals, deep keys and treasure maps
+Mineralien|Minerals
+Schlüssel & Karten|Keys & maps
+Tiefenschlüssel|Deep key
+Öffnen die Tresorräume unter 2.500 m. Ihr findet sie in Truhen der Tiefe, der Schlüsselschmied des Tiefenvolks macht auch welche.|They open the vaults below 2,500 m. You find them in chests of the deep, and the key smith of the Deep Folk makes them too.
+Schatzkarten|Treasure maps
+Schatzkarte|Treasure map
+Verborgene Schatzkammer|Hidden treasure chamber
+Noch keine Karte. Manche Truhen in der Tiefe enthalten eine.|No map yet. Some chests in the deep contain one.
+Noch keine Mineralien. Baut in den Riesenhöhlen unter 2.500 m die Mineralstufen ab: Jedes Stück sieht anders aus, keins gibt es zweimal.|No minerals yet. Mine the mineral clusters in the giant caverns below 2,500 m: every piece looks different, none exists twice.
+Stelle es in einer Vitrine aus oder verkaufe es.|Put it on display in a showcase or sell it.
+Neueste|Newest
+Seltenste|Rarest
+Wertvollste|Most valuable
+Tiefste|Deepest
+Gewöhnlich|Common
+Kostbar|Precious
+Kristallgruppe|Crystal group
+Würfelstufe|Cube cluster
+Druse|Geode
+Kristallrose|Crystal rose
+Traubenstufe|Grape cluster
+Einzelkristall|Single crystal
+Doppelpyramiden|Double pyramids
+Kristallfächer|Crystal fan
+Gebänderter|Banded
+Verlaufender|Shaded
+Gesprenkelter|Speckled
+Geäderter|Veined
+Gestirnter|Starred
+Marmorierter|Marbled
+Bemooster|Mossy
+Beringter|Ringed
+Bereifter|Frosted
+Genetzter|Netted
+Fundtiefe:|Found at:
+Die Vitrine ist leer.|The showcase is empty.
+Herausnehmen|Take out
+Austauschen gegen|Swap for
+Ausstellen|Put on display
+Eure Sammlung ist leer. Mineralien findet ihr in den Riesenhöhlen unter 2.500 m.|Your collection is empty. You find minerals in the giant caverns below 2,500 m.
+Unbekanntes Mineral|Unknown mineral
+Alte Geschichten|Old stories
+Unsere Vorfahren kamen aus einer großen Stadt. Sie liegt noch immer dort unten, im Wasser und im Dunkeln.|Our ancestors came from a great city. It still lies down there, in water and darkness.
+Ganz unten schlägt etwas. Langsam, wie ein Herz. Wer es berührt, vergisst es nie.|Something is beating at the very bottom. Slowly, like a heart. Whoever touches it never forgets.
+Kristallpflückerin|Crystal picker
+Schlüsselschmied|Key smith
+Steinsammler|Stone collector
+Oh! Ein Oberlicht! Ihr riecht nach Gras. Habt ihr etwas, das in der Sonne gewachsen ist?|Oh! Someone from above! You smell of grass. Do you have anything that grew in the sun?
+Die alten Tore? Meine Urgroßmutter hat die Schlüssel gefeilt. Ich mache sie heute noch nach.|The old gates? My great-grandmother filed the keys. I still make copies today.
+Pscht … hör genau hin. Jeder Stein summt anders. Keiner klingt wie der andere.|Shh … listen closely. Every stone hums differently. No two sound alike.
+Roten Kristall anschlagen|Strike the red crystal
+Grünen Kristall anschlagen|Strike the green crystal
+Blauen Kristall anschlagen|Strike the blue crystal
+Goldenen Kristall anschlagen|Strike the golden crystal
+Altes Tor aufschließen|Unlock the old gate
+Das Tor öffnet sich, wenn die vier Kristalle in der richtigen Reihenfolge erklingen. Seht euch das Wandbild an.|The gate opens when the four crystals ring in the right order. Take a look at the mural.
+Das Herz des Planeten berühren|Touch the heart of the planet
+Dafür braucht ihr einen Tiefenschlüssel. Er liegt in Truhen der Tiefe, das Tiefenvolk macht auch welche.|You need a deep key for this. Chests of the deep contain them, and the Deep Folk make them too.
+Verriegelt: Das alte Tor braucht einen Tiefenschlüssel.|Locked: the old gate needs a deep key.
+Verriegelt: Erst müssen die Kristalle in der richtigen Reihenfolge erklingen.|Locked: the crystals must ring in the right order first.
+Die Mineraliensammlung ist voll. Verkauft erst ein paar Stücke.|The mineral collection is full. Sell a few pieces first.
+Hier in der Gegend gibt es keine unentdeckte Schatzkammer mehr.|There are no undiscovered treasure chambers left around here.
+Entdecke eine Riesenhöhle unter 2.500 m.|Discover a giant cavern below 2,500 m.
+Licht im Dunkeln|Light in the dark
+Besuche eine Siedlung des Tiefenvolks.|Visit a settlement of the Deep Folk.
+Versunken, nicht vergessen|Sunken, not forgotten
+Finde die Versunkene Stadt.|Find the Sunken City.
+Im Herzen des Planeten|At the heart of the planet
+Berühre das Herz in der Kernkammer.|Touch the heart in the core chamber.
+Einzelstück|One of a kind
+Finde dein erstes Mineral.|Find your first mineral.
+Kurator|Curator
+Tragt 50 Mineralien in eurer Sammlung zusammen.|Gather 50 minerals in your collection.
+Jahrhundertfund|Find of the century
+Finde ein legendäres Mineral.|Find a legendary mineral.
+Versiegelter Tresorraum|Sealed vault
+Kammer der vier Farben|Chamber of the four colours
+Verlassene Forschungsstation|Abandoned research station
+Siedlung des Tiefenvolks|Settlement of the Deep Folk
+Kernkammer|Core chamber
+Versunkene Stadt|Sunken City
+Diamantschlot|Diamond chimney
+Eisdom|Ice cathedral
+Glutgewölbe|Ember vault
+Granatdruse|Garnet geode
+Halle der Xenonadeln|Hall of xeno needles
+Höhle der Riesenkristalle|Cave of giant crystals
+Leuchtpilzwald|Glowing mushroom forest
+Magmakammer|Magma chamber
+Marmorhalle|Marble hall
+Peridotgrotte|Peridot grotto
+Sporengarten|Spore garden
+Tiefer See|Deep lake
 `;
 
 export const EN = {};
@@ -3344,6 +3474,20 @@ export const EN_PATTERNS = [
   [/^Halte dich nach (\S+): Nach etwa ([\d,.]+) km ragt eine Lichtsäule in den Himmel\.$/, (d, n) => `Head for ${t(d)}: after about ${n.replace(',', '.')} km, a pillar of light rises into the sky.`],
   [/^Durchs Fernrohr entdeckt: (.+), etwa ([\d,.]+) km im (\S+)\. Wegpunkt gesetzt\.$/, (p, n, d) => `Spotted through the telescope: ${t(p)}, about ${n.replace(',', '.')} km to the ${t(d)}. Waypoint set.`],
   [/^(.+) hat die Melodie nachgespielt: Der Steinkreis öffnet sich!$/, '$1 played the melody: the stone circle opens!'],
+  [/^([\d.]+) m tief$/, (n) => `${n.replace(/\./g, ',')} m deep`],
+  [/^Richtung (.+)$/, (d) => `to the ${t(d).toLowerCase()}`],
+  [/^Schlüssel: (\d+)$/, 'Keys: $1'],
+  [/^Verkaufen · (.+ ¢)$/, 'Sell · $1'],
+  [/^Echolot lädt noch \((\d+) s\)\.$/, 'The echo sounder is still charging ($1 s).'],
+  [/^Mineral gefunden: (.+) \((.+)\) · Fundbuch mit \[(.+)\]$/, (n, r, k) => `Mineral found: ${t(n)} (${t(r)}) · find book with [${k}]`],
+  [/^(.+) hat ein legendäres Mineral gefunden: (.+)!$/, '$1 has found a legendary mineral: $2!'],
+  [/^(.+) hat eine Schatzkarte gefunden: Eine Schatzkammer liegt (\d+) m entfernt in (\d+) m Tiefe\.$/, '$1 has found a treasure map: a treasure chamber lies $2 m away at $3 m depth.'],
+  [/^(.+) hat einen Tiefenschlüssel gefunden! \((\d+) am Schlüsselbund\)$/, '$1 has found a deep key! ($2 on the key ring)'],
+  [/^(.+) hat eine verborgene Schatzkammer geöffnet!$/, '$1 has opened a hidden treasure chamber!'],
+  [/^(.+) hat ein altes Tor aufgeschlossen!$/, '$1 has unlocked an old gate!'],
+  [/^(.+) hat das Rätsel der vier Farben gelöst!$/, '$1 has solved the riddle of the four colours!'],
+  [/^(.+) hat das Herz des Planeten berührt: (\d+) Energiekerne für das Team!$/, '$1 has touched the heart of the planet: $2 energy cores for the team!'],
+  [/^(.+) hat mit (.+) vom Tiefenvolk getauscht\.$/, '$1 has traded with $2 of the Deep Folk.'],
   [/^(.+) hat die Station wieder eingeschaltet!$/, '$1 has switched the station back on!'],
   // Abenteuermodus
   [/^(.+) · (.+) · Level (\d+)$/, (a, b, l) => `${t(a)} · ${t(b)} · Level ${l}`],

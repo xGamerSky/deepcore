@@ -5,6 +5,7 @@
  */
 import { BLOCK_BY_KEY, resourceName } from '../world/BlockRegistry.js';
 import { residentKey } from './Residents.js';
+import { lockedDeep } from '../world/deep/DeepRules.js';
 
 /** Eine dieser Mengen genügt */
 export const STARTERS = [{ key: 'coal', n: 120 }, { key: 'uranium', n: 6 }];
@@ -13,6 +14,7 @@ export const isPowered = (meta, planet, site) => !!meta.power?.[residentKey(plan
 
 /** Truhen, die erst ein Generator oder eine Melodie freigibt – auch wenn man sich zu ihnen durchgräbt. Liefert den Grund oder '' */
 export function lockedAt(state, planet, x, y, z) {
+  if (y < -2400) return lockedDeep(state, planet, x, y, z);
   const sites = state.world.gen.sites;
   if (!sites) return '';
   const big = sites.hoardAt(x, y, z),

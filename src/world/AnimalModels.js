@@ -1010,6 +1010,9 @@ export const MODELS = {
   magmafish: fish({ w: 0.18, h: 0.25, l: 0.6, c: '#43302c', belly: '#7a3218', fin: '#ff6a1a', stripe: '#ff9a3a', glow: true }),
   icefish: fish({ w: 0.14, h: 0.2, l: 0.6, c: '#a9d8ee', belly: '#f6fcff', fin: '#6fb4da', back: 0.9 }),
   glowfish: fish({ w: 0.14, h: 0.21, l: 0.46, c: '#2d5f6b', belly: '#4a8f96', fin: '#b876f2', stripe: '#4ce6d4', glow: true }),
+  cavefish: fish({ w: 0.15, h: 0.2, l: 0.56, c: '#f2cfc6', belly: '#fff2ec', fin: '#e79a9a', back: 0.9 }),
+  lanternfish: fish({ w: 0.2, h: 0.3, l: 0.5, c: '#3b3350', belly: '#5a4a72', fin: '#ffb35a', stripe: '#ffd27a', glow: true, back: 1.1 }),
+  crystalfish: fish({ w: 0.12, h: 0.24, l: 0.62, c: '#8a7ae0', belly: '#d8ccff', fin: '#8fe6ff', stripe: '#e8fbff', glow: true, back: 1.3 }),
 };
 
 /**

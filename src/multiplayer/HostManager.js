@@ -46,6 +46,7 @@ import { buildPlan } from './BuildPlans.js';
 import { WorldEvents } from './WorldEvents.js';
 import { onResident } from './Residents.js';
 import { onPower, onSong, onBridge, lockedAt } from './SitePower.js';
+import { onDeep, openDeepChest, onMineral, dropShowcase } from './DeepHost.js';
 import { RIGHTS, rightFor, allowed } from './Rights.js';
 import { DAY_START, DAY_LEN } from '../core/DayCycle.js';
 import { generateContracts } from '../resources/Contracts.js';
@@ -69,7 +70,7 @@ const PLANET_RUNTIME = ['events', 'changedMachines', 'falling', 'fallChecks', 'b
 const SWITCH_RANGE = 24;
 const TELEPORT_KJ = 400;
 /** Ereignisse, die die ganze Welt betreffen (gehen an alle Spieler, egal auf welchem Planeten) */
-const GLOBAL_EVENTS = new Set(['eco', 'st', 'pause', 'rs', 'pn']);
+const GLOBAL_EVENTS = new Set(['eco', 'st', 'pause', 'rs', 'pn', 'dp']);
 
 export class HostManager {
   constructor(game) {
@@ -444,6 +445,7 @@ export class HostManager {
         this.state.signs.delete(k0);
         this.events.push(['sg-', k0]);
       }
+      if (was?.key === 'showcase' && id !== BLOCK_BY_KEY.showcase.id) dropShowcase(this, k0);
       if (this.state.sorters.has(k0) && id !== BLOCK_BY_KEY.sorter.id) {
         this.state.sorters.delete(k0);
         this.events.push(['so-', k0]);
@@ -767,7 +769,10 @@ export class HostManager {
             n++;
             continue;
           }
-          if (bl.loot) for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen, w.gen.sites?.hoardAt(x, y, z)))) items[k] = (items[k] || 0) + v;
+          if (bl.key === 'mineral') onMineral(this, this.players.get(b.pl), x, y, z);
+          const deep = bl.loot && openDeepChest(this, this.players.get(b.pl), x, y, z);
+          if (deep) cores += deep.cores;
+          if (bl.loot) for (const [k, v] of Object.entries(deep?.items || lootItems(Math.random, this.state.world.gen, w.gen.sites?.hoardAt(x, y, z)))) items[k] = (items[k] || 0) + v;
           else if (bl.drop && bl.drop !== 'none') items[bl.drop] = (items[bl.drop] || 0) + 1;
           if (bl.key === 'treasure' || bl.key === 'duck' || bl.key === 'fossil') found.push(bl.key);
           if (bl.coreChance && Math.random() < bl.coreChance) cores++;
@@ -865,6 +870,7 @@ export class HostManager {
       if (m) this.storeAdd(m, rest);
       else this.toStorage(rest);
     }
+    if (block.key === 'mineral' && m) onMineral(this, null, m.x, (m.headY | 0) - (m.mined || 0) % 97, m.z);
     if (block.coreChance && Math.random() < block.coreChance) eco.energyCores++;
     this.state.stats.machineBlocks = (this.state.stats.machineBlocks || 0) + 1;
     this.econDirty = true;
@@ -1514,6 +1520,8 @@ export class HostManager {
           return onSong(this, pl, msg);
         case 'siteBridge':
           return onBridge(this, pl, msg);
+        case 'deep':
+          return onDeep(this, pl, msg);
         case 'resident':
           return onResident(this, pl, msg);
         case 'trade':
@@ -1718,9 +1726,11 @@ export class HostManager {
       }
       if (b.loot) {
         // Schatztruhe: Beute statt Block
-        const hoard = world.gen.sites?.hoardAt(cx, cy, cz);
-        for (const [k, v] of Object.entries(lootItems(Math.random, this.state.world.gen, hoard))) items[k] = (items[k] || 0) + v;
-        if (hoard) {
+        const hoard = world.gen.sites?.hoardAt(cx, cy, cz),
+          deep = openDeepChest(this, pl, cx, cy, cz);
+        for (const [k, v] of Object.entries(deep?.items || lootItems(Math.random, this.state.world.gen, hoard))) items[k] = (items[k] || 0) + v;
+        if (deep) cores += deep.cores;
+        else if (hoard) {
           cores += 5;
           this.notice(`${pl.name} hat den großen Schatz gefunden: ${world.gen.sites.near('large', cx, cz).name}!`);
         } else if (Math.random() < 0.3) cores++;
@@ -1728,6 +1738,7 @@ export class HostManager {
         const amount = b.type === 'loot' ? 1 : 1 + Math.floor(stats.yieldChance) + (Math.random() < stats.yieldChance % 1 ? 1 : 0);
         items[b.drop] = (items[b.drop] || 0) + amount;
       }
+      if (b.key === 'mineral') onMineral(this, pl, cx, cy, cz);
       // Laub: ab und zu ein Setzling
       if (b.type === 'leaves' && Math.random() < 0.08) items.sapling = (items.sapling || 0) + 1;
       if (b.key === 'treasure' || b.key === 'duck' || b.key === 'fossil') found.push(b.key);
@@ -2439,7 +2450,7 @@ export class HostManager {
     const f = pl.fish;
     pl.fish = null;
     if (!f || !f.bite || msg.lost || f.bite > BITE_S + 0.8) return;
-    const k = rollCatch(this.cur);
+    const k = rollCatch(this.cur, Math.random, -1 - pl.p[1]);
     this.reply(pl.id, { t: 'caught', items: { [k]: 1 } });
     if (k === 'goldfish') this.notice(`${pl.name} hat einen Goldfisch gefangen!`, pl.id);
   }

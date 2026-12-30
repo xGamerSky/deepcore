@@ -14,6 +14,7 @@ import { EventsFx } from '../world/EventsFx.js';
 import { SiteFx } from '../world/SiteFx.js';
 import { DeepFx } from '../world/deep/DeepFx.js';
 import { openResident } from '../ui/ResidentUI.js';
+import { openFinds, openShowcase } from '../ui/FindsUI.js';
 import { openStation } from '../ui/StationUI.js';
 import { ReturnPortal } from '../world/ReturnPortal.js';
 import { buildRemap } from './KeyBindings.js';
@@ -480,6 +481,7 @@ export class Game extends Emitter {
       f = this.player.forward;
     const hit = raycastVoxel(this.state.world, e.x, e.y, e.z, f.x, f.y, f.z, 5);
     if (hit && BLOCKS[hit.id]?.shape === 'door') return { kind: 'site', label: `<span class="key">E</span>${BLOCKS[hit.id].open ? 'Tür schließen' : 'Tür öffnen'}`, act: () => this.gear.useDoor(hit) };
+    if (hit && hit.id === BLOCK_BY_KEY.showcase.id) return { kind: 'site', label: '<span class="key">E</span>Vitrine', act: () => openShowcase(this, `${hit.x},${hit.y},${hit.z}`) };
     // Kiste im Blick?
     if (this.state.chests.size || this.state.sorters.size || this.state.signs.size) {
       if (hit && isChest(hit.id)) return { kind: 'chest', id: `${hit.x},${hit.y},${hit.z}`, label: '<span class="key">E</span>Kiste öffnen' };
@@ -488,6 +490,8 @@ export class Game extends Emitter {
     }
     const shopman = this.state.meta.trader;
     if (shopman && shopman.planet === this.state.meta.planet && Math.hypot(shopman.x - p.x, shopman.z - p.z) < 3.5 && Math.abs(shopman.y - p.y) < 3) return { kind: 'trader', label: '<span class="key">E</span>Mit dem Händler handeln' };
+    const deep = this.deepFx.interaction(p);
+    if (deep) return deep;
     const host = this.siteFx.residentNear(p);
     if (host) return { kind: 'resident', site: host, label: '<span class="key">E</span>Ansprechen' };
     const plant = this.siteFx.consoleNear(p);
@@ -764,10 +768,11 @@ export class Game extends Emitter {
       if (code === 'Escape') this.ui.closePanel();
       else if (this.ui.current?.onKey) this.ui.current.onKey(code);
       else if ((code === 'Tab' || code === 'KeyI') && this.ui.isPanel('inventory')) this.ui.closePanel();
-      else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine', 'trader', 'chest', 'sorter', 'resident', 'station', 'town'].includes(this.ui.current?.key)) this.ui.closePanel();
+      else if (code === 'KeyE' && ['shop', 'sell', 'storage', 'machine', 'trader', 'chest', 'sorter', 'resident', 'station', 'town', 'folk', 'showcase'].includes(this.ui.current?.key)) this.ui.closePanel();
       else if (code === 'KeyJ' && this.ui.isPanel('pause') && this.ui.current.tab === 'ach') this.ui.closePanel();
       else if (code === 'KeyN' && this.ui.isPanel('pause') && this.ui.current.tab === 'path') this.ui.closePanel();
       else if (code === 'KeyM' && this.ui.isPanel('map')) this.ui.closePanel();
+      else if (code === 'KeyL' && this.ui.isPanel('finds')) this.ui.closePanel();
       if (code === 'Tab') e.preventDefault();
       return;
     }
@@ -843,6 +848,12 @@ export class Game extends Emitter {
         break;
       case 'KeyO':
         openMusic(this);
+        break;
+      case 'KeyL':
+        if (!this.adventure) openFinds(this);
+        break;
+      case 'KeyU':
+        if (!this.adventure) this.gear.echo();
         break;
       case 'KeyR':
         if (this.build.active && this.build.rotate()) break;

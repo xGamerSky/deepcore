@@ -22,7 +22,7 @@ import { ReturnPortal } from '../world/ReturnPortal.js';
 import { Pings } from '../ui/Pings.js';
 
 /** Fenster, die zu einer Maschine oder zum Gelände des alten Planeten gehören */
-const LOCAL_PANELS = new Set(['map', 'machine', 'chest', 'sorter', 'shop', 'sell', 'storage', 'trader', 'resident', 'station']);
+const LOCAL_PANELS = new Set(['map', 'machine', 'chest', 'sorter', 'shop', 'sell', 'storage', 'trader', 'resident', 'station', 'folk', 'showcase', 'finds']);
 /** Teile, die ihren Planeten beim Anlegen kennenlernen: einfach neu anlegen */
 const PARTS = { drops: ItemDrops, falling: FallingBlocks, animals: Animals, fish: Fish, weather: Weather, ambience: Ambience, siteFx: SiteFx, deepFx: DeepFx, eventsFx: EventsFx, worldFx: WorldFx, portal: ReturnPortal, pings: Pings };
 

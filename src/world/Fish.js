@@ -24,6 +24,10 @@ export const FISH = {
   icefish: { name: 'Eisfisch', model: 'icefish', size: 0.7, planets: ['glacius'] },
   glowfish: { name: 'Glutfisch', model: 'magmafish', size: 0.75, planets: ['ignis'] },
   lumifish: { name: 'Leuchtfisch', model: 'glowfish', size: 0.8, planets: ['nexaris'] },
+  // nur in den Seen der Tiefe
+  cavefish: { name: 'Blinder Höhlenfisch', model: 'cavefish', size: 0.8, planets: [], deep: true },
+  lanternfish: { name: 'Laternenfisch', model: 'lanternfish', size: 0.9, planets: [], deep: true },
+  crystalfish: { name: 'Kristallfisch', model: 'crystalfish', size: 0.85, planets: [], deep: true },
 };
 
 export class Fish {
@@ -95,10 +99,50 @@ export class Fish {
     return hi === null ? null : [lo, hi];
   }
 
+  /** See der Tiefe, an dem der Spieler gerade ist */
+  lakes(cam) {
+    const s = this.game.deepFx?.site;
+    return s && cam.y < -2000 && this.fluid === 1 && s.falls ? s : null;
+  }
+
+  /** Schwärme in einem See der Tiefe: überall, wo das Wasser tief genug ist */
+  scanLake(s) {
+    const w = this.world,
+      top = s.cavern.level;
+    if (!Number.isFinite(top)) return;
+    for (const [k, q] of this.schools)
+      if (q.lake !== s.key) {
+        for (const f of q.fish) f.view.root.dispose(false, false);
+        this.schools.delete(k);
+      }
+    const ids = Object.keys(FISH).filter((id) => FISH[id].deep);
+    for (let i = 0; i < 14; i++) {
+      const k = `${s.key}#${i}`;
+      if (this.schools.has(k)) continue;
+      const r = (n) => hash3(s.x + i * 13, n, s.z, this.seed),
+        a = r(1) * Math.PI * 2,
+        d = Math.sqrt(r(2)) * s.r * 0.85,
+        x = s.x + Math.cos(a) * d,
+        z = s.z + Math.sin(a) * d,
+        [bx, bz] = [Math.floor(x), Math.floor(z)];
+      if (!w.hasChunkAt(bx, top, bz)) continue;
+      let lo = top + 1;
+      while (lo > top - 14 && w.fluidAt(bx, lo - 1, bz) === 1) lo--;
+      const fish = [],
+        roll = r(3),
+        id = ids[roll < 0.55 ? 0 : roll < 0.86 ? 1 : 2];
+      if (top - lo >= 1)
+        for (let n = 0; n < 2 + Math.floor(r(4) * 4); n++)
+          fish.push({ x: x + (r(10 + n) - 0.5) * 1.5, y: (lo + top) / 2 + 0.5, z: z + (r(20 + n) - 0.5) * 1.5, yaw: r(n) * 6.28, speed: 0.6, phase: r(n) * 10, turnT: r(n) * 3, view: this.build(id) });
+      this.schools.set(k, { id, cx: x, cz: z, fish, lake: s.key });
+      if (fish.length) return; // je Durchlauf ein Schwarm
+    }
+  }
+
   /** Schwärme in der Nähe anlegen, ferne entfernen */
   scan(cam) {
     for (const [k, s] of this.schools)
-      if (Math.hypot(s.cx - cam.x, s.cz - cam.z) > DROP_R) {
+      if (s.lake || Math.hypot(s.cx - cam.x, s.cz - cam.z) > DROP_R) {
         for (const f of s.fish) f.view.root.dispose(false, false);
         this.schools.delete(k);
       }
@@ -151,11 +195,13 @@ export class Fish {
     if (!w) return;
     this.t += dt;
     this.scanT -= dt;
-    // nur an der Oberfläche (unter Tage gibt es keine Fische zu sehen)
-    const deep = (this.game.player?.cover || 0) > 20;
+    // an der Oberfläche oder in den Seen der Tiefe (sonst gibt es unter Tage keine Fische zu sehen)
+    const lake = this.lakes(cam);
+    const deep = !lake && (this.game.player?.cover || 0) > 20;
     if (this.scanT <= 0) {
       this.scanT = 1;
-      if (!deep) this.scan(cam);
+      if (lake) this.scanLake(lake);
+      else if (!deep) this.scan(cam);
     }
     if (deep) return;
     const px = cam.x,

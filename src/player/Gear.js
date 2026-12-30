@@ -14,6 +14,7 @@ import { BLOCKS, SOLID, FLUID, BLOCK_BY_KEY, isChest } from '../world/BlockRegis
 import { openChest } from '../ui/ChestUI.js';
 import { openSorter } from '../ui/SorterUI.js';
 import { openSign, SignRenderer } from '../world/Signs.js';
+import { ECHO_COOLDOWN } from '../world/deep/DeepFx.js';
 import { DYNAMITE } from './Dynamite.js';
 import { fmt } from '../core/util.js';
 import { Fishing } from './Fishing.js';
@@ -290,6 +291,20 @@ export class Gear {
       .map(([n, c]) => `${c}× ${n}`)
       .join(', ');
     g.ui.toast(`📡 Scanner: ${top} · nächstes ${fmt(Math.round(found[0].d))} m (${found[0].b.name})`, 'good', 6000);
+  }
+
+  /** Echolot [U]: Hohlräume und Orte der Tiefe */
+  echo() {
+    const g = this.game;
+    if (!g.playerState.gear?.echo) return g.ui.toast('Kein Echolot – im Shop [E] unter „Ausrüstung“.', 'warn');
+    const left = (this.echoAt || 0) - performance.now();
+    if (left > 0) return g.ui.toast(`Echolot lädt noch (${Math.ceil(left / 1000)} s).`, 'info');
+    this.echoAt = performance.now() + ECHO_COOLDOWN * 1000;
+    const found = g.deepFx.echo(g.player.pos);
+    g.sound.chime(1180, 0.7);
+    setTimeout(() => g.sound.chime(1180, 0.3), 480);
+    if (!found.length) return g.ui.toast(g.player.pos.y > -2400 ? 'Echolot: Hier oben ist alles massiv. Große Hohlräume gibt es ab 2.500 m Tiefe.' : 'Echolot: ringsum nur Gestein. Geh ein Stück weiter und versuche es noch einmal.', 'info', 5000);
+    found.forEach((f, i) => setTimeout(() => (g.pings.add({ ...f, ttl: 16 }), g.sound.chime(700 - i * 60, 0.35)), 350 + i * 180));
   }
 
   /** Angezielte Blockfläche */

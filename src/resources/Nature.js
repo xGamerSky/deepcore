@@ -10,15 +10,18 @@ export const CATCH = {
   glacius: [['icefish', 98], ['goldfish', 2]],
   nexaris: [['glowfish', 98], ['goldfish', 2]],
 };
-export const FISH_KEYS = ['trout', 'carp', 'tropicalfish', 'magmafish', 'icefish', 'glowfish', 'goldfish'];
+/** In den Seen der Tiefe beißt etwas ganz anderes (ab DEEP_LAKE m) */
+export const DEEP_LAKE = 2400;
+export const DEEP_CATCH = [['cavefish', 56], ['lanternfish', 31], ['crystalfish', 12], ['goldfish', 1]];
+export const FISH_KEYS = ['trout', 'carp', 'tropicalfish', 'magmafish', 'icefish', 'glowfish', 'cavefish', 'lanternfish', 'crystalfish', 'goldfish'];
 /** Reichweite der Angel (m) und Zeit zum Anschlagen, wenn einer beißt (s) */
 export const ROD_RANGE = 14;
 export const BITE_S = 1.6;
 /** Wartezeit bis zum Biss (s) */
 export const biteWait = (rand = Math.random) => 3 + rand() * 9;
 
-export function rollCatch(planet, rand = Math.random) {
-  const list = CATCH[planet] || CATCH.terra;
+export function rollCatch(planet, rand = Math.random, depth = 0) {
+  const list = depth > DEEP_LAKE && planet !== 'ignis' ? DEEP_CATCH : CATCH[planet] || CATCH.terra;
   let r = rand() * list.reduce((s, c) => s + c[1], 0);
   for (const [k, w] of list) if ((r -= w) <= 0) return k;
   return list[0][0];

@@ -135,6 +135,9 @@ function whereFound(key) {
     magmafish: 'Angeln in der Lava auf Ignis',
     icefish: 'Angeln auf Glacius',
     glowfish: 'Angeln auf Nexaris',
+    cavefish: 'Angeln in den Seen der Tiefe (ab 2.500 m)',
+    lanternfish: 'Angeln in den Seen der Tiefe (ab 2.500 m)',
+    crystalfish: 'Angeln in den Seen der Tiefe, selten',
   }[key];
   return extra || out.join(' · ') || '–';
 }
@@ -208,7 +211,7 @@ export function openInventory(game, tab = 'inv') {
             <div><b>${tool ? escapeHtml(tool.name) : escapeHtml(TOOL_KINDS[k].name)}</b><div class="muted">${tool ? `Kraft ${fmtDec(tool.power)}` : k === 'power' ? 'ab 600 m im Shop' : 'im Shop erhältlich'}</div></div>
           </div>`;
         }).join('');
-        const gearKeys = ['compass', 'lamp', 'hook', 'bucket', 'scanner', 'rod', 'planner'];
+        const gearKeys = ['compass', 'lamp', 'hook', 'bucket', 'scanner', 'echo', 'rod', 'planner'];
         const gear = gearKeys
           .map((k) => {
             const d = GEAR[k];

@@ -27,3 +27,19 @@ test('Zeitangaben und Speicherstände erscheinen auf Englisch vollständig', asy
   for (const [de, en] of Object.entries(want)) assert.equal(tr(de), en);
   setLanguage('de');
 });
+
+test('Texte aus der Welt in der Tiefe erscheinen auf Englisch vollständig', async () => {
+  const { setLanguage, tr } = await import('../src/core/i18n.js');
+  setLanguage('en');
+  const want = {
+    '12.357 m tief': '12,357 m deep',
+    'Richtung Süden': 'to the south',
+    'Verkaufen · 237 K ¢': 'Sell · 237 K ¢',
+    'Max hat einen Tiefenschlüssel gefunden! (2 am Schlüsselbund)': 'Max has found a deep key! (2 on the key ring)',
+    'Max hat eine Schatzkarte gefunden: Eine Schatzkammer liegt 140 m entfernt in 12300 m Tiefe.': 'Max has found a treasure map: a treasure chamber lies 140 m away at 12300 m depth.',
+    'Entdeckt: Versunkene Stadt!': 'Discovered: Sunken City!',
+    'Roten Kristall anschlagen': 'Strike the red crystal',
+  };
+  for (const [de, en] of Object.entries(want)) assert.equal(tr(de), en);
+  setLanguage('de');
+});

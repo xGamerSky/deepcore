@@ -22,7 +22,7 @@ import { CS, CS2, keyToChunk } from './Chunk.js';
 import { loadBase, STATION_KEYS } from './BaseZone.js';
 
 /** Diese Teile des Spielstands hat jeder Planet für sich (lebende Objekte) */
-const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'tame', 'flow', 'world', 'base'];
+const LIVE_FIELDS = ['waypoints', 'machines', 'drops', 'ladders', 'torches', 'chests', 'placed', 'sorters', 'signs', 'showcases', 'tame', 'flow', 'world', 'base'];
 
 /** Speicherform der Planetenteile (aus lebenden Objekten wie in LIVE_FIELDS) */
 function serializeFields(o) {
@@ -36,6 +36,7 @@ function serializeFields(o) {
     placed: [...o.placed],
     sorters: [...o.sorters].map(([k, f]) => ({ k, f })),
     signs: [...o.signs].map(([k, s]) => ({ k, s })),
+    showcases: [...o.showcases].map(([k, f]) => ({ k, ...f })),
     tame: [...o.tame.values()].map((e) => ({ ...e })),
     flow: [...o.flow.values()].map((c) => [c.x, c.y, c.z]),
     terrain: o.world.serializeMods(),
@@ -99,6 +100,8 @@ export class WorldState {
     this.sorters = new Map((data.sorters || []).map((o) => [o.k, o.f || 'ores']));
     /** Schilder: "x,y,z" -> Text */
     this.signs = new Map((data.signs || []).map((o) => [o.k, String(o.s || '')]));
+    /** Vitrinen: "x,y,z" -> ausgestelltes Mineral { s, d, p } (Minerals.js) */
+    this.showcases = new Map((data.showcases || []).filter((o) => Number.isFinite(o.s)).map((o) => [o.k, { s: o.s, d: o.d || 0, p: o.p || 'terra' }]));
     /** Gefütterte und gezähmte Tiere: id -> { id, k, x, y, z, yaw, fed, tame, sit, pet, pid, by } (Farm.js) */
     this.tame = new Map((data.tame || []).filter((e) => Number.isFinite(e.x + e.y + e.z)).map((e) => [e.id, e]));
     /** Von Spielern gesetzte Blöcke ("x,y,z") – ergeben beim Abbau genau 1 Stück (kein Ertrags-Bonus) */

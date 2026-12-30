@@ -4,6 +4,7 @@
  * Auf Clients spiegelt er den Weltzustand: Event-Pakete werden in Reihenfolge angewendet,
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
+import { applyDeep } from '../world/deep/DeepRules.js';
 import { openSign } from '../world/Signs.js';
 import { COATINGS } from '../progression/Coatings.js';
 import { loadBase } from '../world/BaseZone.js';
@@ -233,6 +234,12 @@ export class SyncManager {
       case 'fail':
         g.ui.toast(msg.msg, 'warn');
         break;
+      case 'mineral':
+        g.deepFx.onMineral(msg.f);
+        break;
+      case 'deepDone':
+        g.achievements?.unlock('deep_' + msg.id);
+        break;
       case 'notice':
         g.ui.toast(msg.text, 'info');
         break;
@@ -247,7 +254,8 @@ export class SyncManager {
         else if (msg.k === 'teleport') {
           g.effects.burst(msg.x, msg.y + 1, msg.z, '#b18cff', 26, 1.4);
           g.sound.playFx('slotout', 0.7);
-        } else if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
+        } else if (msg.k === 'gate' || msg.k === 'chime' || msg.k === 'heart') g.deepFx.onFx(msg);
+        else if (msg.k === 'dyn') g.worldFx.onDynamite(msg);
         else if (msg.k === 'boom') g.worldFx.onBoom(msg);
         else if (msg.k === 'rlaunch' || msg.k === 'rabort') {
           const m = g.state.machines.get(msg.id);
@@ -335,6 +343,19 @@ export class SyncManager {
           break;
         case 'sg':
           st.signs.set(e[1], e[2]);
+          break;
+        case 'dp':
+          // beim Host ist der Stand schon derselbe
+          if (!this.net.isHost) applyDeep(st.meta, e[1], e[2]);
+          g.ui.refresh();
+          break;
+        case 'sc':
+          st.showcases.set(e[1], e[2]);
+          g.ui.refresh();
+          break;
+        case 'sc-':
+          st.showcases.delete(e[1]);
+          g.ui.refresh();
           break;
         case 'rb':
           (st.meta.residents ||= {})[e[1]] = e[2];

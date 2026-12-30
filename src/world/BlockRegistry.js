@@ -491,6 +491,7 @@ for (const [key, name, value, color] of [
   ['wheat', 'Weizen', 14, '#e2b63e'], ['carrot', 'Karotte', 18, '#ff8c28'], ['pumpkin', 'Kürbis', 60, '#e07a1a'],
   ['trout', 'Forelle', 60, '#8fa37a'], ['carp', 'Karpfen', 90, '#c08a3e'], ['tropicalfish', 'Tropenfisch', 420, '#ff8a2a'], ['goldfish', 'Goldfisch', 6000, '#ffc933'],
   ['magmafish', 'Magmafisch', 9000, '#ff6a1f'], ['icefish', 'Eisfisch', 16000, '#a9dcf5'], ['glowfish', 'Leuchtfisch', 30000, '#5ff0d0'],
+  ['cavefish', 'Blinder Höhlenfisch', 1500, '#f0c8c0'], ['lanternfish', 'Laternenfisch', 4200, '#ffb35a'], ['crystalfish', 'Kristallfisch', 12000, '#c9a4ff'],
 ])
   RESOURCES[key] = { key, name, value, color, icon: true, food: true };
 for (const [key, name, value, color] of [['seed_wheat', 'Weizensaat', 1, '#d8b04a'], ['seed_carrot', 'Karottensaat', 1, '#e8842a'], ['seed_pumpkin', 'Kürbissaat', 2, '#e8c98a'], ['feed', 'Tierfutter', 5, '#b88d5a']])

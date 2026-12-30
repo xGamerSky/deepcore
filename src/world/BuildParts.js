@@ -227,11 +227,11 @@ part('mineral', 'Mineralstufe', 'rock', 3, 1, 0, '#d8c8ff', {
 });
 /** Vitrine: zeigt ein Mineral (state.showcases) */
 part('showcase', 'Vitrine', 'wood', 1.5, 1, 40, '#7a4a2a', {
-  shape: 'window', tiles: ['planks_dark', 'goldblock', 'glass_clear'],
+  shape: 'furniture', tiles: ['planks_dark', 'goldblock', { t: 'wool_white', c: '#2c2f45' }],
+  // ohne Scheiben: Durch gemaltes Glas war das Muster der Steine kaum zu erkennen
   boxes: [
-    [0.04, 0, 0.04, 0.96, 0.3, 0.96], [0.02, 0.3, 0.02, 0.98, 0.35, 0.98, 1], [0.02, 0.95, 0.02, 0.98, 1, 0.98, 1],
+    [0.04, 0, 0.04, 0.96, 0.3, 0.96], [0.1, 0.35, 0.1, 0.9, 0.365, 0.9, 2], [0.02, 0.3, 0.02, 0.98, 0.35, 0.98, 1], [0.02, 0.95, 0.02, 0.98, 1, 0.98, 1],
     ...[[0.02, 0.02], [0.93, 0.02], [0.02, 0.93], [0.93, 0.93]].map(([x, z]) => [x, 0.35, z, x + 0.05, 0.95, z + 0.05, 1]),
-    [0.07, 0.35, 0.035, 0.93, 0.95, 0.045, 2], [0.07, 0.35, 0.955, 0.93, 0.95, 0.965, 2], [0.035, 0.35, 0.07, 0.045, 0.95, 0.93, 2], [0.955, 0.35, 0.07, 0.965, 0.95, 0.93, 2],
   ],
 });
 
@@ -257,6 +257,7 @@ export const PART_SAWS = [
   { key: 'shelf', in: { planks_dark: 3 }, out: 1 },
   { key: 'barrel', in: { planks_dark: 3 }, out: 1 },
   { key: 'crate', in: { planks: 3 }, out: 1 },
+  { key: 'showcase', in: { planks_dark: 2, glass: 2, gold_bar: 1 }, out: 1 },
 ];
 export const PART_MASONRY = [
   { key: 'slab_stone', in: { stone: 1 }, out: 2 },

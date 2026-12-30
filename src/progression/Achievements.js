@@ -65,6 +65,13 @@ export const ACHIEVEMENTS = [
   { id: 'blast_100', icon: '🧨', name: 'Sprengmeister', desc: 'Sprenge insgesamt 100 Blöcke.', reward: 60 },
   { id: 'amber', icon: '🟠', name: 'Bernsteinzimmer', desc: 'Sammle 10 Bernstein.', reward: 40 },
   { id: 'obsidian', icon: '🟣', name: 'Obsidianschmied', desc: 'Baue Obsidian ab (Wasser + Lavaquelle).', reward: 100 },
+  { id: 'deep_cave', icon: '🕳', name: 'Höhlenforscher', desc: 'Entdecke eine Riesenhöhle unter 2.500 m.', reward: 2000 },
+  { id: 'deep_folk', icon: '🏮', name: 'Licht im Dunkeln', desc: 'Besuche eine Siedlung des Tiefenvolks.', reward: 5000 },
+  { id: 'deep_city', icon: '🏛', name: 'Versunken, nicht vergessen', desc: 'Finde die Versunkene Stadt.', reward: 25000 },
+  { id: 'deep_heart', icon: '💠', name: 'Im Herzen des Planeten', desc: 'Berühre das Herz in der Kernkammer.', reward: 100000 },
+  { id: 'mineral', icon: '💎', name: 'Einzelstück', desc: 'Finde dein erstes Mineral.', reward: 1000 },
+  { id: 'mineral_50', icon: '💎', name: 'Kurator', desc: 'Tragt 50 Mineralien in eurer Sammlung zusammen.', reward: 50000 },
+  { id: 'mineral_legend', icon: '💎', name: 'Jahrhundertfund', desc: 'Finde ein legendäres Mineral.', reward: 50000 },
   { id: 'swim', icon: '🏊', name: 'Seepferdchen', desc: 'Schwimme insgesamt 100 m.', reward: 20 },
   { id: 'lava_seen', icon: '🌋', name: 'Feuerprobe', desc: 'Entdecke einen Lavasee in der Tiefe.', reward: 150 },
   // --- Easter Eggs (versteckt) ----------------------------------------------

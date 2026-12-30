@@ -25,6 +25,8 @@ export const ACTIONS = [
   { id: 'hook', label: 'Enterhaken · Abenteuer: zweite Fähigkeit', def: 'KeyF' },
   { id: 'dynamite', label: 'Dynamit werfen', def: 'KeyG' },
   { id: 'scan', label: 'Erzscanner · Abenteuer: Meisterschlag', def: 'KeyR' },
+  { id: 'echo', label: 'Echolot', def: 'KeyU' },
+  { id: 'finds', label: 'Fundbuch', def: 'KeyL' },
   { id: 'ping', label: 'Stelle markieren', def: 'KeyT' },
   { id: 'pet', label: 'Tier: Platz / Mitkommen', def: 'KeyP' },
   { id: 'pneumatic', label: 'Rohrpost', def: 'KeyV' },

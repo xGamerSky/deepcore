@@ -4,6 +4,7 @@
  */
 import SHEET from './iconSheet.json' with { type: 'json' };
 import { blockIconUrl } from '../world/TextureAtlas.js';
+import { drawnIcon, TINTED } from './DrawnIcons.js';
 
 let image = null,
   loading = null;
@@ -28,11 +29,16 @@ const cache = new Map();
 /** Icon als Data-URL – oder null, wenn es keins mit diesem Namen gibt */
 export function iconUrl(name) {
   if (cache.has(name)) return cache.get(name);
-  const pos = SHEET.icons[name];
+  const drawn = drawnIcon(name);
+  if (drawn) return drawn;
+  const tint = TINTED[name],
+    pos = SHEET.icons[tint ? tint[0] : name];
   if (!pos || !image) return null;
   const c = document.createElement('canvas');
   c.width = c.height = SHEET.px;
-  c.getContext('2d').drawImage(image, pos[0], pos[1], SHEET.px, SHEET.px, 0, 0, SHEET.px, SHEET.px);
+  const ctx = c.getContext('2d');
+  if (tint) ctx.filter = tint[1];
+  ctx.drawImage(image, pos[0], pos[1], SHEET.px, SHEET.px, 0, 0, SHEET.px, SHEET.px);
   const url = c.toDataURL();
   cache.set(name, url);
   return url;

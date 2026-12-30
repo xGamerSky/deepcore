@@ -45,6 +45,8 @@ export const CONTROLS = [
   ['F', 'Enterhaken schießen (bis 24 m), [Leertaste] lässt los'],
   ['G', 'Dynamit werfen (Zündzeit 2,5 s)'],
   ['R', 'Erzscanner (Erze durch Wände sehen), mit dem Bauplaner: Plan drehen'],
+  ['U', 'Echolot: horcht nach Riesenhöhlen und Orten der Tiefe'],
+  ['L', 'Fundbuch: Mineralien, Tiefenschlüssel und Schatzkarten'],
   ['T', 'Stelle für alle markieren'],
   ['P', 'Tier im Blick: Platz oder Mitkommen – mit Shift frei laufen lassen'],
   ['Leertaste im Wasser', 'Nach oben schwimmen'],

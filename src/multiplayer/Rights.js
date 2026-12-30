@@ -22,5 +22,7 @@ const OF = {
 const slotRight = (m) => (m.op === 'take' || m.src === 'storage' ? 'take' : null);
 const storeRight = (m) => ({ upgrade: 'buy', ship: 'take', purge: 'take' })[m.op] || null;
 /** Welches Recht braucht diese Nachricht? */
-export const rightFor = (msg) => (msg.t === 'mslot' ? slotRight(msg) : msg.t === 'mstore' ? storeRight(msg) : Object.hasOwn(OF, msg.t) ? OF[msg.t] : null);
+/** In der Tiefe: Mineralien verkaufen, mit dem Tiefenvolk tauschen (aus dem Lager), Vitrinen füllen */
+const DEEP_OPS = { sell: 'sell', trade: 'take', show: 'take' };
+export const rightFor = (msg) => (msg.t === 'deep' ? DEEP_OPS[msg.op] || null : msg.t === 'mslot' ? slotRight(msg) : msg.t === 'mstore' ? storeRight(msg) : Object.hasOwn(OF, msg.t) ? OF[msg.t] : null);
 export const allowed = (meta, profileId, right) => !right || meta.rights?.[profileId]?.[right] !== 0;
