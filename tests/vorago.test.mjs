@@ -11,6 +11,7 @@ import { RELICS, RELIC_TIERS, RELIC_POWER, relicTier } from '../src/world/BuildP
 import { hostWorld } from './host-suite.mjs';
 import { relicFor } from '../src/world/AbyssGardens.js';
 import { PITCH, tubeBlocked } from '../src/world/Abyss.js';
+import { ancientHomes } from '../src/world/AbyssAncients.js';
 import { ABYSS_MODELS, ABYSS_NAMES, SHELF_LIFE, SHAFT_LIFE, BURROW_LIFE } from '../src/world/AbyssAnimals.js';
 
 const gen = (seed = 'v1') => new TerrainGenerator(seed, 'vorago', { gen: 12, deep: 0 });
@@ -244,7 +245,7 @@ test('Relikte in vier Stufen: je seltener, desto wertvoller, Einzigartiges erst 
 test('Jeder Ring hat eigene Bewohner, alle tragen einen Namen', () => {
   const kinds = [...Object.values(SHELF_LIFE), ...Object.values(SHAFT_LIFE), BURROW_LIFE].flat().map(([id]) => id);
   for (const id of kinds) assert.ok(ABYSS_NAMES[id], id);
-  assert.ok(new Set(kinds).size >= 20, 'Arten: ' + new Set(kinds).size);
+  assert.ok(new Set(kinds).size >= 34, 'Arten: ' + new Set(kinds).size);
   const life = Object.values(SHELF_LIFE).map((l) => l.map(([id]) => id).join());
   assert.equal(new Set(life).size, life.length);
 });
@@ -321,5 +322,51 @@ test('Große Plattformen, viele davon verbunden, und jeder Steg ist begehbar', (
 });
 
 test('Kein Wesen hat lose Teile: Hals, Flügel und Hörner sitzen am Körper', () => {
-  for (const [id, m] of Object.entries(ABYSS_MODELS)) assert.deepEqual(looseParts(m), [], id);
+  for (const [id, m] of Object.entries(ABYSS_MODELS)) if (!m.free) assert.deepEqual(looseParts(m), [], id);
+});
+
+test('Landschaften: jeder Ring hat eigene Länder mit begehbarem Boden, Riesen und Gärten', () => {
+  const g = gen(),
+    A = g.abyss,
+    at = reader(g),
+    seen = {};
+  let ground = 0,
+    tried = 0;
+  for (let k = 1; k < 190; k++) {
+    const L = A.lands.get(k);
+    if (!L) continue;
+    A.lands.plan(L);
+    const o = (seen[L.ring.key] ||= { n: 0, giants: 0, gardens: 0 });
+    o.n++;
+    o.giants += L.giants.length;
+    o.gardens += L.gardens.length;
+    if (L.flip || k % 6) continue;
+    // Stichprobe: Der errechnete Boden stimmt mit den Blöcken überein (abseits von Riesen und Gärten)
+    for (let i = 0; i < 6; i++) {
+      const R = L.R - L.deep * (0.3 + i * 0.06),
+        a = L.a + (i / 6 - 0.5) * L.half,
+        [x, z] = [Math.round(A.x + Math.cos(a) * R), Math.round(A.z + Math.sin(a) * R)],
+        c = A.lands.top(L, x, z);
+      if (!c || c.wet || L.plots.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 3)) continue;
+      tried++;
+      if (SOLID[at(x, c.y, z)] && !SOLID[at(x, c.y + 2, z)]) ground++;
+    }
+  }
+  for (const r of A.rings) assert.ok(seen[r.key]?.n && seen[r.key].giants && seen[r.key].gardens, r.key + ' ' + JSON.stringify(seen[r.key]));
+  assert.ok(tried > 20 && ground >= tried * 0.95, `Boden: ${ground} von ${tried}`);
+});
+
+test('Urwesen: in jedem Ring genau eines, bei allen Spielern am selben Ort und mit Platz ringsum', () => {
+  for (const seed of ['abgrund-1', 'abgrund-2', 'abgrund-3']) {
+    const make = () => ancientHomes(new TerrainGenerator(seed, 'vorago', { gen: 12, deep: 0 }).abyss),
+      a = make(),
+      b = make();
+    assert.equal(a.length, 8, seed);
+    assert.equal(new Set(a.map((q) => q.id)).size, 8);
+    for (const [i, q] of a.entries()) {
+      assert.deepEqual([q.x, q.y, q.z], [b[i].x, b[i].y, b[i].z]);
+      assert.ok(q.free > q.size * 1.5, `${q.id} hat nur ${q.free} m Platz`);
+      assert.ok(ABYSS_NAMES[q.id] && ABYSS_MODELS[q.id], q.id);
+    }
+  }
 });

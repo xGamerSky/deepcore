@@ -81,7 +81,7 @@ export class AbyssFx {
     this.props.bird = this.life.at;
     this.folk.update(dt);
     const calm = A.marks.find((m) => m.calm && Math.abs(p.y - m.y) < 60 && Math.hypot(p.x - m.x, p.z - m.z) < m.calm);
-    this.curse.update(dt, ring, depth, !!calm || this.props.still);
+    this.curse.update(dt, ring, depth, !!calm || this.props.still || this.life.ancients.calm > 0);
     this.visit(p);
     this.lit = !!ring && !g.deepFx.site;
     if (this.lit) {

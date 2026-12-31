@@ -11,6 +11,7 @@ import { BLOCKS, BLOCK_BY_KEY } from './BlockRegistry.js';
 import { PITCH, PLATE, WOB, shelfEdge, shelfDeep, shelfPond } from './Abyss.js';
 import { crowd } from './AbyssGardens.js';
 import { LINKS } from './AbyssLinks.js';
+import { segAt } from './AbyssLands.js';
 
 const TAU = Math.PI * 2;
 /** Höhe einer Scheibe, Zellen: Höhe und Anzahl rundherum */
@@ -299,6 +300,7 @@ export class AbyssFar {
     for (const m of A.marks) if (-1 - m.y >= top && -1 - m.y < top + SLAB) this.coarse(f, m, top);
     for (let b = Math.floor((top - 70) / 44); b <= Math.floor((top + SLAB) / 44); b++)
       for (const t of A.band(b)) if (-1 - t.y >= top && -1 - t.y < top + SLAB) t.kind === 'link' ? this.link(f, t, top) : this.shelf(f, t, top);
+    for (const L of A.lands.between(top, top + SLAB - 1)) this.country(f, L, top);
     this.falls(f, top);
     for (const r of A.rings.slice(0, -1)) if (r.to - PLATE >= top && r.to - PLATE < top + SLAB) this.plate(f, r, top);
     const m = f.mesh('abyssFar' + k, this.game.scene, this.mat);
@@ -423,6 +425,85 @@ export class AbyssFar {
         if (!t.flip) this.tree(f, x, y, z, key === 'hang' ? h * 2.4 : h, (key === 'hang' ? 7 : 5) + Math.round(v * 2), col, wood, 1);
         else for (const e of [0, 1]) this.tree(f, x + 2 - e * 7, y - thick * 0.3, z - 3 + e * 6, 14 + ((v + e * 0.37) % 1) * 18, 8, (i + e) % 3 ? col : this.lilac, wood, -1);
       }
+    }
+  }
+
+  /** Land an der Wand in Zellen von 8 m, dazu seine Gärten und Riesen */
+  country(f, L, top) {
+    const A = this.A,
+      C = 8,
+      c = this.colors[L.ring.i],
+      still = L.ring.key === 'still',
+      green = L.flip ? this.coats.rootrock : c.moss,
+      under = L.flip ? c.moss : c.rock,
+      N = Math.ceil((L.deep * 1.1 + 24 + L.R * (1 - Math.cos(Math.min(1.5, L.half)))) / C) + 1,
+      half = Math.ceil((L.R * Math.sin(Math.min(1.57, L.half)) + 24) / C),
+      cells = new Map(),
+      K = (i, j) => i * 4096 + j,
+      // Zellen im Raster der Welt, damit die Kanten gerade stehen
+      R0 = L.R - L.deep / 2,
+      ci = Math.round((Math.cos(L.a) * R0) / C),
+      cj = Math.round((Math.sin(L.a) * R0) / C),
+      M = Math.max(N, half) + 4;
+    A.lands.plan(L);
+    for (let i = ci - M; i <= ci + M; i++)
+      for (let j = cj - M; j <= cj + M; j++) {
+        const h = A.lands.col(L, A.x + i * C, A.z + j * C);
+        if (h && h.e > -14) cells.set(K(i, j), { i, j, h: Math.max(0, h.h) + 0.7, low: Math.round(h.low / 3) * 3, wet: h.h < 0 });
+      }
+    const y0 = L.y + top;
+    for (const q of cells.values()) {
+      const [a, b, d, e] = [(q.i - 0.5) * C, (q.i + 0.5) * C, (q.j - 0.5) * C, (q.j + 0.5) * C],
+        m = 0.9 + hash3(q.i, L.k, q.j, 7) * 0.18,
+        y = y0 + q.h,
+        z = y0 + q.low,
+        bare = hash3(q.i, 3, q.j, L.k) > 0.86;
+      f.quad([a, y, d], [b, y, d], [b, y, e], [a, y, e], [0, 1, 0], q.wet ? (still ? this.coats.blueice : POND) : bare ? c.rock : green, m, q.wet ? 0.2 : 0);
+      f.quad([a, z, d], [b, z, d], [b, z, e], [a, z, e], [0, -1, 0], under, m * 0.9);
+      for (const [dl, dk] of SIDES) {
+        const n = cells.get(K(q.i + dl, q.j + dk)),
+          p = dl ? [dl > 0 ? b : a, d] : [a, dk > 0 ? e : d],
+          r = dl ? [p[0], e] : [b, p[1]],
+          wall = (from, to, col) => f.quad([p[0], from, p[1]], [r[0], from, r[1]], [r[0], to, r[1]], [p[0], to, p[1]], [dl, 0, dk], col, m * 0.95);
+        if (!n) wall(y, y - 3, still ? this.coats.snow : c.moss), wall(y - 3, z, c.rock);
+        else {
+          if (y0 + n.h < y - 0.5) wall(y, y0 + n.h, green);
+          if (y0 + n.low > z + 0.5) wall(y0 + n.low, z, c.rock);
+        }
+      }
+    }
+    for (const t of L.gardens) this.shelf(f, t, top);
+    for (const g of L.giants) this.giant(f, g, top);
+  }
+
+  /** Riese aus eckigen Säulenstücken, dieselben Maße wie in echt */
+  giant(f, g, top) {
+    const X = g.x - this.A.x,
+      Z = g.z - this.A.z;
+    for (const s of g.segs) {
+      const n = s.n === 4 || s.n === 5 ? 4 : 6,
+        col = colOf(s.key),
+        lap = s.y1 - s.y0 > 14 && s.lean ? 3 : 1;
+      for (let k = 0; k < lap; k++) {
+        const ya = s.y0 + ((s.y1 - s.y0) * k) / lap,
+          yb = s.y0 + ((s.y1 - s.y0) * (k + 1)) / lap,
+          [ax, az] = segAt(s, ya),
+          [bx, bz] = segAt(s, yb),
+          ra = s.r0 + ((s.r1 - s.r0) * k) / lap,
+          rb = s.r0 + ((s.r1 - s.r0) * (k + 1)) / lap,
+          w = s.n === 4 ? 1.414 : s.n === 5 ? 1.25 : 1.06,
+          P = (i, r, x, z, y) => {
+            const a = ((i + (s.n === 4 ? 0.5 : 0)) / n) * TAU;
+            return [X + x + Math.cos(a) * r * w + 0.5, g.y + top + y, Z + z + Math.sin(a) * r * w + 0.5];
+          };
+        for (let i = 0; i < n; i++) {
+          const a = ((i + (s.n === 4 ? 1 : 0.5)) / n) * TAU;
+          f.quad(P(i, ra, ax, az, ya), P(i + 1, ra, ax, az, ya), P(i + 1, rb, bx, bz, yb), P(i, rb, bx, bz, yb), [Math.cos(a), 0, Math.sin(a)], col, 0.92 + (i % 2) * 0.1, s.glow || 0);
+          if (k === lap - 1) f.tri([X + bx + 0.5, g.y + top + yb - (s.fill ? 1 : 0), Z + bz + 0.5], P(i, rb, bx, bz, yb), P(i + 1, rb, bx, bz, yb), [0, 1, 0], s.fill !== undefined ? POND : col, 1, s.fill !== undefined ? 0.3 : s.glow || 0);
+          if (!k) f.tri([X + ax + 0.5, g.y + top + ya, Z + az + 0.5], P(i, ra, ax, az, ya), P(i + 1, ra, ax, az, ya), [0, -1, 0], col, 0.8, s.glow || 0);
+        }
+      }
+      if (s.win) for (let e = s.y0 + 3; e < s.y1 - 2; e += 6) f.box(X + 0.5, g.y + top + e, Z + 0.5, s.r0 * 2 + 0.6, 2, hash3(g.x, e, g.z, 3) < 0.6 ? [1, 0.72, 0.3] : [0.16, 0.13, 0.12], 0.8);
     }
   }
 

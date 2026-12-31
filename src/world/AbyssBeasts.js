@@ -2,14 +2,14 @@
  * Die eigenwilligen Bewohner des Abgrunds (Vorago): Modelle und Verhalten. Manche sind bedrohlich, sie jagen, erschrecken
  * oder stoßen einen weg. Gekämpft wird nicht, niemand verliert etwas. Modelle wie in AnimalPaint.js, Kopf nach -z.
  */
-const M = (p) => {
+export const M = (p) => {
   const o = p[7],
     r = o?.r && [o.r[0], -o.r[1], -o.r[2]];
   return [p, [p[0], p[1], p[2], -p[3], p[4], p[5], p[6], r ? { ...o, r } : o]];
 };
-const leg = (at, w, y, c, foot) => ({ at, y, up: [[w, y, w, 0, y / 2, 0, c, { kind: 'skin', bot: [0.75, 0.75] }], [w * 1.4, w * 0.5, w * 1.6, 0, w * 0.25, -w * 0.2, foot, { kind: 'flat', toes: 3 }]] });
-const eye = (x, y, z, s = 0.09, c = '#14161e') => M([0.04, s, s, x, y, z, c, { eyes: true, es: s * 0.6, kind: 'flat' }]);
-const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i));
+export const leg = (at, w, y, c, foot) => ({ at, y, up: [[w, y, w, 0, y / 2, 0, c, { kind: 'skin', bot: [0.75, 0.75] }], [w * 1.4, w * 0.5, w * 1.6, 0, w * 0.25, -w * 0.2, foot, { kind: 'flat', toes: 3 }]] });
+export const eye = (x, y, z, s = 0.09, c = '#14161e') => M([0.04, s, s, x, y, z, c, { eyes: true, es: s * 0.6, kind: 'flat' }]);
+export const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * Math.PI * 2, i));
 
 // prettier-ignore
 export const BEAST_MODELS = {
@@ -146,8 +146,8 @@ export const BEAST_NAMES = {
 
 // ------------------------------------------------------------------ Verhalten
 
-const turnTo = (a, b, k) => a + (((((b - a + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI) * Math.min(1, k);
-const swing = (v, b, amp) => v.legs.forEach((n, i) => (n.rotation.x = Math.sin(b.walk + (i % 2 ? Math.PI : 0) + (i >> 1) * Math.PI) * amp));
+export const turnTo = (a, b, k) => a + (((((b - a + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI) * Math.min(1, k);
+export const swing = (v, b, amp) => v.legs.forEach((n, i) => (n.rotation.x = Math.sin(b.walk + (i % 2 ? Math.PI : 0) + (i >> 1) * Math.PI) * amp));
 
 /** Was den Tieren beim Spieler zur Verfügung steht */
 export class Touch {
@@ -196,7 +196,7 @@ export class Touch {
 }
 
 /** Schritt auf dem Boden; false = dort geht es nicht weiter */
-function step(L, b, pace, dt, ahead = 0.7) {
+export function step(L, b, pace, dt, ahead = 0.7) {
   const sx = Math.sin(b.yaw),
     sz = Math.cos(b.yaw),
     y = L.ground(b.x + sx * ahead, b.y, b.z + sz * ahead);
@@ -207,7 +207,7 @@ function step(L, b, pace, dt, ahead = 0.7) {
   b.walk += dt * pace * 6;
   return true;
 }
-const rest = (b, dt) => (b.y += ((b.top ?? b.y) - b.y) * Math.min(1, dt * 7));
+export const rest = (b, dt) => (b.y += ((b.top ?? b.y) - b.y) * Math.min(1, dt * 7));
 
 /** Verhalten je Art: (Leben, Tier, dt, Spieler, Abstand, Touch) */
 export const BEHAVE = {

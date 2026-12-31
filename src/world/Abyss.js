@@ -1,7 +1,8 @@
 /**
  * Der Abgrund von Vorago (seit 0.18): ein offener runder Schacht vom Land bis zum Kern, alles aus dem Seed.
  *
- * An der Wand windet sich ein Pfad hinab, dazu ragen Terrassen mit Gärten in den Schacht. An jeder Ringgrenze liegt
+ * An der Wand windet sich ein Pfad hinab. Alle gut hundert Meter ragt ein ganzes Land mit Hügeln, Seen und Riesen in den
+ * Schacht (AbyssLands.js), dazwischen hängen Terrassen mit Gärten. An jeder Ringgrenze liegt
  * ein Zwischenboden mit einem Loch, jedes Mal an anderer Stelle. Die Ringe selbst (Gestein, Erze, Härte) stehen als
  * Schichten in PlanetManager.js, hier steht, wie sie aussehen. Koordinaten: y = -1 - Tiefe.
  */
@@ -12,6 +13,7 @@ import { Builder } from './SiteBuilder.js';
 import { camp, pick, plant } from './AbyssGardens.js';
 import { marksOf } from './AbyssPlaces.js';
 import { linkOf } from './AbyssLinks.js';
+import { AbyssLands } from './AbyssLands.js';
 import { AbyssTown, TOWN } from './AbyssTown.js';
 
 const CS = 16;
@@ -55,12 +57,12 @@ const OPEN_TO = 24958,
 // prettier-ignore
 const LOOK = [
   { to: 900,   key: 'rim',   r: 485, hole: 120, moss: 'rimmoss',   plants: [['tallgrass', 6], ['lanternbloom', 2], ['fern', 3]], grow: 0.3, falls: 0.7, shelf: [7, 0, 22, 30], path: null, bridge: ['stone', 0.95], mood: [0.72, '#f2f6e4', '#9cc4cc', 0.0011] },
-  { to: 2600,  key: 'hang',  r: 500, hole: 110, moss: 'rimmoss',   plants: [['fern', 6], ['lanternbloom', 2]], grow: 0.34, falls: 0.8, shelf: [7, 5, 22, 28], path: 'rootrock', bridge: ['root', 1], mood: [0.62, '#dcf5c2', '#4f7a5a', 0.0019] },
+  { to: 2600,  key: 'hang',  r: 500, hole: 110, moss: 'rimmoss',   plants: [['fern', 6], ['lanternbloom', 2]], grow: 0.34, falls: 0.8, shelf: [6, 1, 22, 28], path: 'rootrock', bridge: ['root', 1], mood: [0.62, '#dcf5c2', '#4f7a5a', 0.0019] },
   { to: 5000,  key: 'mist',  r: 390, hole: 130, moss: 'mistrock',  plants: [['lanternbloom', 1], ['fern', 1]], grow: 0.03, falls: 0.35, shelf: [4, 0, 11, 14], path: null, bridge: ['rock', 0.35], mood: [0.72, '#e8ecf0', '#aab4bc', 0.0025] },
-  { to: 9000,  key: 'cup',   r: 505, hole: 120, moss: 'cupmoss',   plants: [['skychalice', 5], ['fern', 1]], grow: 0.3, falls: 0.9, shelf: [6, 4, 17, 21], path: 'cupmoss', bridge: ['vine', 0.5], mood: [0.76, '#ffe2ee', '#c08aa4', 0.0016] },
-  { to: 14000, key: 'still', r: 640, hole: 110, moss: 'snow',      plants: [['starlichen', 1]], grow: 0.02, falls: 0.5, shelf: [7, 6, 22, 36], path: 'snow', bridge: ['ice', 0.5], mood: [0.78, '#e4f3ff', '#86b2cc', 0.0016] },
-  { to: 19500, key: 'bell',  r: 540, hole: 120, moss: 'bellmoss',  plants: [['lanternbloom', 4], ['tallgrass', 1]], grow: 0.12, falls: 0.2, shelf: [7, 3, 24, 26], path: 'oldbrick', bridge: ['stone', 1], mood: [0.72, '#ffe0a4', '#7d5526', 0.0017] },
-  { to: 24000, key: 'star',  r: 470, hole: 70, moss: 'starmoss',   plants: [['starlichen', 5], ['glowcap', 1]], grow: 0.24, falls: 0.1, stars: 0.022, shelf: [7, 6, 19, 26], path: null, bridge: ['crystal', 1], mood: [0.62, '#c8ccff', '#191a4a', 0.0016] },
+  { to: 9000,  key: 'cup',   r: 505, hole: 120, moss: 'cupmoss',   plants: [['skychalice', 5], ['fern', 1]], grow: 0.3, falls: 0.9, shelf: [6, 1, 17, 21], path: 'cupmoss', bridge: ['vine', 0.5], mood: [0.76, '#ffe2ee', '#c08aa4', 0.0016] },
+  { to: 14000, key: 'still', r: 640, hole: 110, moss: 'snow',      plants: [['starlichen', 1]], grow: 0.02, falls: 0.5, shelf: [6, 2, 22, 36], path: 'snow', bridge: ['ice', 0.5], mood: [0.78, '#e4f3ff', '#86b2cc', 0.0016] },
+  { to: 19500, key: 'bell',  r: 540, hole: 120, moss: 'bellmoss',  plants: [['lanternbloom', 4], ['tallgrass', 1]], grow: 0.12, falls: 0.2, shelf: [6, 0, 24, 26], path: 'oldbrick', bridge: ['stone', 1], mood: [0.72, '#ffe0a4', '#7d5526', 0.0017] },
+  { to: 24000, key: 'star',  r: 470, hole: 70, moss: 'starmoss',   plants: [['starlichen', 5], ['glowcap', 1]], grow: 0.24, falls: 0.1, stars: 0.022, shelf: [6, 3, 19, 26], path: null, bridge: ['crystal', 1], mood: [0.62, '#c8ccff', '#191a4a', 0.0016] },
   { to: 25001, key: 'core',  r: 150, hole: 15, moss: 'glowmoss',   plants: [['glowcap', 1], ['starlichen', 1]], grow: 0.16, falls: 0, stars: 0.03, shelf: [3, 1, 9, 8], path: null, bridge: ['rock', 0], mood: [0.7, '#c0fff0', '#0a3a34', 0.004] },
 ];
 const STARS = ['crystal_white', 'crystal_blue', 'crystal_violet', 'crystal_white'];
@@ -98,6 +100,7 @@ export class Abyss {
     this.camp = camp(this, LOOK[0].r);
     /** einmalige Orte: Windmühle, Beobachtungslager, Stille Wiese, Forschungsstation, Glockenturm */
     this.marks = marksOf(this);
+    this.lands = new AbyssLands(this);
     /** Stadt rund um die Kante */
     this.town = new AbyssTown(this);
   }
@@ -294,6 +297,8 @@ export class Abyss {
       const mx = this.x - b.sin * off,
         mz = this.z + b.cos * off;
       if (this.marks?.some((m) => Math.abs(m.y - b.y) < 90 && Math.hypot(m.x - mx, m.z - mz) < m.r + b.half * 0.8)) b = null;
+      // und nicht durch ein Land oder einen Riesen
+      else for (let e = -1; b && e <= 1; e += 0.125) if (this.lands.blocks(mx + b.cos * b.half * e, this.span(b, e), mz + b.sin * b.half * e, 6)) b = null;
     }
     if (c.size > 400) c.clear();
     c.set(k, b);
@@ -319,6 +324,15 @@ export class Abyss {
       if (f && ring.key === 'still') f.ice = true;
       if (f && this.flipped(from)) f.up = true;
       if (f && ring.key === 'hang' && !f.up) f.to = Math.min(f.to, FLIP);
+      // endet auf dem Land, das darunter liegt
+      if (f)
+        for (const L of this.lands.between(f.from - 84, f.to)) {
+          const R = this.base(L.depth) - 8;
+          if (!this.lands.raw(L, this.x + Math.cos(f.a) * R, this.z + Math.sin(f.a) * R)) continue;
+          if (f.up || L.depth < f.from + 20) f = null;
+          else f.to = L.depth;
+          break;
+        }
     }
     if (c.size > 400) c.clear();
     c.set(k, f);
@@ -379,8 +393,8 @@ export class Abyss {
   kin(t, j, r, l, links) {
     const { ring } = t,
       n = [1, 1, 2, 2, 3, 0][Math.floor(r(300 + j) * 6)],
-      // Kragen und Dunststufen haben keine schwebenden Inseln: Dort hängt jede Plattform an der Wand
-      firm = ring.key === 'rim' || ring.key === 'mist';
+      // Frei schweben nur Eisschollen und die Inseln des Sternengrunds, sonst hängt jede Plattform an der Wand
+      firm = ring.key !== 'still' && ring.key !== 'star';
     let from = t;
     for (let i = 0; i < n; i++) {
       const q = (m) => r(320 + j * 24 + i * 6 + m),
@@ -422,9 +436,9 @@ export class Abyss {
     }
   }
 
-  /** Ist der Platz von einem besonderen Ort belegt? */
+  /** Ist der Platz von einem besonderen Ort oder einem Land belegt? */
   taken(x, y, z, size) {
-    return !!this.marks?.some((m) => y - 40 < m.y + m.high && y + 30 > m.y - m.low && Math.hypot(x - m.x, z - m.z) < m.r + size * 1.3 + 4);
+    return !!this.marks?.some((m) => y - 40 < m.y + m.high && y + 30 > m.y - m.low && Math.hypot(x - m.x, z - m.z) < m.r + size * 1.3 + 4) || this.lands.blocks(x, y, z, size * 1.4);
   }
 
   /** @param {'wall'|'isle'|'floor'} at  steckt in der Wand, schwebt frei oder liegt auf dem Zwischenboden */
@@ -535,6 +549,7 @@ export class Abyss {
           above = id && !FLUID[id] ? id : 0;
         }
       }
+    this.lands.apply(data, ox, oy, oz);
     for (let k = Math.floor((low - 90) / BAND); k <= Math.floor((top + 60) / BAND); k++) for (const t of this.band(k)) if (oy < t.y + 40 && oy + CS > t.y - 58) t.apply(data, ox, oy, oz);
     if (oy < 24 && oy > -48) this.camp.apply(data, ox, oy, oz);
     for (const m of this.marks) if (oy < m.y + m.high && oy + CS > m.y - m.low) m.apply(data, ox, oy, oz);
@@ -625,7 +640,7 @@ export class Abyss {
     for (let k = Math.floor((low - 90) / BAND); k <= Math.floor((top + 60) / BAND); k++)
       for (const t of this.band(k)) if (Math.abs(x - t.x) < t.r + 8 && Math.abs(z - t.z) < t.r + 8 && oy < t.y + 40 && oy + CS > t.y - 58) return false;
     for (const m of this.marks) if (Math.abs(x - m.x) < m.r + 10 && Math.abs(z - m.z) < m.r + 10 && oy < m.y + m.high && oy + CS > m.y - m.low) return false;
-    return true;
+    return !this.lands.fills(ox, oy, oz);
   }
 
   /**
@@ -663,6 +678,12 @@ export class Abyss {
         const d = Math.hypot(Math.max(0, Math.hypot(site.x - x, site.z - z) - site.reach * 0.7), site.y - y);
         if (d < dist) out.push({ d, site });
       }
+    for (const L of this.lands.between(depth - dist - 80, depth + dist + 20))
+      if (this.lands.out(L, x, z) < dist)
+        for (const site of this.lands.plan(L).gardens) {
+          const d = Math.hypot(Math.max(0, Math.hypot(site.x - x, site.z - z) - site.reach * 0.7), site.y - y);
+          if (d < dist) out.push({ d, site });
+        }
     for (const site of this.marks) {
       const d = Math.max(0, Math.hypot(site.x - x, site.z - z) - site.r) + Math.max(0, y - site.y - site.high, site.y - site.low - y);
       if (d < dist) out.push({ d, site });

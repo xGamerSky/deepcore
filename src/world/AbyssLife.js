@@ -9,6 +9,8 @@ import { SOLID } from './BlockRegistry.js';
 import { DeepLife } from './deep/DeepLife.js';
 import { ABYSS_MODELS, SHELF_LIFE, SHAFT_LIFE, BURROW_LIFE } from './AbyssAnimals.js';
 import { BEAST_SIZE, BEHAVE, HOVER, Touch } from './AbyssBeasts.js';
+import { MORE_SIZE, MORE_AIR, MORE_BEHAVE, MORE_HOVER } from './AbyssMore.js';
+import { AbyssAncients } from './AbyssAncients.js';
 import { birdShow } from './AbyssProps.js';
 import { MeshBuilder, StandardMaterial, Color3 } from '../core/babylon.js';
 import { INNER, REACH } from './Abyss.js';
@@ -17,9 +19,11 @@ const SHOW = 64;
 /** Zellen des Schachts, in denen je eine Gruppe ziehen kann: Höhe und Breite (m) */
 const SPAN = 90,
   AREA = 130;
-const SIZE = { mossling: 1, petal: 0.85, jelly: 0.8, stilt: 1.25, ...BEAST_SIZE };
-const AIR = { petal: 1, jelly: 1, inkveil: 1, dazzler: 1 };
-const TALL = { stilt: 6, pillar: 7 };
+const SIZE = { mossling: 1, petal: 0.85, jelly: 0.8, stilt: 1.25, ...BEAST_SIZE, ...MORE_SIZE };
+const ACT = { ...BEHAVE, ...MORE_BEHAVE },
+  FLOAT = { ...HOVER, ...MORE_HOVER };
+const AIR = { petal: 1, jelly: 1, inkveil: 1, dazzler: 1, ...MORE_AIR };
+const TALL = { stilt: 6, pillar: 7, strider: 5 };
 const turnTo = (a, b, k) => a + (((((b - a + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI) * Math.min(1, k);
 
 export class AbyssLife extends DeepLife {
@@ -28,6 +32,7 @@ export class AbyssLife extends DeepLife {
     this.abyss = abyss;
     this.groups = new Map();
     this.touch = new Touch(game);
+    this.ancients = new AbyssAncients(this, abyss);
     this.touch.whisper = (who, text) => this.whisper(who, text);
   }
 
@@ -52,10 +57,11 @@ export class AbyssLife extends DeepLife {
         continue;
       }
       if (o.todo.length && !made && this.settle(o)) made++;
-      for (const b of o.beasts) AIR[b.id] ? this.hover(b, dt, p) : BEHAVE[b.id] ? this.act(b, dt, p) : this.walk(b, dt, p);
+      for (const b of o.beasts) AIR[b.id] ? this.hover(b, dt, p) : ACT[b.id] ? this.act(b, dt, p) : this.walk(b, dt, p);
     }
     this.shaft(dt, p, made);
     this.fly(dt, p);
+    this.ancients.update(dt, p);
     if (this.nut) this.toss(dt, p);
   }
 
@@ -98,7 +104,7 @@ export class AbyssLife extends DeepLife {
       see = d < SHOW && d > 1.2;
     if (see !== v.on) v.root.setEnabled((v.on = see));
     if (!see) return;
-    HOVER[b.id]?.(this, b, dt, p, d, this.touch);
+    FLOAT[b.id]?.(this, b, dt, p, d, this.touch);
     // erschreckt: ein Stück nach oben weg
     b.away = Math.max(0, (b.away || 0) - dt);
     b.high = (b.high || 0) + ((b.away > 0 ? 5 : 0) - (b.high || 0)) * Math.min(1, dt * 1.6);
@@ -141,7 +147,7 @@ export class AbyssLife extends DeepLife {
       see = d < SHOW + 20;
     if (see !== v.on) v.root.setEnabled((v.on = see));
     if (!see) return;
-    if (dt > 0) BEHAVE[b.id](this, b, dt, p, d, this.touch);
+    if (dt > 0) ACT[b.id](this, b, dt, p, d, this.touch);
     v.root.position.set(b.x, b.y, b.z);
     v.root.rotation.y = b.yaw;
   }
@@ -154,7 +160,7 @@ export class AbyssLife extends DeepLife {
       for (const b of o.beasts)
         if (b.id === 'pillar' && Math.hypot(b.x - p.x, b.z - p.z) < 3 && Math.abs(b.y - p.y) < 2.5)
           return { kind: 'site', label: '<span class="key">E</span>Auf den Säulenwandler klettern', act: () => { this.ride = b; P.mount = [b.x, b.y + 5, b.z]; this.touch.tell('pillar', 'Du reitest auf einem Säulenwandler! Vorwärts läuft er, wohin du schaust. Mit E steigst du ab.'); } };
-    return null;
+    return this.ancients.spot(p);
   }
 
   off() {
@@ -297,7 +303,7 @@ export class AbyssLife extends DeepLife {
       if (b && Math.abs(b.y - y) < 34) free = Math.min(free, Math.abs(-(x - A.x) * b.sin + (z - A.z) * b.cos - b.off) - b.w - 7);
     }
     for (const m of A.marks) if (y < m.y + m.high + 8 && y > m.y - m.low - 8) free = Math.min(free, Math.hypot(m.x - x, m.z - z) - m.r - 3);
-    return free;
+    return A.lands.room(x, y, z, free);
   }
 
   /** Rochen, Quallen und der Dunstwal: Der Schacht ist in Zellen geteilt, in mancher kreist eine Gruppe */
@@ -439,6 +445,7 @@ export class AbyssLife extends DeepLife {
     this.nut?.m?.dispose();
     this.nutMat?.dispose();
     this.bird?.root.dispose(false, false);
+    this.ancients.clear();
     for (const o of this.groups.values()) for (const b of o.beasts) this.clear(b);
     this.groups.clear();
     super.dispose();

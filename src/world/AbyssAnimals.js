@@ -1,5 +1,7 @@
 /** Die Wesen des Abgrunds (Vorago), gemalt wie alle anderen Tiere (Teile: siehe AnimalPaint.js, Kopf zeigt nach -z) */
 import { BEAST_MODELS, BEAST_NAMES } from './AbyssBeasts.js';
+import { MORE_MODELS, MORE_NAMES } from './AbyssMore.js';
+import { ANCIENT_MODELS, ANCIENT_NAMES } from './AbyssAncients.js';
 
 const M = (p) => {
   const o = p[7],
@@ -116,21 +118,21 @@ export const ABYSS_MODELS = {
   },
 };
 
-Object.assign(ABYSS_MODELS, BEAST_MODELS);
+Object.assign(ABYSS_MODELS, BEAST_MODELS, MORE_MODELS, ANCIENT_MODELS);
 
 /**
  * Wer auf den Terrassen lebt: [Art, Anzahl, Anteil der Terrassen mit dieser Art, nur dort (wall, isle, floor)]
  * und wer frei durch den Schacht zieht: [[Art, Anzahl je Abschnitt, Größe, Anteil der Abschnitte] …]
  */
 export const SHELF_LIFE = {
-  rim: [['mossling', 3], ['petal', 2], ['mimic', 1, 0.14]],
-  hang: [['mossling', 2, 0.6], ['petal', 3], ['thrower', 1, 0.4], ['bloom', 2, 0.3], ['mimic', 1, 0.16]],
-  mist: [['burrower', 3, 0.8], ['thorn', 1, 0.35], ['mimic', 1, 0.25], ['fogpus', 1, 0.3], ['pillar', 1, 0.3, 'floor']],
-  cup: [['petal', 5], ['bloom', 3, 0.5, 'floor'], ['bloom', 1, 0.5, 'isle'], ['puffer', 1, 0.6]],
-  still: [['jelly', 3, 0.5], ['pillar', 1, 0.4, 'floor'], ['thorn', 1, 0.25]],
-  bell: [['stilt', 1, 0.6], ['petal', 2, 0.4], ['spinner', 2, 0.5], ['inkveil', 2, 0.4], ['pillar', 1, 0.2, 'floor']],
-  star: [['jelly', 2, 0.5], ['dazzler', 3, 0.7], ['spinner', 1, 0.25]],
-  core: [['jelly', 3], ['dazzler', 2]],
+  rim: [['mossling', 2], ['petal', 2, 0.7], ['mimic', 1, 0.14], ['cloudsheep', 2, 0.55], ['lanternback', 1, 0.35]],
+  hang: [['mossling', 2, 0.6], ['petal', 3], ['thrower', 1, 0.4], ['bloom', 2, 0.3], ['mimic', 1, 0.16], ['leafmantis', 1, 0.35], ['strider', 1, 0.4]],
+  mist: [['burrower', 3, 0.8], ['thorn', 1, 0.35], ['mimic', 1, 0.25], ['fogpus', 1, 0.3], ['pillar', 1, 0.3, 'floor'], ['echohare', 2, 0.55], ['drifter', 4, 0.5]],
+  cup: [['petal', 5], ['bloom', 3, 0.5, 'floor'], ['bloom', 1, 0.5, 'isle'], ['puffer', 1, 0.5], ['nectarbear', 1, 0.5], ['dancer', 2, 0.45]],
+  still: [['jelly', 2, 0.4], ['pillar', 1, 0.3, 'floor'], ['thorn', 1, 0.22], ['skater', 2, 0.6], ['glassdeer', 1, 0.45]],
+  bell: [['stilt', 1, 0.6], ['petal', 2, 0.4], ['spinner', 2, 0.5], ['inkveil', 2, 0.4], ['pillar', 1, 0.15, 'floor'], ['bellcrab', 2, 0.5], ['scribe', 1, 0.4], ['lanternback', 1, 0.2]],
+  star: [['jelly', 2, 0.5], ['dazzler', 3, 0.7], ['spinner', 1, 0.25], ['orbiter', 1, 0.5], ['mirror', 1, 0.4]],
+  core: [['jelly', 3], ['dazzler', 2], ['ember', 2, 0.8]],
 };
 /** Bewohner der Höhlen in den Dunststufen */
 export const BURROW_LIFE = [['burrower', 4, 0.9], ['fogpus', 1, 0.45]];
@@ -143,4 +145,4 @@ export const SHAFT_LIFE = {
   bell: [['ray', 2, 2, 0.35], ['inkveil', 5, 1.8, 0.3]],
   star: [['starray', 5, 2.1, 0.5], ['dazzler', 9, 1.3, 0.3]],
 };
-export const ABYSS_NAMES = { mossling: 'Moosling', ray: 'Segelrochen', starray: 'Sternenrochen', whale: 'Dunstwal', petal: 'Kelchfalter', jelly: 'Schwebequalle', stilt: 'Glockenstelze', ...BEAST_NAMES };
+export const ABYSS_NAMES = { mossling: 'Moosling', ray: 'Segelrochen', starray: 'Sternenrochen', whale: 'Dunstwal', petal: 'Kelchfalter', jelly: 'Schwebequalle', stilt: 'Glockenstelze', ...BEAST_NAMES, ...MORE_NAMES, ...ANCIENT_NAMES };

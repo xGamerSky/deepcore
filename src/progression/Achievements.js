@@ -50,6 +50,7 @@ export const ACHIEVEMENTS = [
   { id: 'abyss_bottom', icon: '🌠', name: 'Bis zum Grund', desc: 'Erreiche auf Vorago den Grund des Abgrunds.', reward: 60000 },
   { id: 'abyss_places', icon: '🗺️', name: 'Kartograf des Abgrunds', desc: 'Besuche alle fünf besonderen Orte im Abgrund von Vorago.', reward: 40000 },
   { id: 'abyss_beasts', icon: '🐾', name: 'Unheimliche Nachbarn', desc: 'Mach auf Vorago Bekanntschaft mit acht eigenwilligen Wesen.', reward: 30000 },
+  { id: 'abyss_ancients', icon: '🐉', name: 'Freund der Urwesen', desc: 'Begegne auf Vorago allen acht Urwesen, in jedem Ring einem.', reward: 100000 },
   { id: 'abyss_relics', icon: '🏺', name: 'Sammler der Tiefe', desc: 'Finde auf Vorago zehn verschiedene Relikte.', reward: 80000 },
   { id: 'abyss_unique', icon: '💠', name: 'Unschätzbar', desc: 'Finde auf Vorago ein einzigartiges Relikt.', reward: 60000 },
   { id: 'abyss_bird', icon: '🔭', name: 'Himmelsschreiter', desc: 'Entdecke auf Vorago den Riesenvogel durchs Fernrohr.', reward: 50000 },

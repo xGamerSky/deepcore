@@ -3310,6 +3310,61 @@ Beobachtungslager|Observation camp
 Stille Wiese|Silent meadow
 Forschungsstation Stillwasser|Stillwater research station
 Turm der Großen Glocke|Tower of the Great Bell
+Laternenkäfer|Lantern beetle
+Wolkenschaf|Cloud sheep
+Blattschleicherin|Leaf creeper
+Wurzelläufer|Root strider
+Echohase|Echo hare
+Schirmling|Drifter
+Nektarbär|Nectar bear
+Blütentänzer|Blossom dancer
+Eisflitzer|Ice skater
+Glasreh|Glass deer
+Glockenkrabbe|Bell crab
+Archivar|Archivist
+Umläufling|Orbiter
+Spiegelwesen|Mirror being
+Herzfunke|Heart spark
+Wanderinsel|Walking island
+Kronenhirsch|Crown stag
+Steinwurm|Stone worm
+Blütendrache|Petal dragon
+Frostkoloss|Frost colossus
+Glockenwächter|Bell warden
+Himmelsqualle|Sky jelly
+Herzhüterin|Heart keeper
+Freund der Urwesen|Friend of the Ancients
+Begegne auf Vorago allen acht Urwesen, in jedem Ring einem.|Meet all eight Ancients on Vorago, one in each ring.
+Auf die Wanderinsel klettern|Climb onto the walking island
+Ein Laternenkäfer! Folge ihm: Er riecht Schätze, Mineralien und Relikte.|A lantern beetle! Follow it: it can smell treasure, minerals and relics.
+Wolkenschafe blähen sich auf und schweben davon, bis die Luft wieder rein ist.|Cloud sheep puff up and float away until the coast is clear.
+War die gerade schon so nah? Die Blattschleicherin bewegt sich nur, wenn du nicht hinsiehst. Sie ist bloß neugierig.|Was it this close a moment ago? The leaf creeper only moves while you are not looking. It is just curious.
+Der Echohase springt dir jeden Sprung nach!|The echo hare copies every jump you make!
+Schirmlinge treiben mit jedem Luftzug davon.|Drifters float away on every breath of air.
+Ein Nektarbär, randvoll mit Kelchnektar. Lass ihn dösen.|A nectar bear, full to the brim with nectar. Let it doze.
+Du hast still gewartet, und der Blütentänzer tanzt für dich!|You waited quietly, and the blossom dancer dances for you!
+Eisflitzer rutschen am liebsten den ganzen Tag auf dem Bauch.|Ice skaters love to slide on their bellies all day long.
+Das Glasreh ist zersprungen! Keine Sorge, ein Stück weiter setzt es sich neu zusammen.|The glass deer has shattered! Do not worry, it puts itself back together a little further on.
+Dong! Glockenkrabben ziehen sich in ihre Glocke zurück, wenn man sie erschreckt.|Dong! Bell crabs retreat into their bell when startled.
+Ein Umläufling: Je näher du kommst, desto wilder kreisen seine Steine.|An orbiter: the closer you get, the wilder its stones spin.
+Ein Spiegelwesen! Es macht jede deiner Bewegungen spiegelverkehrt nach.|A mirror being! It copies your every move in reverse.
+Ein Herzfunke hat dich ins Herz geschlossen und leuchtet dir den Weg.|A heart spark has taken a liking to you and lights your way.
+Früher läuteten hier hundert Glocken …|A hundred bells used to ring here …
+Wer zu schnell steigt, vergisst seinen Namen.|Those who climb too fast forget their name.
+Unter den Sternen schlägt ein Herz.|A heart beats beneath the stars.
+Der Wächter schläft nicht. Er lauscht.|The warden does not sleep. It listens.
+Das Riesenreh? Lass es zu dir kommen.|The giant stag? Let it come to you.
+Wir haben nach unten gebaut, dem Licht entgegen.|We built downwards, towards the light.
+Die Wanderinsel trägt einen ganzen Garten auf dem Rücken. Stell dich neben sie und steig auf!|The walking island carries a whole garden on its back. Stand next to it and climb on!
+Der Kronenhirsch flieht vor jedem, der rennt. Bleib stehen, dann kommt er zu dir.|The crown stag flees from anyone who runs. Stand still and it will come to you.
+Der Steinwurm pflügt durch den Boden, als wäre er Wasser. Er bemerkt dich nicht einmal.|The stone worm ploughs through the ground as if it were water. It does not even notice you.
+Der Blütendrache zieht seine Bahn über den Kelchgärten. Wo er fliegt, regnet es Blüten.|The petal dragon circles above the goblet gardens. Petals rain down wherever it flies.
+Der Frostkoloss wandert, seit es das Eis gibt. Sein Atem lässt die Luft gefrieren.|The frost colossus has wandered for as long as there has been ice. Its breath freezes the air.
+Der Glockenwächter! Solange seine Glocke klingt, ruht in weitem Umkreis der Fluch.|The bell warden! While its bell rings, the curse rests far and wide.
+Die Himmelsqualle nimmt allem sein Gewicht. Stell dich unter ihren Schirm!|The sky jelly takes the weight off everything. Stand beneath its bell!
+Die Herzhüterin wacht am Grund über das Herz des Abgrunds. Sie hat auf dich gewartet.|The heart keeper watches over the heart of the abyss. She has been waiting for you.
+Der Kronenhirsch neigt sein Geweih vor dir. Der Fluch lässt für eine Weile von dir ab.|The crown stag bows its antlers to you. The curse lets go of you for a while.
+Du hast alle acht Urwesen gefunden. Die Herzhüterin verneigt sich vor dir.|You have found all eight Ancients. The heart keeper bows to you.
 Himmelsschreiter|Sky strider
 Raunvogel|Whisper bird
 Funkenschnabel|Sparkbeak
@@ -3381,6 +3436,7 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
   [/^Durchs Fernrohr entdeckt: (.+), ([\d.]+) m tief\. Wegpunkt gesetzt\.$/, (p, n) => `Spotted through the telescope: ${t(p)}, ${n.replace(/\./g, ',')} m deep. Waypoint set.`],
+  [/^Urwesen entdeckt \((\d) von (\d)\): (.+)$/, (a, b, n) => `Ancient discovered (${a} of ${b}): ${t(n)}`],
   [/^(.+): Hier ruht der Fluch\.$/, (p) => `${t(p)}: The curse rests here.`],
   [/^Das Auge der Tiefe funkelt: Ein Relikt liegt (\d+) m entfernt\.$/, 'The eye of the deep sparkles: a relic lies $1 m away.'],
   [/^Der Ballon trägt deine Funde ins Lager\. Noch (\d+) übrig\.$/, 'The balloon carries your finds to the storage. $1 left.'],
