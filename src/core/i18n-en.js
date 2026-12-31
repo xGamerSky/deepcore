@@ -3327,7 +3327,9 @@ Spiegelwesen|Mirror being
 Herzfunke|Heart spark
 Wanderinsel|Walking island
 Unbekannte Tiefe|Unknown depth
-Leuchtende Eingänge in der Wand führen zu Treppen nach unten. Auch Plattformen in der Nähe helfen dir weiter.|Glowing doorways in the wall lead to stairs going down. Nearby platforms help as well.
+Kommst du hier nicht weiter? Mit E trägt dich der Wind auf den Pfad zur nächsten Felstreppe.|Stuck here? Press E and the wind carries you to the path by the nearest rock staircase.
+Der Wind setzt dich auf dem Pfad ab. Vor dir liegt eine Felstreppe, die nach unten führt.|The wind sets you down on the path. A rock staircase leading down is right in front of you.
+Zum Pfad tragen lassen|Let the wind carry you to the path
 Kronenhirsch|Crown stag
 Steinwurm|Stone worm
 Blütendrache|Petal dragon

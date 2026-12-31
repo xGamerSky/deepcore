@@ -79,7 +79,8 @@ export class AbyssFx {
     // Aufwind trägt jeden, der in den Schacht springt
     g.player.updraft = ring && p.y < -5 ? (g.input.isDown('ShiftLeft') || g.input.isDown('ShiftRight') ? DIVE : GLIDE) : 0;
     g.player.lift = !ring ? 0 : A.flipped(depth) ? LIFT : this.has('relic_feather') ? FEATHER : 0;
-    this.fall.update(dt, ring, this.curse.rank());
+    // ein Rückwurf ist kein Aufstieg: Er löst keinen Fluch aus
+    if (this.fall.update(dt, ring, this.curse.rank())) this.curse.state.reset();
     this.props.update(dt, ring, depth < 40);
     this.life.update(this.props.still ? 0 : dt, this.near);
     this.props.bird = this.life.at;
@@ -105,7 +106,7 @@ export class AbyssFx {
 
   /** Fernrohr und anderes, das man mit E bedient */
   spotNear(p) {
-    return this.abyss ? this.life.spotNear(p) || this.props.spotNear(p) || this.folk.spotNear(p) : null;
+    return this.abyss ? this.life.spotNear(p) || this.props.spotNear(p) || this.folk.spotNear(p) || this.fall.spot(p) : null;
   }
 
   has(k) {

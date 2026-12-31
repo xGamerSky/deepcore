@@ -11,7 +11,7 @@ import { RELICS, RELIC_TIERS, RELIC_POWER, relicTier } from '../src/world/BuildP
 import { hostWorld } from './host-suite.mjs';
 import { relicFor } from '../src/world/AbyssGardens.js';
 import { PITCH, tubeBlocked } from '../src/world/Abyss.js';
-import { FallState, fallLimit } from '../src/world/AbyssFall.js';
+import { AbyssFall, FallState, fallLimit, firm, firmNear, pathNear } from '../src/world/AbyssFall.js';
 import { ancientHomes } from '../src/world/AbyssAncients.js';
 import { ABYSS_MODELS, ABYSS_NAMES, SHELF_LIFE, SHAFT_LIFE, BURROW_LIFE } from '../src/world/AbyssAnimals.js';
 
@@ -476,4 +476,58 @@ test('Tiefe Orte halten Abstand zum Schacht und verschütten keine Felstreppe', 
   const { REACH } = await import('../src/world/Abyss.js');
   if (REACH) assert.ok(+far > REACH + 60, `Abstand ${far} m, Schacht bis ${REACH} m`);
   else assert.ok(+far >= 770);
+});
+
+test('Rückwurf: nie in die Luft, und von einer einsamen Plattform trägt der Wind auf den Pfad', () => {
+  const g = gen(),
+    A = g.abyss,
+    at = reader(g),
+    real = (x, y, z) => SOLID[at(x, y, z)] === 1;
+  // einsame Plattform 5 × 5 mitten im Schacht, Boden bei y = -901
+  const [X, Z] = [Math.floor(A.x), Math.floor(A.z)],
+    w = { gen: g, isSolid: (x, y, z) => (Math.hypot(x - X, z - Z) < 60 ? y === -901 && Math.abs(x - X) < 3 && Math.abs(z - Z) < 3 : real(x, y, z)) };
+  assert.ok(firm(w, X + 0.5, -900, Z + 0.5));
+  // knapp neben der Kante: zählt nicht als Halt, der Rückwurf sucht den Boden daneben
+  assert.ok(!firm(w, X + 3.2, -900, Z + 0.5));
+  assert.deepEqual(firmNear(w, [X + 3.2, -900, Z + 0.5]), [X + 2.5, -900, Z + 0.5]);
+  assert.equal(firmNear(w, [X + 40, -900, Z]), null);
+
+  const P = { pos: { x: X + 2.5, y: -900, z: Z + 0.5 }, vel: { set() {} }, setPosition: (q) => ((P.pos = { x: q.x, y: q.y, z: q.z }), (P.yaw = q.yaw)), onGround: true },
+    quiet = { flash() {}, hiss() {} },
+    game = { player: P, playerState: {}, state: { world: w }, ui: { toast() {} } },
+    F = new AbyssFall(game, quiet);
+  F.show = () => {};
+  const jump = () => {
+    P.onGround = true;
+    F.update(0.05, A.rings[1], 0);
+    // über die Kante gerannt: noch einmal „Boden“, obwohl schon nichts mehr darunter ist
+    P.pos.x = X + 3.2;
+    F.update(0.05, A.rings[1], 0);
+    P.onGround = false;
+    for (let i = 0; i < 200; i++) {
+      P.pos.y -= 0.5;
+      if (F.update(0.05, A.rings[1], 0)) return true;
+    }
+    return false;
+  };
+  assert.ok(jump());
+  assert.ok(firm(w, P.pos.x, P.pos.y - 0.1, P.pos.z), 'steht wieder auf der Plattform');
+  assert.ok(F.spot(P.pos), 'E bietet den Pfad an');
+  assert.equal(F.spot({ x: X + 90, y: -900, z: Z }), null, 'nur in der Nähe');
+  assert.ok(jump() && Math.abs(P.pos.y + 900) < 1);
+  assert.ok(jump(), 'beim dritten Mal');
+  assert.ok(A.dist(P.pos.x, P.pos.z) > 200 && firm(w, P.pos.x, P.pos.y - 0.1, P.pos.z), 'steht auf dem Pfad');
+  // ohne jede gemerkte Stelle geht es ebenfalls auf den Pfad statt endlos weiter
+  const G = new AbyssFall({ ...game, playerState: {} }, quiet);
+  G.show = () => {};
+  P.pos = { x: X + 30, y: -1500, z: Z };
+  P.onGround = false;
+  let n = 0;
+  while (!G.update(0.05, A.rings[1], 0) && n++ < 200) P.pos.y -= 0.5;
+  assert.ok(n < 200 && firm(w, P.pos.x, P.pos.y - 0.1, P.pos.z));
+  // aus jeder Tiefe gibt es einen Pfad mit Treppe, nie tiefer als man schon war
+  for (let d = 30; d < 24900; d += 311) {
+    const q = pathNear(w, A, [A.x + 200, -d, A.z]);
+    assert.ok(q && -q.at[1] <= d + 3, 'Tiefe ' + d);
+  }
 });
