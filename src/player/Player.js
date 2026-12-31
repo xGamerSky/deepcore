@@ -87,6 +87,8 @@ export class Player {
     this.vel.setAll(0);
     // Teleport (z. B. Rückkehr zum Startpunkt) bricht einen laufenden Enterhaken-Zug ab
     this.grapple = null;
+    // auch vom Reittier: Sonst säße man im nächsten Bild wieder darauf
+    this.mount = null;
   }
 
   get eye() {

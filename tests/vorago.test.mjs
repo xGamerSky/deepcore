@@ -531,3 +531,14 @@ test('Rückwurf: nie in die Luft, und von einer einsamen Plattform trägt der Wi
     assert.ok(q && -q.at[1] <= d + 3, 'Tiefe ' + d);
   }
 });
+
+test('Reiten: Heimreise und Teleport holen einen vom Tier herunter', async () => {
+  const { Player } = await import('../src/player/Player.js');
+  const world = { getBlock: () => 0, isSolid: () => false, fluidAt: () => 0 },
+    part = () => ({ set() {} }),
+    p = new Player({ position: part(), rotation: part() }, world, () => []);
+  p.mount = [10, -700, 10];
+  p.setPosition({ x: 1, y: 2, z: 3 });
+  assert.equal(p.mount, null);
+  assert.deepEqual([p.pos.x, p.pos.y, p.pos.z], [1, 2, 3]);
+});

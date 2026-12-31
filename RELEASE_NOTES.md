@@ -1,5 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+- **Heimreise vom Reittier:** Wer auf der Wanderinsel oder einem Säulenwandler sitzt und mit [H] heimreist oder sich zu einem Mitspieler teleportiert, kommt jetzt auch wirklich dort an
+
 **Neu in 0.18.0 – Vorago, der Abgrund**
 
 - **Neuer Planet Vorago:** Der fünfte Planet, erreichbar nach Nexaris. Vor eurer Basis öffnet sich ein riesiger Abgrund, am Rand rund 1000 Blöcke im Durchmesser und offen bis hinab zum Kern. Ihr seht von einer Seite bis zur anderen
