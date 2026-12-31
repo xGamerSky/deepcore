@@ -20,6 +20,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Relikte in vier Stufen:** Fundstück, Selten, Kostbar und Einzigartig. Ihr könnt sie aufstellen oder teuer verkaufen. Die drei einzigartigen helfen euch, solange ihr sie im Rucksack tragt: gegen den Fluch, beim Aufsteigen oder beim Finden weiterer Relikte
 - **Neun neue Beschichtungen:** Härte 45 bis 53, dazu neun neue Erze und vier neue Aufträge
 - **Tiere ausgebessert:** Bei Panda, Pinguin, Krokodil und Qualle sitzen Kopf, Füße, Rückenschuppen und Fangarme jetzt ohne Lücke am Körper
+- **Neues Gelände wird schneller berechnet:** Auf allen Planeten braucht ein Geländestück nur noch etwa halb so viel Rechenzeit. Das hilft vor allem beim Fliegen, Fallen und Reisen
 - **Eure Welten bleiben, wie sie sind:** Vorago gibt es auch in bestehenden Welten, an den anderen Planeten ändert sich nichts
 - Alle Mitspieler brauchen dieselbe Version, um zusammen zu spielen
 
