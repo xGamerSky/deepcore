@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.18.0 – Vorago, der Abgrund**
 
 - **Neuer Planet Vorago:** Der fünfte Planet, erreichbar nach Nexaris. Vor eurer Basis öffnet sich ein riesiger Abgrund, am Rand rund 1000 Blöcke im Durchmesser und offen bis hinab zum Kern. Ihr seht von einer Seite bis zur anderen
 - **Die Stadt am Abgrund:** Einmal rund um das Loch stehen Häuser, Türme, Werkstätten, Gärten und Gildenhallen in acht Vierteln mit eigenen Farben. Auf der Promenade gehen Leute spazieren. Mit [E] erzählen sie euch, was unten wartet, und auf den Marktplätzen könnt ihr einkaufen
@@ -22,7 +22,7 @@ Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und do
 - **Tiere ausgebessert:** Bei Panda, Pinguin, Krokodil und Qualle sitzen Kopf, Füße, Rückenschuppen und Fangarme jetzt ohne Lücke am Körper
 - **Neues Gelände wird schneller berechnet:** Auf allen Planeten braucht ein Geländestück nur noch etwa halb so viel Rechenzeit. Das hilft vor allem beim Fliegen, Fallen und Reisen
 - **Eure Welten bleiben, wie sie sind:** Vorago gibt es auch in bestehenden Welten, an den anderen Planeten ändert sich nichts
-- Alle Mitspieler brauchen dieselbe Version, um zusammen zu spielen
+- Alle Mitspieler brauchen 0.18.0, um zusammen zu spielen
 
 **Neu in 0.17.0 – Die Welt in der Tiefe**
 
