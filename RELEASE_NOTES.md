@@ -1,8 +1,9 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.18.1 – Sicher vom Reittier**
 
 - **Heimreise vom Reittier:** Wer auf der Wanderinsel oder einem Säulenwandler sitzt und mit [H] heimreist oder sich zu einem Mitspieler teleportiert, kommt jetzt auch wirklich dort an
+- Ihr könnt mit 0.18.0 und 0.18.1 zusammen spielen
 
 **Neu in 0.18.0 – Vorago, der Abgrund**
 
