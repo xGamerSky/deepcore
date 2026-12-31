@@ -14,6 +14,7 @@ import { camp, pick, plant } from './AbyssGardens.js';
 import { marksOf } from './AbyssPlaces.js';
 import { linkOf } from './AbyssLinks.js';
 import { AbyssLands } from './AbyssLands.js';
+import { AbyssSteps } from './AbyssSteps.js';
 import { AbyssTown, TOWN } from './AbyssTown.js';
 
 const CS = 16;
@@ -43,6 +44,8 @@ const GARDENS = 60;
 /** Höhlen in der Wand der Dunststufen: Höhe eines Bands, Länge in die Wand hinein */
 const MOUTH = 38,
   BURROW = 62;
+/** In den Dunststufen läuft der Pfad als Gang so weit hinter der glatten Wandlinie */
+const HALL = 10;
 /** Unter dieser Tiefe wächst der Hängewald kopfüber und die Luft strömt hinauf */
 export const FLIP = 1760;
 /** Der Schacht mündet in die Kernkammer */
@@ -101,6 +104,7 @@ export class Abyss {
     /** einmalige Orte: Windmühle, Beobachtungslager, Stille Wiese, Forschungsstation, Glockenturm */
     this.marks = marksOf(this);
     this.lands = new AbyssLands(this);
+    this.steps = new AbyssSteps(this);
     /** Stadt rund um die Kante */
     this.town = new AbyssTown(this);
   }
@@ -150,6 +154,12 @@ export class Abyss {
     // Kragen: Gesteinsbänke, jede ragt oben etwas vor
     if (key === 'rim') return base + this.sway(u, v, y) + big * 0.6 + (mod(-y + big, 13) / 13) * 5 - 2;
     return base + this.sway(u, v, y) + big + (noise3(x / 9, y / 7, z / 9, s + 1) - 0.5) * 6;
+  }
+  /** glatte Wandlinie ohne einzelne Pfeiler und Häuser */
+  line(x, y, z, d, base) {
+    const u = (x - this.x) / d,
+      v = (z - this.z) / d;
+    return base + this.sway(u, v, this.ringAt(Math.max(0, -1 - y)).key === 'mist' ? y * 0.4 : y);
   }
   /** Belag der Wand an einer Stelle: Blockname oder null (nacktes Gestein). Auch die Fernsicht richtet sich danach */
   coat(ring, x, y, z) {
@@ -262,7 +272,7 @@ export class Abyss {
     const R = this.wall(x, y, z, d, base);
     if (d < R + 3) return ring;
     // im Gang hinter der Wand und in den Höhlen der Dunststufen
-    if (ring.key === 'mist' && (d < R + 12 || this.burrow(this.burrowsAt(y), Math.floor(x), Math.floor(y) + 1, Math.floor(z), d - R))) return ring;
+    if (ring.key === 'mist' && (d < R + 28 || this.burrow(this.burrowsAt(y), Math.floor(x), Math.floor(y) + 1, Math.floor(z), d - R))) return ring;
     // in der Nische über einer Terrasse
     const k = Math.floor((depth - 26) / BAND);
     for (let i = k - 1; i <= k + 1; i++) for (const t of this.band(i)) if (y >= t.y - 1 && y < t.y + niche(t.size) + 2 && Math.hypot(x - t.x, z - t.z) < t.reach * 1.1) return ring;
@@ -478,6 +488,7 @@ export class Abyss {
     }
     const bases = [];
     for (let ly = 0; ly < CS; ly++) bases.push(this.base(Math.max(0, -1 - oy - ly)));
+    const lane = [];
     const holes = low < 5000 && top > 2600 ? this.burrowsAt(oy + 8) : [];
     for (let lz = 0; lz < CS; lz++)
       for (let lx = 0; lx < CS; lx++) {
@@ -510,14 +521,15 @@ export class Abyss {
             if (into < 3 && FLUID[data[at]]) data[at] = this.gen.layerFor(x, y, z, depth).baseId;
             if (mist && ring.to - depth > PLATE + 6 && depth - ring.from > 4) {
               // statt am Rand läuft der Pfad hier als Gang durch die Wand, mit Öffnungen zum Schacht
+              // Der Gang folgt der glatten Wandlinie, nicht den einzelnen Pfeilern: So reißt er nirgends ab
               const under = mod(depth - turn, PITCH),
-                hall = into > 2.5 && into < 8.5;
-              if (into < 11) {
-                if (hall && under >= PITCH - 5) data[at] = 0;
-                else if (into <= 2.5 && under >= PITCH - 5 && under < PITCH - 1 && mod(Math.floor((ang * base) / 5) + Math.floor(depth / PITCH), 4) < 2) data[at] = 0;
+                past = into < 32 ? d - this.line(x, y, z, d, base) : 99;
+              if (past < 19) {
+                if (past > HALL && past < HALL + 6 && under >= PITCH - 5) data[at] = 0;
+                else if (past <= HALL && under >= PITCH - 5 && under < PITCH - 1 && mod(Math.floor((ang * base) / 5) + Math.floor(depth / PITCH), 4) < 2) data[at] = 0;
                 else if (under < 3 && !data[at]) data[at] = ring.rock;
               }
-              if (holes.length && !(into < 11 && under < 2) && this.burrow(holes, x, y, z, into)) data[at] = 0;
+              if (holes.length && !(past < 19 && under < 2) && this.burrow(holes, x, y, z, into)) data[at] = 0;
             } else if (into < 2.2 && data[at] && ring.to - depth > PLATE) {
               if (ring.stars) {
                 if (into < 1.2 && hash3(x, y, z, s ^ 0x57a) < ring.stars) data[at] = this.starIds[Math.floor(hash3(z, y, x, s) * 4)];
@@ -530,7 +542,10 @@ export class Abyss {
             above = data[at];
             continue;
           }
-          let id = this.solid(x, y, z, d, R, depth, ring, mod(depth - turn, PITCH), wide, bridges);
+          const under = mod(depth - turn, PITCH);
+          let id = this.solid(x, y, z, d, R, depth, ring, under, wide, bridges);
+          // Auf dem Pfad bleibt eine Gasse frei, auch wo Terrassen und Gärten darüber liegen
+          if (!mist && depth > 48 && (under < 1 || under >= PITCH - 4) && d > (ring.key === 'bell' ? Math.min(R, this.line(x, y, z, d, base) - 11) : R) - 5.5) lane.push(at, under < 1 ? ring.pathId || ring.rock : 0);
           if (id) {
             // Moos und Pflanzen, wo der Himmel frei ist
             if (above === -1) above = this.open(x, y + 1, z, d, turn, wide, bridges) ? 0 : 1;
@@ -552,7 +567,9 @@ export class Abyss {
     this.lands.apply(data, ox, oy, oz);
     for (let k = Math.floor((low - 90) / BAND); k <= Math.floor((top + 60) / BAND); k++) for (const t of this.band(k)) if (oy < t.y + 40 && oy + CS > t.y - 58) t.apply(data, ox, oy, oz);
     if (oy < 24 && oy > -48) this.camp.apply(data, ox, oy, oz);
+    for (let i = 0; i < lane.length; i += 2) if (lane[i + 1] ? !data[lane[i]] || FLUID[data[lane[i]]] : data[lane[i]]) data[lane[i]] = lane[i + 1];
     for (const m of this.marks) if (oy < m.y + m.high && oy + CS > m.y - m.low) m.apply(data, ox, oy, oz);
+    this.steps.apply(data, ox, oy, oz);
   }
 
   /** Gefrorenes Meer: klares Eis mit Schneewehen und dunklen Rissen */
@@ -574,7 +591,7 @@ export class Abyss {
   /** Pfad, Zwischenboden oder Brücke innerhalb des Schachts */
   solid(x, y, z, d, R, depth, ring, under, wide, bridges) {
     // Pfad: oben breit, nach unten hin schmaler
-    if (under < 3 && depth > 1 && ring.key !== 'mist' && d > R - wide + under * under * 0.7) return ring.rock;
+    if (under < 3 && depth > 1 && ring.key !== 'mist' && d > R - wide - 22 && d > (ring.key === 'bell' ? Math.min(R, this.line(x, y, z, d, this.base(depth)) - 11) : R) - wide + under * under * 0.7) return ring.rock;
     if (ring.to - depth <= PLATE + 3) {
       const sea = ring.key === 'still',
         bump = sea ? 0 : noise2(x / 12, z / 12, this.seed + 5) * 5 - 2, // das gefrorene Meer ist eben

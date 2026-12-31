@@ -11,6 +11,7 @@ import { RELICS, RELIC_TIERS, RELIC_POWER, relicTier } from '../src/world/BuildP
 import { hostWorld } from './host-suite.mjs';
 import { relicFor } from '../src/world/AbyssGardens.js';
 import { PITCH, tubeBlocked } from '../src/world/Abyss.js';
+import { FallState, fallLimit } from '../src/world/AbyssFall.js';
 import { ancientHomes } from '../src/world/AbyssAncients.js';
 import { ABYSS_MODELS, ABYSS_NAMES, SHELF_LIFE, SHAFT_LIFE, BURROW_LIFE } from '../src/world/AbyssAnimals.js';
 
@@ -318,7 +319,8 @@ test('Große Plattformen, viele davon verbunden, und jeder Steg ist begehbar', (
     }
   assert.ok(wide / n > 48, 'Breite im Mittel: ' + wide / n);
   assert.ok(links > n * 0.4, `Stege: ${links} bei ${n} Plattformen`);
-  assert.ok(good >= tried * 0.98, `begehbar: ${good} von ${tried}`);
+  // wo der freigehaltene Pfad eine Terrasse kreuzt, darf ein Steg an einer Stufe enden
+  assert.ok(good >= tried * 0.97, `begehbar: ${good} von ${tried}`);
 });
 
 test('Kein Wesen hat lose Teile: Hals, Flügel und Hörner sitzen am Körper', () => {
@@ -368,5 +370,55 @@ test('Urwesen: in jedem Ring genau eines, bei allen Spielern am selben Ort und m
       assert.ok(q.free > q.size * 1.5, `${q.id} hat nur ${q.free} m Platz`);
       assert.ok(ABYSS_NAMES[q.id] && ABYSS_MODELS[q.id], q.id);
     }
+  }
+});
+
+test('Unbekannte Tiefe: kurze Sprünge gehen, wer weiter fällt, wird zurückgeworfen; bekannte Tiefe ist frei', () => {
+  const s = new FallState(),
+    fall = (from, to, known, limit) => {
+      s.reset();
+      s.step(from, true, known, limit);
+      for (let y = from; y >= to; y -= 0.5) if (s.step(y, false, known, limit)) return y;
+      return null;
+    };
+  const n = fallLimit(0);
+  assert.equal(fall(-100, -100 - n, 99, n), null);
+  assert.ok(fall(-100, -400, 99, n) >= -100 - n - 1);
+  // bis zur eigenen tiefsten Stelle trägt der Aufwind, darunter beginnt der Zähler
+  assert.equal(fall(0, -600, 600, n), null);
+  assert.ok(fall(0, -900, 600, n) < -600);
+  // jede Landung zählt neu
+  s.reset();
+  for (let y = 0; y > -200; y -= 20) (assert.equal(s.step(y, false, -y, n), false), s.step(y, true, -y, n));
+  // nie weit genug, um eine ganze Windung des Pfads zu überspringen
+  for (let r = 0; r < 12; r++) assert.ok(fallLimit(r, true) < PITCH - 3);
+  // der letzte Sprung in die Kernkammer ist frei
+  assert.equal(fall(-24880, -24950, 24870, n), null);
+});
+
+test('Felstreppen: von jeder Windung führt eine hinab, auch durch die Zwischenböden, und man kann sie gehen', () => {
+  const g = gen(),
+    A = g.abyss;
+  for (let n = 1; n < 620; n++) {
+    const next = A.ringAt(n * PITCH + 95);
+    if (next === A.ringAt(n * PITCH) && n * PITCH < 24740) assert.ok(A.steps.row(n).filter((s) => !s.open).length >= 2, 'Windung ' + n);
+  }
+  for (const r of A.rings.slice(0, -1)) assert.ok(A.steps.between(r.to - 5, r.to - 4).filter((s) => s.d1 > r.to).length >= 3, r.key);
+  // Stichprobe: von unten nach oben durchlaufen
+  const at = reader(g),
+    TURN = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]],
+    free = (x, y, z) => SOLID[at(x, y - 1, z)] && !SOLID[at(x, y, z)] && !SOLID[at(x, y + 1, z)];
+  const some = [5, 40, 100, 180, 300, 430, 560].map((n) => A.steps.row(n)[1]).concat(A.rings.slice(0, -1).map((r) => A.steps.between(r.to - 5, r.to - 4).find((s) => s.d1 > r.to)));
+  for (const s of some) {
+    let i = s.e,
+      y = -s.d1,
+      n = 0;
+    for (; y < -s.d0 && n < 99; n++) {
+      const up = [(i + 7) % 8, (i + 1) % 8].find((j) => free(s.x + TURN[j][0], y + 1, s.z + TURN[j][1]));
+      assert.notEqual(up, undefined, `${s.ring.key} ${s.d0}: Stufe ${n} fehlt`);
+      i = up;
+      y++;
+    }
+    assert.equal(y, -s.d0);
   }
 });

@@ -1462,7 +1462,7 @@ Larimarstille|Larimar calm
 Glockenbronze|Bell bronze
 Sternenstaub|Stardust
 Tiefenanzug|Dive suit
-Druckanzug für den Abgrund von Vorago: Du darfst deutlich schneller aufsteigen, und der Fluch trifft dich nur noch halb so stark.|Pressure suit for the abyss of Vorago: you can climb much faster, and the curse hits you only half as hard.
+Druckanzug für den Abgrund von Vorago: Du darfst deutlich schneller aufsteigen, der Fluch trifft dich nur noch halb so stark, und du kannst weiter springen.|Pressure suit for the abyss of Vorago: you can climb much faster, the curse hits you only half as hard, and you can jump further.
 der Fluch des Abgrunds trifft dich jetzt viel schwächer.|the curse of the abyss now hits you much less.
 Schutz vor Hitze, Kälte, Sporen & Fluch|Protection from heat, cold, spores & curse
 Planet mit dem Abgrund – ein offener Schacht bis zum Kern, jeder Ring eine eigene Welt.|Planet of the abyss – an open shaft down to the core, every ring a world of its own.
@@ -3326,6 +3326,8 @@ Umläufling|Orbiter
 Spiegelwesen|Mirror being
 Herzfunke|Heart spark
 Wanderinsel|Walking island
+Unbekannte Tiefe|Unknown depth
+Leuchtende Eingänge in der Wand führen zu Treppen nach unten. Auch Plattformen in der Nähe helfen dir weiter.|Glowing doorways in the wall lead to stairs going down. Nearby platforms help as well.
 Kronenhirsch|Crown stag
 Steinwurm|Stone worm
 Blütendrache|Petal dragon
@@ -3436,6 +3438,8 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
   [/^Durchs Fernrohr entdeckt: (.+), ([\d.]+) m tief\. Wegpunkt gesetzt\.$/, (p, n) => `Spotted through the telescope: ${t(p)}, ${n.replace(/\./g, ',')} m deep. Waypoint set.`],
+  [/^Such dir festen Boden: noch (\d+) m$/, 'Find solid ground: $1 m left'],
+  [/^Der Wind wirft dich zurück\. In unbekannter Tiefe trägt er dich nur (\d+) m weit\.$/, 'The wind throws you back. In unknown depth it only carries you $1 m.'],
   [/^Urwesen entdeckt \((\d) von (\d)\): (.+)$/, (a, b, n) => `Ancient discovered (${a} of ${b}): ${t(n)}`],
   [/^(.+): Hier ruht der Fluch\.$/, (p) => `${t(p)}: The curse rests here.`],
   [/^Das Auge der Tiefe funkelt: Ein Relikt liegt (\d+) m entfernt\.$/, 'The eye of the deep sparkles: a relic lies $1 m away.'],

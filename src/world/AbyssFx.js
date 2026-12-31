@@ -5,6 +5,7 @@
 import { MeshBuilder, TransformNode, StandardMaterial, DynamicTexture, Color3 } from '../core/babylon.js';
 import { tr } from '../core/i18n.js';
 import { AbyssCurse } from './AbyssCurse.js';
+import { AbyssFall } from './AbyssFall.js';
 import { AbyssLife } from './AbyssLife.js';
 import { AbyssFar } from './AbyssFar.js';
 import { AbyssProps } from './AbyssProps.js';
@@ -40,6 +41,7 @@ export class AbyssFx {
     this.curse = new AbyssCurse(game);
     this.mood = { light: 0.7, col: new Color3(1, 1, 1), fog: new Color3(), density: 0.01, k: 1 };
     this.life = this.abyss ? new AbyssLife(game, this.abyss) : null;
+    this.fall = this.abyss ? new AbyssFall(game, this.life.touch) : null;
     this.far = this.abyss ? new AbyssFar(game, this.abyss) : null;
     this.props = this.abyss ? new AbyssProps(game, this.abyss) : null;
     this.folk = this.abyss ? new AbyssFolk(game, this.abyss) : null;
@@ -70,12 +72,14 @@ export class AbyssFx {
       this.street = depth < 40 ? A.town.around(p.x, p.z, 46) : [];
       for (const { site } of this.street) site.ready();
       this.parapet = A.town.lamps(p);
+      this.steps = A.steps.lamps(p);
       if (this.has('relic_eye')) this.gleam(p);
     }
     this.curse.bonus = this.has('relic_heart') ? 5 : 0;
     // Aufwind trägt jeden, der in den Schacht springt
     g.player.updraft = ring && p.y < -5 ? (g.input.isDown('ShiftLeft') || g.input.isDown('ShiftRight') ? DIVE : GLIDE) : 0;
     g.player.lift = !ring ? 0 : A.flipped(depth) ? LIFT : this.has('relic_feather') ? FEATHER : 0;
+    this.fall.update(dt, ring, this.curse.rank());
     this.props.update(dt, ring, depth < 40);
     this.life.update(this.props.still ? 0 : dt, this.near);
     this.props.bird = this.life.at;
@@ -313,7 +317,7 @@ export class AbyssFx {
   /** Lampen für den Lichtpool (WorldFx) */
   lampsNear(p) {
     const out = [];
-    for (const lamps of [this.parapet || [], ...[...this.near, ...(this.street || [])].map(({ site }) => site.lamps || [])])
+    for (const lamps of [this.parapet || [], this.steps || [], ...[...this.near, ...(this.street || [])].map(({ site }) => site.lamps || [])])
       for (const l of lamps) {
         const d = (l.x - p.x) ** 2 + (l.y - p.y) ** 2 + (l.z - p.z) ** 2;
         if (d < 54 * 54) out.push({ x: l.x, y: l.y, z: l.z, d, lava: false, lamp: l.range, col: l.col });
@@ -327,6 +331,7 @@ export class AbyssFx {
     g.sceneManager.skylight = 0;
     g.player.updraft = 0;
     this.curse.dispose();
+    this.fall?.dispose();
     this.life?.dispose();
     this.far?.dispose();
     this.props?.dispose();

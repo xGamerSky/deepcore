@@ -3753,7 +3753,9 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 .mineral-count { font-size: 34px; min-width: 56px; text-align: right; color: var(--accent, #2fdccf); }
 
 /* Fluch des Abgrunds (Vorago) */
-#curse { position: absolute; inset: 0; pointer-events: none; }
+#curse, #abyss-fall { position: absolute; inset: 0; pointer-events: none; }
+#abyss-fall .cu-veil { background: radial-gradient(ellipse at center, transparent 24%, rgba(4, 8, 14, 0.7) 68%, rgba(0, 2, 6, 0.97) 100%); }
+#abyss-fall .cu-box { top: 30%; }
 .cu-veil { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 34%, rgba(38, 10, 58, 0.55) 74%, rgba(16, 2, 30, 0.92) 100%); }
 .cu-ghost { position: absolute; animation: cuGhost 2.6s ease-in-out forwards; }
 .cu-ghost svg { display: block; width: 100%; filter: blur(3px); fill: rgba(10, 12, 18, 0.78); }
