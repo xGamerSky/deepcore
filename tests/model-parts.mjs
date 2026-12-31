@@ -47,8 +47,12 @@ function placed(m) {
   const L = [];
   const add = (name, parts, mirror, dx, dz) => (parts || []).forEach((p, i) => L.push([name + ' ' + i + ' ' + p[6], points(p, mirror, dx, dz)]));
   add('Körper', m.body);
+  // der Kopf wird im Spiel um seinen Drehpunkt vergrößert
+  const n = L.length,
+    k = m.headScale || 1;
   add('Kopf', m.head?.parts);
   add('Horn', m.horns);
+  for (const e of L.slice(n)) e[1] = e[1].map((q) => q.map((v, i) => m.head.at[i] + (v - m.head.at[i]) * k));
   add('Schwanz', m.tail?.parts);
   for (const side of m.wing ? [false, true] : []) {
     add('Flügel', m.wing.parts, side);

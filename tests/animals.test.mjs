@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AnimalBody } from '../src/world/AnimalBody.js';
 import { BLOCK_BY_KEY } from '../src/world/BlockRegistry.js';
+import { MODELS } from '../src/world/AnimalModels.js';
+import { looseParts } from './model-parts.mjs';
 
 const id = (k) => BLOCK_BY_KEY[k].id;
 const FENCE = Object.keys(BLOCK_BY_KEY).find((k) => BLOCK_BY_KEY[k].join === 'fence' && BLOCK_BY_KEY[k].drop === k);
@@ -287,4 +289,8 @@ test('Hohe Tiere ziehen unter einer niedrigen Decke den Kopf ein, die Giraffe wa
   assert.ok(a.x > 10, 'ist mit im Gang');
   assert.equal(a.room, 2);
   assert.ok(a.view.head.rotation.x < -0.3, 'Kopf ist gesenkt');
+});
+
+test('Kein Tier hat lose Teile: Kopf, Beine und Schwanz sitzen am Körper', () => {
+  for (const [id, m] of Object.entries(MODELS)) assert.deepEqual(looseParts(m), [], id);
 });
