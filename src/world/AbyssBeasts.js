@@ -2,6 +2,7 @@
  * Die eigenwilligen Bewohner des Abgrunds (Vorago): Modelle und Verhalten. Manche sind bedrohlich, sie jagen, erschrecken
  * oder stoßen einen weg. Gekämpft wird nicht, niemand verliert etwas. Modelle wie in AnimalPaint.js, Kopf nach -z.
  */
+import { sendStride, followStride } from './AbyssShare.js';
 export const M = (p) => {
   const o = p[7],
     r = o?.r && [o.r[0], -o.r[1], -o.r[2]];
@@ -288,8 +289,10 @@ export const BEHAVE = {
   pillar(L, b, dt, p, d, T) {
     const v = b.v,
       P = T.g.player,
-      up = P.mount && b === L.ride;
-    if (up || b.go > 0) {
+      up = P.mount && b === L.ride,
+      led = !up && followStride(b, dt);
+    if (led) b.wait = 5;
+    else if (up || b.go > 0) {
       b.go -= dt;
       // Ein Reiter lenkt mit dem Blick, sonst zieht er seine Runde
       if (up) b.want = P.yaw;
@@ -303,7 +306,8 @@ export const BEHAVE = {
       b.moves = false;
       if ((b.wait -= dt) <= 0) (b.wait = 9 + Math.random() * 16), (b.go = 6 + Math.random() * 9), (b.want = Math.hypot(b.home[0] - b.x, b.home[2] - b.z) > 34 ? Math.atan2(b.home[0] - b.x, b.home[2] - b.z) : Math.random() * 6.28);
     }
-    rest(b, dt);
+    if (up) sendStride(T.g, b, dt);
+    if (!led) rest(b, dt);
     const k = b.moves ? 1 : 0;
     b.lift = (b.lift || 0) + (k - (b.lift || 0)) * Math.min(1, dt * 2);
     v.legs.forEach((n, i) => (n.rotation.x = Math.sin(b.walk * 0.5 + i * 2.1) * 0.26 * b.lift));

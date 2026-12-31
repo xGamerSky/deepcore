@@ -158,7 +158,7 @@ export class AbyssLife extends DeepLife {
     if (P.mount) return { kind: 'site', label: '<span class="key">E</span>Absteigen', act: () => this.off() };
     for (const o of this.live.values())
       for (const b of o.beasts)
-        if (b.id === 'pillar' && Math.hypot(b.x - p.x, b.z - p.z) < 3 && Math.abs(b.y - p.y) < 2.5)
+        if (b.id === 'pillar' && !b.led && Math.hypot(b.x - p.x, b.z - p.z) < 3 && Math.abs(b.y - p.y) < 2.5)
           return { kind: 'site', label: '<span class="key">E</span>Auf den Säulenwandler klettern', act: () => { this.ride = b; P.mount = [b.x, b.y + 5, b.z]; this.touch.tell('pillar', 'Du reitest auf einem Säulenwandler! Vorwärts läuft er, wohin du schaust. Mit E steigst du ab.'); } };
     return this.ancients.spot(p);
   }

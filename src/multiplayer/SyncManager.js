@@ -4,6 +4,7 @@
  * Auf Clients spiegelt er den Weltzustand: Event-Pakete werden in Reihenfolge angewendet,
  * die lokale Revision folgt der des Hosts. Clients verändern die Welt nie eigenmächtig.
  */
+import { takeStride } from '../world/AbyssShare.js';
 import { applyDeep } from '../world/deep/DeepRules.js';
 import { openSign } from '../world/Signs.js';
 import { COATINGS } from '../progression/Coatings.js';
@@ -182,6 +183,12 @@ export class SyncManager {
         break;
       case 'ping':
         g.pings.add(msg);
+        break;
+      case 'ancient':
+        g.abyssFx?.life?.ancients.hear(msg);
+        break;
+      case 'stride':
+        if (g.abyssFx?.life) takeStride(g.abyssFx.life, msg);
         break;
       case 'fishBite':
         g.gear.fishing.onBite();

@@ -5,6 +5,7 @@
  */
 import { hash3 } from './Noise.js';
 import { M, leg, eye, ringOf, turnTo } from './AbyssBeasts.js';
+import { AncientShare } from './AbyssShare.js';
 
 const TAU = Math.PI * 2;
 /** Sichtweite (m) und Abstand, ab dem man einem Urwesen begegnet ist */
@@ -155,6 +156,12 @@ export class AbyssAncients {
     this.life = life;
     this.A = abyss;
     this.calm = 0;
+    this.share = new AncientShare(life.game);
+  }
+
+  /** Stand eines Urwesens von einem Mitspieler */
+  hear(msg) {
+    this.share.take(msg, this.homes);
   }
 
   get homes() {
@@ -182,7 +189,17 @@ export class AbyssAncients {
         a.links.push(this.make(end ? 'petaltail' : a.id === 'petaldragon' ? 'petallink' : 'stonelink', a.size * (1 - Math.max(0, i - 3) * 0.035)));
       }
       this.t = this.life.t;
-      if (dt > 0) ACTS[a.id](this, a, dt, p, d, this.life.touch);
+      if (dt > 0) {
+        const at = [a.px, a.py, a.pz, a.yaw];
+        this.share.follow(a, dt, d, this.life.ride === a && !!this.life.game.player.mount);
+        a.moved = false;
+        ACTS[a.id](this, a, dt, p, d, this.life.touch);
+        if (a.led) {
+          // ein Mitspieler führt: der eigene Schritt zählt nicht, nur sein Stand
+          if (!a.want) [a.px, a.py, a.pz, a.yaw] = at;
+          this.share.pull(a, dt);
+        }
+      }
       if (!a.want) a.v.root.position.set(a.px, a.py, a.pz), (a.v.root.rotation.y = a.yaw);
       this.meet(a, dt, d);
     }
@@ -195,7 +212,7 @@ export class AbyssAncients {
   }
   raise(a) {
     a.v = this.make(a.id, a.size);
-    Object.assign(a, { px: a.x, py: a.y, pz: a.z, yaw: a.x % TAU, turn: 0, go: 0, wait: 2, walk: 0, links: [], want: { stoneworm: 13, petaldragon: 15 }[a.id] || 0, cry: 4 });
+    Object.assign(a, { px: a.x, py: a.y, pz: a.z, yaw: a.x % TAU, turn: 0, go: 0, wait: 2, walk: 0, since: 0, led: false, links: [], want: { stoneworm: 13, petaldragon: 15 }[a.id] || 0, cry: 4 });
   }
   drop(a) {
     if (this.life.ride === a) this.life.off();
@@ -232,6 +249,7 @@ export class AbyssAncients {
 
   /** ein Schritt auf dem Land; false = dort ist kein Platz */
   step(a, pace, dt) {
+    if (a.led) return !!a.far?.s[5];
     const [sx, sz] = [Math.sin(a.yaw), Math.cos(a.yaw)],
       far = a.size * 1.3,
       x = a.px + sx * far,
@@ -240,6 +258,7 @@ export class AbyssAncients {
     a.px += sx * pace * dt;
     a.pz += sz * pace * dt;
     a.walk += (dt * pace * 2.2) / a.size ** 0.8;
+    a.moved = true;
     return true;
   }
   /** Boden unter den Füßen, weich nachgeführt */
@@ -249,6 +268,7 @@ export class AbyssAncients {
   }
   /** gemächlich im eigenen Revier umherziehen */
   roam(a, dt, pace, turn, still) {
+    if (a.led) return !!a.far?.s[5];
     let moving = false;
     if (a.go > 0) {
       a.go -= dt;
@@ -265,6 +285,7 @@ export class AbyssAncients {
     return moving;
   }
   gait(a, moving, amp) {
+    if (a.led) moving = !!a.far?.s[5];
     a.v.legs.forEach((n, i) => (n.rotation.x += ((moving ? Math.sin(a.walk * 2 + (i % 2 ? Math.PI : 0) + (i >> 1) * 1.9) * amp : 0) - n.rotation.x) * 0.2));
   }
   /** Glieder auf einer Bahn aufreihen: path(Weg in m) -> [x, y, z] */
@@ -305,7 +326,9 @@ const ACTS = {
       a.yaw = turnTo(a.yaw, P.yaw, dt * 0.5);
       moving = L.game.input.moveAxes()[1] > 0.1 && U.step(a, 4.6, dt);
       U.stand(a, dt);
-      P.mount = [a.px + Math.sin(a.yaw) * a.size * 0.3, a.py + a.size * 1.35, a.pz + Math.cos(a.yaw) * a.size * 0.3];
+      // wer zuerst aufsteigt, lenkt; der zweite sitzt daneben
+      const [f, s] = a.led ? [-0.15, 0.4] : [0.3, 0];
+      P.mount = [a.px + (Math.sin(a.yaw) * f + Math.cos(a.yaw) * s) * a.size, a.py + a.size * 1.35, a.pz + (Math.cos(a.yaw) * f - Math.sin(a.yaw) * s) * a.size];
       a.go = 0;
       a.wait = 6;
     } else if (flat(a, p) < 17) {
@@ -347,7 +370,7 @@ const ACTS = {
     if (Math.random() < dt * (bow ? 14 : 3)) T.g.effects.burst(a.px + (Math.random() - 0.5) * 6, a.py + a.size * 2.9, a.pz + (Math.random() - 0.5) * 6, Math.random() < 0.5 ? '#9affc8' : '#ffe79a', 2, 1.2);
   },
   stoneworm(U, a, dt, p, d, T) {
-    a.walk += dt * 6.5;
+    a.walk += dt * (a.pace = 6.5);
     const R = Math.max(16, Math.min(a.free * 0.8, 34)),
       amp = a.size * 2.7,
       path = (u) => {
@@ -366,7 +389,7 @@ const ACTS = {
     }
   },
   petaldragon(U, a, dt, p, d, T) {
-    a.walk += dt * 11;
+    a.walk += dt * (a.pace = 11);
     const R = Math.max(26, Math.min(a.free + 14, 52));
     U.chain(a, (u) => [a.x + Math.cos(u / R) * R, a.y + 24 + Math.sin(u / 17) * 7 + Math.sin(u / 41) * 6, a.z + Math.sin(u / R) * R * (1 + Math.sin(u / 60) * 0.12)], a.size * 0.76);
     // Blütenregen entlang des ganzen Körpers
@@ -419,11 +442,13 @@ const ACTS = {
     a.v.head.rotation.y = Math.sin(U.t * 0.3) * (d < 30 ? 0.05 : 0.4);
   },
   skyjelly(U, a, dt, p, d, T) {
-    const t = U.t * 0.12,
+    // eigene Uhr des Tieres, damit alle es an derselben Stelle schweben sehen
+    a.walk += dt;
+    const t = a.walk * 0.12,
       P = T.g.player;
     a.px = a.x + Math.cos(t) * Math.min(12, a.free * 0.4);
     a.pz = a.z + Math.sin(t * 0.8) * Math.min(12, a.free * 0.4);
-    a.py = a.y + 13 + Math.sin(U.t * 0.4) * 2.5;
+    a.py = a.y + 13 + Math.sin(a.walk * 0.4) * 2.5;
     a.yaw += dt * 0.06;
     const s = Math.sin(U.t * 1.1);
     a.v.body.scaling.y = a.size * (1 + s * 0.07);

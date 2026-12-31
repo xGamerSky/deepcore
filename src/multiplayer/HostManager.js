@@ -29,6 +29,7 @@ const BAT_CAP_HALF = BAT_CAP / 2;
 import { tubeBlocked } from '../world/Abyss.js';
 import { canAfford, pay, addItems, itemsValue, itemsCount, missingFor, costLabel, tradeable, isGearItem } from '../resources/Economy.js';
 import { PROTOCOL_VERSION } from './Protocol.js';
+import { cleanShare, cleanStride } from '../world/AbyssShare.js';
 import { ACH_BY_ID, QUEST_BY_ID } from '../progression/Achievements.js';
 import { fmt } from '../core/util.js';
 import { FluidSim } from '../world/FluidSim.js';
@@ -1514,6 +1515,13 @@ export class HostManager {
           return this.onDoor(pl, msg);
         case 'ping':
           return this.onPing(pl, msg);
+        case 'ancient':
+        case 'stride': {
+          // Stand eines Urwesens oder Reittiers: nur prüfen und an die anderen auf demselben Planeten weitergeben
+          const m = (msg.t === 'ancient' ? cleanShare : cleanStride)(msg);
+          if (m) this.bcast({ ...m, from: pl.id }, { includeLocal: true, except: pl.id, unreliable: true });
+          return;
+        }
         case 'rights':
           return this.onRights(pl, msg);
         case 'sitePower':

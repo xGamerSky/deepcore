@@ -85,7 +85,7 @@ export class Deep {
       y = gy * BAND + BAND / 2 + Math.floor((r(2) - 0.5) * 20),
       z = gz * CELL + EDGE + Math.floor(r(3) * (CELL - 2 * EDGE));
     // ganz im erlaubten Bereich, mit Abstand zum Planetenkern und zum Weltrand
-    if (-1 - (gy + 1) * BAND < this.from || -1 - gy * BAND > g.coreDepth - 20 || g.rim(x, z) < 90 || g.abyss?.clears(x, z, 90)) return null;
+    if (-1 - (gy + 1) * BAND < this.from || -1 - gy * BAND > g.coreDepth - 20 || g.rim(x, z) < 90 || g.abyss?.dist(x, z) < 770) return null; // auf Vorago auch weg von der Wand des breitesten Rings
     if (this.big.some((b) => Math.abs(b.x - x) < b.r + 70 && Math.abs(b.z - z) < b.r + 70 && Math.abs(b.y - y) < 120)) return null;
     const roll = r(4);
     // seltene Orte zuerst, dann Seen, meist die Höhle der Schicht; der Rest ist Gestein mit einer verborgenen Schatzkammer

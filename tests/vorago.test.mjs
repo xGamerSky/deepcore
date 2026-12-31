@@ -422,3 +422,58 @@ test('Felstreppen: von jeder Windung führt eine hinab, auch durch die Zwischenb
     assert.equal(y, -s.d0);
   }
 });
+
+test('Urwesen zu zweit: einer führt, der andere folgt, wer aufsteigt oder näher kommt, übernimmt', async () => {
+  const { AncientShare, cleanShare, cleanStride } = await import('../src/world/AbyssShare.js');
+  const pair = ['a', 'b'].map((id) => ({ id, a: { id: 'isleback', ring: { i: 2 }, v: {}, px: 0, py: 0, pz: 0, yaw: 0, walk: 0, since: 5 }, d: 40, ride: false, out: 0 }));
+  for (const s of pair) {
+    const other = pair.find((q) => q !== s);
+    s.share = new AncientShare({
+      net: { localId: s.id, sendToHost: (m) => (s.out++, other.share.take({ ...m, from: s.id }, [other.a])) },
+      remotePlayers: { avatars: new Map([['x', { root: { position: { x: 0, y: 0, z: 0 } } }]]) },
+    });
+  }
+  const [A, B] = pair;
+  const run = (sec) => {
+    for (let t = 0; t < sec; t += 0.05)
+      for (const s of pair) {
+        s.share.follow(s.a, 0.05, s.d, s.ride);
+        if (s.a.led) s.share.pull(s.a, 0.05);
+        else s.a.px += (s === A ? 1 : -1) * 0.05; // jeder würde es woandershin führen
+      }
+  };
+  run(4);
+  assert.deepEqual([A.a.led, B.a.led], [false, true], 'gleich nah: genau einer führt');
+  assert.ok(Math.abs(A.a.px - B.a.px) < 0.6, 'beide sehen es an derselben Stelle');
+  B.d = 20;
+  run(2);
+  assert.deepEqual([A.a.led, B.a.led], [true, false], 'der Nähere übernimmt');
+  A.ride = true;
+  run(2);
+  assert.deepEqual([A.a.led, B.a.led], [false, true], 'der Reiter übernimmt');
+  B.ride = true;
+  B.d = 5;
+  run(2);
+  assert.deepEqual([A.a.led, B.a.led], [false, true], 'wer zuerst aufsteigt, lenkt weiter');
+  // der Führende geht: nach kurzer Zeit übernimmt der andere
+  A.share.g.net.sendToHost = () => {};
+  B.ride = false;
+  run(3);
+  assert.equal(B.a.led, false);
+  // allein wird nichts verschickt
+  B.share.g.remotePlayers.avatars.clear();
+  const before = B.out;
+  run(2);
+  assert.equal(B.out, before);
+  for (const bad of [null, {}, { k: 2, d: 1, s: [1, 2, 3] }, { k: 99, d: 1, s: [0, 0, 0, 0, 0, 0, 0] }, { k: 2, d: 1, s: [0, NaN, 0, 0, 0, 0, 0] }]) assert.equal(cleanShare(bad), null);
+  assert.equal(cleanStride({ h: [1, 2, 3], s: [1, 2, 'x', 0, 0, 0] }), null);
+  assert.ok(cleanStride({ h: [1, 2, 3], s: [1, 2, 3, 0, 0, 0] }));
+});
+
+test('Tiefe Orte halten Abstand zum Schacht und verschütten keine Felstreppe', async () => {
+  const { readFileSync } = await import('node:fs');
+  const [, far] = readFileSync(new URL('../src/world/deep/Deep.js', import.meta.url), 'utf8').match(/abyss\?\.dist\(x, z\) < (\d+)/) || [];
+  const { REACH } = await import('../src/world/Abyss.js');
+  if (REACH) assert.ok(+far > REACH + 60, `Abstand ${far} m, Schacht bis ${REACH} m`);
+  else assert.ok(+far >= 770);
+});
