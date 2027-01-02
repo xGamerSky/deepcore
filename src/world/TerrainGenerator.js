@@ -140,13 +140,13 @@ export class TerrainGenerator {
       y: -1 - (22 + Math.floor(h(3) * 26)),
     };
     /** gen 7: verlassene Minen, Kristallhöhlen, Ruinen */
-    this.places = this.genVersion >= 7 ? new Places(this) : null;
+    this.places = this.genVersion >= 7 ? new Places(this, !!opt.adventure) : null;
     /** Vorago: der offene Schacht bis zum Kern */
     this.abyss = planet.key === 'vorago' ? new Abyss(this) : null;
     /** Höhlen und Orte in der Tiefe, nur im Bergbau; opt.deep = ab welcher Tiefe (ältere Welten: unter der tiefsten Grabung) */
     this.deep = !opt.adventure && opt.deep !== undefined && this.genVersion >= 4 ? new Deep(this, opt.deep) : null;
     /** gen 8: Bauwerke und Spuren an der Oberfläche */
-    this.sites = opt.adventure && this.terra ? new AdventureSites(this, opt.used, opt.known) : hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
+    this.sites = opt.adventure && this.terra ? new AdventureSites(this, opt.used, opt.known, opt.dug) : hasSites(planet.key, this.genVersion) ? new Sites(this) : null;
   }
 
   /**

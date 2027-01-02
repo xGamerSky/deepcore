@@ -3426,6 +3426,124 @@ Der Stachelwart weiß, was du tust, bevor du es tust. Halt lieber Abstand.|The t
 Schau durchs Fernrohr am Lager. Mit etwas Glück siehst du, was da unten alles steht.|Look through the telescope at the camp. With some luck you will see what stands down there.
 Ich war einmal bis zum zweiten Ring. Einmal reicht.|I once went as far as the second ring. Once is enough.
 Schnell, ans Fernrohr! Der Riesenvogel kreist gerade über dem Abgrund!|Quick, to the telescope! The giant bird is circling above the abyss right now!
+Die vier Siegel|The four seals
+Was danach kommt|What comes after
+Kräuter gegen das Fieber|Herbs against the fever
+Wer das Zeichen berührt hat, liegt jetzt mit Fieber im Bett. Ich brauche Heilkräuter, sie wachsen draußen auf den Wiesen.|Everyone who touched the sign is now in bed with a fever. I need healing herbs, they grow out on the meadows.
+Das Fieber sinkt. Im Traum haben sie alle dasselbe gesehen: ein Auge, das aus Glut besteht.|The fever is going down. They all saw the same thing in their dreams: an eye made of embers.
+Trommeln in der Nacht|Drums in the night
+Hörst du die Trommeln? Ihre Anführer rufen zum Sammeln. Schalte zwei von ihnen aus, dann laufen die anderen auseinander.|Do you hear the drums? Their leaders are calling them together. Take out two of them and the rest will scatter.
+Heute Nacht war es still. Zum ersten Mal seit Wochen haben die Kinder durchgeschlafen.|Last night was quiet. For the first time in weeks the children slept through.
+Schwarzbart|Blackbeard
+Die stumme Mine|The silent mine
+Seit drei Tagen kommt niemand mehr aus der Mine nach oben. Man hört nur noch Hämmern, und die Bergleute sind es nicht. Sieh nach.|For three days nobody has come up from the mine. All you hear is hammering, and it is not the miners. Go and look.
+Kobolde, die wie Bergleute graben? Dann suchen sie etwas. Und sie haben einen Auftraggeber.|Kobolds digging like miners? Then they are looking for something. And someone is paying them.
+Der letzte Bergmann|The last miner
+Einer hat überlebt. Er kennt den Weg zum ersten Siegel, redet aber nur mit seiner Familie. Bring ihn sicher nach Hause.|One of them survived. He knows the way to the first seal but will only talk to his family. Bring him home safely.
+Er hat uns alles aufgezeichnet. Die vier Siegel halten die Tür zum Fürsten der Glut geschlossen.|He drew it all for us. The four seals keep the door to the Lord of Embers shut.
+Der Kriegsfürst|The warlord
+Das geschlagene Heer hat sich in die Orkhöhlen zurückgezogen. Ihr Kriegsfürst sammelt schon das nächste. Komm ihm zuvor.|The beaten army has withdrawn into the orc caves. Their warlord is already gathering the next one. Get there first.
+Ohne ihn streiten sie sich um seinen Helm. Das verschafft uns Zeit, und die brauchen wir.|Without him they are fighting over his helmet. That buys us time, and we need it.
+Ein Schwur unter Burgen|An oath among castles
+Allein schaffen wir das nicht. Bring diesen Brief zu einem Hauptmann. Wenn das Horn erklingt, soll seine Burg bereit sein.|We cannot do this alone. Take this letter to a captain. When the horn sounds, his castle must be ready.
+Sag deiner Ältesten: Wenn das Horn ruft, reiten wir. Und nimm dich vor dem Labyrinth in Acht.|Tell your elder: when the horn calls, we ride. And beware of the labyrinth.
+Die Sprache der Runen|The language of runes
+Wer die Siegel lösen will, muss die Runen lesen können. In der Runenhalle stehen sie an jeder Wand, und ein Golem hütet sie.|Whoever wants to open the seals must be able to read the runes. They cover every wall of the rune hall, and a golem guards them.
+Jetzt verstehe ich die Reihenfolge. Das Bild über dem Tor ist kein Schmuck, es ist der Schlüssel.|Now I understand the order. The picture above the gate is no ornament, it is the key.
+Singende Kristalle|Singing crystals
+Seit das Siegel gebrochen ist, singen in einer Mine die Kristalle, und etwas wächst dort heran. Bring es zum Schweigen.|Since the seal broke, the crystals in one mine have been singing, and something is growing down there. Silence it.
+Kristalle, die laufen können … Die Macht der Siegel sickert überall in den Boden.|Crystals that can walk … The power of the seals is seeping into the ground everywhere.
+Die Hexe, die zu viel wusste|The witch who knew too much
+Die Hexenmutter hat vor langer Zeit geholfen, die Siegel zu schmieden. Freiwillig redet sie nicht. Hol dir ihr Buch aus dem Garten.|Long ago the witch mother helped to forge the seals. She will not talk willingly. Fetch her book from the garden.
+In ihrem Buch steht es: Das zweite Siegel liegt unter ewigem Eis.|It says so in her book: the second seal lies beneath eternal ice.
+Die Jäger des Siegels|The seal hunters
+Jemand folgt dir, seit du das Siegel trägst. Ihr Versteck ist jetzt gefunden. Dreh den Spieß um.|Someone has been following you since you carry the seal. Now their hideout has been found. Turn the tables on them.
+Sie hatten eine Beschreibung von dir bei sich, bis hin zu den Stiefeln. Er hat Angst vor dir.|They carried a description of you, right down to your boots. He is afraid of you.
+Die Siegeljägerin|The seal huntress
+Das Horn erklingt|The horn sounds
+Das Horn! Eine Burg im Umland wird belagert. Du hast geschworen zu kommen, also geh. Der Hauptmann wartet.|The horn! A castle out there is under siege. You swore you would come, so go. The captain is waiting.
+Der Schwur hält. Von jetzt an kämpft keine Burg mehr allein.|The oath holds. From now on no castle fights alone.
+Die Vorhut der Glut|The vanguard of embers
+Seine stärksten Krieger ziehen durchs Land und verbrennen Ernten. Spüre vier ihrer Anführer auf und besiege sie.|His strongest warriors roam the land and burn the harvest. Track down four of their leaders and defeat them.
+Die Felder rauchen noch, aber sie gehören wieder uns.|The fields are still smoking, but they are ours again.
+Aus einer tiefen Mine bekommt die Glutschmiede ihr Erz. Schneide ihr den Nachschub ab, dann kühlt sie aus.|The ember forge gets its ore from a deep mine. Cut off its supply and it will cool down.
+Der Rauch über dem Berg wird dünner. Jetzt oder nie!|The smoke above the mountain is thinning. Now or never!
+hat den Fürsten der Glut besiegt|has defeated the Lord of Embers
+Die Krone des Fürsten zerfällt, und in ihrer Asche stehen Schriftzeichen. Bring eine Abschrift zum Hauptmann einer Burg weit draußen, er ist der Letzte, der sie lesen kann.|The lord's crown is crumbling, and there are letters in its ashes. Take a copy to the captain of a castle far out there, he is the last one who can read them.
+Es gab ein Lied, das ihn schlafen ließ. Um die Reste lesbar zu machen, brauche ich Tinte aus Pilzen. Viel Tinte.|There was a song that made him sleep. To make what is left of it readable I need ink from mushrooms. A lot of ink.
+Da! Siehst du die Zeile? „Und der König der Wüste sang, bis die Erde still war.“|There! Do you see that line? “And the king of the desert sang until the earth was still.”
+Überall erscheinen Gestalten, die das Ende ausrufen, und die Monster hören auf sie. Bring fünf ihrer Anführer zum Schweigen.|Figures proclaiming the end are appearing everywhere, and the monsters listen to them. Silence five of their leaders.
+Einer von ihnen hat im Sterben gelacht. „Zu spät“, hat er gesagt. Wir werden sehen.|One of them laughed as he died. “Too late,” he said. We shall see.
+Etwas frisst sich von unten durch den Berg, und es ist größer als jede Mine. Steig hinab, bevor es oben ankommt.|Something is eating its way up through the mountain, and it is bigger than any mine. Go down before it reaches the top.
+Es kam aus derselben Richtung wie die Beben. Der Weltenfresser träumt, und seine Träume haben Zähne.|It came from the same direction as the quakes. The World Eater is dreaming, and his dreams have teeth.
+Eine Bande betet den Weltenfresser an und überfällt jeden, der nach dem Lied sucht. Finde ihr Lager und löse es auf.|A gang worships the World Eater and attacks anyone who looks for the song. Find their camp and break it up.
+In ihrem Zelt lag ein Name, hundertmal geschrieben. Der Name des Sängers! Er hieß wie unser Dorf.|In their tent lay a name, written a hundred times. The name of the singer! He was called like our village.
+Prophet des Endes|Prophet of the End
+Alles, was Klauen hat, marschiert. Wenn die Burgen heute fallen, ist es egal, was du morgen tust. Halte das Banner!|Everything with claws is on the march. If the castles fall today, it will not matter what you do tomorrow. Hold the banner!
+Sie stehen noch. Alle Burgen stehen noch! Jetzt geh und bring es zu Ende.|They are still standing. All the castles are still standing! Now go and finish it.
+Ihr seid zurück! Ihr seid wirklich zurück! Von heute an erzählt man sich in Birkenhain nicht mehr die alten Geschichten, sondern eure.|You are back! You are really back! From today on, people in Birkenhain will no longer tell the old stories but yours.
+hat den Weltenfresser besiegt|has defeated the World Eater
+Er ist gefallen, aber seine Splitter stecken in allem, was stark ist. Besiege sechs Anführer, bevor sich die Splitter finden.|He has fallen, but his shards are stuck in everything that is strong. Defeat six leaders before the shards find each other.
+Die Splitter sind kalt. Bis auf einen. Der zeigt nach unten, immer nach unten.|The shards are cold. All but one. That one points down, always down.
+Er setzt sich wieder zusammen, stärker als zuvor. Wecke den Blutstein vor dem Thron der Leere, stell dich ihm noch einmal und sing das Lied zu Ende.|He is putting himself back together, stronger than before. Wake the bloodstone in front of the Throne of the Void, face him once more and sing the song to its end.
+Die Erde ist still. Diesmal bleibt sie es. Setz dich, iss etwas. Du hast das Ende der Geschichte erreicht, und es ist ein gutes.|The earth is still. This time it will stay that way. Sit down, eat something. You have reached the end of the story, and it is a good one.
+hat die Geschichte von Birkenhain vollendet|has completed the story of Birkenhain
+Riesenwespe|Giant Wasp
+Wespenkönigin|Wasp Queen
+Wurzelwicht|Rootling
+Wurzelältester|Root Elder
+Kaktling|Cactling
+Kaktuskönig|Cactus King
+Schlammling|Mudling
+Schlammfürst|Mud Lord
+Schneeschrat|Snow Imp
+Schneekönig|Snow King
+Skarabäus|Scarab
+Goldener Skarabäus|Golden Scarab
+Schnappkraut|Snapweed
+Menschenfresser|Man-Eater
+Vogelscheuche|Scarecrow
+Erntekönig|Harvest King
+Riesenkobra|Giant Cobra
+Kobrakönigin|Cobra Queen
+Harpyie|Harpy
+Sturmharpyie|Storm Harpy
+Uralter Yeti|Ancient Yeti
+Zentaur|Centaur
+Zentaurenfürst|Centaur Lord
+Greif|Griffin
+Königsgreif|Royal Griffin
+Hungernder König|Starving King
+Uralte Hydra|Ancient Hydra
+Ewiger Frost|Eternal Frost
+Grubenkobold|Pit Kobold
+Kobold-Vorarbeiter|Kobold Foreman
+Grubenkönig|King of the Pit
+Stollenfledermaus|Tunnel Bat
+Blutschwinge|Bloodwing
+Grubengeist|Mine Ghost
+Verschollener Steiger|Lost Overseer
+Kristallkrabbler|Crystal Crawler
+Prachtkrabbler|Splendid Crawler
+Kristallmutter|Crystal Mother
+Felswurm|Rock Worm
+Glutwurm|Ember Worm
+Felsenfresser|Rock Eater
+Bohrkäfer|Drill Beetle
+Panzerbohrer|Armoured Borer
+Königin des Schlunds|Queen of the Maw
+Stillgelegte Mine|Disused Mine
+Singende Mine|Singing Mine
+Glutstollen|Ember Tunnels
+Der nagende Schlund|The Gnawing Maw
+Die Esse unter dem Berg|The forge beneath the mountain
+Tinte für ein altes Lied|Ink for an old song
+Boten ohne Gesicht|Messengers without a face
+Was am Fels nagt|What gnaws at the rock
+Die das Ende anbeten|Those who worship the end
+Die letzte Nacht der Burgen|The last night of the castles
+Splitter der Leere|Shards of the Void
+Das letzte Lied|The last song
 `;
 
 export const EN = {};

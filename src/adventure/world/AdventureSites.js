@@ -8,9 +8,10 @@ import { Builder } from '../../world/SiteBuilder.js';
 import { TERRA_SITES } from '../../world/SitesTerra.js';
 import { hash3 } from '../../world/Noise.js';
 import { chunkKey } from '../../world/Chunk.js';
-import { Regions, regionLevel } from '../Regions.js';
+import { Regions, regionLevel, ringOf } from '../Regions.js';
 import { village, suburb, castle, castleR, CASTLE_NAMES, VILLAGE_R, SUBURB_R } from './Towns.js';
-import { dungeon, themeFor, DUNGEON_R } from './Dungeons.js';
+import { dungeon, themeFor, DUNGEON_R, THEMES } from './Dungeons.js';
+import { mine, mineFor, MINE_R } from './Mines.js';
 import { Roads } from './Roads.js';
 import { SPOTS } from './Spots.js';
 import { LAIRS, OGRE_FROM, lairFor, cragAt } from './Lairs.js';
@@ -24,16 +25,17 @@ const SIZES = {
   medium: { cell: 608, edge: 130, base: 330, chance: 0.95, tries: 26 },
   small: { cell: 208, edge: 34, base: 70, chance: 0.7, tries: 5 },
   lair: { cell: 448, edge: 52, base: 110, chance: 0.95, tries: 30 },
+  mine: { cell: 704, edge: 104, base: 170, chance: 0.9, tries: 30 },
 };
 /** Feld von 32 m, auf dem schon gebaut oder gegraben wurde */
 const USED = 32,
   usedKey = (x, z) => `${Math.floor(x / USED)},${Math.floor(z / USED)}`;
-/** Felder mit Änderungen nahe der Oberfläche; terrain: gespeicherte Änderungen { "cx,cy,cz": … } */
-export const usedTiles = (terrain) => [
+/** Felder mit Änderungen nahe der Oberfläche; deep: bis zu welcher Chunk-Ebene hinab; terrain: gespeicherte Änderungen { "cx,cy,cz": … } */
+export const usedTiles = (terrain, deep = -1) => [
   ...new Set(
     Object.keys(terrain || {})
       .map((k) => k.split(',').map(Number))
-      .filter(([, cy]) => cy >= -1)
+      .filter(([, cy]) => cy >= deep)
       .map(([cx, , cz]) => usedKey(cx * 16, cz * 16)),
   ),
 ];
@@ -66,6 +68,7 @@ const DEFS = {
   village: { kind: 'village', r: VILLAGE_R + 10, slope: 5, high: 18, safe: VILLAGE_R + 2, tier: 1, build: village },
   suburb: { kind: 'suburb', r: SUBURB_R + 11, slope: 6, high: 24, safe: SUBURB_R + 2, tier: 2, build: suburb },
   dungeon: { kind: 'dungeon', r: DUNGEON_R, flat: 16, slope: 5, high: 10, clear: 22, build: (b, r, g) => dungeon(b, r, g, b.site.level) },
+  mine: { kind: 'dungeon', r: MINE_R, flat: 14, slope: 5, high: 20, clear: 23, build: (b, r, g) => mine(b, r, g, b.site.level) },
 };
 for (const s of [1, 2, 3]) DEFS['castle' + s] = { kind: 'castle' + s, r: castleR(s) + 11, slope: [0, 6, 8, 10][s], high: [0, 34, 48, 76][s], safe: castleR(s), tier: 2 + s, square: true, stage: s, build: (b, r, g) => castle(b, r, g, s) };
 /** kleine Orte der Reihe nach: Was man entdecken kann, liegt zwischen Brunnen, Feuerstellen und Wegweisern */
@@ -76,10 +79,11 @@ const CAMP_SEEK = 1000;
 const ROUND = ['village', 'dungeon', 'suburb', 'dungeon'];
 
 export class AdventureSites extends Sites {
-  /** used: Felder, auf denen schon gebaut wurde (usedTiles); dort entsteht keine Behausung. known: knownRadius */
-  constructor(gen, used = [], known = 0) {
-    super(gen, SIZES, { start: [1], large: [1], medium: [1], small: SMALL, lair: [1] });
+  /** used: Felder, auf denen schon gebaut wurde (usedTiles); dort entsteht keine Behausung, dug: dasselbe bis tief hinab, dort kein Bergwerk. known: knownRadius */
+  constructor(gen, used = [], known = 0, dug = []) {
+    super(gen, SIZES, { start: [1], large: [1], medium: [1], small: SMALL, lair: [1], mine: [1] });
     this.used = new Set(used);
+    this.dug = new Set(dug);
     this.known = known;
     this.regions = new Regions(gen.seed);
     this.roads = new Roads(this);
@@ -131,6 +135,7 @@ export class AdventureSites extends Sites {
     if (r(0) > S.chance) return null;
     const room = S.cell - 2 * S.edge;
     if (size === 'lair') return this.lair(gx, gz, S, room, r);
+    if (size === 'mine') return this.shaft(gx, gz, S, room, r);
     let key = ROUND[mod(gx + 2 * gz, 4)];
     for (let i = 0; i < S.tries; i++) {
       const x = gx * S.cell + S.edge + Math.floor(r(10 + i * 2) * room),
@@ -167,14 +172,32 @@ export class AdventureSites extends Sites {
     return null;
   }
 
+  /** Bergwerk einer Zelle: der Förderturm braucht wenig Platz, aber über den Stollen darf das Gelände nicht abfallen */
+  shaft(gx, gz, S, room, r) {
+    const g = this.gen;
+    for (let i = 0; i < S.tries; i++) {
+      const x = gx * S.cell + S.edge + Math.floor(r(10 + i * 2) * room),
+        z = gz * S.cell + S.edge + Math.floor(r(11 + i * 2) * room);
+      if (g.rim(x, z) < 180 || g.strays(x, z, gx * S.cell, gz * S.cell, S.cell) || g.baseEdge(x, z) < S.base) continue;
+      const spot = this.flat(x, z, { r: DEFS.mine.flat, slope: 5 });
+      if (!spot) continue;
+      let low = 99;
+      for (let k = 0; k < 20; k++) low = Math.min(low, g.surfaceTop(Math.round(x + Math.cos(k * 0.628) * (k & 1 ? 80 : 44)), Math.round(z + Math.sin(k * 0.628) * (k & 1 ? 80 : 44))));
+      if (low < spot.top - 9 || this.taken('mine', x, z, MINE_R)) continue;
+      return this.place('mine', 'mine', x, z, spot, r, regionLevel(this.regions.at(x, z), r(7)));
+    }
+    return null;
+  }
+
   place(key, size, x, z, spot, r, level) {
     const def = DEFS[key],
       g = this.gen,
-      name = LAIRS[key]?.name || (key === 'dungeon' ? 'Dungeon' : size === 'start' ? 'Birkenhain' : def.stage ? `${CASTLE_NAMES[def.stage]} ${pick(A, r(5))}${pick(C, r(6))}` : pick(A, r(5)) + pick(V, r(6)));
+      name = LAIRS[key]?.name || (key === 'mine' ? mineFor(level).name : key === 'dungeon' ? 'Dungeon' : size === 'start' ? 'Birkenhain' : def.stage ? `${CASTLE_NAMES[def.stage]} ${pick(A, r(5))}${pick(C, r(6))}` : pick(A, r(5)) + pick(V, r(6)));
     const b = new Builder({ kind: def.kind, key: `${x},${z}`, name, size, r: def.r, clear: def.clear ?? def.r + 1, high: def.high, safe: def.safe || 0, tier: def.tier || 0, stage: def.stage || 0, square: !!def.square, level, resident: null, smoke: null, vent: null });
     b.at(x, spot.top, z);
     // dieselbe Zufallszahl wie beim Bau: So ist die Art bekannt, bevor er gebaut ist
     if (key === 'dungeon') b.site.theme = themeFor(level, r(101), Math.hypot(x, z) < this.known).key;
+    if (key === 'mine') Object.assign(b.site, { theme: mineFor(level).key, mine: true });
     b.ground = (dx, dz) => g.surfaceTop(x + dx, z + dz) - spot.top;
     b.site.plan = () => {
       def.build(b, (n) => r(100 + n), g, spot);
@@ -190,6 +213,13 @@ export class AdventureSites extends Sites {
 
   /** Kleine Orte stehen nicht auf einem Weg, die anderen halten (ab meta.gen 10) auch vom ersten Dungeon Abstand */
   taken(size, x, z, r) {
+    if (size === 'mine') {
+      // zuletzt dazugekommen: weicht unter der Erde den Dungeons aus, oben allem, was dort steht
+      for (let i = Math.floor((x - r) / USED); i <= Math.floor((x + r) / USED); i++) for (let k = Math.floor((z - r) / USED); k <= Math.floor((z + r) / USED); k++) if (this.dug.has(`${i},${k}`)) return true;
+      if (Math.hypot(this.first.x - x, this.first.z - z) < this.first.r + r + 12) return true;
+      for (const [s, gap] of [['start', 70], ['large', 60], ['medium', 34], ['small', 24], ['lair', 24]]) if (this.around(s, x, z, 320).some(({ d, site }) => d < (site.kind === 'dungeon' ? site.r + r + 8 : site.r + gap))) return true;
+      return this.roads.within(x, z, 20);
+    }
     if (size === 'lair') {
       // Behausungen kamen zuletzt dazu: Sie weichen allem aus, auch über den Zellenrand hinweg, und die Wege sind der teure Teil
       for (let i = Math.floor((x - r - 4) / USED); i <= Math.floor((x + r + 4) / USED); i++) for (let k = Math.floor((z - r - 4) / USED); k <= Math.floor((z + r + 4) / USED); k++) if (this.used.has(`${i},${k}`)) return true;
@@ -243,7 +273,7 @@ export class AdventureSites extends Sites {
   /** Dungeon unter bzw. an dieser Stelle oder null */
   dungeonAt(x, y, z) {
     let hit = null;
-    for (const s of [this.first, this.near('medium', x, z)]) {
+    for (const s of [this.first, this.near('medium', x, z), this.near('mine', x, z)]) {
       if (s?.kind !== 'dungeon' || Math.max(Math.abs(s.x - x), Math.abs(s.z - z)) > s.r) continue;
       const d = s.ready().dungeon;
       const stairs = Math.abs(s.x - x) < 8 && z - s.z > -8 && z - s.z < d.neck;
@@ -261,7 +291,13 @@ export class AdventureSites extends Sites {
     if (t && y > t.y - 9 && y < t.y + t.high + 8) return true;
     const s = this.spotAt(x, z, 1);
     if (s && y > s.y - 5 && y < s.y + s.high + 4) return true;
-    return !!this.dungeonAt(x, y, z);
+    const d = this.dungeonAt(x, y, z);
+    return !!d && !(d.mine && this.ore(d, x, y, z));
+  }
+  /** Erzadern der Bergwerke darf man abbauen, sie wachsen nach (DeepHost.js) */
+  ore(s, x, y, z) {
+    s.ores ??= new Set(s.ready().dungeon.deep.ores.map((o) => `${o[0]},${o[1]},${o[2]}`));
+    return s.ores.has(`${Math.floor(x)},${Math.floor(y)},${Math.floor(z)}`);
   }
 
   here(x, y, z) {
@@ -324,8 +360,38 @@ export class AdventureSites extends Sites {
   themed(theme) {
     this.byTheme ??= {};
     // auch merken, wenn es keinen gibt: Die Anzeige fragt immer wieder
-    if (this.byTheme[theme] === undefined) this.byTheme[theme] = this.around('medium', START.x, START.z, 13000).find(({ site: s }) => s.theme === theme)?.site || null;
-    return this.byTheme[theme];
+    return (this.byTheme[theme] ??= { site: this.seek('medium', THEMES.find((t) => t.key === theme)?.from || 1, 24, (s) => s.theme === theme) }).site;
+  }
+  /** nächster Ort vom Startdorf aus, dessen Gegner höchstens zwei Level unter und drei über diesem Level liegen */
+  suited(size, level, ok = () => true) {
+    this.bySize ??= {};
+    return (this.bySize[size + level] ??= { site: this.seek(size, level - 2, 5, (s) => s.level >= level - 2 && s.level <= level + 3 && ok(s)) || this.seek(size, level - 6, 12, (s) => s.level >= level - 6 && s.level <= level + 4 && ok(s)) }).site;
+  }
+  /** Nur die Ringe durchsuchen, in denen Regionen dieser Level liegen: von innen nach außen, bis einer passt */
+  seek(size, level, span, ok) {
+    const { cell, off = 0 } = SIZES[size],
+      from = Math.max(0, ringOf(Math.max(1, level))[0] - 500),
+      to = ringOf(level + span)[1] + 500,
+      list = [],
+      n = Math.ceil((to + cell) / cell);
+    for (let gx = -n; gx <= n; gx++)
+      for (let gz = -n; gz <= n; gz++) {
+        const d = this.distHome((gx + 0.5) * cell - off, (gz + 0.5) * cell - off);
+        if (d > from && d < to) list.push([d, gx, gz]);
+      }
+    for (const [, gx, gz] of list.sort((a, b) => a[0] - b[0])) {
+      const s = this.cell(size, gx, gz);
+      if (s && ok(s)) return s;
+    }
+    return null;
+  }
+  /** nächste Siedlung von hier aus; ready: ihre Bewohner stehen fest */
+  settlement(x, z) {
+    for (const far of [700, 1600, 4000]) {
+      const l = ['start', 'medium', 'large'].flatMap((size) => this.around(size, x, z, far)).filter(({ site: s }) => s.safe);
+      if (l.length) return l.sort((a, b) => a.d - b.d)[0].site.ready();
+    }
+    return this.cell('start', 0, 0).ready();
   }
 
   /** nächster Ort einer Art: filter(site) */

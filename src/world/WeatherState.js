@@ -71,12 +71,12 @@ const NEXT = {
   },
 };
 const DUR = {
-  clear: [240, 600],
-  cloudy: [150, 360],
-  rain: [120, 300],
-  storm: [80, 180],
-  fog: [120, 300],
-  gale: [80, 200],
+  clear: [420, 960],
+  cloudy: [270, 600],
+  rain: [200, 480],
+  storm: [130, 280],
+  fog: [200, 460],
+  gale: [130, 300],
   heat: [200, 420],
   ashstorm: [90, 200],
   aurora: [240, 480],

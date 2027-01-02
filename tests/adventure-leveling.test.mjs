@@ -115,12 +115,12 @@ test('Bis zum höchsten Level dauert es so lange wie geplant, mit jeder Waffe', 
   for (const w of R.WEAPON_KEYS) assert.ok(Math.abs(runs[w].at[R.MAX_LEVEL] / plan - 1) < 0.25, `${w}: ${runs[w].at[R.MAX_LEVEL].toFixed(1)} h`);
 });
 
-test('Der Weg ist gut verteilt: schneller Anfang, Geschichte fast bis zum Schluss, kein Level zieht sich ewig', () => {
+test('Der Weg ist gut verteilt: schneller Anfang, Geschichte bis zum höchsten Level, kein Level zieht sich ewig', () => {
   const end = STORY.at(-1).level;
-  // zwischen zwei Kapiteln liegen höchstens rund fünf Stunden
-  for (let i = 1; i < STORY.length; i++) assert.ok(mean(STORY[i].level) - (STORY[i - 1].level > 1 ? mean(STORY[i - 1].level) : 0) < 5.2, `Kapitel ${i + 1}`);
+  // zwischen zwei Kapiteln liegen höchstens rund zwei Stunden
+  for (let i = 1; i < STORY.length; i++) assert.ok(mean(STORY[i].level) - (STORY[i - 1].level > 1 ? mean(STORY[i - 1].level) : 0) < 2.3, `Kapitel ${i + 1}`);
   assert.ok(mean(10) < 1.1, all(10));
-  assert.ok(mean(end) / mean(R.MAX_LEVEL) > 0.8 && mean(end) / mean(R.MAX_LEVEL) < 0.97, all(end));
+  assert.equal(end, R.MAX_LEVEL);
   for (const w of R.WEAPON_KEYS) assert.ok(runs[w].slow < 62, `${w}: ${runs[w].slow.toFixed(0)} min für ein Level`);
   for (let l = 1; l < R.MAX_LEVEL; l++) assert.ok(R.xpFor(l + 1) > R.xpFor(l) && minutesFor(l + 1) >= minutesFor(l), 'Level ' + l);
 });

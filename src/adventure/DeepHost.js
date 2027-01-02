@@ -9,7 +9,8 @@ import { rollGem, BACK } from './Extras.js';
 
 const REACH = 3.6, // so nah muss man an Rune, loser Mauer und Blutstein stehen (m)
   TRAP_SEE = 26, // Fallen lösen nur aus, wenn jemand in der Nähe ist
-  TRAP_WARN = 0.95;
+  TRAP_WARN = 0.95,
+  VEIN_BACK = 20 * 60 * 1000; // so lange braucht abgebautes Erz im Bergwerk, bis es nachgewachsen ist (ms)
 /** schwerer Modus: Level dazu, Anteil der Anführer unter den Bewohnern */
 export const HARD = { level: 4, elite: 0.3 };
 const id = (key) => BLOCK_BY_KEY[key].id;
@@ -23,6 +24,8 @@ export class DeepHost {
     const meta = town.state.meta;
     /** geöffnete Geheimkammern: key -> { at: Zeitpunkt (ms), by: [Profile] } */
     this.hoards = meta.hoards = Object.fromEntries(Object.entries(meta.hoards || {}).filter(([, v]) => Date.now() - v?.at < BACK && Array.isArray(v.by)));
+    /** wann die Erzadern eines Bergwerks zuletzt aufgefüllt wurden: key -> Zeitpunkt (ms) */
+    this.veins = meta.veins = Object.fromEntries(Object.entries(meta.veins || {}).filter(([, t]) => Date.now() - t < VEIN_BACK));
   }
 
   /** Dungeon füllt sich: Tor zu, Runen aus, Mauer ganz */
@@ -36,6 +39,11 @@ export class DeepHost {
     for (const [x, y, z] of d.gate) this.put(x, y, z, d.gateBlock);
     for (const [x, y, z] of d.loose) this.put(x, y, z, d.looseBlock);
     d.runes.forEach((_, i) => this.glow(d, i, false));
+    const k = c.site.key;
+    if (d.ores && !(Date.now() - this.veins[k] < VEIN_BACK)) {
+      this.veins[k] = Date.now();
+      for (const [x, y, z, key] of d.ores) this.put(x, y, z, key);
+    }
   }
   put(x, y, z, key) {
     if (this.w.state.world.getBlock(x, y, z) !== id(key)) this.host.setBlock(x, y, z, id(key));

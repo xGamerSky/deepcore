@@ -6,7 +6,7 @@ import { M, scale, biped, pads, IRON, RUST, LEATHER, DARK, BONE } from './Monste
 import { chief, crown } from './MonsterWilds.js';
 
 /** Flügel als bewegliche Gruppe in legs (MobView schlägt mit ihnen): Oberarm, drei Finger, dazwischen gespannte Haut. k: Größe */
-const wing = (at, y, bone, skin, k) => {
+export const wing = (at, y, bone, skin, k) => {
   const P = ([w, h, d, x, Y, z, c, o]) => [w * k, h * k, d * k, x * k, y + Y * k, z * k, c, o];
   return {
     wing: true,

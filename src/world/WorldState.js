@@ -113,9 +113,11 @@ export class WorldState {
     // Behausungen der Monster kamen mit 0.15.0 dazu, auch in ältere Welten: nur nicht dort, wo schon jemand gebaut hat.
     // Einmal festgehalten, damit später nichts verschwindet; Mitspieler bekommen die Liste mit dem Spielstand
     if (adventure) this.meta.used ||= usedTiles(data.terrain);
+    // Bergwerke (seit 0.19.0) reichen tief hinab: Sie meiden auch alles, was jemand unter der Erde gegraben hat
+    if (adventure) this.meta.dug ||= usedTiles(data.terrain, -5);
     // Neue Arten von Dungeons (seit 0.16.0) entstehen in älteren Welten nur dort, wo noch niemand war
     if (adventure) this.meta.known ??= knownRadius({ terrain: data.terrain, heroes: this.heroes, meta: this.meta });
-    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used, known: this.meta.known, deep: this.meta.deep?.[this.meta.planet] });
+    this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used, known: this.meta.known, dug: this.meta.dug, deep: this.meta.deep?.[this.meta.planet] });
     this.world.loadMods(data.terrain || {});
     this._replant();
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */
@@ -218,8 +220,9 @@ export class WorldState {
          *  4 = tiefe Schichten bis 25.000 m, 5 = viermal so große Biome (beides seit 0.10),
          *  6 = klar getrennte Biome (seit 0.10.9), 7 = verlassene Minen, Kristallhöhlen und Ruinen (seit 0.11),
          *  8 = Bauwerke und Spuren an der Oberfläche (seit 0.12), 9 = auch auf Terra (seit 0.13),
-         *  10 = kein Weltrand mehr, und im Abenteuer ragt nichts in den ersten Dungeon hinein (seit 0.13.2) */
-        gen: 10,
+         *  10 = kein Weltrand mehr, und im Abenteuer ragt nichts in den ersten Dungeon hinein (seit 0.13.2),
+         *  11 = Abenteuer: Bergwerke statt der kleinen verlassenen Minen (seit 0.19) */
+        gen: 11,
         createdAt: now,
         rev: 0,
         snapshotId: '',

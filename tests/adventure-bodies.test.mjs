@@ -5,11 +5,8 @@ import { HostManager } from '../src/multiplayer/HostManager.js';
 import { WorldState } from '../src/world/WorldState.js';
 import { Emitter } from '../src/core/util.js';
 import * as R from '../src/adventure/Rules.js';
-import { MONSTER_MODELS } from '../src/adventure/MonsterModels.js';
-import { WILD_MODELS } from '../src/adventure/MonsterWilds.js';
-import { FAR_MODELS } from '../src/adventure/MonsterFar.js';
+import { MOB_MODELS as MODELS } from '../src/adventure/MobView.js';
 
-const MODELS = { ...MONSTER_MODELS, ...WILD_MODELS, ...FAR_MODELS };
 const KINDS = R.MONSTERS,
   RANKS = [0, 1, 2],
   all = (f) => KINDS.forEach((k) => RANKS.forEach((e) => f(k, e, R.mobBody(k, e, R.MOBS[k].from), `${k} Rang ${e}`)));

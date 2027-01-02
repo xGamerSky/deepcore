@@ -14,8 +14,8 @@ import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, FOOTWORK, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, CHILL, toBody, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
-  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a', soul: '#6dffc8', tide: '#58c8ff' };
-const TRAIL = { bolt: 1, spark: 1, ice: 1, flame: 1, soul: 1, tide: 1 };
+  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a', soul: '#6dffc8', tide: '#58c8ff', thorn: '#f2e6b8', snow: '#f4faff' };
+const TRAIL = { snow: 1, bolt: 1, spark: 1, ice: 1, flame: 1, soul: 1, tide: 1 };
 const BLAST = { fire: ['#ff8a3d', '#ffd23f'], hail: ['#e8dcc0', '#cfe8ff'], meteor: ['#ff5a2a', '#ffc04a'] };
 
 export class AdventureClient {
@@ -269,6 +269,19 @@ export class AdventureClient {
     m.isPickable = false;
     run(m, 0);
     this.flying.push({ m, t: 0, life, run });
+  }
+  /** Ein Effekt darf beim Bewegen neue auslösen (Glutspur des Meteors): Sie kommen in die neue Liste, sonst blieben sie für immer stehen */
+  moveFlying(dt) {
+    const now = this.flying;
+    this.flying = [];
+    for (const q of now) {
+      q.t += dt;
+      if (q.t >= q.life) q.m.dispose();
+      else {
+        this.flying.push(q);
+        q.run(q.m, q.t / q.life);
+      }
+    }
   }
   /** Klingenbogen, der einmal um einen Spieler fegt */
   sweep(p, r, color, life = 0.28, from = 0) {
@@ -678,15 +691,7 @@ export class AdventureClient {
         this.shots.delete(id);
       }
     }
-    this.flying = this.flying.filter((q) => {
-      q.t += dt;
-      if (q.t >= q.life) {
-        q.m.dispose();
-        return false;
-      }
-      q.run(q.m, q.t / q.life);
-      return true;
-    });
+    this.moveFlying(dt);
     // Klingensturm: das Schwert fegt ohne Pause hin und her
     if (this.time < (this.stormTo || 0) && !this.swing) this.swing = { t: 0, len: 0.3, kind: 'sword', side: (this.turn = -(this.turn || 1)), special: true };
     this.moveHand(dt);

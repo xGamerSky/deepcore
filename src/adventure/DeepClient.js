@@ -35,6 +35,10 @@ const MOODS = {
   goblin: mood(0.36, '#ffd9a0', '#1a120a', 0.022),
   orc: mood(0.38, '#ffc49a', '#20100a', 0.022),
   rune: mood(0.42, '#cfd6ff', '#10142c', 0.02),
+  mine_shaft: mood(0.34, '#ffdcb0', '#18120c', 0.024),
+  mine_crystal: mood(0.4, '#c8dcff', '#0c1626', 0.022),
+  mine_ember: mood(0.42, '#ffb98a', '#260e06', 0.022),
+  mine_hollow: mood(0.36, '#b8f4dc', '#06201a', 0.024),
 };
 const PLAIN = mood(0.36, '#ffe2bd', '#14110f', 0.022);
 const E = '<span class="key">E</span>';

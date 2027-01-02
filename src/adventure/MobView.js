@@ -6,7 +6,12 @@ import { MOBS, mobBody } from './Rules.js';
 import { MONSTER_MODELS } from './MonsterModels.js';
 import { WILD_MODELS } from './MonsterWilds.js';
 import { FAR_MODELS } from './MonsterFar.js';
+import { HOME_MODELS } from './MonsterHome.js';
+import { MINE_MODELS } from './MonsterMine.js';
 import { SPECIES, bodySize } from '../world/Animals.js';
+
+/** alle Monsterfiguren: Art -> { model: [normal, Anführer], stride, emis } */
+export const MOB_MODELS = { ...MONSTER_MODELS, ...WILD_MODELS, ...FAR_MODELS, ...HOME_MODELS, ...MINE_MODELS };
 
 const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 const ease = (a, b, k) => a + (b - a) * Math.min(1, k);
@@ -37,7 +42,7 @@ export class MobView {
       animals.guests.set(id, { a: this.a, r: s.r * 0.95, h: s.h });
       return;
     }
-    const look = MONSTER_MODELS[k] || WILD_MODELS[k] || FAR_MODELS[k];
+    const look = MOB_MODELS[k];
     this.model = look.model[Math.min(e, 1)];
     this.stride = look.stride;
     this.v = animals.buildAnimal(`mob_${k}_${e}`, { model: this.model, emis: look.emis });
@@ -64,6 +69,7 @@ export class MobView {
   /** @returns {boolean} false, sobald die Figur entfernt werden kann */
   update(dt) {
     this.act += dt;
+    this.clock = (this.clock || this.id % 7) + dt;
     this.seen = (this.seen || 0) + dt;
     const v = this.v,
       k = dt * 9;
@@ -160,7 +166,8 @@ export class MobView {
     if (!armed) {
       // Vierbeiner und Spinne: ducken und vorspringen
       v.body.position.z = wind * 0.18 - hit * 0.5;
-      v.body.position.y = -wind * 0.1 + hit * 0.12 + Math.abs(Math.sin(p)) * 0.03 * go;
+      // Fliegendes wippt in der Luft
+      v.body.position.y = -wind * 0.1 + hit * 0.12 + (def.float ? Math.sin(this.clock * 3.1) * 0.07 : Math.abs(Math.sin(p)) * 0.03 * go);
       v.body.rotation.x = wind * 0.12 - hit * 0.2;
       v.head.rotation.x = -wind * 0.2 + hit * 0.45;
       v.tail.rotation.y = Math.sin(p * 0.7) * 0.25;
@@ -194,7 +201,8 @@ export class MobView {
       const q = this.parts[i];
       if (q.wing) return this.flap(l, q, wind, hit);
       if (!q.arm) {
-        const a = p + (q.side < 0 ? 0 : Math.PI);
+        // ein zweites Beinpaar (Zentaur) läuft gegengleich
+        const a = p + (q.side < 0 ? 0 : Math.PI) + (q.group ? Math.PI * 0.85 : 0);
         l.hip.rotation.x = Math.sin(a) * 0.62 * go;
         if (l.knee) l.knee.rotation.x = -Math.max(0, Math.cos(a)) * 0.8 * go;
         return;
@@ -211,6 +219,12 @@ export class MobView {
 
   /** Flügel: ruhig atmend, beim Laufen kräftiger, beim Ausholen weit gespreizt */
   flap(l, q, wind, hit) {
+    // Wespen und Fledermäuse schwirren
+    if (this.def.buzz) {
+      l.hip.rotation.z = q.side * (0.15 + Math.sin(this.clock * (this.k === 'bat' ? 17 : 46)) * 0.5);
+      l.hip.rotation.y = q.side * 0.12;
+      return;
+    }
     const beat = Math.sin(this.phase * 1.1) * (0.07 + 0.22 * this.go);
     l.hip.rotation.z = q.side * (0.12 + beat + wind * 0.45 - hit * 0.5);
     l.hip.rotation.y = q.side * (0.42 - wind * 0.25);

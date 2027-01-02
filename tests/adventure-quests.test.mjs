@@ -5,7 +5,7 @@ import { HostManager } from '../src/multiplayer/HostManager.js';
 import { WorldState } from '../src/world/WorldState.js';
 import { Emitter } from '../src/core/util.js';
 import * as Q from '../src/adventure/Quests.js';
-import { STORY } from '../src/adventure/Story.js';
+import { STORY, ACTS } from '../src/adventure/Story.js';
 import { MOBS, loadHero } from '../src/adventure/Rules.js';
 import { tr, setLanguage } from '../src/core/i18n.js';
 
@@ -189,12 +189,15 @@ test('Geschichte: alle Kapitel der Reihe nach, jedes mit erreichbarem Ziel und L
     s.send({ t: 'hQuest', op: 'take', npc: key });
     const q = s.h.quests[0];
     assert.deepEqual([q?.story, q?.type], [c, STORY[c].type]);
-    assert.ok(Number.isFinite(q.place.x + q.place.z));
+    // Kräuter und Pilze wachsen überall, alles andere hat einen Ort
+    if (q.type === 'gather') assert.ok(q.need > 1);
+    else assert.ok(Number.isFinite(q.place.x + q.place.z));
     assert.equal(loadHero(JSON.parse(JSON.stringify(s.h))).quests.length, 1, 'übersteht das Speichern');
     if (q.to) {
       const f = Q.findNpc(s.sites, q.to);
       s.pl.p = [f.npc.x, f.npc.y, f.npc.z + 1];
-    } else q.have = 1;
+    } else if (q.type === 'gather') s.h.food[q.what] = q.need;
+    else q.have = q.need;
     const gems = Object.values(s.h.gems).reduce((a, b) => a + b, 0);
     s.send({ t: 'hQuest', op: 'turn', npc: q.to || key });
     assert.equal(s.h.story, c + 1);
@@ -213,7 +216,7 @@ test('Texte der neuen Aufträge und der Geschichte gibt es auf Englisch', () => 
     /* ohne Seite gibt es nichts zu beobachten */
   }
   const s = setup(),
-    words = STORY.flatMap((c, i) => [`Kapitel ${i + 1}: ${c.title}`, c.text, c.end]).concat(Object.values(Q.PARCELS));
+    words = STORY.flatMap((c) => [c.title, c.text, c.end, c.deed, c.boss].filter(Boolean)).concat(ACTS, Object.values(Q.PARCELS));
   for (const t of ['hunt', 'bounty', 'courier', 'escort']) {
     s.h.story = STORY.length;
     const q = Q.offerOf(s.sites, giver(s, t, 6), s.h);

@@ -106,7 +106,7 @@ export class TownUI {
   }
   talkHtml(o) {
     const h = this.c.hero,
-      mine = questWith(h, o.key),
+      mine = questWith(h, o.key, o.npc),
       say = (t) => `<p class="say">„${escapeHtml(t)}“</p>`;
     if (mine?.to === o.key) return say('Für mich? Darauf habe ich schon gewartet!') + this.questCard(mine, '<div class="hd-act"><button class="primary" data-act="turn">Übergeben</button></div>');
     if (mine) {

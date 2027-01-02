@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { fresh, hostWorld } from './host-suite.mjs';
 import * as R from '../src/adventure/Rules.js';
 import { STORY } from '../src/adventure/Story.js';
+import { HARD } from '../src/adventure/DeepHost.js';
 import { DEEP } from '../src/adventure/world/DeepDungeons.js';
 import { RAIDERS } from '../src/adventure/TownHost.js';
 import { gangOf } from '../src/adventure/SpotHost.js';
@@ -149,7 +150,7 @@ test('Geschichte: Jeder Dungeon und jede Burg ist in verschiedenen Welten zu fin
       if (c.type === 'bounty' || c.level < 23) return;
       const q = offerOf(sites, key, { ...hero, story: i, level: c.level });
       assert.deepEqual([q.story, q.type], [i, c.type], `${seed}: Kapitel ${i + 1}`);
-      if (c.theme) assert.ok(q.lvl >= c.level - 4 && q.lvl <= c.level + 5, `${seed}: Kapitel ${i + 1} für Level ${c.level} führt zu Level ${q.lvl}`);
+      if (c.theme) assert.ok(q.lvl + (c.hard ? HARD.level : 0) >= c.level - 4 && q.lvl <= c.level + 5, `${seed}: Kapitel ${i + 1} für Level ${c.level} führt zu Level ${q.lvl}`);
       if (c.near) {
         const l = sites.around('large', start.x, start.z, 9500).find((o) => o.site.key === q.what).site.level;
         assert.ok(l >= c.level - c.near && l <= c.level + 4, `Burg mit Level ${l}`);
@@ -158,11 +159,11 @@ test('Geschichte: Jeder Dungeon und jede Burg ist in verschiedenen Welten zu fin
   }
 });
 
-test('Geschichte: Der Fürst der Glut und der Weltenfresser bringen besonderen Lohn, beides erfahren alle', () => {
+test('Geschichte: Der Fürst der Glut und der Weltenfresser bringen besonderen Lohn, alle erfahren es', () => {
   const deeds = STORY.filter((c) => c.deed);
-  assert.deepEqual(deeds.map((c) => c.theme), ['ember', 'void']);
-  assert.equal(STORY.at(-1), deeds[1]);
-  assert.ok(deeds[1].item > deeds[0].item && deeds[1].gems > deeds[0].gems && R.RARITIES[deeds[1].item]);
+  assert.deepEqual(deeds.map((c) => c.theme), ['ember', 'void', 'void']);
+  assert.equal(STORY.at(-1), deeds[2]);
+  assert.ok(deeds[1].item > deeds[0].item && deeds[2].gems > deeds[1].gems && deeds[1].gems > deeds[0].gems && R.RARITIES[deeds[2].item]);
   const s = hostWorld(fresh('99', 'adventure')),
     adv = s.host.adventure,
     h = adv.hero(s.pl),
@@ -178,5 +179,5 @@ test('Geschichte: Der Fürst der Glut und der Weltenfresser bringen besonderen L
     assert.ok(h.bag.at(-1).r >= c.item);
   }
   assert.equal(h.story, STORY.length);
-  assert.equal(said.length, 2);
+  assert.equal(said.length, 3);
 });

@@ -70,6 +70,18 @@ export class Regions {
     return best || this.home;
   }
 
+  /** nächste Region, deren Gegner zu diesem Level passen */
+  suited(x, z, level) {
+    const ok = (c) => c.hi >= Math.min(level, MAX_LEVEL) - 3 && c.lo <= level + 1,
+      here = this.at(x, z);
+    if (ok(here)) return here;
+    for (const d of [1500, 3500, 7000, 13000]) {
+      const c = this.around(x, z, d).find(ok);
+      if (c) return c;
+    }
+    return here;
+  }
+
   /** Regionen, deren Mitte höchstens dist entfernt liegt, nächste zuerst */
   around(x, z, dist) {
     const out = Math.hypot(HOME.x - x, HOME.z - z) < dist ? [this.home] : [],
@@ -84,6 +96,12 @@ export class Regions {
     return out.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
   }
 }
+
+/** So weit von der Mitte der Startregion liegen Regionen dieses Levels: [von, bis] (m) */
+export const ringOf = (level) => {
+  const ring = Math.max(0, Math.floor(Math.min(level, MAX_LEVEL - 3) / 4));
+  return ring ? [FIRST + (ring - 1) * RING, FIRST + ring * RING] : [0, FIRST];
+};
 
 /** Level eines Gegners dieser Region; tief unter der Erde leben die stärksten */
 export const regionLevel = (region, v, deep = false) => (deep ? region.hi : region.lo + Math.min(region.hi - region.lo, Math.floor(v * (region.hi - region.lo + 1))));

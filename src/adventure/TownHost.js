@@ -7,7 +7,7 @@ import {
   COACH_CALM, farePrice, MATS, BAG_SIZE, MAX_POTIONS, RARITIES, heroStats, makeItem, mobHp, mobDmg, mobName, bodyOf, itemGold, potionPrice, xpPay,
 } from './Rules.js';
 import {
-  FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
+  FOOD, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, forageGold, findNpc, offerOf, questDone, questWith, clears, countsFor, MAX_QUESTS, petOf, stockOf, shopPrice, raidFrom,
 } from './Quests.js';
 
 import { HomeHost } from './HomeHost.js';
@@ -115,7 +115,7 @@ export class TownHost {
     const f = this.npc(pl, msg.npc);
     if (!f) return;
     const key = f.site.key + ':' + f.i,
-      open = h.quests.find((q) => q.npc === key);
+      open = questWith(h, key, f.npc);
     if (msg.op === 'take') {
       // Überfall abgebrochen (alle waren weg): Der Hauptmann schlägt erneut Alarm
       if (open?.type === 'raid' && open.what === f.site.key && !questDone(open, h) && !this.raids.has(f.site.key)) return void this.startRaid(f.site, 12);
@@ -130,6 +130,7 @@ export class TownHost {
       if (h.quests.length >= MAX_QUESTS) return this.host.fail(pl.id, `Mehr als ${MAX_QUESTS} Aufträge gleichzeitig gehen nicht.`);
       if (q.type === 'escort' && h.quests.some((o) => o.type === 'escort')) return this.host.fail(pl.id, 'Du begleitest schon jemanden.');
       if (q.type === 'bounty') this.spots.reset(q.what);
+      if (q.type === 'dungeon' || q.type === 'mine') this.prepare(pl, q);
       if (q.type === 'raid' && q.what === f.site.key) {
         if (this.raids.has(f.site.key)) return this.host.fail(pl.id, 'Die Burg wird bereits angegriffen!');
         this.startRaid(f.site, 12);
@@ -139,17 +140,37 @@ export class TownHost {
       this.a.say(pl, { t: 'quest', op: 'new', q });
       return;
     }
-    const mail = h.quests.find((q) => q.to === key);
-    if (msg.op !== 'turn') return;
-    if (mail) return this.finish(pl, mail);
-    if (open && open.type !== 'courier' && questDone(open, h)) this.finish(pl, open);
+    if (msg.op !== 'turn' || !open) return;
+    if (open.to === key || (open.type !== 'courier' && questDone(open, h))) this.finish(pl, open);
+  }
+  /**
+   * Ein Auftrag führt in einen Dungeon. Wer in der Geschichte dessen Herrn schon besiegt hat, muss nicht noch einmal hinein;
+   * sonst zieht sofort wieder jemand ein, falls der Dungeon gerade leer ist und niemand mehr darin steht.
+   */
+  prepare(pl, q) {
+    const h = this.a.hero(pl);
+    if (q.story !== undefined && q.theme && h.beaten[q.theme + (q.hard ? '_hard' : '')]) {
+      q.have = q.need;
+      this.host.net.sendTo(pl.id, { t: 'notice', text: `📜 ${q.boss}: Den hast du schon besiegt! Das zählt für dieses Kapitel.` });
+      return;
+    }
+    const c = this.cleared[q.what],
+      on = this.crypts.get(q.what);
+    if (!c || (on && this.inside(on))) return;
+    delete this.cleared[q.what];
+    if (on) {
+      on.done = false;
+      this.fill(on);
+    }
+    this.sync();
   }
   /** Auftrag erledigt: Lohn auszahlen, der Auftraggeber hat danach etwas Neues */
   finish(pl, q) {
     const h = this.a.hero(pl);
     if (q.type === 'gather' || q.type === 'pet') h.food[q.what] -= q.need;
     h.quests = h.quests.filter((o) => o !== q);
-    h.rounds[q.npc] = (h.rounds[q.npc] || 0) + 1;
+    // ein Kapitel ändert nichts daran, was dieser Bewohner sonst zu bieten hat
+    if (q.story === undefined) h.rounds[q.npc] = (h.rounds[q.npc] || 0) + 1;
     h.done++;
     h.gold += q.gold;
     h.potions = Math.min(MAX_POTIONS, h.potions + (q.potion || 0));
@@ -160,6 +181,8 @@ export class TownHost {
     if (q.story !== undefined && q.story === h.story) {
       const { deed } = STORY[h.story++];
       if (deed) this.host.notice(`👑 ${pl.name} ${deed}!`);
+      const next = STORY[h.story];
+      got.next = next ? { level: next.level, title: next.title } : null;
     }
     this.a.say(pl, got);
     const fame = FAME[q.type] + (q.story !== undefined ? FAME_STORY : 0);
@@ -208,7 +231,7 @@ export class TownHost {
 
   /** ein Monster wurde besiegt: Aufträge aller Beteiligten zählen weiter */
   slain(m, players) {
-    for (const pl of players) this.progress(pl, (q) => (q.type === 'kill' || q.type === 'hunt') && q.what === m.k);
+    for (const pl of players) this.progress(pl, (q) => countsFor(q, m));
     const c = m.crypt && this.crypts.get(m.crypt);
     if (c) {
       c.mobs.delete(m.id);
@@ -400,7 +423,7 @@ export class TownHost {
   dungeons(players) {
     const seen = new Map();
     // alle in Reichweite, nicht nur der nächste: Zwei können dicht nebeneinander liegen
-    for (const pl of players) for (const size of ['start', 'medium']) for (const { site } of this.sites.around(size, pl.p[0], pl.p[2], DUNGEON_R + 40)) if (site.kind === 'dungeon') seen.set(site.key, site);
+    for (const pl of players) for (const size of ['start', 'medium', 'mine']) for (const { site } of this.sites.around(size, pl.p[0], pl.p[2], DUNGEON_R + 40)) if (site.kind === 'dungeon') seen.set(site.key, site);
     for (const s of seen.values()) {
       if (this.crypts.has(s.key)) continue;
       const c = { site: s.ready(), mobs: new Set(), boss: null, hard: this.hard.has(s.key) };
@@ -459,8 +482,10 @@ export class TownHost {
     for (const pl of team) {
       const h = this.a.hero(pl);
       h.dungeons++;
+      h.lately = [s.key, ...h.lately.filter((k) => k !== s.key)].slice(0, 4);
+      for (const k of this.cleared[s.key].hard ? [s.theme, `${s.theme}_hard`] : [s.theme]) h.beaten[k] = (h.beaten[k] || 0) + 1;
       for (const q of h.quests)
-        if (q.type === 'dungeon' && q.what === s.key && q.have < q.need) {
+        if (clears(q, s, this.cleared[s.key].hard) && q.have < q.need) {
           q.have++;
           this.a.say(pl, { t: 'quest', op: 'step', q });
         }

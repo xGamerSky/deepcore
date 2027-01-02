@@ -340,6 +340,8 @@ const MORE = [
   ['relic_feather',   'Relikt: Feder des Himmelsschreiters', 2.4e7, '#b8f0ff', [{ t: 'snow', c: '#cdf4ff' }, 'goldblock', { t: 'diamond', c: '#6ad8ff' }], [[0.47, 0.14, 0.47, 0.53, 0.94, 0.53, 2], [0.36, 0.3, 0.48, 0.47, 0.72, 0.52], [0.53, 0.36, 0.48, 0.66, 0.78, 0.52], [0.4, 0.72, 0.48, 0.47, 0.88, 0.52], [0.53, 0.78, 0.48, 0.6, 0.9, 0.52], [0.31, 0.36, 0.48, 0.36, 0.62, 0.52], [0.66, 0.44, 0.48, 0.7, 0.68, 0.52]]],
 ];
 MORE.forEach(relic);
+// Schienen quer dazu (Bergwerke im Abenteuer, seit 0.19)
+part('rail_x', 'Alte Schiene', 'rock', 0.8, 1, 6, '#8a8f98', { shape: 'furniture', tiles: ['metal', 'planks_dark'], boxes: [[0, 0.06, 0.2, 1, 0.14, 0.29], [0, 0.06, 0.71, 1, 0.14, 0.8], [0.1, 0, 0.08, 0.28, 0.06, 0.92, 1], [0.6, 0, 0.08, 0.78, 0.06, 0.92, 1]] });
 /** Relikte nach Seltenheit: was es ist, Farbe der Meldung und was die einzigartigen bewirken, solange man sie trägt */
 export const RELIC_TIERS = [
   { name: 'Fundstück', keys: ['relic_shard', 'relic_lamp'] },

@@ -31,7 +31,8 @@ uniform vec3 sunDir;
 uniform vec3 litCol;
 uniform vec3 shadeCol;
 uniform vec3 rimCol;
-uniform vec2 wind;
+uniform vec2 wind; // Muster unter der Kamera (in Mustereinheiten)
+uniform float drift;
 uniform float cover;
 uniform float fade;
 uniform float style;
@@ -47,13 +48,13 @@ float density(vec2 p) {
 }
 
 void main() {
-  vec2 p = (vPos.xz + wind) / scale;
-  if (style > 1.5) p = (floor((vPos.xz + wind) / 12.0) * 12.0) / scale; // Voxel: 12-m-Zellen
+  vec2 p = (vPos.xz - camPos.xz) / scale + wind;
+  if (style > 1.5) p = floor(p * scale / 12.0) * 12.0 / scale; // Voxel: 12-m-Zellen
   float thr = mix(0.66, 0.46, cover) - storm * 0.34; // Gewitter: geschlossene Decke
   float d = density(p);
   float soft = step(style, 0.5);
   // feine Ausfransung, die etwas schneller zieht als die Wolke: lebendige Ränder
-  d += (texture2D(noiseTex, p * (4.6 * TILE) + wind * 0.0004).g - 0.485) * 0.13 * soft;
+  d += (texture2D(noiseTex, p * (4.6 * TILE) + drift).g - 0.485) * 0.13 * soft;
   if (d < thr - 0.03) discard; // blauer Himmel: fertig
   // Licht: Dichte ein Stück und ein größeres Stück weiter zur Sonne hin – dichter dort = Schatten auf dieser Seite
   vec2 sd = normalize(sunDir.xz + vec2(0.0001));
@@ -110,6 +111,23 @@ void main() {
 
 export const CLOUD_STYLES = ['weich', 'gemalt', 'voxel'];
 
+/** Alle Teilmuster wiederholen sich nach so vielen Einheiten: Weiter muss die Verschiebung nie wachsen */
+const AROUND = 640;
+/**
+ * Wolken weiterschieben. s: { x, z: Musterstelle über der Kamera, drift, at: letzter Ort der Kamera }, scale: Meter je Mustereinheit.
+ * Gerechnet wird ab der Kamera: Wächst das Muster beim Wetterwechsel, bleibt es über einem stehen. Früher hing die Verschiebung
+ * an der Spielzeit und am Weg vom Startpunkt, dann raste bei jedem Wetterwechsel der ganze Himmel vorbei.
+ */
+export function driftSky(s, dt, cam, scale, windSpeed) {
+  const v = 0.45 + Math.min(20, windSpeed) * 0.07, // m/s: Die Wolken sollen ziehen, nicht rennen
+    wrap = (n) => ((n % AROUND) + AROUND) % AROUND;
+  s.x = wrap(s.x + (v * dt + (s.at ? cam.x - s.at.x : cam.x)) / scale);
+  s.z = wrap(s.z + (v * 0.25 * dt + (s.at ? cam.z - s.at.z : cam.z)) / scale);
+  s.drift = (s.drift + dt * 0.0006) % 1;
+  s.at = { x: cam.x, z: cam.z };
+  return s;
+}
+
 export class CloudLayer {
   constructor(scene, style = 0) {
     this.scene = scene;
@@ -119,7 +137,7 @@ export class CloudLayer {
     const plane = MeshBuilder.CreateGround('cloudLayer', { width: 2800, height: 2800, subdivisions: 1 }, scene);
     const m = new ShaderMaterial('cloudLayerMat', scene, 'cloudLayer', {
       attributes: ['position'],
-      uniforms: ['world', 'viewProjection', 'origin', 'camPos', 'sunDir', 'litCol', 'shadeCol', 'rimCol', 'wind', 'cover', 'fade', 'style', 'scale', 'storm', 'bolt'],
+      uniforms: ['world', 'viewProjection', 'origin', 'camPos', 'sunDir', 'litCol', 'shadeCol', 'rimCol', 'wind', 'drift', 'cover', 'fade', 'style', 'scale', 'storm', 'bolt'],
       samplers: ['noiseTex'],
       needAlphaBlending: true,
     });
@@ -133,7 +151,7 @@ export class CloudLayer {
     plane.alphaIndex = 1; // nach Sonne, Mond und Sternen (0), vor Blitz und Regen
     this.mesh = plane;
     this.mat = m;
-    this.wind = { x: 0, z: 0 };
+    this.sky = { x: 0, z: 0, drift: 0, at: null };
   }
 
   /**
@@ -142,8 +160,8 @@ export class CloudLayer {
    */
   update(dt, cam, sunDir, { L, dusk, cloud, rain = 0, storm = 0, flash = 0, bolt = null, tint, cloudTint = [1, 1, 1], fog, windSpeed = 4, depthFade = 0 }) {
     const m = this.mat;
-    this.wind.x += dt * (1.5 + windSpeed * 0.6);
-    this.wind.z += dt * (0.4 + windSpeed * 0.15);
+    const scale = 105 + cloud * 75 + storm * 110;
+    driftSky(this.sky, dt, cam, scale, windSpeed);
     this.mesh.position.x = Math.round(cam.x / 40) * 40;
     this.mesh.position.z = Math.round(cam.z / 40) * 40;
     // Schönwetter: kleine helle Haufenwolken · Regen: große graue Decke · Gewitter: riesige, sehr dunkle Türme
@@ -174,9 +192,10 @@ export class CloudLayer {
     m.setColor3('litCol', lit);
     m.setColor3('shadeCol', shade);
     m.setColor3('rimCol', shade.scale(0.62));
-    m.setVector2('wind', new Vector2(this.wind.x, this.wind.z));
+    m.setVector2('wind', new Vector2(this.sky.x, this.sky.z));
+    m.setFloat('drift', this.sky.drift);
     m.setFloat('cover', Math.min(1, 0.25 + cloud * 0.85));
-    m.setFloat('scale', 105 + cloud * 75 + storm * 110);
+    m.setFloat('scale', scale);
     m.setFloat('storm', storm);
     m.setFloat('fade', (1 - Math.min(0.95, fog * 1.1)) * (1 - depthFade));
     m.setFloat('style', this.style);

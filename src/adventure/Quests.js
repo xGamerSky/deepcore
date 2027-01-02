@@ -5,9 +5,9 @@
 import { hash3 } from '../world/Noise.js';
 import { BEASTS } from './Beasts.js';
 import { SPECIES } from '../world/Animals.js';
-import { STORY, STORY_PAY } from './Story.js';
+import { STORY, STORY_PAY, isTeller } from './Story.js';
 import { LAIRS } from './world/Lairs.js';
-import { MOBS, MAX_LEVEL, RARITIES, SLOT_KEYS, WEAPON_KEYS, makeItem, xpPay } from './Rules.js';
+import { MOBS, MONSTERS, MAX_LEVEL, RARITIES, SLOT_KEYS, WEAPON_KEYS, makeItem, xpPay } from './Rules.js';
 
 /** Sammelbares in der Natur; gold: Wert je Stück beim Händler (wächst leicht mit dem Level) */
 export const FORAGE = {
@@ -80,9 +80,40 @@ export const PET_LEVEL = 8;
 export const RAID_LEVEL = 8;
 /** ab diesem Level hilft man bei der Verteidigung einer Burg: Angreifer haben das Level ihrer Region */
 export const raidFrom = (site) => Math.max(RAID_LEVEL, site.level - 4);
-/** Diese Gegner gelten als einfach: Sie sind überall zu finden, wo die Region stark genug ist */
-const PREY = ['slime', 'goblin', 'wolf', 'archer', 'shaman', 'orc'];
-const NEED = { slime: 6, goblin: 6, wolf: 5, archer: 4, shaman: 3, orc: 5 };
+/** so viele muss man besiegen: von zähen Gegnern weniger */
+const needOf = (k) => (MOBS[k].hp > 2.5 ? 2 : MOBS[k].hp > 1.4 ? 3 : MOBS[k].shot ? 4 : 5);
+/** Lebensräume rund um eine Siedlung */
+const lands = (sites, site) => (site.lands ??= [[0, 0], [220, 0], [-220, 0], [0, 220], [0, -220], [420, 420], [-420, 420], [420, -420], [-420, -420]].map(([x, z]) => sites.gen.biomes.at(site.x + x, site.z + z).id));
+/** Gegner für einen Jagdauftrag: was hier am Tag wirklich herumläuft, die stärksten Arten, die zum Helden passen */
+function prey(sites, site, zone, l) {
+  const at = lands(sites, site),
+    top = Math.min(l + 1, zone.hi);
+  return MONSTERS.filter((k) => {
+    const m = MOBS[k];
+    return m.from <= top && !m.night && !m.mine && !(m.deep >= 4) && (!(m.biomes || m.home) || at.some((id) => (m.biomes || m.home).includes(id)));
+  })
+    .sort((a, b) => MOBS[a].from - MOBS[b].from)
+    .slice(-6);
+}
+/** Wo trifft man diese Art? Nächste passende Stelle außerhalb der Siedlungen: { x, y, z, n: Region, r: Umkreis } oder null */
+function groundOf(sites, site, kind) {
+  const all = (site.grounds ??= {});
+  if (all[kind] !== undefined) return all[kind];
+  const m = MOBS[kind],
+    homes = m.temper ? SPECIES[m.sp].biomes : m.biomes,
+    g = sites.gen;
+  for (let d = 130; d < 1100; d += 90)
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * 6.283 + d,
+        x = Math.round(site.x + Math.sin(a) * d),
+        z = Math.round(site.z + Math.cos(a) * d);
+      if (homes && !homes.includes(g.biomes.at(x, z).id)) continue;
+      const zone = sites.regions.at(x, z);
+      if (zone.hi < m.from || sites.town(x, z, 30) || g.wetAt(x, z)) continue;
+      return (all[kind] = { x, y: g.surfaceTop(x, z) + 1, z, n: zone.name, r: 70 });
+    }
+  return (all[kind] = null);
+}
 
 /** Reihenfolge der Auftragsarten je Beruf (quest in ROLES); findet sich für eine gerade kein Ziel, kommt die erste dran */
 const TURNS = {
@@ -137,14 +168,18 @@ export function offerOf(sites, key, hero) {
     r = (n) => roll(site, i, 10 + n, round),
     base = { id: `${key}#${round}`, npc: key, by: npc.name, from: site.name, type: npc.quest, lvl: l, have: 0 };
   const plan = TURNS[npc.quest] || [npc.quest],
-    // die Geschichte erzählt nur die Älteste des Startdorfs
-    chapter = npc.role === 'elder' && site.size === 'start' ? STORY[hero.story] : null;
-  if (chapter && hero.level >= chapter.level) {
-    const q = tale(sites, site, hero, chapter);
+    next = isTeller(npc) ? nextChapter(hero) : null;
+  if (next?.open) {
+    const c = next.c,
+      q = tale(sites, site, hero, c);
     if (q?.wait) return q;
     if (q) {
-      const at = Math.min(hero.level, chapter.level + 6);
-      return { ...base, ...q, need: 1, story: hero.story, gold: Math.round((90 + at * 34) * STORY_PAY), xp: Math.round(xpPay(at) * 0.8 * STORY_PAY), item: chapter.item ?? (chapter.level >= 50 ? 5 : hero.level >= 20 ? 4 : hero.level >= 8 ? 3 : 2), potion: 3, gems: chapter.gems ?? 1 + (hero.story >> 2) };
+      const at = Math.min(hero.level, c.level + 6);
+      return {
+        ...base, lvl: c.level, ...q, id: `story-${c.id}`, need: c.need || 1, story: next.i,
+        gold: Math.round((90 + at * 34) * STORY_PAY), xp: Math.round(xpPay(at) * 0.8 * STORY_PAY),
+        item: c.item ?? (c.level >= 50 ? 5 : hero.level >= 20 ? 4 : hero.level >= 8 ? 3 : 2), potion: 2, gems: c.gems || 1,
+      };
     }
   }
   const pay = (gold, xp, at = l) => ({ gold: Math.round(gold * (0.9 + r(9) * 0.2)), xp: Math.round(xpPay(at) * xp) });
@@ -152,7 +187,8 @@ export function offerOf(sites, key, hero) {
     case 'hunt': {
       const pool = game(sites, site, zone);
       if (!pool.length) break;
-      return { ...base, type: 'hunt', what: pick(pool, r(1)), need: 3 + Math.floor(r(2) * 2), ...pay(36 + l * 12, 0.4), potion: r(3) < 0.4 ? 1 : 0 };
+      const what = pick(pool, r(1));
+      return { ...base, type: 'hunt', what, need: 3 + Math.floor(r(2) * 2), place: groundOf(sites, site, what), ...pay(36 + l * 12, 0.4), potion: r(3) < 0.4 ? 1 : 0 };
     }
     case 'bounty': {
       const s = hero.level >= BOUNTY_LEVEL && outlaw(sites, site, hero, round);
@@ -181,18 +217,15 @@ export function offerOf(sites, key, hero) {
       return { ...base, what, need: 6 + Math.floor(r(2) * 5), ...pay(26 + l * 9, 0.3), potion: r(3) < 0.4 ? 1 : 0 };
     }
     case 'kill': {
-      const pool = PREY.filter((k) => MOBS[k].from <= Math.min(l, zone.hi)).slice(-4),
-        what = pick(pool, r(1));
-      return { ...base, what, need: NEED[what] + Math.floor(r(2) * 3), ...pay(34 + l * 13, 0.42), potion: r(3) < 0.5 ? 1 : 0 };
+      const pool = prey(sites, site, zone, l),
+        what = pick(pool.length ? pool : ['slime'], r(1));
+      return { ...base, what, need: needOf(what) + Math.floor(r(2) * 3), place: groundOf(sites, site, what), ...pay(34 + l * 13, 0.42), potion: r(3) < 0.5 ? 1 : 0 };
     }
     case 'dungeon': {
-      // nahe Dungeons, deren Gegner dem Helden noch etwas entgegensetzen
-      const l0 = sites.around('start', site.x, site.z, 1700).concat(sites.around('medium', site.x, site.z, 1700)).filter(({ site: s }) => s.kind === 'dungeon'),
-        fit = l0.filter(({ site: s }) => s.level <= hero.level + 4 && s.level >= hero.level - 8),
-        list = (fit.length ? fit : l0).sort((a, b) => a.d - b.d).slice(0, 3);
-      if (!list.length) return { wait: 'Zurzeit ist es hier ruhig.' };
-      const s = list[round % list.length].site.ready();
-      return { ...base, what: s.key, need: 1, lvl: s.level, place: { x: s.x, y: s.y, z: s.z, n: s.name }, boss: s.dungeon.boss.name, ...pay(90 + s.level * 34, 0.8, Math.min(hero.level, s.level + 3)), item: 2, potion: 2 };
+      const list = delves(sites, site, hero);
+      if (!list.length) return { wait: 'In dieser Gegend fordert dich kein Dungeon mehr heraus. Zieh weiter hinaus, dort sind die Gegner stärker.' };
+      const s = list[round % Math.min(3, list.length)].ready();
+      return { ...base, type: s.mine ? 'mine' : 'dungeon', what: s.key, need: 1, lvl: s.level, place: { x: s.x, y: s.y, z: s.z, n: s.name }, boss: s.dungeon.boss.name, ...pay(90 + s.level * 34, 0.8, Math.min(hero.level, s.level + 3)), item: 2, potion: 2 };
     }
     case 'raid':
       if (hero.level < raidFrom(site)) return { wait: `Komm wieder, wenn du Level ${raidFrom(site)} erreicht hast. Hier oben überlebst du sonst keine Nacht.` };
@@ -207,6 +240,8 @@ export function offerOf(sites, key, hero) {
   return null;
 }
 
+/** Mitte des Startdorfs (AdventureSites.START), von dort aus liegen die Ziele der Geschichte */
+const START = { x: 0, z: 53 };
 const ASKING = 'Ich höre mich gerade noch um. Frag mich gleich noch einmal.';
 /** passendes Monsterlager oder Goblin- und Orkdorf für ein Kopfgeld, null: keines, undefined: die Suche läuft noch; easy: auch ein viel zu leichtes */
 function outlaw(sites, site, hero, n, easy = false) {
@@ -216,25 +251,77 @@ function outlaw(sites, site, hero, n, easy = false) {
   return l[n % l.length] || null;
 }
 
+/** Dungeons und Minen in der Umgebung, die zum Helden passen: die zuletzt besiegten kommen hinten dran, damit man nicht zweimal dasselbe macht */
+function delves(sites, site, hero) {
+  const lately = hero.lately || [];
+  for (const far of [1700, 3000]) {
+    const l = ['start', 'medium', 'mine']
+      .flatMap((size) => sites.around(size, site.x, site.z, far))
+      .filter(({ site: s }) => s.kind === 'dungeon' && s.level <= hero.level + 3 && s.level >= hero.level - 7)
+      .sort((a, b) => lately.indexOf(a.site.key) - lately.indexOf(b.site.key) || a.d - b.d)
+      .map((q) => q.site);
+    if (l.length > 1 || (l.length && far > 1700)) return l.slice(0, Math.max(1, l.filter((s) => !lately.includes(s.key)).length));
+  }
+  return [];
+}
+
 /** Ziel eines Kapitels oder null, wenn es gerade keines gibt */
 function tale(sites, site, hero, c) {
-  if (c.type === 'dungeon') {
-    const s = c.theme ? sites.themed(c.theme) : hero.story === 0 ? sites.cell('start', 0, -1) : sites.around('medium', site.x, site.z, 2600).map((q) => q.site).find((q) => q.kind === 'dungeon' && q.level >= c.level - 4 && q.level <= hero.level + 3);
-    return s && { type: 'dungeon', what: s.key, lvl: s.level, place: spot(s, s.ready().name), boss: s.dungeon.boss.name };
+  const at = (s) => ({ what: s.key, lvl: s.level, place: spot(s) });
+  switch (c.type) {
+    case 'dungeon': {
+      const s = c.id === 'first' ? sites.first : (c.theme && sites.themed(c.theme)) || sites.suited('medium', c.level, (q) => q.kind === 'dungeon');
+      return s && { type: 'dungeon', ...at(s), place: spot(s, s.ready().name), boss: s.dungeon.boss.name, ...(c.theme && { theme: c.theme }), ...(c.hard && { hard: true }) };
+    }
+    case 'mine': {
+      const s = sites.suited('mine', c.level);
+      return s ? { type: 'mine', ...at(s), place: spot(s, s.ready().name), boss: s.dungeon.boss.name } : tale(sites, site, hero, { ...c, type: 'dungeon' });
+    }
+    case 'courier': {
+      const t = c.to ? captainNear(sites, site, c.level) : mailTo(sites, site, 0);
+      return t && { type: 'courier', what: 'letter', to: t.key, who: t.npc.name, place: spot(t.site) };
+    }
+    case 'escort': {
+      const t = sites.townsNear(site)[0]?.site;
+      return t && { type: 'escort', what: t.key, who: 'Korvin', place: spot(t) };
+    }
+    case 'bounty': {
+      // die Geschichte geht auch für den weiter, der dem Umland längst entwachsen ist
+      const s = (c.level > 20 && sites.suited('lair', c.level)) || outlaw(sites, site, hero, 0, true);
+      if (s === undefined) return { wait: ASKING };
+      return s && { type: 'bounty', ...at(s), boss: c.boss };
+    }
+    case 'gather':
+      return { type: 'gather', what: c.what };
+    case 'elite': {
+      const z = sites.regions.suited(site.x, site.z, c.level);
+      return { type: 'elite', what: 'elite', min: Math.max(1, c.level - 9), place: { x: Math.round(z.x), y: 0, z: Math.round(z.z), n: z.name, r: 200 } };
+    }
   }
-  if (c.type === 'courier') {
-    const t = mailTo(sites, site, 0);
-    return t && { type: 'courier', what: 'letter', to: t.key, who: t.npc.name, place: spot(t.site) };
-  }
-  if (c.type === 'bounty') {
-    // die Geschichte geht auch für den weiter, der dem Umland längst entwachsen ist
-    const s = outlaw(sites, site, hero, 0, true);
-    if (s === undefined) return { wait: ASKING };
-    return s && { type: 'bounty', what: s.key, lvl: s.level, place: spot(s), boss: OUTLAWS[5] };
-  }
-  const s = sites.around('large', site.x, site.z, c.near ? 9500 : 4500).map((q) => q.site).find((q) => q.stage && raidFrom(q) <= hero.level && (!c.near || q.level >= c.level - c.near));
+  const s = sites.around('large', START.x, START.z, c.near ? 9500 : 4500).map((q) => q.site).find((q) => q.stage && raidFrom(q) <= hero.level && (!c.near || q.level >= c.level - c.near));
   return s && { type: 'raid', what: s.key, place: spot(s) };
 }
+/** Hauptmann der nächsten Burg, für erfahrene Helden einer Burg dort draußen, wo die Gegner zu ihnen passen */
+function captainNear(sites, site, level = 1) {
+  const far = level > 30 ? sites.suited('large', level, (s) => s.stage) : null;
+  for (const s of [...(far ? [far] : []), ...sites.around('large', site.x, site.z, 4500).map((q) => q.site)]) {
+    const j = s.stage ? s.ready().npcs.findIndex((n) => n.role === 'captain') : -1;
+    if (j >= 0) return { site: s, key: npcKey(s, j), npc: npcInfo(s, j) };
+  }
+  return null;
+}
+
+/** Wie geht die Geschichte weiter? { i, c, open: jetzt annehmbar, q: gerade offen, need: fehlende Level } oder null, wenn sie zu Ende ist */
+export function nextChapter(hero) {
+  const c = STORY[hero.story],
+    q = hero.quests.find((o) => o.story !== undefined);
+  if (!c) return null;
+  return { i: hero.story, c, q, open: !q && hero.level >= c.level, need: Math.max(0, c.level - hero.level) };
+}
+/** Zählt dieses Monster für den Auftrag? */
+export const countsFor = (q, m) => (q.type === 'elite' ? m.e === 1 && m.l >= q.min : (q.type === 'kill' || q.type === 'hunt') && q.what === m.k);
+/** Zählt dieser geräumte Dungeon? In der Geschichte jeder derselben Art */
+export const clears = (q, site, hard) => (q.type === 'dungeon' || q.type === 'mine') && (q.what === site.key || (q.story !== undefined && q.theme && q.theme === site.theme)) && (!q.hard || !!hard);
 
 export function questTitle(q) {
   if (q.story !== undefined) return `Kapitel ${q.story + 1}: ${STORY[q.story].title}`;
@@ -244,7 +331,7 @@ export function questTitle(q) {
   if (q.type === 'escort') return `Geleit für ${q.who}`;
   if (q.type === 'gather' || q.type === 'pet') return `${FORAGE[q.what].name} sammeln`;
   if (q.type === 'kill') return `${MOBS[q.what].name} besiegen`;
-  if (q.type === 'dungeon') return `${q.boss} besiegen`;
+  if (q.type === 'dungeon' || q.type === 'mine') return `${q.boss} besiegen`;
   return 'Verteidige die Burg';
 }
 export function questText(q) {
@@ -257,20 +344,23 @@ export function questText(q) {
   if (q.type === 'pet') return 'Futter für die Tiere. Danach darf eines mit dir kommen.';
   if (q.type === 'kill') return 'Zu finden außerhalb der Siedlungen, einzeln oder in kleinen Gruppen.';
   if (q.type === 'dungeon') return `Er haust in: ${q.place.n}. Nimm Heiltränke mit.`;
+  if (q.type === 'mine') return `Haust ganz unten in: ${q.place.n}. Folge den Schienen und den Laternen.`;
   return `Hilf den Wachen, das Banner zu schützen: ${q.place.n}.`;
 }
 /** Fortschritt; Gesammeltes zählt aus dem Beutel, alles andere im Auftrag */
 export const questHave = (q, hero) => Math.min(q.need, q.type === 'gather' || q.type === 'pet' ? hero.food[q.what] || 0 : q.have);
 export const questDone = (q, hero) => questHave(q, hero) >= q.need;
 /** Rot sind Dungeons, orange Burgen und Kopfgelder, blau alles unterwegs, violett die Geschichte */
-export const QUEST_COLOR = { gather: '#ffd23f', kill: '#ffd23f', hunt: '#ffd23f', pet: '#7ee08a', dungeon: '#ff4d4d', raid: '#ff9a3d', bounty: '#ff9a3d', courier: '#6fc8ff', escort: '#6fc8ff' };
-export const questColor = (q) => (q.story !== undefined && q.type !== 'dungeon' ? '#c69bff' : QUEST_COLOR[q.type]);
-/** Auftrag, der mit diesem Bewohner zu tun hat: von ihm selbst oder eine Lieferung an ihn */
-export const questWith = (hero, key) => hero.quests.find((q) => q.to === key) || hero.quests.find((q) => q.npc === key);
+export const QUEST_COLOR = { gather: '#ffd23f', kill: '#ffd23f', hunt: '#ffd23f', pet: '#7ee08a', dungeon: '#ff4d4d', mine: '#ff4d4d', elite: '#ffd23f', raid: '#ff9a3d', bounty: '#ff9a3d', courier: '#6fc8ff', escort: '#6fc8ff' };
+export const questColor = (q) => (q.story !== undefined ? '#c69bff' : QUEST_COLOR[q.type]);
+/** Auftrag, der mit diesem Bewohner zu tun hat: eine Lieferung an ihn, ein fertiges Kapitel (nimmt jede Erzählerin an) oder sein eigener */
+export const questWith = (hero, key, npc = null) =>
+  hero.quests.find((q) => q.to === key) || (isTeller(npc) && hero.quests.find((q) => q.story !== undefined && !q.to && questDone(q, hero))) || hero.quests.find((q) => q.npc === key);
 
 /** Zeichen über einem Bewohner: { t: '!' oder '?', c: Farbe } oder null */
 export function npcMark(sites, key, hero) {
-  const mine = questWith(hero, key);
+  const npc = findNpc(sites, key)?.npc,
+    mine = questWith(hero, key, npc);
   if (mine) return mine.to === key || questDone(mine, hero) ? { t: '?', c: questColor(mine) } : { t: '…', c: '#b8c0cc' };
   const o = offerOf(sites, key, hero);
   return o && !o.wait ? { t: '!', c: questColor(o) } : null;

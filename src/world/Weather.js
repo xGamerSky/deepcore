@@ -130,11 +130,11 @@ export class Weather {
       this.coverT = this._covered(cam.x, cam.y, cam.z) || depth > 1 ? 1 : 0;
     }
     this.cover = approach(this.cover, this.coverT, dt * 3);
-    this.cloud = approach(this.cloud, def.cloud, dt / 12);
+    this.cloud = approach(this.cloud, def.cloud, dt / 30);
     // Sand- und Schneesturm: dichter Niederschlag, auch wenn die Wetterart wenig Regen hat
     const blizzard = def.gale && (this.precip === 'snow' || this.precip === 'sand');
     const rainTarget = this.precip === 'none' ? 0 : blizzard ? 1 : def.rain;
-    this.rain = approach(this.rain, rainTarget, dt / 8);
+    this.rain = approach(this.rain, rainTarget, dt / 14);
     // Nebel: Nebelwetter, Stürme (Sand/Schnee/Asche), Hitzeflimmern, Xeno-Dunst
     let fogT = def.fog || 0,
       fogKey = 'fog';
@@ -150,7 +150,7 @@ export class Weather {
     this.bolt.update(dt);
     this.flash = this.bolt.power * (this.boltGain || 0);
     // Wolken passen sich dem Wetter an: Gewitter dunkel und hoch aufgetürmt, Asche bräunlich, Xeno violett, Sand gelblich
-    this.storm = approach(this.storm || 0, def.thunder ? 1 : def.gale ? 0.45 : 0, dt / 12);
+    this.storm = approach(this.storm || 0, def.thunder ? 1 : def.gale ? 0.45 : 0, dt / 24);
     const ct = CLOUD_TINT[def.xeno ? 'xeno' : this.precip] || CLOUD_TINT.rain;
     this.cloudTint = (this.cloudTint || ct.slice()).map((v, i) => approach(v, ct[i], dt / 10));
     g.sceneManager.weather = { cloud: this.cloud, rain: this.rain, flash: this.flash, fog: this.fog, fogCol: this.fogCol || FOG.fog, flashCol: def.xeno ? FOG.xeno : null, storm: this.storm, bolt: { x: this.bolt.pos.x, z: this.bolt.pos.z, power: this.bolt.power }, cloudTint: this.cloudTint, wind: ws };

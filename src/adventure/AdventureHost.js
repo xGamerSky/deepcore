@@ -22,6 +22,7 @@ import { GEMS, GEM_BURN, GEM_COLD, GEM_DROP, GEM_LEECH, gemCost, gemOutCost, gem
 
 const PER_PLAYER = 7, // so viele Monster um einen Spieler
   PER_MATE = 2, // und so viele mehr je Mitspieler in seiner Nähe
+  AWAY = 0.25, // so viel seltener trifft man eine Art außerhalb ihrer bevorzugten Landschaften
   APART = 22, // so weit stehen zwei Gruppen beim Erscheinen mindestens auseinander (m)
   SPAWN = [26, 58], // Abstand beim Erscheinen (m)
   DROP = 95, // weiter weg von allen: verschwindet
@@ -294,12 +295,12 @@ export class AdventureHost {
         zone = this.towns.sites.regions.at(x, z),
         level = regionLevel(zone, this.rnd(), deep),
         biome = this.state.world.gen.biomes.at(Math.floor(x), Math.floor(z)).id;
-      const pool = MONSTERS.map((k) => [k, MOBS[k]]).filter(([, m]) => level >= m.from && (!m.night || night) && (!m.biomes || m.biomes.includes(biome)));
+      const pool = MONSTERS.map((k) => [k, MOBS[k]]).filter(([, m]) => level >= m.from && (!m.mine || deep) && (!m.night || night) && (!m.biomes || m.biomes.includes(biome)));
       // manche Arten leben vor allem unter Tage, und in den äußeren Regionen machen die einfachen den starken Platz
       // und was schon oft in der Nähe ist, kommt seltener dazu
       const many = {};
       for (const m of this.mobs.values()) if (Math.hypot(px - m.x, pz - m.z) < 70) many[m.k] = (many[m.k] || 0) + 1;
-      const weight = ([k, m]) => (m.w * (deep ? m.deep || (m.biomes ? 0.8 : 1) : (m.deep ? 0.5 : 1) * (m.biomes ? 2.6 : 1))) / (1 + Math.max(0, level - m.from - 7) * 0.25) / (1 + (many[k] || 0));
+      const weight = ([k, m]) => (m.w * (deep ? m.deep || (m.biomes ? 0.8 : 1) : (m.deep ? 0.5 : 1) * (m.biomes ? 2.6 : !m.home || m.home.includes(biome) ? 1 : AWAY))) / (1 + Math.max(0, level - m.from - 7) * 0.25) / (1 + (many[k] || 0));
       let w = this.rnd() * pool.reduce((s, e) => s + weight(e), 0);
       const kind = pool.find((e) => (w -= weight(e)) < 0)?.[0] || 'slime';
       // an der Oberfläche; ist der Spieler tief unter Tage, auf seiner Höhe in einem Gang

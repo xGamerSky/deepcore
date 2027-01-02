@@ -24,9 +24,9 @@ export const PLACES = {
 };
 
 export class Places {
-  constructor(gen) {
+  constructor(gen, adventure = false) {
     this.gen = gen;
-    this.kinds = Object.entries(PLACES).filter(([, p]) => p.planets.includes(gen.planet.key));
+    this.kinds = Object.entries(PLACES).filter(([k, p]) => p.planets.includes(gen.planet.key) && !(k === 'mine' && adventure && gen.genVersion >= 11)); // im Abenteuer gibt es dafür ganze Bergwerke
     this.cache = new Map();
   }
 
