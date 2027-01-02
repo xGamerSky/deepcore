@@ -3606,6 +3606,8 @@ Fundbuch · Abenteuer: Fähigkeitenbaum|Collection book · Adventure: skill tree
 Sturmangriff|Charge
 Du stürmst vor und triffst alle auf dem Weg|You charge forward and hit everyone in your path
 Klingenwall|Blade Wall
+⚔️ Klingenwall|⚔️ Blade Wall
+🌫️ Verborgen|🌫️ Hidden
 Kurze Zeit prallen Angriffe von vorn ab und treffen den Angreifer selbst|For a short time attacks from the front bounce off and hit the attacker instead
 Sprungschlag|Leap Strike
 Ein weiter Sprung, der mit voller Wucht endet und betäubt|A long leap that lands with full force and stuns

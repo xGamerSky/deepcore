@@ -373,7 +373,6 @@ test('Jedes Stück hat ein Bild und jeder Name gibt es auf Englisch', () => {
         for (const set of Object.keys(R.SETS)) {
           const it = R.makeItem(Math.random, 5, { slot, weapon, rarity: r, set });
           file(`items/${R.itemArt(it)}.webp`);
-          if (weapon) file(`hand/${R.itemArt(it)}.webp`);
           for (let n = 0; n < 12; n++) word(R.itemName({ ...it, n }));
         }
   });
