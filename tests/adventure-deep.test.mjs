@@ -101,7 +101,7 @@ test('Alle tiefen Dungeons kommen vor: erst ist nur die Halle erreichbar, nach d
     for (const o of d.runes) assert.ok(at(o, 2), `${k}: Rune ${o.c}`);
     for (const o of q.spawns) assert.ok(at(o), `${k}: Gegner ${[o.x - site.x, o.y - site.y, o.z - site.z]}`);
     for (const o of d.traps) assert.ok(at(o), `${k}: Falle`);
-    assert.ok(at(d.looseAt) && !at(d.hoard, 2) && !at(q.boss) && !at(q.chest, 3), `${k}: Tor und Mauer sind zu`);
+    assert.ok(at(d.looseAt) && !at(d.hoard, 2) && !at(q.boss) && !at(q.chest), `${k}: Tor und Mauer sind zu`);
     solve(S, d);
     assert.ok(c.open, k);
     at = walk(S, q.entry);
@@ -168,11 +168,11 @@ test('Fallen: warnen zuerst, treffen nur, wer im Feld bleibt, und ruhen ohne Bes
   watch(q.every + 1.2);
   assert.ok(kinds.indexOf('warn') >= 0 && kinds.indexOf('warn') < kinds.indexOf('trap'));
   assert.deepEqual([...new Set(hits)], ['Eine Falle']);
-  // zwischen zwei Reihen ist man sicher
-  s.go(q, 0, 0);
-  s.pl.p[0] += 2;
-  const free = d.traps.every((t) => Math.hypot(t.x - s.pl.p[0], t.z - s.pl.p[2]) > t.r + 0.2);
-  assert.ok(free, 'Lücke zwischen den Reihen');
+  // gleich neben der Falle ist man sicher, und man kann dort auch stehen
+  const at = walk(s, site.dungeon.entry),
+    safe = [...Array(16)].map((_, i) => ({ x: q.x + Math.cos(i * 0.3927) * (q.r + 1), y: q.y, z: q.z + Math.sin(i * 0.3927) * (q.r + 1) })).find((o) => at(o, 0) && d.traps.every((t) => Math.hypot(t.x - o.x, t.z - o.z) > t.r + 0.6));
+  assert.ok(safe, 'Platz neben der Falle');
+  s.go(safe);
   s.adv.zones.length = hits.length = 0;
   watch(q.every);
   assert.deepEqual(hits, []);

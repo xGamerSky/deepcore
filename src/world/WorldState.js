@@ -17,6 +17,7 @@ import { PLANETS } from '../progression/PlanetManager.js';
 import { untouchedBelow } from './deep/Deep.js';
 import { World } from './World.js';
 import { usedTiles, knownRadius } from '../adventure/world/AdventureSites.js';
+import { PLANS, renew } from '../adventure/world/Plans.js';
 import { BLOCKS } from './BlockRegistry.js';
 import { CS, CS2, keyToChunk } from './Chunk.js';
 import { loadBase, STATION_KEYS } from './BaseZone.js';
@@ -118,6 +119,11 @@ export class WorldState {
     // Neue Arten von Dungeons (seit 0.16.0) entstehen in älteren Welten nur dort, wo noch niemand war
     if (adventure) this.meta.known ??= knownRadius({ terrain: data.terrain, heroes: this.heroes, meta: this.meta });
     this.world = new World(this.meta.seed, this.meta.planet, { legacy: !(this.meta.gen >= 2), gen: this.meta.gen || 1, adventure, used: this.meta.used, known: this.meta.known, dug: this.meta.dug, deep: this.meta.deep?.[this.meta.planet] });
+    // Die Dungeons haben seit 0.19.0 andere Räume: alte Änderungen darin einmal entfernen
+    if (adventure && !(this.meta.plans >= PLANS)) {
+      renew(this.world.gen.sites, data.terrain);
+      this.meta.plans = PLANS;
+    }
     this.world.loadMods(data.terrain || {});
     this._replant();
     /** Standorte von Verkauf, Shop, Lager und Startpunkt (siehe BaseZone.js) */
@@ -228,7 +234,7 @@ export class WorldState {
         snapshotId: '',
         savedAt: now,
         lastHost: hostName || '',
-        ...(adventure ? { mode, known: 0 } : {}),
+        ...(adventure ? { mode, known: 0, plans: PLANS } : {}),
       },
       ...(adventure ? { base: { ...Object.fromEntries(STATION_KEYS.map((k) => [k, null])), gate: false } } : {}),
       economy: {

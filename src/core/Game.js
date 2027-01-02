@@ -5,6 +5,7 @@
  * Für Host und Client ist der Ablauf identisch – der Unterschied: Beim Host
  * existiert zusätzlich der HostManager, der Anfragen prüft und die Welt verändert.
  */
+import { freeSpot } from '../adventure/world/Plans.js';
 import { AdventureClient } from '../adventure/AdventureClient.js';
 import { isAdventure } from '../adventure/Rules.js';
 import { AutoScale } from './AutoScale.js';
@@ -131,7 +132,7 @@ export class Game extends Emitter {
     this.drops = new ItemDrops(this);
     this.falling = new FallingBlocks(this);
     this.player = new Player(this.sceneManager.camera, state.world, () => this.colliders(), (x, y, z) => this.env.isSolid(x, y, z));
-    if (playerState.position) this.player.setPosition(playerState.position);
+    if (playerState.position) this.player.setPosition((state.world.adventure && freeSpot(state.world, playerState.position)) || playerState.position);
     else this.goHome(0);
     this.gear = new Gear(this);
     this.pings = new Pings(this);

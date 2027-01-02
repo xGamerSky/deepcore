@@ -314,7 +314,7 @@ export function mine(b, r, g, level) {
     theme: t.key, level, altar: b.world(-6.5, 1, -6.5), neck: -F0 + 3, entry: { ...b.world(0.5, 1, -7.5), yaw: 0 }, floor: s.y + low + 1, tall: F0 - low + 13,
     boss: { ...o.at(B.x + dx * 2, 1, B.z + dz * 2), k: t.boss, name: t.bossName, den: { ...o.at(B.x, 1, B.z), h: BOSS_HALF } },
     chest, spawns, finds,
-    deep: { trap: t.trap, traps, runes: [], order: [], gate: [], loose: secret?.loose || [], looseBlock: t.secret, looseAt: secret?.at || null, hoard: secret?.hoard || null, ores },
+    deep: { trap: t.trap, traps, runes: [], order: [], gate: [], loose: secret?.loose || [], looseBlock: t.secret, looseAt: secret?.at || null, hoard: secret?.hoard || null, ores: ores.filter(([x, y, z, k]) => b.get(x - s.x, y - s.y, z - s.z) === BLOCK_BY_KEY[k].id) },
     rooms: rooms.map((q) => ({ ...at(q.lv, q.x, q.z), hx: q.hx, hz: q.hz, h: q.h, kind: q.kind })),
     ways, start, last: boss,
   };

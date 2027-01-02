@@ -18,24 +18,42 @@ export const BOSS_H = 16;
 export const BOSS_HALF = 18;
 
 export class Rooms {
+  /** m: −1 spiegelt den ganzen Bauplan; turn, dx, dz: Ansicht, gedreht um Vierteldrehungen und verschoben (view) */
   constructor(b, { F, t, m = 1, light }) {
-    Object.assign(this, { b, F, t, m, light, s: b.site, plot: new Plot(b, 0, 0, 0), kept: new Set(), taken: [] });
+    Object.assign(this, { b, F, t, m, light, turn: 0, dx: 0, dz: 0, s: b.site, plot: new Plot(b, 0, 0, 0), kept: new Set(), taken: [] });
     this.s.lamps ||= [];
   }
+  /** derselbe Baukasten mit anderem Nullpunkt: e höher, um (x, z) verschoben und gedreht. Freigehaltene Felder gelten überall */
+  view({ x = 0, z = 0, turn = 0, e = 0 }) {
+    return Object.assign(Object.create(Rooms.prototype), this, { F: this.F + e, turn, dx: x, dz: z });
+  }
+  on(e) {
+    return e ? this.view({ e }) : this;
+  }
+  /** Feld im Bauwerk */
+  T(x, z) {
+    const k = this.turn,
+      a = k === 0 ? x : k === 1 ? -z : k === 2 ? -x : z,
+      c = k === 0 ? z : k === 1 ? x : k === 2 ? -z : -x;
+    return [this.m * (a + this.dx), c + this.dz];
+  }
   mix(list, x, y, z) {
-    return this.b.rnd(this.m * x, y, z, 5) < 0.25 ? list[1] : list[0];
+    return this.rnd(x, y, z, 5) < 0.25 ? list[1] : list[0];
   }
   wall(x, y, z) {
     return this.mix(this.t.wall, x, y, z);
   }
   rnd(x, y, z, n) {
-    return this.b.rnd(this.m * x, y, z, n);
+    const [a, c] = this.T(x, z);
+    return this.b.rnd(a, this.F + y + 40, c, n);
   }
   set(x, y, z, k) {
-    this.b.set(this.m * x, this.F + y, z, k);
+    const [a, c] = this.T(x, z);
+    this.b.set(a, this.F + y, c, k);
   }
   get(x, y, z) {
-    return this.b.get(this.m * x, this.F + y, z);
+    const [a, c] = this.T(x, z);
+    return this.b.get(a, this.F + y, c);
   }
   box(x0, y0, z0, x1, y1, z1, k) {
     for (let y = y0; y <= y1; y++)
@@ -45,11 +63,24 @@ export class Rooms {
           if (v !== undefined) this.set(x, y, z, v);
         }
   }
+  /** Richtung einer Ansicht im Bauwerk */
+  dir(dx, dz) {
+    const [a, c] = this.T(dx, dz),
+      [x, z] = this.T(0, 0);
+    return [a - x, c - z];
+  }
   stair(x, y, z, mat, dx, dz) {
-    this.plot.stair(this.m * x, this.F + y, z, mat, this.m * dx, dz);
+    const [a, c] = this.T(x, z);
+    this.plot.stair(a, this.F + y, c, mat, ...this.dir(dx, dz));
+  }
+  /** Stuhl oder Regal, das nach (dx, dz) schaut */
+  face(x, y, z, kind, dx, dz) {
+    const [a, c] = this.T(x, z);
+    this.plot.face(a, this.F + y, c, kind, ...this.dir(dx, dz));
   }
   at(x, y, z) {
-    return this.b.world(this.m * x + 0.5, this.F + y, z + 0.5);
+    const [a, c] = this.T(x, z);
+    return this.b.world(a + 0.5, this.F + y, c + 0.5);
   }
   lamp(x, y, z, range = 17, col = this.light) {
     this.s.lamps.push({ ...this.at(x, y, z), range, col });
@@ -65,55 +96,63 @@ export class Rooms {
       return y <= 0 ? this.mix(this.t.floor, x, y, z) : this.wall(x, y, z);
     });
   }
-  /** Höhle mit unregelmäßigem Rand und gewölbter Decke */
-  cave(q) {
-    const { x: X, z: Z, hx, hz, h } = q,
-      a1 = this.rnd(X, 1, Z, 1) * 6.28,
-      a2 = this.rnd(X, 1, Z, 2) * 6.28,
-      high = (x, z) => {
-        const dx = (x - X) / hx,
-          dz = (z - Z) / hz,
-          a = atan2(dz, dx),
-          d = (abs(dx) ** 2.8 + abs(dz) ** 2.8) ** (1 / 2.8) + 0.07 * sin(3 * a + a1) + 0.05 * sin(7 * a + a2);
-        return d >= 1 || abs(dx) > 1 || abs(dz) > 1 ? 0 : max(HALL_H, round(h * (1 - 0.42 * d ** 3) + this.rnd(x, 3, z) - 0.5));
-      };
-    for (let x = X - hx - 1; x <= X + hx + 1; x++)
-      for (let z = Z - hz - 1; z <= Z + hz + 1; z++) {
-        const H = high(x, z);
-        let top = H;
-        for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) top = max(top, high(x + i, z + k));
+  /** freie Form aushöhlen: high(x, z) gibt die lichte Höhe an dieser Stelle, 0 heißt Fels */
+  hollow(x0, z0, x1, z1, high) {
+    const w = x1 - x0 + 5,
+      H = new Uint8Array(w * (z1 - z0 + 5)),
+      i = (x, z) => x - x0 + 2 + (z - z0 + 2) * w;
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) H[i(x, z)] = high(x, z);
+    for (let x = x0 - 1; x <= x1 + 1; x++)
+      for (let z = z0 - 1; z <= z1 + 1; z++) {
+        const h = H[i(x, z)];
+        let top = h;
+        for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) top = max(top, H[i(x + a, z + c)]);
         if (!top) continue;
         for (let y = -1; y <= top + 1; y++) {
-          if (y > 0 && y <= H) this.set(x, y, z, null);
+          if (y > 0 && y <= h) this.set(x, y, z, null);
           else if (this.get(x, y, z) !== 0) this.set(x, y, z, y <= 0 ? this.mix(this.t.floor, x, y, z) : this.wall(x, y, z));
         }
       }
   }
+  /** Höhle mit unregelmäßigem Rand und gewölbter Decke */
+  cave(q) {
+    const { x: X, z: Z, hx, hz, h } = q,
+      a1 = this.rnd(X, 1, Z, 1) * 6.28,
+      a2 = this.rnd(X, 1, Z, 2) * 6.28;
+    this.hollow(X - hx, Z - hz, X + hx, Z + hz, (x, z) => {
+      const dx = (x - X) / hx,
+        dz = (z - Z) / hz,
+        a = atan2(dz, dx),
+        d = (abs(dx) ** 2.8 + abs(dz) ** 2.8) ** (1 / 2.8) + 0.07 * sin(3 * a + a1) + 0.05 * sin(7 * a + a2);
+      return d >= 1 ? 0 : max(HALL_H, round(h * (1 - 0.42 * d ** 3) + this.rnd(x, 3, z) - 0.5));
+    });
+  }
+  /** runder Saal mit Kuppel (oct: achteckig, flache Decke) */
+  dome(q, oct) {
+    const { x: X, z: Z, hx, hz, h } = q;
+    this.hollow(X - hx, Z - hz, X + hx, Z + hz, (x, z) => {
+      const dx = abs(x - X) / (hx + 0.4),
+        dz = abs(z - Z) / (hz + 0.4),
+        d = oct ? max(dx, dz, (dx + dz) * 0.72) : hypot(dx, dz);
+      return d > 1 ? 0 : oct ? h : h - round(d ** 4 * 3);
+    });
+  }
   dig(q) {
     if (q.cave) this.cave(q);
+    else if (q.round || q.oct) this.dome(q, q.oct);
     else this.carve(q.x - q.hx, q.z - q.hz, q.x + q.hx, q.z + q.hz, q.h);
   }
-  /** Gang zwischen zwei Räumen einer Reihe; o: Versatz der Türen, w/h: halbe Breite und Höhe */
-  link(a, c, o = 0, w = HALL_W, h = HALL_H) {
-    const along = a.z === c.z, // in x-Richtung
-      [p, q] = (along ? a.x < c.x : a.z < c.z) ? [a, c] : [c, a],
-      [hp, hq] = along ? [p.hx, q.hx] : [p.hz, q.hz],
-      from = along ? p.x : p.z,
-      to = along ? q.x : q.z,
-      mid = (along ? a.z : a.x) + o,
-      box = (u0, u1, v, fn) => (along ? fn(u0, mid - v, u1, mid + v) : fn(mid - v, u0, mid + v, u1));
-    box(from + (p.cave ? 0 : hp + 1), to - (q.cave ? 0 : hq + 1), w, (...l) => this.carve(...l, h));
-    box(from + (p.cave ? 0 : hp - 5), to - (q.cave ? 0 : hq - 5), w + 1, (...l) => this.keep(...l));
-    return { along, mid, u0: from + hp + 1, u1: to - hq - 1, w, h };
-  }
-
   // ------------------------------------------------------------------ Platz
 
   keep(x0, z0, x1, z1) {
-    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) this.kept.add(x * 1024 + z);
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) this.kept.add(this.key(x, z));
   }
   isKept(x, z) {
-    return this.kept.has(x * 1024 + z);
+    return this.kept.has(this.key(x, z));
+  }
+  key(x, z) {
+    const [a, c] = this.T(x, z);
+    return a * 1024 + c;
   }
   /** Luft über festem Boden, h hoch */
   open(x, z, h = 1) {
@@ -145,9 +184,11 @@ export class Rooms {
     for (let i = 0; i < 60; i++) {
       const x = q.x + round((this.rnd(q.x + i, 11, q.z, n) - 0.5) * 2 * (q.hx - 1 - rad)),
         z = q.z + round((this.rnd(q.x, 12, q.z + i, n) - 0.5) * 2 * (q.hz - 1 - rad));
-      if (!this.clear(x, z, rad, h, false) || this.taken.some(([a, c]) => hypot(a - x, c - z) < apart)) continue;
-      this.taken.push([x, z]);
-      return this.at(x, 1, z);
+      if (!this.clear(x, z, rad, h, false)) continue;
+      const p = this.at(x, 1, z);
+      if (this.taken.some((o) => hypot(o.x - p.x, o.z - p.z) < apart)) continue;
+      this.taken.push(p);
+      return p;
     }
     return null;
   }
@@ -182,7 +223,7 @@ export class Rooms {
     }
     for (let i = -hz; i <= hz; i++) if ((i + 100) % 5 === 0) for (const x of [X - hx, X + hx]) if (this.clear(x, Z + i, 0)) this.box(x, 1, Z + i, x, h, Z + i, k);
   }
-  /** Fässer, Kisten … an den Wänden, einzeln oder gestapelt */
+  /** Schutt, Kristalle, Pilze … an den Wänden, einzeln oder gestapelt */
   props(q, share, high = 1) {
     const P = this.t.props;
     for (const [x, z] of this.edge(q)) {
@@ -220,7 +261,7 @@ export class Rooms {
   }
 
   furnish(q) {
-    if (!q.cave) this.ribs(q);
+    if (!q.cave && !q.round && !q.oct) this.ribs(q);
     const extra = KINDS[q.kind](this, q) || {};
     this.lights(q);
     return extra;
@@ -258,20 +299,117 @@ export const KINDS = {
     o.props(q, 0.14, 2);
   },
 
-  /** Vorratskeller: Regalreihen, Kisten- und Fassstapel, gedeckter Tisch */
-  store(o, q) {
-    for (let x = q.x - q.hx + 5; x <= q.x + q.hx - 5; x += 5)
+  /** Bücherei: Regalreihen, dazwischen Lesetische */
+  study(o, q) {
+    for (let x = q.x - q.hx + 4; x <= q.x + q.hx - 4; x += 5)
       for (const k of [-1, 1]) {
         const z = q.z + k * 4;
         if (!o.clear(x, z, 2)) continue;
-        for (let i = -1; i <= 1; i++) for (let y = 1; y <= 3; y++) o.set(x + i, y, z, y === 3 && o.rnd(x + i, y, z) < 0.5 ? null : i ? 'crate' : 'barrel');
+        for (let i = -1; i <= 1; i++) for (let y = 1; y <= 3; y++) o.face(x + i, y, z, 'shelf', 0, -k);
+      }
+    for (const i of [-4, 0, 4]) {
+      if (!o.clear(q.x + i, q.z, 1)) continue;
+      o.set(q.x + i, 1, q.z, 'table');
+      o.face(q.x + i, 1, q.z + 1, 'chair', 0, -1);
+    }
+    for (const [x, z] of o.edge(q)) if (o.rnd(x, 81, z) < 0.3 && o.get(x, 1, z - 1) && !o.get(x, 1, z + 1)) for (let y = 1; y <= 3; y++) o.face(x, y, z, 'shelf', 0, 1);
+  },
+
+  /** Küche: gemauerter Herd mit Glut, lange Tafel, Kräuter unter der Decke */
+  kitchen(o, q) {
+    const z = q.z - q.hz;
+    for (const x of [q.x - 4, q.x + 4, q.x]) {
+      if (!o.clear(x, z + 1, 1)) continue;
+      o.box(x - 1, 1, z, x + 1, q.h, z, 'cobble');
+      o.box(x - 1, 1, z + 1, x + 1, 1, z + 1, (X) => (X === x ? 'magmarock' : 'cobble'));
+      o.box(x - 1, 4, z + 1, x + 1, 4, z + 1, 'slab_stonebrick');
+      o.lamp(x, 2.4, z + 2, 14, [1, 0.55, 0.2]);
+      break;
+    }
+    for (let x = q.x - q.hx + 4; x <= q.x + q.hx - 4; x++) {
+      if (!o.clear(x, q.z + 2, 1)) continue;
+      o.set(x, 1, q.z + 2, 'table');
+      if ((x - q.x) % 2 === 0) o.face(x, 1, q.z + 3, 'chair', 0, -1);
+    }
+    for (let x = q.x - q.hx + 2; x < q.x + q.hx; x += 3) for (let y = q.h; y > q.h - 2; y--) if (o.get(x, y, q.z - 2) === 0) o.set(x, y, q.z - 2, y === q.h ? 'fence_planks_dark' : 'leaves');
+    o.props(q, 0.06);
+  },
+
+  /** Schlafsaal: Lager aus Stroh und Decken in zwei Reihen */
+  sleep(o, q) {
+    for (let x = q.x - q.hx + 1; x <= q.x + q.hx - 1; x += 3)
+      for (const k of [-1, 1]) {
+        const z = q.z + k * q.hz;
+        if (!o.clear(x, z, 0) || !o.clear(x, z - k, 0) || !o.clear(x, z - k * 2, 0)) continue;
+        o.set(x, 1, z, 'hay');
+        o.set(x, 1, z - k, 'slab_planks_dark');
+        if (o.rnd(x, 82, z) < 0.5) o.set(x, 2, z, 'cloth_white');
       }
     if (o.clear(q.x, q.z, 1)) {
       o.set(q.x, 1, q.z, 'table');
-      o.set(q.x + 1, 1, q.z, 'chair_w');
-      o.set(q.x - 1, 1, q.z, 'chair_e');
+      for (const d of [-1, 1]) o.face(q.x + d, 1, q.z, 'chair', -d, 0);
     }
-    o.props(q, 0.5, 3);
+  },
+
+  /** Waffenkammer: Ständer an den Wänden, Übungspuppen in der Mitte */
+  armory(o, q) {
+    for (const k of [-1, 1])
+      for (let x = q.x - q.hx + 2; x <= q.x + q.hx - 2; x += 4) {
+        const z = q.z + k * q.hz;
+        if (!o.clear(x, z, 0) || !o.clear(x + 1, z, 0) || !o.clear(x - 1, z, 0)) continue;
+        for (const d of [-1, 1]) o.box(x + d, 1, z, x + d, 3, z, 'fence_planks_dark');
+        o.box(x - 1, 4, z, x + 1, 4, z, 'dark_oak_log');
+        o.box(x, 1, z, x, 3, z, 'fence_metal');
+      }
+    for (const [i, k] of [[-4, 0], [4, 0], [0, 4], [0, -4]]) {
+      const x = q.x + i,
+        z = q.z + k;
+      if (!o.clear(x, z, 2)) continue;
+      o.set(x, 1, z, 'fence_planks_dark');
+      o.set(x, 2, z, 'hay');
+      o.set(x, 3, z, 'pumpkin_3');
+      for (const d of [-1, 1]) o.set(x + d, 2, z, 'fence_planks_dark');
+    }
+  },
+
+  /** Schmiede: Esse unter einem Rauchfang, Amboss, Wasserbecken */
+  forge(o, q) {
+    const z = q.z - q.hz;
+    for (const x of [q.x, q.x - 4, q.x + 4]) {
+      if (!o.clear(x, z + 1, 1) || !o.clear(x - 2, z, 0) || !o.clear(x + 2, z, 0)) continue;
+      o.box(x - 2, 1, z, x + 2, q.h, z + 1, (X, y, Z) => (y === 1 ? (abs(X - x) < 2 ? 'magmarock' : 'stonebrick') : Z === z || abs(X - x) === 2 ? (y < 6 || abs(X - x) < 2 ? 'stonebrick' : undefined) : y > 4 && abs(X - x) < 2 ? 'stonebrick' : undefined));
+      o.lamp(x, 3, z + 2.4, 18, [1, 0.45, 0.15]);
+      break;
+    }
+    for (const i of [-4, 4]) if (o.clear(q.x + i, q.z + 2, 1)) {
+      o.set(q.x + i, 1, q.z + 2, 'dark_oak_log');
+      o.set(q.x + i, 2, q.z + 2, 'steel_dark');
+    }
+    if (o.clear(q.x, q.z + 3, 1)) o.box(q.x - 1, 0, q.z + 3, q.x + 1, 0, q.z + 4, 'water');
+    o.props(q, 0.06);
+  },
+
+  /** eingestürzter Raum: Schutthaufen und gebrochene Säulen */
+  ruin(o, q) {
+    for (let i = 0; i < 16; i++) {
+      const x = q.x + round((o.rnd(q.x + i, 83, q.z) - 0.5) * 2 * (q.hx - 1)),
+        z = q.z + round((o.rnd(q.x, 84, q.z + i) - 0.5) * 2 * (q.hz - 1));
+      if (!o.clear(x, z, 3)) continue;
+      if (i & 1) o.column(x, z, 2 + floor(o.rnd(x, 85, z) * 4), 0);
+      else o.box(x - 1, 1, z - 1, x + 1, 2, z + 1, (X, y, Z) => (abs(X - x) + abs(Z - z) + y * 1.4 < 3.4 - o.rnd(X, y, Z) ? (y === 1 && o.rnd(X, 86, Z) < 0.4 ? 'gravel' : o.t.wall[1]) : undefined));
+    }
+    for (const [x, z] of o.edge(q)) if (o.rnd(x, 87, z) < 0.2) o.set(x, 1, z, o.rnd(x, 88, z) < 0.5 ? 'slab_stone' : o.t.wall[1]);
+  },
+
+  /** Brunnenhof: gemauerter Brunnen, Bänke */
+  well(o, q) {
+    if (o.clear(q.x, q.z, 2)) {
+      o.box(q.x - 2, 1, q.z - 2, q.x + 2, 1, q.z + 2, (x, y, z) => (max(abs(x - q.x), abs(z - q.z)) === 2 ? (abs(x - q.x) + abs(z - q.z) < 4 ? o.t.wall[0] : undefined) : 'water'));
+      for (const d of [-2, 2]) o.box(q.x + d, 2, q.z, q.x + d, 4, q.z, 'dark_oak_log');
+      o.box(q.x - 2, 5, q.z - 1, q.x + 2, 5, q.z + 1, (x, y, z) => (z === q.z ? 'planks_dark' : 'slab_planks_dark'));
+    }
+    for (const [i, k] of [[-5, 4], [5, -4]]) for (let d = -1; d <= 1; d++) if (o.clear(q.x + i + d, q.z + k, 1)) o.set(q.x + i + d, 1, q.z + k, 'slab_planks_dark');
+    o.props(q, 0.08);
   },
 
   /** Kerker: vergitterte Zellen an zwei Wänden, die Türen stehen offen */
@@ -294,7 +432,7 @@ export const KINDS = {
         o.set(x0 + 1, 1, back - k, 'hay');
         if (!find) {
           find = o.chest(x0 + 4, back, 1, null);
-        } else if (o.rnd(x0, 4, back) < 0.6) o.set(x0 + 4, 1, back, 'barrel');
+        } else if (o.rnd(x0, 4, back) < 0.6) o.set(x0 + 4, 1, back, 'slab_planks_dark');
       }
     }
     o.props(q, 0.08);
@@ -497,12 +635,17 @@ export const KINDS = {
     o.props(q, 0.08);
   },
 
-  /** Schatzkammer */
+  /** Schatzkammer: Goldhaufen in den Ecken, in der Mitte die Truhe */
   vault(o, q) {
-    for (const [x, z] of o.edge(q)) if (o.rnd(x, 61, z) < 0.12) o.set(x, 1, z, 'treasure');
+    const gem = o.t.crystal || 'crystal_amber';
+    for (const i of [-1, 1]) for (const k of [-1, 1]) {
+      const X = q.x + i * (q.hx - 1),
+        Z = q.z + k * (q.hz - 1);
+      o.box(X - 2, 1, Z - 2, X + 2, 3, Z + 2, (x, y, z) => (o.clear(x, z, 0) || (y > 1 && o.get(x, y, z) === 0 && o.get(x, y - 1, z)) ? (hypot(x - X, z - Z) + y * 0.9 < 2.9 - o.rnd(x, y, z) * 0.8 ? (o.rnd(x, 62, z) < 0.14 && y > 1 ? gem : 'oldgold') : undefined) : undefined));
+      o.lamp(X - i * 2, 2.5, Z - k * 2, 8, [1, 0.8, 0.35]);
+    }
     const ok = o.clear(q.x, q.z, 2);
     if (ok) o.box(q.x - 1, 1, q.z - 1, q.x + 1, 1, q.z + 1, 'marble');
-    o.props(q, 0.08);
     return { find: ok ? o.chest(q.x, q.z, 2, null) : null, guard: true };
   },
 
