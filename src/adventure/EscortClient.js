@@ -23,7 +23,7 @@ export class EscortClient {
         tag.className = 'adv-tag';
         tag.innerHTML = `<span>${escapeHtml(name)}</span><u class="esc-hp"><i></i></u>`;
         this.w.c.layer.append(tag);
-        this.all.set(id, (o = { av, tag, bar: tag.querySelector('i'), x, y, z, yaw, walk: 0 }));
+        this.all.set(id, (o = { name, av, tag, bar: tag.querySelector('i'), x, y, z, yaw, walk: 0 }));
       }
       o.to = [x, y, z, yaw];
       o.run = s === 'walk';

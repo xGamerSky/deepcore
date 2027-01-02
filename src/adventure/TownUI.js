@@ -1,9 +1,10 @@
 /** Fenster und Anzeigen für Siedlungen: Gespräche, Aufträge, Händler, Schmied, Begleiter, Überfall und Belohnungen. */
-import { escapeHtml, fmt } from '../core/util.js';
-import { FOOD, FOOD_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, questColor, questWith, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
+import { escapeHtml, fmt, fmtDist } from '../core/util.js';
+import { keyFor, keyLabel } from '../core/KeyBindings.js';
+import { FOOD, FOOD_KEYS, forageGold, offerOf, questDone, questHave, questText, questTitle, questColor, questWith, nextChapter, MAX_QUESTS, PETS, stockOf, shopPrice, STOCK_KILLS, SMITH_MAX } from './Quests.js';
 import { RARITIES, SLOTS, BAG_SIZE, MAX_POTIONS, EPIC, farePrice, itemName, itemGold, itemPower, dismantle, potionPrice } from './Rules.js';
 import { fairPrice } from './Home.js';
-import { STORY } from './Story.js';
+import { ACTS, STORY, isTeller } from './Story.js';
 import { MEALS, GEMS, canCook } from './Extras.js';
 import { itemUrl } from './AdventureUI.js';
 
@@ -25,26 +26,31 @@ export class TownUI {
     this.c.ui.set('adv-raid', !r ? '' : `<div class="ar ${r.st}"><div class="ar-t">${escapeHtml(r.n)}</div><div class="ar-s">${r.st === 'warn' ? `Angriff in ${Math.max(0, r.t)} s` : r.st === 'pause' ? `Nächste Welle in ${Math.max(0, r.t)} s` : r.st === 'lost' ? `Besetzt – noch ${r.left} Gegner` : `Welle ${r.w} / ${r.ws} · ${r.left} Gegner`}</div>${r.st === 'lost' ? '' : `<div class="ar-b" title="Banner"><i style="width:${r.hp}%"></i></div>`}</div>`);
   }
 
-  /** Aufträge links unter der Heldenkarte */
+  /** Aufträge links unter der Heldenkarte: der verfolgte mit dem nächsten Schritt, die anderen in einer Zeile */
   trackHtml() {
     const h = this.c.hero,
-      p = this.g.player.pos;
-    if (!h.quests.length) return h.done ? '' : '<div class="label">Aufträge</div><div class="q-text">Sprich mit den Bewohnern, die ein <b style="color:#ffd23f">!</b> über dem Kopf haben. Rot führt in einen Dungeon.</div>';
-    const goals = new Map(this.w.marks().map((m) => [m.id, m]));
-    return `<div class="label">Aufträge</div>${h.quests
-      .map((q) => {
-        const done = questDone(q, h),
-          m = goals.get(q.id),
-          d = m && Math.round(Math.hypot(m.x - p.x, m.z - p.z));
-        return `<div class="aq ${done ? 'done' : ''}" style="--qc:${questColor(q)}"><b>${escapeHtml(questTitle(q))}</b><span>${done ? `Zurück zu ${escapeHtml(q.by)}` : q.need > 1 ? `${questHave(q, h)} / ${q.need}` : escapeHtml(q.place?.n || '')}${d !== undefined && d > 6 ? ` · ${fmt(d)}\u00a0m` : ''}</span></div>`;
-      })
-      .join('')}`;
+      { guide } = this.w,
+      { now, next } = guide,
+      key = (id) => `<span class="key">${escapeHtml(keyLabel(keyFor(this.g.profile.settings?.keys, id)))}</span>`,
+      far = (n) => (n === null || n === undefined ? '' : ` · ${fmtDist(n)}`),
+      out = [];
+    if (now) {
+      const { q } = now,
+        d = q && q.need > 1 && !questDone(q, h) ? `<div class="aq-bar"><i style="width:${Math.round((questHave(q, h) / q.need) * 100)}%"></i><b>${questHave(q, h)} / ${q.need}</b></div>` : '';
+      out.push(`<div class="aq on ${q && questDone(q, h) ? 'done' : ''}" style="--qc:${q ? questColor(q) : '#c69bff'}"><b>${escapeHtml(guide.title(now))}</b><p>${escapeHtml(now.step)}</p>${d}${now.n ? `<span>${escapeHtml(now.n)}${now.in ? '' : far(guide.left)}</span>` : ''}</div>`);
+    }
+    for (const q of h.quests) if (q !== now?.q) out.push(`<div class="aq ${questDone(q, h) ? 'done' : ''}" style="--qc:${questColor(q)}"><span>${escapeHtml(questTitle(q))}${questDone(q, h) ? ' ✓' : q.need > 1 ? ` · ${questHave(q, h)} / ${q.need}` : ''}</span></div>`);
+    if (next && next !== now && now?.id !== 'story-next') out.push(`<div class="aq next" style="--qc:#c69bff"><span>${escapeHtml(next.title)}</span><span>${next.need ? `Ab Level ${next.level} · dir ${next.need === 1 ? 'fehlt noch 1 Level' : `fehlen noch ${next.need} Level`}` : escapeHtml(next.step)}</span></div>`);
+    if (!h.quests.length && !now) out.push('<div class="q-text">Sprich mit den Bewohnern, die ein <b style="color:#ffd23f">!</b> über dem Kopf haben. Rot führt in einen Dungeon.</div>');
+    return `<div class="label">Aufträge</div>${out.join('')}${h.quests.length > 1 || (h.quests.length && next?.x !== undefined) ? `<div class="aq-foot">${key('path')} anderes Ziel · ${key('achievements')} alle</div>` : ''}`;
   }
 
   /** Meldungen zu Aufträgen */
   quest({ op, q, item, gem }) {
     const h = this.c.hero;
     if (op === 'new') {
+      // was man gerade angenommen hat, will man meist auch tun
+      this.w.guide.pick = q.id;
       this.c.sfx('coin');
       this.c.ui.feed(`<em>📜</em><div><b>${escapeHtml(questTitle(q))}</b><small>Auftrag angenommen</small></div>`);
     } else if (op === 'step') {
@@ -114,16 +120,48 @@ export class TownUI {
       return say(done ? 'Du hast es geschafft! Hier, das hast du dir verdient.' : 'Wie steht es um meine Bitte?') + this.questCard(mine, `<div class="hd-act">${done ? '<button class="primary" data-act="turn">Abschließen</button>' : mine.type === 'raid' && mine.what === o.site.key && !this.w.raid ? '<button class="primary" data-act="take">Erneut Alarm schlagen</button>' : ''}<button data-act="drop" data-arg="${escapeHtml(mine.id)}">Auftrag aufgeben</button></div>`);
     }
     const q = offerOf(this.w.sites, o.key, h);
-    if (!q || q.wait) return say(q?.wait || o.npc.talk);
+    if (!q || q.wait) return say(q?.wait || o.npc.talk) + this.laterHtml(o.npc);
     const full = h.quests.length >= MAX_QUESTS;
     return say(o.npc.talk) + this.questCard(q, `<div class="hd-act"><button class="primary" data-act="take" ${full ? 'disabled' : ''}>${full ? 'Zu viele Aufträge' : q.type === 'raid' && q.what === o.site.key ? 'Annehmen – der Angriff beginnt gleich' : 'Annehmen'}</button></div>`);
+  }
+
+  /** Wer die Geschichte erzählt, sagt auch, ab wann sie weitergeht */
+  laterHtml(npc) {
+    const n = isTeller(npc) && nextChapter(this.c.hero);
+    if (!n || n.open || n.q) return '';
+    return `<p class="muted tale-next">📖 Die Geschichte geht ab Level ${n.c.level} weiter: „${escapeHtml(n.c.title)}“. ${n.need === 1 ? 'Dir fehlt noch 1 Level.' : `Dir fehlen noch ${n.need} Level.`}</p>`;
+  }
+
+  /** Geschichte zum Nachlesen: Akte und Kapitel, kommende nur mit ihrem Level */
+  storyHtml() {
+    const h = this.c.hero,
+      n = nextChapter(h),
+      at = n ? n.i : STORY.length,
+      act = STORY[Math.min(at, STORY.length - 1)].act;
+    // der laufende Akt steht oben
+    return `<div class="tale">${ACTS.slice(0, act + 1)
+      .map((name, a) => [name, a])
+      .reverse()
+      .map(([name, a]) => {
+        const list = STORY.map((c, i) => [c, i]).filter(([c]) => c.act === a),
+          done = list.filter(([, i]) => i < at).length;
+        return `<section class="${done === list.length ? 'done' : ''}"><h3><small>Akt ${a + 1}</small>${escapeHtml(name)}<span>${done} / ${list.length}</span></h3>${list
+          .map(([c, i]) => {
+            if (i < at) return `<div class="ch done"><i>✓</i><div><b>${i + 1}. ${escapeHtml(c.title)}</b><p>${escapeHtml(c.end)}</p></div></div>`;
+            if (i > at) return `<div class="ch off"><i>${i + 1}</i><div><b>Kapitel ${i + 1}</b><small>ab Level ${c.level}</small></div></div>`;
+            const g = this.w.guide.goals.find((o) => o.q?.story !== undefined) || this.w.guide.next;
+            return `<div class="ch now"><i>${i + 1}</i><div><b>${escapeHtml(c.title)}</b><p>${escapeHtml(c.text)}</p><small>${n.need ? `Ab Level ${c.level}. ${n.need === 1 ? 'Dir fehlt noch 1 Level.' : `Dir fehlen noch ${n.need} Level.`}` : escapeHtml(g?.step || '')}</small></div></div>`;
+          })
+          .join('')}</section>`;
+      })
+      .join('')}${act < ACTS.length - 1 ? '<p class="muted hd-tip">Die Geschichte hat vier Akte. Der nächste beginnt, wenn dieser zu Ende ist.</p>' : ''}</div>`;
   }
 
   /** Auftragsliste im Heldenfenster */
   listHtml() {
     const h = this.c.hero;
     if (!h.quests.length) return '<p class="muted" style="padding:18px">Du hast gerade keinen Auftrag. Bewohner mit einem ! über dem Kopf brauchen Hilfe.</p>';
-    return `<div class="qlist">${h.quests.map((q) => this.questCard(q, `<p class="muted">${questDone(q, h) ? `Erledigt! Zurück zu ${escapeHtml(q.by)} (${escapeHtml(q.from)})` : `Von ${escapeHtml(q.by)} (${escapeHtml(q.from)})`}</p><div class="hd-act"><button data-act="drop" data-arg="${escapeHtml(q.id)}">Auftrag aufgeben</button></div>`)).join('')}</div>`;
+    return `<div class="qlist">${h.quests.map((q) => this.questCard(q, `<p class="muted">${questDone(q, h) ? `Erledigt! Zurück zu ${escapeHtml(q.by)} (${escapeHtml(q.from)})` : `Von ${escapeHtml(q.by)} (${escapeHtml(q.from)})`}</p><div class="hd-act"><button class="${this.w.guide.now?.id === q.id ? 'primary' : ''}" data-act="follow" data-arg="${escapeHtml(q.id)}">${this.w.guide.now?.id === q.id ? '🧭 Wird gezeigt' : 'Weg zeigen'}</button><button data-act="drop" data-arg="${escapeHtml(q.id)}">Auftrag aufgeben</button></div>`)).join('')}</div>`;
   }
 
   /** Begleiter im Heldenfenster */

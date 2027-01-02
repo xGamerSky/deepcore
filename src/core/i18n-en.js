@@ -3544,6 +3544,25 @@ Die das Ende anbeten|Those who worship the end
 Die letzte Nacht der Burgen|The last night of the castles
 Splitter der Leere|Shards of the Void
 Das letzte Lied|The last song
+Beschütze das Banner|Protect the banner
+Sprich mit dem Hauptmann|Talk to the captain
+Besiege alle Gegner im Lager|Defeat every enemy in the camp
+Besiege den Anführer mit dem goldenen Namen|Defeat the leader with the golden name
+Berühre den Blutstein am Eingang: schwerer Modus|Touch the bloodstone at the entrance: hard mode
+anderes Ziel ·|other target ·
+alle|all
+Weg zeigen|Show the way
+🧭 Wird gezeigt|🧭 Being shown
+Geschichte|Story
+Die Geschichte hat vier Akte. Der nächste beginnt, wenn dieser zu Ende ist.|The story has four acts. The next one begins when this one ends.
+Abenteuer: kleine Karte|Adventure: minimap
+Zeigt oben rechts die Umgebung, im Dungeon den Grundriss.|Shows your surroundings at the top right, and the floor plan inside dungeons.
+Abenteuer: Wegweiser|Adventure: guide
+Zeigt das Ziel deines Auftrags im Bild und den Weg durch Dungeons.|Shows the target of your quest on screen and the way through dungeons.
+Aufträge & Erfolge · Abenteuer: Aufträge|Quests & achievements · Adventure: quests
+Wegkarte · Abenteuer: nächstes Ziel zeigen|Path map · Adventure: show next target
+Zum Ausgang|To the exit
+Anführer|Leaders
 `;
 
 export const EN = {};
@@ -3900,6 +3919,34 @@ export const EN_PATTERNS = [
   [/^(.+) besiegen$/, (a) => `Defeat: ${t(a)}`],
   [/^Er haust in: (.+)\. Nimm Heiltränke mit\.$/, (a) => `Lair: ${t(a)}. Bring healing potions.`],
   [/^Hilf den Wachen, das Banner zu schützen: (.+)\.$/, (a) => `Help the guards protect the banner: ${t(a)}.`],
+  // Wegweiser (Guide.js)
+  [/^Erledigt! Sprich mit (.+)$/, 'Done! Talk to $1'],
+  [/^Sprich mit (\p{Lu}\S+)$/u, 'Talk to $1'],
+  [/^Geh in den Dungeon: (.+)$/, (n) => `Go to the dungeon: ${t(n)}`],
+  [/^Steig in die Mine: (.+)$/, (n) => `Go down the mine: ${t(n)}`],
+  [/^Übergib (.+) an (\S+)$/, (w, n) => `Hand ${t(w)} to ${n}`],
+  [/^Bring (einen Brief|einen Beutel Saatgut|eine Kiste Medizin|neues Werkzeug) nach (.+)$/, (w, n) => `Take ${t(w)} to ${n}`],
+  [/^Bring (\S+) sicher nach (.+)$/, 'Bring $1 safely to $2'],
+  [/^Warte auf (\S+)$/, 'Wait for $1'],
+  [/^Reise zur Burg: (.+)$/, 'Travel to the castle: $1'],
+  [/^Räume das Lager: (.+)$/, (n) => `Clear the camp: ${t(n)}`],
+  [/^Sammle (.+): Hebe sie mit E auf$/, (n) => `Collect ${t(n)}: pick them up with E`],
+  [/^Sammle (.+): Du findest sie auf Wiesen und im Wald, nicht in Siedlungen$/, (n) => `Collect ${t(n)}: you find them in meadows and forests, not in settlements`],
+  [/^(.+): Such hier in der Gegend$/, (n) => `${t(n)}: search around here`],
+  [/^(.+): Geh in die Gegend (.+)$/, (n, r) => `${t(n)}: go to the area ${t(r)}`],
+  [/^(.+): Zu finden außerhalb der Siedlungen$/, (n) => `${t(n)}: found outside of settlements`],
+  [/^Hier ist gerade niemand\. In etwa (\d+) Minuten? kehrt der Endgegner zurück$/, 'Nobody is here right now. The boss returns in about $1 min'],
+  [/^Öffne das Tor: Runenstein (\d) von (\d)$/, 'Open the gate: rune stone $1 of $2'],
+  [/^Rune (\d): (.+)$/, (n, r) => `Rune ${n}: ${t(r)}`],
+  [/^Steig ganz hinab und besiege: (.+)$/, (n) => `Go all the way down and defeat: ${t(n)}`],
+  [/^Besiege: (.+)$/, (n) => `Defeat: ${t(n)}`],
+  [/^Ab Level (\d+) · dir (?:fehlt|fehlen) noch (\d+) Level$/, 'From level $1 · $2 to go'],
+  [/^Ab Level (\d+)\. Dir (?:fehlt|fehlen) noch (\d+) Level\.$/, 'From level $1. You still need $2 more.'],
+  [/^📖 Die Geschichte geht ab Level (\d+) weiter: „(.+)“\. Dir (?:fehlt|fehlen) noch (\d+) Level\.$/, (l, n, k) => `📖 The story continues at level ${l}: “${t(n)}”. You still need ${k} more.`],
+  [/^Kapitel (\d+)$/, 'Chapter $1'],
+  [/^Akt (\d)$/, 'Act $1'],
+  [/^ab Level (\d+)$/, 'from level $1'],
+  [/^(\d+)\. (.+)$/, (n, c) => `${n}. ${t(c)}`],
   [/^Erledigt! Zurück zu (.+)$/, 'Done! Return to $1'],
   [/^Zurück zu (.+?)( · [\d.]+ m)?$/, (a, m) => `Return to ${a}${m || ''}`],
   [/^Von (.+) \((.+)\)$/, 'From $1 ($2)'],

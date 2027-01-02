@@ -8,7 +8,7 @@ import { hash3 } from '../world/Noise.js';
 import { BLOCKS } from '../world/BlockRegistry.js';
 import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { escapeHtml } from '../core/util.js';
-import { FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, npcInfo, npcKey, npcMark, questColor, questDone } from './Quests.js';
+import { FORAGE, FORAGE_CELL, FORAGE_REACH, FORAGE_PLANTS, forageAt, npcInfo, npcKey, npcMark } from './Quests.js';
 import { itemName, RESCUE } from './Rules.js';
 import { TownUI } from './TownUI.js';
 import { Coach } from './Coach.js';
@@ -18,6 +18,8 @@ import { HomeClient } from './HomeClient.js';
 import { EscortClient } from './EscortClient.js';
 import { SpotClient } from './SpotClient.js';
 import { DeepClient } from './DeepClient.js';
+import { GuideClient } from './GuideClient.js';
+import { MiniMap } from './MiniMap.js';
 
 const SEE = 52, // so weit sieht man Bewohner (m)
   FIGURES = 16, // höchstens so viele gleichzeitig
@@ -55,6 +57,8 @@ export class TownClient {
     this.spots = new SpotClient(this);
     this.escorts = new EscortClient(this);
     this.homes = new HomeClient(this);
+    this.guide = new GuideClient(this);
+    this.mini = new MiniMap(this);
     this.raid = null;
     this.t = 0;
     this.time = 0;
@@ -450,19 +454,9 @@ export class TownClient {
     return null;
   }
 
-  /** Ziele der Aufträge für Kompass und Karte: [{ x, z, c, icon, n }] */
+  /** Ziele der Aufträge für Kompass, Karte und Minimap: [{ x, y, z, c, icon, n, id, on: wird verfolgt, r: Umkreis }] */
   marks() {
-    const h = this.hero,
-      p = this.g.player.pos,
-      crypt = h.quests.length && this.sites.dungeonAt(p.x, p.y, p.z),
-      out = [];
-    for (const q of h.quests) {
-      const done = questDone(q, h),
-        [x, z] = done || !q.place ? q.npc.split(':')[0].split(',').map(Number) : crypt && crypt.key === q.what ? [crypt.dungeon.boss.x, crypt.dungeon.boss.z] : [q.place.x, q.place.z];
-      if (!done && !q.place) continue;
-      out.push({ x, z, c: questColor(q), icon: done ? '?' : q.type === 'dungeon' ? '☠' : q.type === 'courier' ? '✉' : q.type === 'escort' ? '⚑' : '⚔', n: done ? `${q.by} (${q.from})` : q.place.n, id: q.id });
-    }
-    return out;
+    return this.guide.marks();
   }
 
   // ------------------------------------------------------------------ Nachrichten
@@ -588,6 +582,8 @@ export class TownClient {
     this.spots.update(dt);
     this.escorts.update(dt, at);
     this.movePeople(dt, at);
+    this.guide.update(dt);
+    this.mini.update(dt);
     this.marksOn = this.marksOn.filter((m) => {
       m.t += dt;
       if (m.t >= m.time) {
@@ -606,6 +602,8 @@ export class TownClient {
     this.deep.dispose();
     this.spots.dispose();
     this.escorts.dispose();
+    this.guide.dispose();
+    this.mini.dispose();
     document.getElementById('adv-ride')?.remove();
     for (const o of this.finds.values()) o.mesh?.dispose();
     for (const m of this.marksOn) for (const x of m.all) x.dispose();

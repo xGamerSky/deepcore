@@ -366,7 +366,7 @@ function tomb(K) {
     sand = (o, q) => {
       for (const [x, z] of o.edge(q)) if (o.rnd(x, 94, z) < 0.25) o.set(x, 1, z, o.rnd(x, 95, z) < 0.5 ? 'sand' : 'slab_limebrick');
     },
-    start = K.room(0, 0, 8, 8, 9, 'plain', { calm: true, e: 7, deco: sand }),
+    start = K.room(0, 0, 8, 8, 9, 'plain', { calm: true, e: 4, deco: sand }),
     hall = K.room(0, Z, 24, 14, 15, '', {
       n: 6,
       deco(o, q) {

@@ -808,8 +808,10 @@ export class Game extends Emitter {
       if (code === 'KeyC') return this.adventure.potion();
       if (code === 'KeyF') return this.adventure.skill();
       if (code === 'KeyR') return this.adventure.ult();
-      // Maschinen, Aufträge und Rohrpost gibt es in diesem Modus nicht
-      if (['KeyB', 'KeyN', 'KeyJ', 'KeyV', 'KeyX'].includes(code)) return;
+      if (code === 'KeyJ') return this.adventure.ui.open('quests');
+      if (code === 'KeyN') return this.adventure.town.guide.cycle();
+      // Maschinen und Rohrpost gibt es in diesem Modus nicht
+      if (['KeyB', 'KeyV', 'KeyX'].includes(code)) return;
     }
     switch (code) {
       case 'KeyE': {

@@ -40,8 +40,9 @@ const drift = (x, z, k) => {
 const mod = (a, n) => ((a % n) + n) % n;
 
 export class MapRelief {
-  constructor(game) {
+  constructor(game, most = MAX_TILES) {
     this.game = game;
+    this.most = most;
     this.world = game.state.world;
     this.tiles = new Map();
     // Arbeitsfelder einer Kachel: Block, Höhe, Flüssigkeitstiefe, Farbe des Umlands
@@ -347,9 +348,9 @@ export class MapRelief {
       if (performance.now() - now > budget) break;
     }
     // älteste Kacheln verwerfen
-    if (this.tiles.size > MAX_TILES) for (const k of this.tiles.keys()) {
+    if (this.tiles.size > this.most) for (const k of this.tiles.keys()) {
       this.tiles.delete(k);
-      if (this.tiles.size <= MAX_TILES * 0.8) break;
+      if (this.tiles.size <= this.most * 0.8) break;
     }
     return todo.length;
   }

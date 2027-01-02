@@ -124,8 +124,13 @@ export class Kit {
       }
       while (k + 1 < steps.length && steps[k + 1].i === q.i && flat(k + 1) && e(k + 1) === e(i)) k++;
       const g = steps[k],
-        o = this.o.on(e(i));
-      o.carve(min(q.x, g.x) - w, min(q.z, g.z) - w, max(q.x, g.x) + w, max(q.z, g.z) + w, h);
+        o = this.o.on(e(i)),
+        // an einer Treppe endet das Stück genau, sonst ragt es für die Ecken um die halbe Breite hinaus
+        A = n && i === from + n ? 0 : w,
+        E = n && k === from - 1 ? 0 : w,
+        xs = q.ux ? [q.x - q.ux * A, g.x + q.ux * E] : [q.x - w, q.x + w],
+        zs = q.uz ? [q.z - q.uz * A, g.z + q.uz * E] : [q.z - w, q.z + w];
+      o.carve(min(...xs), min(...zs), max(...xs), max(...zs), h);
       i = k + 1;
     }
     // Türen und freie Bahn: in Höhlen bis zur Mitte, sonst fünf Felder weit

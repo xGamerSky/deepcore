@@ -415,7 +415,17 @@ function draw(game, canvas) {
     const [x, y] = at(m.x, m.z),
       X = Math.max(14, Math.min(W - 14, x)),
       Y = Math.max(46, Math.min(H - 8, y));
-    pin(ctx, X, Y, m.c, false);
+    if (m.r) {
+      // Gegend, in der man suchen soll
+      ctx.beginPath();
+      ctx.arc(x, y, m.r * s, 0, 7);
+      ctx.fillStyle = m.c + '24';
+      ctx.fill();
+      ctx.strokeStyle = m.c;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    pin(ctx, X, Y, m.c, m.on);
     text(ctx, Math.max(70, Math.min(W - 70, X)), Y - 32, m.n);
   }
 

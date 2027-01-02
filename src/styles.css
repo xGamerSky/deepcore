@@ -3654,6 +3654,53 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 .aq b { font-size: 13.5px; }
 .aq span { font-size: 12.5px; color: var(--muted); }
 .aq.done span { color: var(--good); font-weight: 700; }
+.aq p { margin: 2px 0 0; font-size: 13px; line-height: 1.3; color: #e6ecf5; }
+.aq.on { margin-top: 5px; }
+.aq.on > span { margin-top: 2px; }
+.aq:not(.on) { margin-top: 5px; opacity: 0.85; }
+.aq.done p { color: var(--good); font-weight: 700; }
+.aq-bar { position: relative; height: 13px; margin: 5px 0 3px; border-radius: 4px; overflow: hidden; background: #06090e; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.aq-bar i { position: absolute; inset: 0 auto 0 0; background: var(--qc); opacity: 0.75; }
+.aq-bar b { position: absolute; inset: 0; font-size: 10.5px !important; line-height: 13px; text-align: center; text-shadow: 0 1px 2px #000; }
+.aq-foot { margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+.aq-foot .key { min-width: 16px; padding: 0 4px; font-size: 10.5px; }
+
+/* Wegweiser: Zeichen am Ziel, am Bildrand mit Spitze in die Richtung */
+#adv-guide { --c: #c69bff; position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 2; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 5px #000; }
+#adv-guide i { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 9px; transform: rotate(45deg); background: rgba(12, 16, 24, 0.82); border: 2.5px solid var(--c); box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55), 0 0 14px -2px var(--c); }
+#adv-guide i em { display: grid; place-items: center; width: 100%; height: 100%; transform: rotate(-45deg); font: 900 15px/1 system-ui; color: var(--c); }
+#adv-guide i.on em { transform: rotate(45deg); }
+#adv-guide.left i em { transform: rotate(135deg); }
+#adv-guide.right i em { transform: rotate(-45deg); }
+#adv-guide b { position: absolute; left: 0; top: -44px; transform: translateX(-50%); font-size: 13.5px; color: var(--c); }
+#adv-guide span { position: absolute; left: 0; top: 21px; transform: translateX(-50%); font-size: 13px; font-weight: 800; }
+#adv-guide.left b { transform: translateX(-24px); }
+#adv-guide.right b { transform: translateX(calc(-100% + 24px)); }
+
+/* kleine Karte oben rechts, darunter Uhrzeit und Gegend */
+#minimap { position: absolute; top: 14px; right: 14px; width: 172px; height: 172px; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2px rgba(8, 12, 18, 0.9), 0 0 0 3.5px rgba(var(--accent-rgb), 0.55), 0 8px 22px rgba(0, 0, 0, 0.45); }
+#minimap canvas { display: block; width: 100%; height: 100%; }
+#minimap b { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); font-size: 11.5px; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+#hud.adventure.mini .hud-tr { top: 196px; width: 172px; min-width: 0; padding: 5px 8px; font-size: 12.5px; text-align: center; }
+
+/* Geschichte zum Nachlesen */
+.tale { display: grid; gap: 14px; padding: 2px 4px 8px; }
+.tale section { padding: 12px 14px; border-radius: 13px; background: rgba(198, 155, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(198, 155, 255, 0.24); }
+.tale h3 { display: flex; align-items: baseline; gap: 9px; margin: 0 0 8px; font-size: 17px; color: #d9bcff; }
+.tale h3 small { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.tale h3 span { margin-left: auto; font-size: 13px; color: var(--muted); }
+.tale .ch { display: flex; gap: 11px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.tale .ch > i { flex: 0 0 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 800 12.5px/1 system-ui; background: #1b2230; color: var(--muted); }
+.tale .ch p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #b9c3d2; }
+.tale .ch small { color: var(--muted); font-size: 12.5px; }
+.tale .ch.done > i { background: rgba(70, 200, 130, 0.2); color: var(--good); }
+.tale .ch.now { margin: 4px -8px; padding: 10px 8px; border: 0; border-radius: 10px; background: rgba(198, 155, 255, 0.15); box-shadow: inset 0 0 0 1px #c69bff; }
+.tale .ch.now > i { background: #c69bff; color: #1b1030; }
+.tale .ch.now p { color: #eef2f8; }
+.tale .ch.now small { color: #d9bcff; font-weight: 700; }
+.tale .ch.off { padding: 4px 0; opacity: 0.6; }
+.tale .ch.off small { margin-left: 8px; }
+.tale-next { margin-top: 10px; }
 #adv-level { z-index: 3; }
 .abn { animation: lvlin 4s forwards; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85); }
 .abn b { display: block; font-size: 42px; font-weight: 900; }

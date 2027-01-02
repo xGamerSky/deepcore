@@ -357,14 +357,15 @@ export class AdventureUI {
         { key: 'gear', label: 'Ausrüstung', icon: '🛡️' },
         { key: 'pack', label: 'Rucksack', icon: '🎒' },
         { key: 'quests', label: 'Aufträge', icon: '📜' },
+        { key: 'story', label: 'Geschichte', icon: '📖' },
         { key: 'pets', label: 'Begleiter', icon: '🐾' },
       ],
       tab,
       live: true,
-      render: (t) => (t === 'quests' ? this.c.town.ui.listHtml() : t === 'pets' ? this.c.town.ui.petsHtml() : t === 'pack' ? this.packHtml() : this.gearHtml()),
+      render: (t) => (t === 'quests' ? this.c.town.ui.listHtml() : t === 'story' ? this.c.town.ui.storyHtml() : t === 'pets' ? this.c.town.ui.petsHtml() : t === 'pack' ? this.packHtml() : this.gearHtml()),
       footer: () => this.footHtml(),
       onKey: (code) => {
-        if (['KeyK', 'KeyI', 'Tab'].includes(code)) g.ui.closePanel();
+        if (['KeyK', 'KeyI', 'KeyJ', 'Tab'].includes(code)) g.ui.closePanel();
       },
       // Rucksack: Maus über einem Gegenstand + Ziffer legt ihn auf diese Taste
       onDigit: (i) => {
@@ -393,6 +394,11 @@ export class AdventureUI {
           g.ui.refresh();
         },
         equip: (id) => this.wear(id),
+        follow: (id) => {
+          this.c.town.guide.follow(id);
+          this.c.town.guide.refresh();
+          g.ui.refresh();
+        },
         off: (slot) => this.takeOff(slot),
         turn: (d) => this.stage?.turn((this.stage.goal ?? this.stage.yaw) - d * (Math.PI / 4)),
         hotsel: (i) => {
