@@ -1,6 +1,6 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
-**Neu in der nächsten Version**
+**Neu in 0.19.0 – Helden mit Fähigkeiten**
 
 Alles hier betrifft den Abenteuermodus.
 
@@ -17,7 +17,7 @@ Alles hier betrifft den Abenteuermodus.
 - **Ruhigerer Himmel:** Die Wolken ziehen deutlich langsamer, in allen Welten
 - **Stärkere Gegner auf hohen Leveln:** Sie halten mehr aus, passend zu euren neuen Fähigkeiten
 - **Eure Welten bleiben:** In bestehenden Abenteuerwelten werden nur die Dungeons unter der Erde neu gebaut, Oberfläche und Siedlungen ändern sich nicht
-- Alle Mitspieler brauchen dieselbe Version, um zusammen zu spielen
+- Alle Mitspieler brauchen 0.19.0, um zusammen zu spielen
 
 **Neu in 0.18.1 – Sicher vom Reittier**
 
