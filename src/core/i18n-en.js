@@ -3563,6 +3563,201 @@ Aufträge & Erfolge · Abenteuer: Aufträge|Quests & achievements · Adventure: 
 Wegkarte · Abenteuer: nächstes Ziel zeigen|Path map · Adventure: show next target
 Zum Ausgang|To the exit
 Anführer|Leaders
+Fähigkeiten|Skills
+freier Punkt|free point
+freie Punkte|free points
+Freie Fähigkeitspunkte|Free skill points
+Jedes neue Level bringt einen Punkt.|Every new level gives you one point.
+Getragen|Equipped
+Wirkt immer|Always active
+Nur mit dieser Waffe|Only with this weapon
+Wirklich alles verlernen?|Really unlearn everything?
+Umlernen: # Gold|Relearn: # gold
+Umlernen kostet # Gold.|Relearning costs # gold.
+Mitten im Kampf kannst du nicht umlernen.|You cannot relearn in the middle of a fight.
+ab # Punkten|from # points
+# von # Punkten|# of # points
+Dafür müssen # Punkte in diesem Baum stecken|Needs # points spent in this tree
+Kein Punkt frei – steige im Level auf|No free point – level up first
+Vollständig gelernt|Fully learned
+Jetzt|Now
+Nächste Stufe|Next rank
+Stufe 1|Rank 1
+Lernen|Learn
+# Ausdauer|# stamina
+alle # s|every # s
+Deine Fähigkeiten|Your skills
+Noch nicht erlernt|Not learned yet
+Lerne sie zuerst im Fähigkeitenbaum|Learn it in the skill tree first
+Kein Gegner im Fadenkreuz|No enemy in your crosshair
+Abgewehrt|Blocked
+Letzter Wille|Last Will
+Du stehst noch! Bring dich in Sicherheit.|You are still standing! Get to safety.
+★ 1 Fähigkeitspunkt|★ 1 skill point
+Verborgen|Hidden
+Dynamit werfen · Abenteuer: dritte Fähigkeit|Throw dynamite · Adventure: third skill
+Rohrpost · Abenteuer: vierte Fähigkeit|Pneumatic tube · Adventure: fourth skill
+Fundbuch · Abenteuer: Fähigkeitenbaum|Collection book · Adventure: skill tree
+Sturmangriff|Charge
+Du stürmst vor und triffst alle auf dem Weg|You charge forward and hit everyone in your path
+Klingenwall|Blade Wall
+Kurze Zeit prallen Angriffe von vorn ab und treffen den Angreifer selbst|For a short time attacks from the front bounce off and hit the attacker instead
+Sprungschlag|Leap Strike
+Ein weiter Sprung, der mit voller Wucht endet und betäubt|A long leap that lands with full force and stuns
+Erdspalte|Rift
+Der Boden bricht vor dir auf und wirft alle in der Linie um|The ground breaks open in front of you and staggers everyone in the line
+Rauchbombe|Smoke Bomb
+Gegner verlieren dich aus den Augen, dein erster Treffer aus dem Rauch ist verheerend|Enemies lose sight of you, your first hit out of the smoke is devastating
+Todesmal|Death Mark
+Der Gegner im Fadenkreuz nimmt mehr Schaden; am Ende entlädt sich das Mal auf alle um ihn herum|The enemy in your crosshair takes more damage; in the end the mark bursts and hits everyone around
+Absprung|Vault
+Du springst zurück und schießt fünf Frostpfeile, die Gegner verlangsamen|You jump back and shoot five frost arrows that slow enemies
+Durchschuss|Piercing Shot
+Ein mächtiger Pfeil, der alle Gegner in einer Linie durchbohrt|A mighty arrow that pierces every enemy in a line
+Frostring|Frost Ring
+Eis bricht um dich herum hervor, friert Gegner kurz fest und verlangsamt sie|Ice bursts out around you, freezes enemies briefly and slows them
+Kettenblitz|Chain Lightning
+Ein Blitz, der von Gegner zu Gegner springt|A bolt that jumps from enemy to enemy
+Schwertkunst|Swordsmanship
+Rohe Kraft|Raw Strength
+Klingenspiel|Bladeplay
+Bogenkunst|Archery
+Magiekunde|Arcane Lore
++# % Schaden mit dem Schwert|+#% damage with the sword
++# % Schaden mit der schweren Klinge|+#% damage with the heavy blade
++# % Schaden mit dem Dolch|+#% damage with the dagger
++# % Schaden mit dem Bogen|+#% damage with the bow
++# % Schaden mit dem Zauberstab|+#% damage with the staff
+Schneller Takt|Quick Rhythm
+Mehr Schwung|More Swing
+Flinke Finger|Nimble Fingers
+Schnelle Hand|Quick Hand
+Flinker Zauber|Swift Casting
+Du greifst # % schneller an|You attack #% faster
+Fester Stand|Firm Stance
+Dickes Fell|Thick Hide
+Schutzzauber|Warding Spell
+Du nimmst # % weniger Schaden|You take #% less damage
+Weite Klinge|Wide Blade
+Normale Schläge streifen # Gegner mehr|Normal strikes graze # more enemies
+Vollendeter Hieb|Perfect Cut
+Der dritte Schlag einer Folge trifft # % härter|The third strike of a combo hits #% harder
+Wucht des Sturms|Force of the Charge
+Sturmangriff: +# % Schaden, # s schneller bereit|Charge: +#% damage, ready # s sooner
+Großer Wirbel|Great Whirl
+Wirbel: +# % Schaden, lädt # % schneller|Whirl: +#% damage, recharges #% faster
+Weite Woge|Far Wave
+Klingenwoge: +# % Schaden, # m weiter|Blade Wave: +#% damage, # m farther
+Kampffluss|Battle Flow
+Jeder besiegte Gegner gibt dir # Ausdauer zurück|Every defeated enemy restores # stamina
+Vergeltung|Retribution
+Klingenwall: # s länger, # % mehr Schaden zurück|Blade Wall: # s longer, returns #% more damage
+Endloser Sturm|Endless Storm
+Zusätzliche Treffer beim Klingensturm: #|Extra hits of Blade Storm: #
+Schwertmeister|Sword Master
+Jeder dritte Schlag einer Folge schickt eine kleine Klingenwoge voraus|Every third strike of a combo sends a small blade wave ahead
+Rüstungsbrecher|Armour Breaker
+Anführer und Endgegner taumeln # % früher|Leaders and bosses stagger #% sooner
+Einschlag|Impact
+Sprungschlag: +# % Schaden, # m weiter|Leap Strike: +#% damage, # m wider
+Bebende Erde|Trembling Earth
+Erdstoß: +# % Schaden, lädt # % schneller|Ground Slam: +#% damage, recharges #% faster
+Kampfgebrüll|Battle Roar
+Kriegsschrei: # s länger, dabei # % mehr Schaden|War Cry: # s longer, with #% more damage
+Kein Erbarmen|No Mercy
++# % Schaden gegen betäubte und taumelnde Gegner|+#% damage against stunned and staggered enemies
+Blutdurst|Bloodthirst
+Jeder besiegte Gegner heilt dich um # % deines Lebens|Every defeated enemy heals you for #% of your health
+Tiefer Riss|Deep Crack
+Erdspalte: +# % Schaden, betäubt # s länger|Rift: +#% damage, stuns # s longer
+Ende der Welt|End of the World
+Weltenbrecher: +# % Schaden, # s schneller bereit|World Breaker: +#% damage, ready # s sooner
+Berserker|Berserker
+Unter der Hälfte deines Lebens machst du # % mehr Schaden|Below half of your health you deal #% more damage
+Starkes Gift|Strong Poison
+Dein Gift wirkt # % stärker|Your poison is #% stronger
+Hinterhalt|Ambush
+Treffer von hinten: +# % Schaden|Hits from behind: +#% damage
+Dichter Rauch|Dense Smoke
+Rauchbombe: # s schneller bereit, erster Treffer +# % Schaden|Smoke Bomb: ready # s sooner, first hit +#% damage
+Tiefer Schatten|Deep Shadow
+Schattensprung: +# % Schaden, lädt # % schneller|Shadow Leap: +#% damage, recharges #% faster
+Voller Fächer|Full Fan
+Zusätzliche Dolche beim Klingenfächer: #, +# % Schaden|Extra daggers of Fan of Blades: #, +#% damage
+Flüchtig|Elusive
+Du weichst # % der Angriffe von selbst aus|You dodge #% of all attacks by yourself
+Wunder Punkt|Sore Spot
+Kritische Treffer: +# % Schaden|Critical hits: +#% damage
+Tiefes Mal|Deep Mark
+Todesmal: # % mehr Schaden, entlädt # % mehr|Death Mark: #% more damage, bursts for #% more
+Langer Tanz|Long Dance
+Schattentanz dauert # s länger|Shadow Dance lasts # s longer
+Meuchler|Assassin
+Nach jedem besiegten Gegner ist Schattensprung sofort wieder bereit|After every defeated enemy Shadow Leap is ready again at once
+Ruhiges Auge|Calm Eye
+Kopftreffer: +# % Schaden|Headshots: +#% damage
+Weitschuss|Long Shot
+Deine Pfeile fliegen # m weiter und schneller|Your arrows fly # m farther and faster
+Eisiger Abschied|Icy Farewell
+Absprung: +# % Schaden, # s schneller bereit|Vault: +#% damage, ready # s sooner
+Dichte Salve|Dense Volley
+Dreifachschuss: +# % Schaden, lädt # % schneller|Triple Shot: +#% damage, recharges #% faster
+Langer Hagel|Long Hail
+Zusätzliche Schauer beim Pfeilhagel: #|Extra showers of Arrow Hail: #
+Leichtfüßig|Light-Footed
+Beim Schießen läufst du # % schneller|You walk #% faster while shooting
+Zweiter Pfeil|Second Arrow
+# % Chance auf einen zweiten Pfeil|#% chance for a second arrow
+Schwere Spitze|Heavy Tip
+Durchschuss: +# % Schaden, # s schneller bereit|Piercing Shot: +#% damage, ready # s sooner
+Himmel voller Pfeile|Sky Full of Arrows
+Zusätzliche Salven beim Pfeilsturm: #|Extra volleys of Arrow Storm: #
+Jägerblick|Hunter's Gaze
+Kopftreffer lassen Dreifachschuss und Pfeilhagel schneller wieder laden|Headshots make Triple Shot and Arrow Hail recharge faster
+Lodernde Glut|Blazing Embers
+Gegner brennen # % öfter und # % stärker|Enemies burn #% more often and #% stronger
+Klarer Geist|Clear Mind
+Ausdauer kehrt # % schneller zurück|Stamina returns #% faster
+Tiefer Frost|Deep Frost
+Frostring: # m weiter, friert # s länger|Frost Ring: # m wider, freezes # s longer
+Helles Licht|Bright Light
+Lichtwelle heilt # % mehr, lädt # % schneller|Light Wave heals #% more, recharges #% faster
+Große Flamme|Great Flame
+Feuerkugel: +# % Schaden, # m weiter|Fireball: +#% damage, # m wider
+Funkenflug|Flying Sparks
+# % Chance, dass ein Treffer auf einen zweiten Gegner überspringt|#% chance that a hit jumps to a second enemy
+Langer Blitz|Long Bolt
+Zusätzliche Sprünge beim Kettenblitz: #, +# % Schaden|Extra jumps of Chain Lightning: #, +#% damage
+Schwerer Meteor|Heavy Meteor
+Meteorschlag: +# % Schaden, # s schneller bereit|Meteor Strike: +#% damage, ready # s sooner
+Meteorschauer|Meteor Shower
+Nach dem Meteor schlagen noch drei kleinere ein|After the meteor three smaller ones strike
+Zähigkeit|Toughness
++# % Leben|+#% health
+Harte Schale|Hard Shell
++# % Rüstung|+#% armour
+Langer Atem|Long Breath
+Kräuterkunde|Herbalism
+Heiltränke heilen # % mehr|Healing potions heal #% more
+Scharfe Sinne|Keen Senses
++# % kritische Treffer|+#% critical hits
+Abrollen|Roll
+Ausweichen kostet # weniger Ausdauer|Dodging costs # less stamina
+Gute Genesung|Good Recovery
+Du erholst dich # % schneller|You recover #% faster
+Großwildjäger|Big Game Hunter
++# % Schaden gegen Anführer und Endgegner|+#% damage against leaders and bosses
+Leichter Schritt|Light Step
+Du läufst # % schneller|You run #% faster
+Spürnase|Good Nose
+Gegner lassen # % mehr Gold fallen|Enemies drop #% more gold
+Meisterkonter|Master Counter
+Dein Konter trifft # % härter|Your counter hits #% harder
+Wissbegier|Thirst for Knowledge
++# % Erfahrung|+#% experience
+Reines Blut|Pure Blood
+Gift und Feuer brennen # % schwächer|Poison and fire hurt #% less
+Ein tödlicher Treffer lässt dir einmal in zwei Minuten noch Leben und macht dich kurz unverwundbar|Once every two minutes a deadly hit leaves you with some health and makes you invulnerable for a moment
 `;
 
 export const EN = {};
@@ -3576,6 +3771,13 @@ const DIRS = { N: 'N', NO: 'NE', O: 'E', SO: 'SE', S: 'S', SW: 'SW', W: 'W', NW:
 
 /** Muster für Texte mit Zahlen oder Namen: [RegExp, Ersatz] */
 export const EN_PATTERNS = [
+  // Texte mit Zahlen: im Wörterbuch steht # für jede Zahl („+# % Leben“), die Reihenfolge bleibt gleich
+  [/^([\s\S]*\d[\s\S]*)$/, (x) => {
+    const n = [],
+      e = EN[x.replace(/\d[\d.]*(?:,\d+)?/g, (v) => (n.push(v), '#'))];
+    return e === undefined ? x : e.replace(/#/g, () => (n.shift() ?? '').replace(/[.,]/g, (c) => (c === ',' ? '.' : ',')));
+  }],
+  [/^Lerne zuerst: (.+)$/, (a) => `Learn first: ${t(a)}`],
   [/^Durchs Fernrohr entdeckt: (.+), ([\d.]+) m tief\. Wegpunkt gesetzt\.$/, (p, n) => `Spotted through the telescope: ${t(p)}, ${n.replace(/\./g, ',')} m deep. Waypoint set.`],
   [/^Such dir festen Boden: noch (\d+) m$/, 'Find solid ground: $1 m left'],
   [/^Der Wind wirft dich zurück\. In unbekannter Tiefe trägt er dich nur (\d+) m weit\.$/, 'The wind throws you back. In unknown depth it only carries you $1 m.'],

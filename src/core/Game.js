@@ -808,10 +808,13 @@ export class Game extends Emitter {
       if (code === 'KeyC') return this.adventure.potion();
       if (code === 'KeyF') return this.adventure.skill();
       if (code === 'KeyR') return this.adventure.ult();
+      if (code === 'KeyG') return this.adventure.feat(0);
+      if (code === 'KeyV') return this.adventure.feat(1);
+      if (code === 'KeyL') return this.adventure.ui.open('skills');
       if (code === 'KeyJ') return this.adventure.ui.open('quests');
       if (code === 'KeyN') return this.adventure.town.guide.cycle();
       // Maschinen und Rohrpost gibt es in diesem Modus nicht
-      if (['KeyB', 'KeyV', 'KeyX'].includes(code)) return;
+      if (['KeyB', 'KeyX'].includes(code)) return;
     }
     switch (code) {
       case 'KeyE': {
@@ -858,7 +861,7 @@ export class Game extends Emitter {
         openMusic(this);
         break;
       case 'KeyL':
-        if (!this.adventure) openFinds(this);
+        openFinds(this);
         break;
       case 'KeyU':
         if (!this.adventure) this.gear.echo();

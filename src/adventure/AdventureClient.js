@@ -3,10 +3,11 @@
  * Ausweichen und Heiltrank entgegen und hält die Waffe in der Hand. Gerechnet wird nur beim Host (AdventureHost.js).
  */
 import { MeshBuilder, StandardMaterial, DynamicTexture, Color3, Vector3, Matrix } from '../core/babylon.js';
-import { registerPainted } from '../player/PaintedTools.js';
 import { heroTools } from '../progression/ToolRegistry.js';
 import { MobView } from './MobView.js';
-import { AdventureUI, handUrl, itemUrl } from './AdventureUI.js';
+import { AdventureUI, itemUrl } from './AdventureUI.js';
+import { bolt, featBlast, featFx, markOn, smoke } from './FeatFx.js';
+import { freePoints } from './Talents.js';
 import { TownClient } from './TownClient.js';
 import { regionMood } from './Regions.js';
 import { GEMS } from './Extras.js';
@@ -14,8 +15,8 @@ import { raycastVoxel } from '../world/VoxelRaycast.js';
 import { COMBO, DOTS, heroStats, loadHero, itemName, itemArt, RARITIES, DODGE, FOOTWORK, POTION, STAMINA, SKILL_LEVEL, ULT_LEVEL, EPIC, CHILL, toBody, mobName, MATS, toolLevel, wornOf } from './Rules.js';
 
 const BARS = 10, // so viele Lebensbalken über Monstern gleichzeitig
-  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a', soul: '#6dffc8', tide: '#58c8ff', thorn: '#f2e6b8', snow: '#f4faff' };
-const TRAIL = { snow: 1, bolt: 1, spark: 1, ice: 1, flame: 1, soul: 1, tide: 1 };
+  FX_COLOR = { arrow: '#e8dcc0', bolt: '#c9f04a', spark: '#8fd8ff', wave: '#bfe6ff', knife: '#a8f06a', ball: '#ff8a3d', ice: '#a6e6ff', flame: '#ff9a3a', soul: '#6dffc8', tide: '#58c8ff', thorn: '#f2e6b8', snow: '#f4faff', frost: '#bfeaff', lance: '#ffe9a0' };
+const TRAIL = { frost: 1, lance: 1, snow: 1, bolt: 1, spark: 1, ice: 1, flame: 1, soul: 1, tide: 1 };
 const BLAST = { fire: ['#ff8a3d', '#ffd23f'], hail: ['#e8dcc0', '#cfe8ff'], meteor: ['#ff5a2a', '#ffc04a'] };
 
 export class AdventureClient {
@@ -30,6 +31,7 @@ export class AdventureClient {
     this.specAt = -99;
     this.skillAt = -99;
     this.ultAt = -99;
+    this.featAt = [-99, -99]; // erlernte Fähigkeiten
     this.flying = []; // Druckwellen, Klingenbögen, fallende Meteore
     this.dodgeAt = -9;
     this.hurtAt = -9;
@@ -68,7 +70,7 @@ export class AdventureClient {
     ps.weapon = { art, r: w.r, kind: w.w, url: itemUrl(w), name: itemName(w), info: `${RARITIES[w.r].name} · Schaden ${this.stats.min}–${this.stats.max}` };
     // nicht mitspeichern: ergibt sich immer aus dem Helden
     Object.defineProperty(ps, 'weapon', { enumerable: false, configurable: true, writable: true, value: ps.weapon });
-    if (old !== art) registerPainted('w_' + art, handUrl(w)).then(() => (this.g.mining.vmTier = ''));
+    if (old !== art) this.g.mining.vmTier = '';
     // Werkzeuge werden mit dem Helden besser
     const tl = toolLevel(this._hero.level);
     if (ps.tools.pickaxe !== tl) {
@@ -108,6 +110,18 @@ export class AdventureClient {
         this.sfx(msg.gold ? 'coin' : 'clang');
         return true;
       }
+      case 'heroQuick':
+        // der Host verkürzt eine Abklingzeit oder nimmt eine Fähigkeit ohne Ziel zurück
+        if (msg.s) {
+          this.specAt -= msg.s;
+          this.skillAt -= msg.s;
+        } else if (msg.k === 'spec') this.specAt = -99;
+        else if (msg.k === 'feat') {
+          this.featAt[msg.i] = -99;
+          this.stamina = Math.min(STAMINA.max, this.stamina + msg.cost);
+          this.ui.float('Kein Gegner im Fadenkreuz', 'warn');
+        }
+        return true;
       case 'oreMats':
         this.ui.material(msg.mat);
         return true;
@@ -173,9 +187,12 @@ export class AdventureClient {
   }
 
   onShot(msg) {
-    const arrow = msg.k === 'arrow';
+    const arrow = msg.k === 'arrow',
+      long = msg.k === 'lance';
     const m = arrow
       ? MeshBuilder.CreateBox('advArrow', { width: 0.035, height: 0.035, depth: 0.75 }, this.g.scene)
+      : long || msg.k === 'frost'
+        ? MeshBuilder.CreateBox('advLance', { width: long ? 0.08 : 0.05, height: long ? 0.08 : 0.05, depth: long ? 2.4 : 0.8 }, this.g.scene)
       : msg.k === 'wave'
         ? this.crescent(1.5, 1.15, 1.2)
         : msg.k === 'knife'
@@ -194,7 +211,7 @@ export class AdventureClient {
       const g = this.glow('#6fb8ff', 3.4);
       g.parent = m;
     } else if (msg.k !== 'arrow') {
-      const g = this.glow(FX_COLOR[msg.k] || FX_COLOR.bolt, { ball: 2.6, knife: 0.7 }[msg.k] || 1);
+      const g = this.glow(FX_COLOR[msg.k] || FX_COLOR.bolt, { ball: 2.6, knife: 0.7, lance: 2 }[msg.k] || 1);
       g.parent = m;
     }
     this.shots.set(msg.id, { m, v, left: msg.d, k: msg.k, t: 0 });
@@ -301,6 +318,7 @@ export class AdventureClient {
     }
   }
   blast(x, y, z, r, kind) {
+    if (featBlast(this, x, y, z, r, kind)) return;
     const [c1, c2] = BLAST[kind] || BLAST.fire,
       small = kind === 'hail';
     if (!small) {
@@ -424,7 +442,7 @@ export class AdventureClient {
         const m = this.mobs.get(e[1]);
         if (!m) return;
         this.number(m.x, this.above(m, 0.9), m.z, e[2], e[3]);
-        fx.burst(m.x, m.y + m.height * 0.5, m.z, DOTS[e[3]].color, 3, 0.5);
+        if (DOTS[e[3]]) fx.burst(m.x, m.y + m.height * 0.5, m.z, DOTS[e[3]].color, 3, 0.5);
         return;
       }
       case 'cold': {
@@ -465,6 +483,38 @@ export class AdventureClient {
       }
       case 'blast':
         return this.blast(...e.slice(1));
+      case 'feat': {
+        const p = this.spotOf(e[1]);
+        if (p) featFx(this, p, e[2]);
+        if (e[1] !== me) g.remotePlayers.avatars.get(e[1])?.strike();
+        return;
+      }
+      case 'smoke':
+        return smoke(this, ...e.slice(1));
+      case 'mark':
+        return markOn(this, e[1], e[2]);
+      case 'bolt':
+        return bolt(this, e.slice(1, 4), e.slice(4, 7), e[7]);
+      case 'block': {
+        const p = this.spotOf(e[1]);
+        if (!p) return;
+        if (e[1] === me) {
+          this.ui.float('Abgewehrt', 'counter');
+          this.kick = Math.max(this.kick || 0, 0.02);
+        }
+        this.sweep(p, 1.9, '#e6f5ff', 0.2, Math.random() * 6.283);
+        this.sfx('clang', this.near(p.x, p.z));
+        return;
+      }
+      case 'will': {
+        const p = this.spotOf(e[1]);
+        if (!p) return;
+        this.aura(p, '#ffe27a', 30);
+        this.ring(p.x, p.y, p.z, 4, '#ffe27a', 0.7);
+        this.sfx('magic', this.near(p.x, p.z));
+        if (e[1] === me) this.ui.banner('Letzter Wille', 'Du stehst noch! Bring dich in Sicherheit.', 'warn');
+        return;
+      }
       case 'skill':
       case 'ult': {
         const p = this.spotOf(e[1]);
@@ -618,6 +668,48 @@ export class AdventureClient {
     this.swing = { t: 0, len: 0.45, kind: this.hero.gear.weapon.w, side: -1, special: true };
     this.g.net.sendToHost({ t: 'hSkill', ...this.aim() });
   }
+  /** Erlernte Fähigkeit aus dem Fähigkeitenbaum; i: erste oder zweite der Waffe */
+  feat(i) {
+    if (this.dead || !this.weaponInHand) return;
+    const q = this.stats.moves[i];
+    if (!q) return this.ui.float(freePoints(this.hero) ? 'Lerne sie zuerst im Fähigkeitenbaum' : 'Noch nicht erlernt', 'warn');
+    if (this.time - this.featAt[i] < q.cd) return;
+    if ((this.stamina ?? STAMINA.max) < q.cost) return this.ui.float('Zu wenig Ausdauer', 'warn');
+    this.featAt[i] = this.time;
+    this.stamina -= q.cost;
+    this.swing = { t: 0, len: 0.5, kind: this.hero.gear.weapon.w, side: i ? 1 : -1, special: true };
+    this.g.net.sendToHost({ t: 'hFeat', i, ...this.aim() });
+    const p = this.g.player,
+      go = (len, time) => (p.dash = { x: (Math.sin(p.yaw) * len) / time, z: (Math.cos(p.yaw) * len) / time, t: time });
+    if (q.key === 'dash') go(q.len, 0.4);
+    else if (q.key === 'leap') {
+      // bis kurz vor den nächsten Gegner, sonst acht Meter weit
+      go(Math.max(1, Math.min(8, this.ahead(9) - 1.4)), q.wait);
+      p.vel.y = 6.6;
+      p.onGround = false;
+    } else if (q.key === 'vault') {
+      go(-5.5, 0.34);
+      p.vel.y = 5;
+      p.onGround = false;
+    }
+  }
+  /** Abstand bis zum nächsten Gegner geradeaus, höchstens max */
+  ahead(max) {
+    const p = this.g.player,
+      s = Math.sin(p.yaw),
+      c = Math.cos(p.yaw);
+    for (const m of this.mobs.values()) {
+      const dx = m.x - p.pos.x,
+        dz = m.z - p.pos.z,
+        far = dx * s + dz * c - m.body.r;
+      if (!m.dead && far > 0 && Math.abs(dx * c - dz * s) < m.body.r + 0.8 && Math.abs(m.y - p.pos.y) < 4) max = Math.min(max, far);
+    }
+    return max;
+  }
+  /** Ausdauer für eine Rolle, mit „Abrollen“ weniger */
+  get rollCost() {
+    return DODGE.cost - (this.stats.tal.roll || 0);
+  }
   /** Meisterschlag: lädt lange */
   ult() {
     if (this.dead || !this.weaponInHand) return;
@@ -632,9 +724,9 @@ export class AdventureClient {
   }
   dodge() {
     if (this.dead || this.g.player.seatPos || this.time - this.dodgeAt < DODGE.cd) return;
-    if ((this.stamina ?? STAMINA.max) < DODGE.cost) return this.ui.float('Zu wenig Ausdauer', 'warn');
+    if ((this.stamina ?? STAMINA.max) < this.rollCost) return this.ui.float('Zu wenig Ausdauer', 'warn');
     this.dodgeAt = this.time;
-    this.stamina -= DODGE.cost;
+    this.stamina -= this.rollCost;
     const p = this.g.player,
       [mx, my] = this.g.input.moveAxes();
     // ohne Richtung: einen Schritt zurück
@@ -815,7 +907,7 @@ export class AdventureClient {
   footwork() {
     const pl = this.g.player,
       busy = this.time - this.atkAt < FOOTWORK.time;
-    pl.slow = (this.chilled ? CHILL : 1) * (busy ? this.stats.weapon.step || FOOTWORK.swing : 1);
+    pl.slow = (1 + (this.stats.tal.run || 0) / 100) * (this.chilled ? CHILL : 1) * (busy ? this.stats.weapon.step || FOOTWORK.swing : 1);
     pl.back = this.time - Math.max(this.atkAt, this.hurtAt) < FOOTWORK.calm ? FOOTWORK.back : 1;
     pl.steady = busy;
   }

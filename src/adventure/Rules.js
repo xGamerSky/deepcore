@@ -13,6 +13,7 @@ import { HOUSE, loadRest } from './Home.js';
 import { STORY, STORY_VERSION, chapterOfOld, fromOld } from './Story.js';
 import { GEMS, goodGem, loadBless, loadMeal, mealAdd } from './Extras.js';
 import { MAX_LEVEL, smithing, worth } from './Leveling.js';
+import { loadTalents, talentsOf, tuneWeapon } from './Talents.js';
 
 export const isAdventure = (state) => state?.meta?.mode === 'adventure';
 
@@ -208,6 +209,8 @@ export function newHero() {
     food: { apple: 0, berry: 0, shroom: 0, herb: 0, meat: 0 },
     /** Edelsteine für Waffen */
     gems: { fire: 0, ice: 0, blood: 0 },
+    /** gelernte Knoten je Baum (Talents.js); beim Lernen entsteht immer ein neues Objekt */
+    talents: {},
     /** gegessenes Gericht { k, left: Sekunden } */
     meal: null,
     bless: null,
@@ -262,6 +265,7 @@ export function loadHero(h) {
     level: Math.floor(n(h.level, 1, MAX_LEVEL, 1)), xp: n(h.xp, 0, 1e9, 0), gold: int(h.gold, 1e12), hp: n(h.hp, 0, 1e6, 100), potions: int(h.potions, MAX_POTIONS), mat, gear, bag: (Array.isArray(h.bag) ? h.bag : []).filter(good).slice(0, BAG_SIZE), kills: int(h.kills), deaths: int(h.deaths), dry: int(h.dry),
     food: Object.fromEntries(Object.keys(fresh.food).map((k) => [k, int(h.food?.[k])])),
     gems: Object.fromEntries(Object.keys(GEMS).map((k) => [k, int(h.gems?.[k])])),
+    talents: loadTalents(h.talents, Math.floor(n(h.level, 1, MAX_LEVEL, 1))),
     meal: loadMeal(h.meal),
     bless: loadBless(h.bless),
     rest: loadRest(h.rest),
@@ -314,34 +318,41 @@ export function heroStats(h) {
   for (const it of Object.values(h.gear)) if (it) for (const k of Object.keys(sum)) sum[k] += it[k] || 0;
   const set = setBonus(h.gear),
     cap = SETS[set.active] || NO_SET,
-    weapon = WEAPONS[h.gear.weapon?.w] || WEAPONS.sword,
+    kind = WEAPONS[h.gear.weapon?.w] ? h.gear.weapon.w : 'sword',
+    tal = talentsOf(h, kind),
+    T = tal.sum,
+    weapon = tuneWeapon(WEAPONS[kind], tal),
     pet = PET_ADD[h.pet] || {},
     meal = mealAdd(h),
-    more = (1 + (set.dmg + (pet.dmg || 0) + (meal.dmg || 0)) / 100) * (1 + (set.divine || 0) / 100),
+    more = (1 + (T.dmg || 0) / 100) * (1 + (set.dmg + (pet.dmg || 0) + (meal.dmg || 0)) / 100) * (1 + (set.divine || 0) / 100),
     spread = Math.round((h.gear.weapon?.d || 0) * (h.gear.weapon?.sp || 0));
   const lo = (3 + l * 2 + sum.d - spread) * more,
     hi = (5 + l * 3 + sum.d + spread) * more;
   return {
-    maxHp: Math.round((100 + l * 22 + sum.h) * (1 + (set.hp + (pet.hp || 0) + (meal.hp || 0)) / 100) * (1 + (set.divine || 0) / 100)),
-    armor: sum.a,
+    maxHp: Math.round((100 + l * 22 + sum.h) * (1 + (set.hp + (pet.hp || 0) + (meal.hp || 0)) / 100) * (1 + (T.hp || 0) / 100) * (1 + (set.divine || 0) / 100)),
+    armor: Math.round(sum.a * (1 + (T.armor || 0) / 100)),
     /** Schaden vor dem Waffenfaktor */
     min: Math.max(1, Math.round(lo)),
     max: Math.max(1, Math.round(hi)),
-    crit: Math.min(cap.critCap, 5 + sum.k + set.crit + (pet.crit || 0)),
+    crit: Math.min(cap.critCap, 5 + sum.k + set.crit + (pet.crit || 0)) + (T.crit || 0),
     /** Zuschlag auf Gold von Gegnern (%) */
-    greed: pet.gold || 0,
+    greed: (pet.gold || 0) + (T.greed || 0),
     /** Schadensminderung in Prozent gegen einen Gegner gleichen Levels */
-    soak: Math.min(cap.armorCap, (sum.a / (sum.a + h.level * 15)) * 100),
+    soak: Math.min(cap.armorCap, ((sum.a * (1 + (T.armor || 0) / 100)) / (sum.a * (1 + (T.armor || 0) / 100) + h.level * 15)) * 100),
     armorCap: cap.armorCap,
-    dodge: set.dodge,
+    dodge: set.dodge + (T.dodge || 0),
     every: weapon.every,
-    regen: 1 + h.level * 0.25,
+    regen: (1 + h.level * 0.25) * (1 + (T.regen || 0) / 100),
     /** durch Essen und Segen: Ausdauer je Sekunde (Faktor), Leben je Sekunde (Anteil), Erfahrung (Faktor) */
-    stam: 1 + (meal.stam || 0) / 100,
+    stam: 1 + ((meal.stam || 0) + (T.stam || 0)) / 100,
     feed: (meal.heal || 0) / 100,
-    learn: 1 + (meal.xp || 0) / 100,
+    learn: 1 + ((meal.xp || 0) + (T.learn || 0)) / 100,
     set,
+    kind,
     weapon,
+    /** gelernte Boni (Talents.js) und erlernte Fähigkeiten */
+    tal: T,
+    moves: tal.moves,
   };
 }
 /** Anteil des Schadens, der durch die Rüstung kommt; gegen höhere Gegner schützt sie weniger */
@@ -512,9 +523,11 @@ export const mobPic = (kind, elite) => (elite ? MOBS[kind].lead[1] : MOBS[kind].
 /** Endgegner werden zäher, weil Helden mit guter Ausrüstung schneller an Schaden gewinnen */
 const bossHp = (level, e) => (e === 2 ? Math.min(3.2, 1 + 0.28 * (level - 1)) : 1);
 /** Ausrüstung macht Helden schneller stark als das Level allein: Normale Gegner und Anführer halten deshalb mit, sonst würden sie später harmlos */
+/** Helden lernen mit jedem Level Talente (Talents.js). Wer seine Punkte nutzt, gewinnt mehr dazu, als die Gegner hier zulegen */
+const schooled = (level, k) => 1 + k * Math.min(1, (level - 1) / 45);
 const tough = (level, e, k) => (e === 2 ? 1 : 1 + (k * (level - 1)) / (level + 14));
-export const mobHp = (kind, level, elite = 0) => Math.round((10 + 14 * Math.pow(level, 1.12)) * MOBS[kind].hp ** (elite === 2 ? 0.5 : 1) * RANK[+elite].hp * bossHp(level, +elite) * tough(level, +elite, 0.75) * (elite === 2 ? 1 : MOBS[kind].hp > 2 ? 1 : 1.3));
-export const mobDmg = (kind, level, elite = 0) => (5 + 4.6 * Math.pow(level, 1.07)) * MOBS[kind].dmg ** (elite === 2 ? 0.6 : 1) * RANK[+elite].dmg * tough(level, +elite, 0.2) * 0.82;
+export const mobHp = (kind, level, elite = 0) => Math.round((10 + 14 * Math.pow(level, 1.12)) * MOBS[kind].hp ** (elite === 2 ? 0.5 : 1) * RANK[+elite].hp * bossHp(level, +elite) * tough(level, +elite, 0.75) * schooled(level, 0.35) * (elite === 2 ? 1 : MOBS[kind].hp > 2 ? 1 : 1.3));
+export const mobDmg = (kind, level, elite = 0) => (5 + 4.6 * Math.pow(level, 1.07)) * MOBS[kind].dmg ** (elite === 2 ? 0.6 : 1) * RANK[+elite].dmg * tough(level, +elite, 0.2) * schooled(level, 0.06) * 0.82;
 /** Erfahrung für einen Sieg; viel schwächere Monster lohnen sich kaum noch */
 export const mobXp = (kind, level, elite, heroLevel) => Math.max(1, Math.round(worth(level, heroLevel) * (0.6 + MOBS[kind].hp * 0.4) * RANK[+elite].xp * (TEMPERS[MOBS[kind].temper]?.xp ?? 1)));
 /** Beute höchstens zwei Level über dem Helden, damit er sie bald tragen kann */
@@ -561,7 +574,7 @@ export const DOTS = { poison: { name: 'Vergiftet', icon: '☠️', color: '#8fe0
 /** so schnell läuft ein unterkühlter Held noch */
 export const CHILL = 0.62;
 /** Stärkungen in der Anzeige */
-export const BUFFS = { cry: { name: 'Kriegsschrei', icon: '🛡️', color: '#ffc27a' }, dance: { name: 'Schattentanz', icon: '🗡️', color: '#c9a2ff' } };
+export const BUFFS = { guard: { name: 'Klingenwall', icon: '⚔️', color: '#cfe8ff' }, hide: { name: 'Verborgen', icon: '🌫️', color: '#b9c0d8' }, cry: { name: 'Kriegsschrei', icon: '🛡️', color: '#ffc27a' }, dance: { name: 'Schattentanz', icon: '🗡️', color: '#c9a2ff' } };
 /** nach so vielen Siegen ohne Fund liegt sicher etwas da (anfangs früher) */
 export const DRY_MAX = (level) => (level < 4 ? 4 : 9);
 /** Anteil des Goldes, das man bei einer Niederlage verliert */

@@ -12,6 +12,7 @@ import { raycastVoxel } from './VoxelRaycast.js';
 import { buildToolModel, buildPowerModel } from '../player/ToolModels.js';
 import { POWER_PARTS } from '../player/ToolDesigns.js';
 import { paintedMesh, hasPainted } from '../player/PaintedTools.js';
+import { BOW_GRIP, weaponMesh } from '../player/WeaponModels.js';
 
 /** Gemalte Gegenstände in der Hand: Höhe (m), Dicke, Rundung (Pixel), Neigung */
 const HELD_ITEMS = {
@@ -29,14 +30,6 @@ import { heatFactor, climateFactor } from '../progression/Heat.js';
 import { mineCheck, weakestToolFor, toolFor, heroTools, TOOL_KINDS, KIND_ORDER } from '../progression/ToolRegistry.js';
 
 /** Form der Waffen in der Hand: Klingen dünn und scharf, Stab und Bogen rund */
-const SHAPE = {
-  sword: { height: 0.66, thick: 0.013, round: 12, edge: 0.15 },
-  heavy: { height: 0.74, thick: 0.02, round: 16, edge: 0.2 },
-  dagger: { height: 0.46, thick: 0.011, round: 10, edge: 0.18 },
-  bow: { height: 0.72, thick: 0.014, round: 6, step: 1 },
-  staff: { height: 0.86, thick: 0.016, round: 6 },
-};
-
 export class MiningSystem {
   constructor(game) {
     this.game = game;
@@ -313,20 +306,14 @@ export class MiningSystem {
 
   /** Waffe des Abenteuermodus; das Schwingen übernimmt AdventureClient.moveHand */
   weaponModel(art, add) {
-    const name = 'w_' + art,
-      kind = art.split('_')[1];
-    if (!hasPainted(name)) return; // Bild lädt noch, danach wird neu gebaut
-    // ab Selten leuchten die kräftigen Farben
-    const glow = 'nu'.includes(art[0]) ? null : (r, g, b, sat, hi) => sat > 0.5 && hi > 170;
-    const m = paintedMesh(this.game.scene, name, { ...SHAPE[kind], glow });
-    const holder = add(new TransformNode('vmWeapon', this.game.scene));
+    const kind = art.split('_')[1],
+      m = weaponMesh(this.game.scene, art),
+      holder = add(new TransformNode('vmWeapon', this.game.scene));
     m.parent = holder;
-    m.isPickable = false;
     m.renderingGroupId = 1;
     this.vmParts.push(m);
-    if (glow) this.vmGlowTex.push(m.material);
     if (kind === 'bow') {
-      m.position.y = -SHAPE.bow.height / 2;
+      m.position.y = -BOW_GRIP;
       holder.position.set(-0.06, 0.1, 0.06);
       holder.rotation.set(0.1, 0.55, -0.18);
     } else {

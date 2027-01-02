@@ -10,7 +10,7 @@
 import { MeshBuilder, StandardMaterial, Color3, TransformNode, Mesh } from '../core/babylon.js';
 import { buildPainted } from './AvatarPaint.js';
 import { armorParts, coveredLook, sanitizeWorn } from './AvatarArmor.js';
-import { hasPainted, paintedMesh, registerPainted } from './PaintedTools.js';
+import { weaponMesh } from './WeaponModels.js';
 
 export const LOOK_OPTIONS = {
   build: ['Normal', 'Schlank', 'Kräftig'],
@@ -377,25 +377,17 @@ export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar
     toolParts.push(toolHead, ...painted.meshes.get('stick'));
   }
 
-  // Waffe des Abenteuermodus: Das Bild lädt nach, bis dahin ist die Hand leer
-  let weapon = null,
-    gone = false,
-    armed = true;
-  const show = () => {
-    weapon?.setEnabled(armed);
-    for (const m of toolParts) m.setEnabled(!weapon || !armed);
-  };
-  if (worn?.weapon) {
-    const art = 'w_' + worn.weapon,
-      make = () => {
-        if (gone) return;
-        weapon = holdWeapon(scene, art, worn.weapon.split('_')[1]);
-        weapon.parent = nodes.armR;
-        meshes.push(...weapon.getChildMeshes());
-        show();
-      };
-    if (hasPainted(art)) make();
-    else registerPainted(art, `${import.meta.env?.BASE_URL ?? '/'}assets/adventure/hand/${worn.weapon}.webp`).then(make, () => {});
+  // Waffe des Abenteuermodus statt des Werkzeugs
+  let armed = true;
+  const weapon = worn?.weapon ? holdWeapon(scene, worn.weapon) : null,
+    show = () => {
+      weapon?.setEnabled(armed);
+      for (const m of toolParts) m.setEnabled(!weapon || !armed);
+    };
+  if (weapon) {
+    weapon.parent = nodes.armR;
+    meshes.push(...weapon.getChildMeshes());
+    show();
   }
 
   return {
@@ -413,7 +405,6 @@ export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar
       show();
     },
     dispose() {
-      gone = true;
       for (const m of meshes) m.dispose();
       weapon?.dispose();
       painted.dispose();
@@ -424,21 +415,21 @@ export function buildAvatar(scene, lookRaw, colorHex = '#ffb347', name = 'avatar
   };
 }
 
-/** Haltung der Waffen: Größe, Griffhöhe (Anteil) und Neigung nach vorn */
+/** Haltung der Waffen: Vergrößerung, Griffhöhe in Metern und Neigung nach vorn */
 const HOLD = {
-  sword: { height: 0.98, thick: 0.02, round: 12, edge: 0.15, at: 0.13, tilt: 1.05 },
-  heavy: { height: 1.14, thick: 0.034, round: 16, edge: 0.2, at: 0.2, tilt: 0.95 },
-  dagger: { height: 0.62, thick: 0.016, round: 10, edge: 0.18, at: 0.18, tilt: 1.15 },
-  bow: { height: 1.1, thick: 0.022, round: 6, step: 1, at: 0.5, tilt: 0.12 },
-  staff: { height: 1.42, thick: 0.026, round: 6, at: 0.42, tilt: 0.1 },
+  sword: { size: 1.48, at: 0.088, tilt: 1.05 },
+  heavy: { size: 1.54, at: 0.11, tilt: 0.95 },
+  dagger: { size: 1.38, at: 0.08, tilt: 1.15 },
+  bow: { size: 1.5, at: 0.36, tilt: 0.12 },
+  staff: { size: 1.65, at: 0.35, tilt: 0.1 },
 };
-function holdWeapon(scene, art, kind) {
-  const { at, tilt, ...shape } = HOLD[kind] || HOLD.sword,
+function holdWeapon(scene, art) {
+  const { size, at, tilt } = HOLD[art.split('_')[1]] || HOLD.sword,
     holder = new TransformNode('waffe', scene),
-    m = paintedMesh(scene, art, shape);
+    m = weaponMesh(scene, art);
   m.parent = holder;
-  m.isPickable = false;
-  m.position.y = -shape.height * at;
+  m.scaling.setAll(size);
+  m.position.y = -size * at;
   m.rotation.y = Math.PI / 2; // Schneide nach vorn
   holder.position.set(0, -0.475, 0.02);
   holder.rotation.x = tilt;

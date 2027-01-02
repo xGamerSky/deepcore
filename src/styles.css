@@ -3466,6 +3466,76 @@ body:has(#hud.adventure):has(#tutorial:not(.hidden)) #toasts { top: 250px; }
 .av-skill.pop { animation: avpop 0.35s; }
 @keyframes avpop { 40% { transform: scale(1.14); filter: brightness(1.6); } }
 
+.av-skill:is([data-k='feat0'], [data-k='feat1']) { --k: 196 140 40; }
+.av-face u { position: absolute; left: -7px; bottom: -6px; padding: 0 4px; border-radius: 7px; font-size: 11.5px; line-height: 18px; font-weight: 900; text-decoration: none; color: #2a1c02; background: #ffcf5a; box-shadow: 0 0 0 2px #0c1119; }
+.av-face u:empty { display: none; }
+.lvl .lvl-pt { display: block; margin-top: 4px; color: #ffcf5a; font-weight: 800; }
+
+/* Fähigkeitenbaum; --tc: Farbe des Baums */
+.tal { display: grid; grid-template-columns: 218px 1fr 292px; gap: 16px; }
+.tal-side { display: flex; flex-direction: column; gap: 7px; }
+.tal-side p { margin: auto 2px 0; font-size: 12.5px; }
+.tal-free { display: flex; align-items: center; gap: 11px; padding: 9px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.26); color: var(--muted); }
+.tal-free b { font-size: 27px; line-height: 1; }
+.tal-free.has { color: #ffe2a0; background: linear-gradient(90deg, rgba(255, 190, 70, 0.24), rgba(255, 190, 70, 0.05)); box-shadow: inset 0 0 0 1px rgba(255, 200, 90, 0.4); }
+.tal-free.has b { color: #ffcf5a; }
+#panel-root .tal-tab { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 7px; text-align: left; border-radius: 11px; background: #1f2530; border: 1px solid #2f3746; box-shadow: none; }
+#panel-root .tal-tab:hover { background: #262d3a; }
+#panel-root .tal-tab.on { border-color: var(--tc); background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 30%, #1a202b), #1a202b); }
+.tal-tab i { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 9px; background: rgba(0, 0, 0, 0.3); color: var(--tc); }
+.tal-tab i img { width: 36px; height: 36px; object-fit: contain; }
+.tal-tab i svg { width: 24px; height: 24px; }
+.tal-tab span { flex: 1; min-width: 0; }
+.tal-tab b { display: block; font-size: 14px; color: #edf1f5; }
+.tal-tab small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 500; }
+.tal-tab em { font-style: normal; font-weight: 800; color: #5f6a7c; }
+.tal-tab em.has { color: var(--tc); }
+.tal-tree { display: flex; flex-direction: column; min-width: 0; padding: 12px 16px 14px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--tc) 32%, #2a3240); background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--tc) 19%, #161c26), #10151d 68%); }
+.tal-head { display: flex; align-items: center; gap: 12px; min-height: 34px; margin-bottom: 4px; }
+.tal-head h3 { margin: 0; font-size: 18px; color: #fff; }
+.tal-map { position: relative; }
+.tal-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tal-map > svg path { vector-effect: non-scaling-stroke; }
+.tal-map > svg path { fill: none; stroke: #2c3544; stroke-width: 3; }
+.tal-map > svg path.open { stroke: color-mix(in srgb, var(--tc) 48%, #2c3544); stroke-dasharray: 5 6; }
+.tal-map > svg path.on { stroke: var(--tc); filter: drop-shadow(0 0 4px var(--tc)); }
+.tal-gate { position: absolute; left: 0; right: 0; padding-top: 3px; border-top: 1px dashed rgba(255, 255, 255, 0.13); font-size: 11px; color: #7d899b; pointer-events: none; }
+#panel-root .tal-node { position: absolute; width: 56px; height: 56px; margin: -31px 0 0 -28px; padding: 0; display: grid; place-items: center; border-radius: 14px; color: #8290a5; background: linear-gradient(180deg, #252d3a, #171d27); border: 2px solid #36415380; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); transition: transform 0.1s, border-color 0.12s; }
+#panel-root .tal-node.feat { width: 64px; height: 64px; margin: -36px 0 0 -32px; border-radius: 50%; }
+#panel-root .tal-node:hover { transform: scale(1.07); }
+.tal-node i { width: 29px; height: 29px; }
+.tal-node.feat i { width: 34px; height: 34px; }
+.tal-node svg, .tal-card svg { display: block; width: 100%; height: 100%; }
+#panel-root .tal-node.can { color: #e6edf6; border-color: color-mix(in srgb, var(--tc) 65%, #364153); animation: talcan 1.4s infinite alternate; }
+@keyframes talcan { to { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 15px color-mix(in srgb, var(--tc) 60%, transparent); } }
+#panel-root .tal-node.has { color: #fff; border-color: var(--tc); background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 72%, #1a2230), color-mix(in srgb, var(--tc) 26%, #121822)); }
+#panel-root .tal-node.full { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 0 13px color-mix(in srgb, var(--tc) 55%, transparent); }
+#panel-root .tal-node.shut { opacity: 0.5; }
+#panel-root .tal-node.on { outline: 3px solid #fff; outline-offset: 2px; }
+.tal-node small { position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 6px; font-size: 11px; line-height: 16px; font-weight: 800; color: #aeb9c9; background: #0d1219; box-shadow: 0 0 0 1px #364153; }
+.tal-node.has small { color: #fff; box-shadow: 0 0 0 1px var(--tc); }
+.tal-node.full small { color: #10151d; background: var(--tc); }
+.tal-node u, .tal-card u { position: absolute; right: 1px; top: -4px; font-size: 19px; line-height: 1; font-weight: 900; text-decoration: none; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+.tal-info { display: flex; flex-direction: column; gap: 11px; min-width: 0; padding: 16px; border-radius: 16px; background: rgba(0, 0, 0, 0.26); }
+.tal-info h3 { margin: 0; font-size: 18px; }
+.tal-info p { margin: 0; line-height: 1.42; }
+.tal-info .tal-bar { margin-top: 4px; gap: 11px; }
+.tal-bar i.feat, .hd-skills.tal-bar > div i.feat { background: linear-gradient(180deg, #d9a13a, #70480a); }
+.tal-card { display: flex; flex-direction: column; align-items: center; gap: 9px; text-align: center; }
+.tal-card .big { position: relative; width: 74px; height: 74px; padding: 17px; border-radius: 18px; color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 72%, #1a2230), color-mix(in srgb, var(--tc) 26%, #121822)); border: 2px solid var(--tc); }
+.tal-card .big.feat { border-radius: 50%; }
+.tal-card u { right: 7px; top: 2px; font-size: 24px; }
+.pips { display: flex; gap: 5px; }
+.pips s { width: 17px; height: 6px; border-radius: 3px; background: #333e4f; }
+.pips s.on { background: var(--tc); }
+.tal-key { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 13px; color: var(--muted); }
+.tal-text { padding: 10px 13px; border-radius: 11px; background: rgba(255, 255, 255, 0.045); font-size: 14.5px; }
+.tal-text small { display: block; margin-bottom: 2px; font-size: 11.5px; color: var(--muted); }
+.tal-text.now { box-shadow: inset 3px 0 0 var(--tc); }
+.tal-hint { text-align: center; font-size: 13px; color: #ffb78a; }
+.tal-hint.good { color: var(--good); }
+@media (max-width: 1080px) { .tal { grid-template-columns: 62px 1fr 250px; } .tal-tab span, .tal-tab em, .tal-free span, .tal-side p { display: none; } }
+
 /* Abenteuer: nur zeigen, was man im Kampf braucht */
 #hud.adventure .hud-tl:empty, #hud.adventure .hud-box.quiet { display: none; }
 #hud.adventure .hud-tl { width: 200px; padding: 4px 12px 11px; }

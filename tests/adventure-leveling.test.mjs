@@ -10,6 +10,7 @@ import { fresh } from './host-suite.mjs';
 import * as R from '../src/adventure/Rules.js';
 import { PLAN, LEAD, hoursTo, minutesFor } from '../src/adventure/Leveling.js';
 import { STORY } from '../src/adventure/Story.js';
+import { treeMax } from '../src/adventure/Talents.js';
 
 /** Schaden je Sekunde als Vielfaches des Heldenschadens gegen einen und gegen fünf Gegner (wie in adventure-weapons.test.mjs) */
 const MULT = { sword: [3.38, 7.6], heavy: [2.91, 7], dagger: [4.97, 7.4], bow: [2.42, 3.6], staff: [2.06, 3.6] };
@@ -29,9 +30,8 @@ const dungeons = (() => {
 })();
 
 /** @returns {{at: Object<number, number>, gear: Object<number, number>, slow: number}} Stunden und Stärke der Ausrüstung je Level, längstes Level (min) */
-function play(weapon) {
-  let seed = 11,
-    t = 0,
+function play(weapon, seed = 11) {
+  let t = 0,
     since = 0,
     slow = 0;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
@@ -71,9 +71,11 @@ function play(weapon) {
       wear(R.makeItem(rnd, h.level, { slot, weapon, rarity: r }));
     }
   };
+  // Talente: ein voller Waffenbaum bringt gegen einzelne Gegner gut die Hälfte mehr Schaden, die Punkte kommen nach und nach
+  const schooling = (l) => 1 + 0.55 * Math.min(1, (l - 1) / treeMax(weapon));
   const fight = (list, l, mult, rest) => {
     const st = R.heroStats(h),
-      dps = ((st.min + st.max) / 2) * (1 + (st.crit / 100) * 0.8) * mult * FOCUS;
+      dps = ((st.min + st.max) / 2) * (1 + (st.crit / 100) * 0.8) * mult * FOCUS * schooling(h.level);
     t += list.reduce((a, [k, e]) => a + R.mobHp(k, l, e), 0) / dps + rest;
     for (const [k, e] of list) {
       gain(R.mobXp(k, l, e, h.level));
@@ -126,7 +128,9 @@ test('Der Weg ist gut verteilt: schneller Anfang, Geschichte bis zum höchsten L
 });
 
 test('Mehr Spielzeit macht Helden nicht zu stark: Beute und Schmied halten mit', () => {
-  const g = (l) => runs.sword.gear[l];
+  // die Ausrüstung hängt am Würfelglück: Mittel aus mehreren Durchläufen
+  const lucky = [runs.sword, ...[77, 4242, 90210].map((seed) => play('sword', seed))],
+    g = (l) => lucky.reduce((a, r) => a + r.gear[l], 0) / lucky.length;
   assert.ok(g(20) < 3 && g(40) < 4.8 && g(60) < 6.5 && g(80) < 7.5, [10, 20, 30, 40, 50, 60, 70, 80].map((l) => `${l}: ${g(l).toFixed(1)}`).join(', '));
   // Göttliches bleibt ein Fernziel, ist auf dem höchsten Level aber in ein paar Stunden zu schaffen
   const c = R.craftCost(R.MAX_LEVEL, R.DIVINE);

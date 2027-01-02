@@ -18,6 +18,8 @@ import {
 } from './Rules.js';
 
 import { skillIcon } from './SkillIcons.js';
+import { FEATS, freePoints, talentsOf } from './Talents.js';
+import { TalentUI } from './TalentUI.js';
 import { FOOD, FOOD_KEYS } from './Quests.js';
 import { RESTED } from './Home.js';
 import { BLESSINGS, MEALS, GEMS, GEM_MAX, gemText, gemCost, gemOutCost, gemsIn } from './Extras.js';
@@ -25,10 +27,11 @@ import { TEMPERS } from './Beasts.js';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}assets/adventure/`;
 export const itemUrl = (it) => `${BASE}items/${itemArt(it)}.webp`;
-export const handUrl = (it) => `${BASE}hand/${itemArt(it)}.webp`;
 const slotUrl = (s) => `${BASE}items/n_${s === 'weapon' ? 'sword' : s}.webp`;
 const mobUrl = (k, e) => `${BASE}mobs/${mobPic(k, e)}.webp`;
 
+/** Felder der Fähigkeiten am unteren Rand, von links nach rechts; feat0/feat1 nur, wenn erlernt */
+const SLOTS_ON = ['spec', 'skill', 'ult', 'feat0', 'feat1', 'dodge', 'potion'];
 const STATS = { d: ['Schaden', ''], h: ['Leben', ''], a: ['Rüstung', ''], k: ['Kritisch', ' %'] };
 const pct = (v) => Math.max(0, Math.min(100, v)).toFixed(1);
 
@@ -38,6 +41,7 @@ export class AdventureUI {
     this.g = client.g;
     this.queue = [];
     this.cache = {};
+    this.talents = new TalentUI(this, (w) => itemUrl({ s: 'weapon', w, r: 4 }));
     const hud = document.getElementById('hud');
     this.el = document.createElement('div');
     this.el.id = 'adv-hud';
@@ -93,7 +97,8 @@ export class AdventureUI {
     cd('spec', c.specAt, w.special.cd, c.stamina < w.special.cost);
     cd('skill', c.skillAt, w.skill.cd, c.stamina < w.skill.cost);
     cd('ult', h.level < ULT_LEVEL ? -999 : c.ultAt, w.ult.cd);
-    cd('dodge', c.dodgeAt, DODGE.cd, c.stamina < DODGE.cost);
+    for (const i of [0, 1]) if (st.moves[i]) cd('feat' + i, c.featAt[i], st.moves[i].cd, c.stamina < st.moves[i].cost);
+    cd('dodge', c.dodgeAt, DODGE.cd, c.stamina < c.rollCost);
     cd('potion', c.potionAt, POTION.cd, !h.potions);
     const low = hp > 0 && hp / st.maxHp < 0.3;
     this.vital.classList.toggle('low', low);
@@ -119,7 +124,7 @@ export class AdventureUI {
     }
     // Symbole und Tasten, wenn sich Waffe, Level oder Belegung ändern
     const kind = h.gear.weapon.w,
-      state = [kind, h.level >= SKILL_LEVEL, h.level >= ULT_LEVEL, ...['dodge', 'area', 'hook', 'scan', 'hero'].map((k) => this.key(k)), this.g.profile.look && JSON.stringify(this.g.profile.look)].join();
+      state = [kind, h.level >= SKILL_LEVEL, h.level >= ULT_LEVEL, ...['dodge', 'area', 'hook', 'scan', 'hero', 'dynamite', 'pneumatic'].map((k) => this.key(k)), ...st.moves.map((q) => q?.key), this.g.profile.look && JSON.stringify(this.g.profile.look)].join();
     if (this.cache.state !== state) {
       this.cache.state = state;
       const put = (k, icon, key, title, from = 1) => {
@@ -132,6 +137,12 @@ export class AdventureUI {
       put('spec', kind + '_s', 'RMT', `${w.special.name}: ${w.special.desc}`);
       put('skill', kind + '_k', this.key('hook'), `${w.skill.name}: ${w.skill.desc}`, SKILL_LEVEL);
       put('ult', kind + '_u', this.key('scan'), `${w.ult.name}: ${w.ult.desc}`, ULT_LEVEL);
+      // erlernte Fähigkeiten erscheinen erst, wenn es sie gibt
+      ['dynamite', 'pneumatic'].forEach((k, i) => {
+        const q = st.moves[i];
+        v['feat' + i].classList.toggle('hidden', !q);
+        if (q) put('feat' + i, q.key, this.key(k), `${q.name}: ${q.desc}`);
+      });
       put('dodge', 'dodge', this.key('dodge'), 'Ausweichen');
       put('potion', 'potion', this.key('area'), 'Heiltrank');
       const p = this.g.profile,
@@ -140,6 +151,9 @@ export class AdventureUI {
       v.face.querySelector('kbd').innerHTML = this.key('hero');
     }
     this.vital.classList.toggle('counter', !!me?.counter);
+    // freie Fähigkeitspunkte
+    const free = freePoints(h);
+    this.text('pts', v.face.querySelector('u'), free > 0 ? `★${free}` : '');
     // Pfeil am Porträt: In der Tasche liegt etwas Besseres
     v.face.classList.toggle('better', h.bag.some((it) => it.l <= h.level && (it.s !== 'weapon' || it.w === kind) && itemPower(it) > itemPower(h.gear[it.s])));
     this.focusBar();
@@ -153,15 +167,15 @@ export class AdventureUI {
   build() {
     const skill = (k) => `<div class="av-skill" data-k="${k}"><span></span><i></i><u></u><b></b><kbd></kbd></div>`;
     this.vital.innerHTML = `<div class="av-info"><span class="av-dots"></span></div>
-      <div class="av-face"><b></b><kbd></kbd></div>
+      <div class="av-face"><b></b><kbd></kbd><u title="Freie Fähigkeitspunkte"></u></div>
       <div class="av-life"><i class="trail"></i><i class="fill"></i><em></em><span></span></div>
       <div class="av-stam" title="Ausdauer"><i class="fill"></i><em></em></div>
-      <div class="av-skills">${['spec', 'skill', 'ult', 'dodge', 'potion'].map(skill).join('')}</div>
+      <div class="av-skills">${SLOTS_ON.map(skill).join('')}</div>
       <div class="av-exp"><i class="gain"></i><i class="fill"></i><em></em><span></span></div>`;
     const q = (x) => this.vital.querySelector(x);
     this.busy = {};
     this.v = { life: q('.av-life'), stam: q('.av-stam'), exp: q('.av-exp'), face: q('.av-face'), dots: q('.av-dots') };
-    for (const k of ['spec', 'skill', 'ult', 'dodge', 'potion']) this.v[k] = q(`[data-k=${k}]`);
+    for (const k of SLOTS_ON) this.v[k] = q(`[data-k=${k}]`);
     return this.v;
   }
 
@@ -285,7 +299,7 @@ export class AdventureUI {
     const w = this.c.stats.weapon,
       learn = level === SKILL_LEVEL ? [w.skill, 'hook', 'k'] : level === ULT_LEVEL ? [w.ult, 'scan', 'u'] : null;
     const extra = learn ? `<div class="lvl-new"><i>${skillIcon(`${this.c.hero.gear.weapon.w}_${learn[2]}`)}</i><div><b>${learn[0].name}</b> <span class="key">${this.key(learn[1])}</span><small>${learn[0].desc}</small></div></div>` : '';
-    this.big(`<div class="lvl"><small>Level aufgestiegen</small><b>${level}</b><span>Mehr Leben, mehr Schaden</span>${extra}</div>`, extra ? 5000 : 3200);
+    this.big(`<div class="lvl"><small>Level aufgestiegen</small><b>${level}</b><span>Mehr Leben, mehr Schaden</span><span class="lvl-pt">★ 1 Fähigkeitspunkt <span class="key">${this.key('finds')}</span></span>${extra}</div>`, extra ? 5000 : 3200);
   }
 
   /** Schriftzug oben: Ankunft in einer Siedlung, Welle, Sieg */
@@ -342,7 +356,13 @@ export class AdventureUI {
 
   // ------------------------------------------------------------------ Heldenfenster
 
+  /** erlernbare Fähigkeit mit den Verbesserungen des Helden; noch nicht gelernt: ihre Grundwerte */
+  featOf(kind, key) {
+    return talentsOf(this.c.hero, kind).moves.find((q) => q?.key === key) || FEATS[key];
+  }
+
   open(tab = 'gear') {
+    this.talents.reset();
     const g = this.g,
       ps = g.playerState,
       send = (msg) => g.net.sendToHost(msg);
@@ -355,6 +375,7 @@ export class AdventureUI {
       title: () => 'Held',
       tabs: [
         { key: 'gear', label: 'Ausrüstung', icon: '🛡️' },
+        { key: 'skills', label: 'Fähigkeiten', icon: '✨' },
         { key: 'pack', label: 'Rucksack', icon: '🎒' },
         { key: 'quests', label: 'Aufträge', icon: '📜' },
         { key: 'story', label: 'Geschichte', icon: '📖' },
@@ -362,10 +383,10 @@ export class AdventureUI {
       ],
       tab,
       live: true,
-      render: (t) => (t === 'quests' ? this.c.town.ui.listHtml() : t === 'story' ? this.c.town.ui.storyHtml() : t === 'pets' ? this.c.town.ui.petsHtml() : t === 'pack' ? this.packHtml() : this.gearHtml()),
+      render: (t) => (t === 'skills' ? this.talents.html() : t === 'quests' ? this.c.town.ui.listHtml() : t === 'story' ? this.c.town.ui.storyHtml() : t === 'pets' ? this.c.town.ui.petsHtml() : t === 'pack' ? this.packHtml() : this.gearHtml()),
       footer: () => this.footHtml(),
       onKey: (code) => {
-        if (['KeyK', 'KeyI', 'KeyJ', 'Tab'].includes(code)) g.ui.closePanel();
+        if (['KeyK', 'KeyI', 'KeyJ', 'KeyL', 'Tab'].includes(code)) g.ui.closePanel();
       },
       // Rucksack: Maus über einem Gegenstand + Ziffer legt ihn auf diese Taste
       onDigit: (i) => {
@@ -400,6 +421,7 @@ export class AdventureUI {
           g.ui.refresh();
         },
         off: (slot) => this.takeOff(slot),
+        ...this.talents.actions(),
         turn: (d) => this.stage?.turn((this.stage.goal ?? this.stage.yaw) - d * (Math.PI / 4)),
         hotsel: (i) => {
           g.selectSlot(+i);

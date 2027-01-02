@@ -18,6 +18,8 @@ import { BEASTS, TEMPERS, TURN_AT } from './Beasts.js';
 import { SPECIES, bodySize } from '../world/Animals.js';
 import { AnimalBody } from '../world/AnimalBody.js';
 import { SMITH_MAX } from './Quests.js';
+import { forget, learn, resetPrice } from './Talents.js';
+import { FEAT_RUN, burstMark, chill, nearest, parry } from './Feats.js';
 import { GEMS, GEM_BURN, GEM_COLD, GEM_DROP, GEM_LEECH, gemCost, gemOutCost, gemPower, gemsIn, rollGem } from './Extras.js';
 
 const PER_PLAYER = 7, // so viele Monster um einen Spieler
@@ -30,7 +32,10 @@ const PER_PLAYER = 7, // so viele Monster um einen Spieler
   LEASH = 48, // so weit läuft ein Monster seinem Platz davon
   HERD = { max: 12, near: 100, dist: [58, 88], first: [26, 70], drop: 125, group: 5 }, // Tiere um jeden Spieler; first: gleich nach dem Betreten
   ANGRY = 14, // so lange bleibt ein geschlagenes Tier wütend (s)
-  RATE = 0.1; // Abstand der Nachrichten (s)
+  RATE = 0.1, // Abstand der Nachrichten (s)
+  WILL = { every: 120, hp: 0.2, safe: 2.5 }, // Letzter Wille: höchstens so oft (s), Leben danach, so lange unverwundbar (s)
+  QUICK = 0.15, // Jägerblick: so viel kürzer werden die Abklingzeiten je Kopftreffer (s)
+  SPLIT = { range: 5.5, dmg: 0.6 }; // Funkenflug: so weit springt ein Funke über, Anteil des Schadens
 /** Laub hält große Monster nicht auf, sie schieben sich mit dem Oberkörper hindurch */
 const LEAF = new Set(BLOCKS.filter((b) => b?.key?.startsWith('leaves')).map((b) => b.id)),
   EYE = 2.3; // höchstens so weit oben liegt der Blick, sonst sähen Riesen im Wald nichts
@@ -69,7 +74,7 @@ export class AdventureHost {
     const H = this.state.heroes;
     const h = (H[pl.profileId] ||= newHero());
     if (!pl.adv) {
-      pl.adv = { stamina: STAMINA.max, hitAt: -99, atkAt: -99, specAt: -99, safeTo: 3, downTo: -99, rescue: null, dodgeAt: -99, potionAt: -99, dead: h.hp <= 0, combo: 0, counter: -99, dots: {}, skillAt: -99, ultAt: -99, cry: -99, dance: -99, storm: -99, town: null, crypt: null };
+      pl.adv = { guard: -99, guardDmg: 0, guardAt: -99, hide: -99, first: 1, featAt: [-99, -99], willAt: -999, stamina: STAMINA.max, hitAt: -99, atkAt: -99, specAt: -99, safeTo: 3, downTo: -99, rescue: null, dodgeAt: -99, potionAt: -99, dead: h.hp <= 0, combo: 0, counter: -99, dots: {}, skillAt: -99, ultAt: -99, cry: -99, dance: -99, storm: -99, town: null, crypt: null };
       pl.adv.safeTo = this.time + 3;
     }
     return h;
@@ -124,16 +129,24 @@ export class AdventureHost {
       } else this.fx.push(['miss', pl.id]);
       return;
     }
+    if (a.guard > this.time && parry(this, pl, from)) return;
     const st = heroStats(h);
     if (this.rnd() * 100 < st.dodge) return void this.fx.push(['miss', pl.id]);
-    const dmg = Math.max(1, Math.round(raw * soak(st, level) * (0.9 + this.rnd() * 0.2) * (a.cry > this.time ? 1 - CRY.soak : 1)));
+    const dmg = Math.max(1, Math.round(raw * soak(st, level) * (0.9 + this.rnd() * 0.2) * (a.cry > this.time ? 1 - CRY.soak : 1) * (1 - (st.tal.soak || 0) / 100)));
     h.hp = Math.max(0, h.hp - dmg);
+    if (!h.hp && st.tal.will && this.time - a.willAt > WILL.every) {
+      // Letzter Wille
+      a.willAt = this.time;
+      a.safeTo = this.time + WILL.safe;
+      h.hp = Math.ceil(st.maxHp * WILL.hp);
+      this.fx.push(['will', pl.id]);
+    }
     a.hitAt = this.time;
     this.fx.push(['hurt', pl.id, dmg, r2(from.x), r2(from.z)]);
     if (from.dot && this.rnd() < from.dot.chance) a.dots[from.dot.k] = { dmg: dmg * from.dot.dmg, n: from.dot.n, t: 1 };
     if (h.hp <= 0) {
       a.dots = {};
-      Object.assign(a, { cry: -99, dance: -99, storm: -99 });
+      Object.assign(a, { cry: -99, dance: -99, storm: -99, guard: -99, hide: -99 });
       h.deaths++;
       a.dead = true;
       a.rescue = null;
@@ -155,7 +168,7 @@ export class AdventureHost {
         if ((d.t -= dt) > 0) continue;
         d.t += 1;
         if (h.hp > 1) {
-          const n = Math.min(Math.ceil(h.hp) - 1, Math.max(1, Math.round(d.dmg)));
+          const n = Math.min(Math.ceil(h.hp) - 1, Math.max(1, Math.round(d.dmg * (1 - (heroStats(h).tal.purge || 0) / 100))));
           h.hp -= n;
           if (n > 0) this.fx.push(['dot', pl.id, n, k]);
         }
@@ -503,11 +516,21 @@ export class AdventureHost {
     return MOBS[m.k].speed * (m.cold > this.time ? m.coldK : 1);
   }
 
+  /** ohne die, die gerade im Rauch stehen */
+  visible(players) {
+    return players.some((p) => p.adv?.hide > this.time) ? players.filter((p) => !(p.adv?.hide > this.time)) : players;
+  }
   think(m, dt, players) {
     const def = MOBS[m.k],
       B = bodyOf(m);
     if (m.raid) players = this.towns.foesOf(m, players);
     else if (m.ambush) players = this.towns.escorts.foes(players);
+    if (m.mark && this.time > m.mark.to) {
+      burstMark(this, m);
+      if (!this.mobs.has(m.id)) return;
+    }
+    // Rauchbombe: Nur Endgegner lassen sich nicht täuschen
+    if (m.e < 2) players = this.visible(players);
     // Rückstoß
     if (Math.abs(m.vx) + Math.abs(m.vz) > 0.3) {
       this.step(m, m.vx, m.vz, Math.min(0.45, Math.hypot(m.vx, m.vz) * dt));
@@ -526,6 +549,17 @@ export class AdventureHost {
     const tame = def.temper && def.temper !== 'wild';
     if (tame && this.graze(m, dt, players)) return;
     let pl = m.target && players.find((p) => p.id === m.target);
+    // im Rauch aus den Augen verloren: Es steht ratlos da und erholt sich nicht; danach sucht es weiter
+    if (!pl && m.lostBy) {
+      if (this.time < m.lostTo) {
+        m.target = null;
+        m.s = 'idle';
+        return;
+      }
+      pl = players.find((p) => p.id === m.lostBy && Math.hypot(p.p[0] - m.x, p.p[2] - m.z) < 16);
+      m.target = pl ? pl.id : null;
+      m.lostBy = null;
+    }
     if (!pl) {
       m.target = null;
       // friedliche und ausgeglichene Tiere suchen sich keine Gegner
@@ -966,22 +1000,36 @@ export class AdventureHost {
   // ------------------------------------------------------------------ Kampf
 
   /** factor: Vielfaches des Heldenschadens (Waffe bzw. Fähigkeit) */
-  strike(pl, m, factor, { push = 0, stun = 0, dir = null, crit = true, breaks = false, dot = null, back = false, poise = 1 } = {}) {
+  strike(pl, m, factor, { push = 0, stun = 0, dir = null, crit = true, breaks = false, dot = null, back = false, poise = 1, cold = 0 } = {}) {
     const h = this.hero(pl),
-      st = heroStats(h);
+      st = heroStats(h),
+      T = st.tal;
     const ctr = pl.adv.counter > this.time;
     if (ctr) {
       pl.adv.counter = -99;
-      factor *= COUNTER.dmg;
+      factor *= COUNTER.dmg * (1 + (T.counter || 0) / 100);
     }
     // ein taumelnder Gegner ist offen
     const open = m.broken > this.time,
       dance = pl.adv.dance > this.time;
     if (open) factor *= POISE.more;
     // Dolch in den Rücken
-    if (back && dir && Math.cos(Math.atan2(dir[0], dir[1]) - m.yaw) > 0.5) factor *= 2;
-    const c = ctr || dance || (crit && this.rnd() * 100 < st.crit);
-    const n = Math.max(1, Math.round((st.min + this.rnd() * (st.max - st.min)) * factor * (c ? 2 : 1)));
+    if (back && dir && Math.cos(Math.atan2(dir[0], dir[1]) - m.yaw) > 0.5) factor *= 2 + (T.back || 0) / 100;
+    // gelernte Boni
+    if (T.boss && m.e) factor *= 1 + T.boss / 100;
+    if (T.open && (open || m.stun > 0)) factor *= 1 + T.open / 100;
+    if (T.top && st.kind === 'heavy' && h.hp < st.maxHp / 2) factor *= 1.25;
+    if (pl.adv.cry > this.time) factor *= 1 + (st.weapon.skill.might || 0);
+    const hid = pl.adv.hide > this.time;
+    if (hid) {
+      // der erste Treffer aus dem Rauch
+      pl.adv.hide = -99;
+      factor *= pl.adv.first;
+    }
+    if (m.mark?.pl === pl) factor *= 1 + m.mark.more;
+    const c = ctr || dance || hid || (crit && this.rnd() * 100 < st.crit);
+    const n = Math.max(1, Math.round((st.min + this.rnd() * (st.max - st.min)) * factor * (c ? 2 + (T.critDmg || 0) / 100 : 1)));
+    if (m.mark?.pl === pl) m.mark.sum += n;
     m.hate[pl.id] = (m.hate[pl.id] || 0) + n;
     m.home = false;
     // wer am meisten Schaden macht, zieht das Monster auf sich
@@ -1003,6 +1051,7 @@ export class AdventureHost {
       m.stun = Math.max(m.stun, 0.35);
     }
     if (dot && this.rnd() < dot.chance) m.dot = { k: dot.k, dmg: n * dot.dmg, n: dot.n, t: 1, pl };
+    if (cold) chill(this, m, cold);
     // Edelstein in der Waffe
     const gem = h.gear.weapon.g?.k,
       power = gemPower(h.gear.weapon, gem);
@@ -1019,6 +1068,7 @@ export class AdventureHost {
     }
     this.fx.push(['hit', m.id, n, c ? 1 : 0, pl.id, open ? 1 : 0]);
     this.wound(m, n, null);
+    if (!this.mobs.has(m.id)) this.onKill(pl, st);
     if (m.e && !open && this.mobs.has(m.id)) this.shake(m, st.every * st.weapon.stagger * poise + (ctr ? POISE.counter : 0));
   }
   /** Getroffen: Es ruft die übrigen in Sichtweite herbei und stürmt auf Schützen los, sonst ließe sich eine Gruppe gefahrlos einzeln abschießen */
@@ -1051,6 +1101,21 @@ export class AdventureHost {
     this.zones = this.zones.filter((z) => z.by !== m);
     this.fx.push(['break', m.id]);
   }
+  /** Talente, die beim Besiegen wirken */
+  onKill(pl, st) {
+    const h = this.hero(pl),
+      a = pl.adv,
+      T = st.tal;
+    if (T.flow) a.stamina = Math.min(STAMINA.max, a.stamina + T.flow);
+    if (T.drain && h.hp > 0 && h.hp < st.maxHp) {
+      h.hp = Math.min(st.maxHp, h.hp + (st.maxHp * T.drain) / 100);
+      a.dirty = true;
+    }
+    if (T.top && st.kind === 'dagger') {
+      a.specAt = -99;
+      this.say(pl, { t: 'heroQuick', k: 'spec' });
+    }
+  }
   /** Leben abziehen; pl/kind nur bei Gift und Feuer (zeigt eine eigene Zahl) */
   wound(m, n, pl, kind = null) {
     if (!this.mobs.has(m.id)) return;
@@ -1064,6 +1129,7 @@ export class AdventureHost {
 
   slay(m) {
     this.mobs.delete(m.id);
+    if (m.mark) burstMark(this, m);
     this.fx.push(['die', m.id]);
     const team = this.party().filter((pl) => m.hate[pl.id] || Math.hypot(pl.p[0] - m.x, pl.p[2] - m.z) < 45);
     this.towns.slain(m, team);
@@ -1111,11 +1177,11 @@ export class AdventureHost {
    * Nahkampf im Kegel vor dem Spieler: Der Gegner in der Mitte bekommt den vollen Schlag. cleave { n, k }: so viele weitere mit
    * diesem Anteil (ohne: alle zu CLEAVE); all: jeder voll
    */
-  melee(pl, look, range, arc, dmg, { cleave = null, all = false, ...o } = {}) {
+  melee(pl, look, range, arc, dmg, { cleave = null, all = false, once = null, ...o } = {}) {
     const [px, py, pz] = pl.p,
       found = [];
     for (const m of [...this.mobs.values()]) {
-      if (!this.mobs.has(m.id)) continue;
+      if (!this.mobs.has(m.id) || once?.has(m.id)) continue;
       const b = bodyOf(m),
         { dx, dz, d } = toBody(m, b, px, pz);
       if (d - b.r > range || m.y - py > 2.6 || py - m.y > b.h + 1) continue;
@@ -1127,6 +1193,7 @@ export class AdventureHost {
     found.sort((p, q) => p.rank - q.rank);
     const hits = cleave ? found.slice(0, 1 + cleave.n) : found;
     hits.forEach(({ m, dir }, i) => {
+      once?.add(m.id);
       if (!i || all) return this.strike(pl, m, dmg, { ...o, dir });
       // gestreift: weniger Schaden, bei normalen Schlägen auch kein Stoß und keine Wirkung
       const k = cleave ? cleave.k : CLEAVE;
@@ -1147,19 +1214,22 @@ export class AdventureHost {
   }
 
   /** Explosion eines Helden: trifft alle Monster im Umkreis, das nächste voll */
-  blast(pl, x, y, z, r, dmg, o = {}, kind = 'fire') {
+  blast(pl, x, y, z, r, dmg, { once = null, ...o } = {}, kind = 'fire') {
     this.fx.push(['blast', r2(x), r2(y), r2(z), r, kind]);
     const found = [];
     for (const m of this.mobs.values()) {
       const b = bodyOf(m),
         { dx, dz, d } = toBody(m, b, x, z);
-      if (d > r + b.r || y < m.y - 2.5 || y > m.y + b.h + 2.5) continue;
+      if (d > r + b.r || y < m.y - 2.5 || y > m.y + b.h + 2.5 || once?.has(m.id)) continue;
       // nicht durch Wände
       if (d > 1 && !this.open(x, y + 0.6, z, m, b)) continue;
       found.push({ m, d, dir: d > 0.1 ? [dx / d, dz / d] : [0, 1] });
     }
     found.sort((p, q) => p.d - q.d);
-    found.forEach(({ m, dir }, i) => this.strike(pl, m, dmg * (i ? CLEAVE : 1), { ...o, dir }));
+    found.forEach(({ m, dir }, i) => {
+      once?.add(m.id);
+      this.strike(pl, m, dmg * (i ? CLEAVE : 1), { ...o, dir });
+    });
   }
   /** Stelle am Boden, auf die ein Held zielt: der erste Gegner oder Block in Blickrichtung, höchstens range Meter weit */
   spot(pl, f, range) {
@@ -1230,7 +1300,7 @@ export class AdventureHost {
               // Welle: geht durch alle hindurch, trifft jeden einmal
               if (s.hits.has(m.id)) continue;
               s.hits.add(m.id);
-              this.strike(s.pl, m, s.dmg * (s.hits.size > 1 ? CLEAVE : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], poise: s.poise });
+              this.strike(s.pl, m, s.dmg * (s.hits.size > 1 ? s.keep || CLEAVE : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], poise: s.poise });
               continue;
             }
             if (s.boom) {
@@ -1245,8 +1315,9 @@ export class AdventureHost {
               if (n > 2) break;
             }
             const head = s.head && s.y > m.y + b.h * 0.74;
-            this.strike(s.pl, m, s.dmg * (head ? s.head : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], dot: s.dot, poise: s.poise });
-            if (head) this.fx.push(['head', s.pl.id]);
+            this.strike(s.pl, m, s.dmg * (head ? s.head : 1), { push: s.push, dir: [s.vx / speed, s.vz / speed], dot: s.dot, poise: s.poise, cold: s.cold });
+            if (head) this.onHead(s.pl);
+            if (s.split && this.rnd() * 100 < s.split) this.leapSpark(s, m);
             break;
           }
       }
@@ -1256,6 +1327,25 @@ export class AdventureHost {
         if (s.boom) this.blast(s.pl, s.x - (s.vx / speed) * 0.4, s.y - (s.vy / speed) * 0.4, s.z - (s.vz / speed) * 0.4, s.boom, s.dmg, { push: 4, poise: s.poise, dot: s.dot });
       }
     }
+  }
+
+  /** Kopftreffer; mit „Jägerblick“ werden alle Abklingzeiten kürzer */
+  onHead(pl) {
+    this.fx.push(['head', pl.id]);
+    const st = heroStats(this.hero(pl));
+    if (!st.tal.top || st.kind !== 'bow') return;
+    const a = pl.adv;
+    a.specAt -= QUICK;
+    a.skillAt -= QUICK;
+    this.say(pl, { t: 'heroQuick', s: QUICK });
+  }
+  /** Funkenflug: Der Treffer springt auf den nächsten Gegner über */
+  leapSpark(s, m) {
+    const o = nearest(this, m, SPLIT.range);
+    if (!o) return;
+    const at = (q) => [q.x, q.y + bodyOf(q).h * 0.6, q.z].map(r2);
+    this.fx.push(['bolt', ...at(m), ...at(o), 1]);
+    this.strike(s.pl, o, s.dmg * SPLIT.dmg, { dot: s.dot, poise: 0.5 });
   }
 
   /** Blickrichtung aus einer Nachricht (Einheitsvektor) oder null */
@@ -1284,10 +1374,15 @@ export class AdventureHost {
     // Folge: zählt nur, solange man im Takt bleibt
     a.combo = this.time - a.atkAt < st.every * COMBO.window ? (a.combo % COMBO.n) + 1 : 1;
     a.atkAt = this.time;
-    const end = st.weapon === WEAPONS.sword && a.combo === COMBO.n;
+    const end = st.kind === 'sword' && a.combo === COMBO.n,
+      T = st.tal;
     this.fx.push(['swing', pl.id, end ? 1 : 0]);
-    if (st.weapon.shot) this.fire(pl, f, 0, st.weapon.dmg, st.weapon);
-    else this.melee(pl, f.yaw, st.weapon.range + (end ? COMBO.range : 0), st.weapon.arc + (end ? COMBO.arc : 0), st.weapon.dmg * (end ? COMBO.dmg : 1), { push: st.weapon.push * (end ? COMBO.push : 1), breaks: st.weapon.breaks || end, dot: st.weapon.dot, back: st.weapon === WEAPONS.dagger, cleave: end ? COMBO.cleave : st.weapon.cleave || { n: 0 } });
+    if (st.weapon.shot) {
+      this.fire(pl, f, 0, st.weapon.dmg, st.weapon, { split: T.split });
+      if (T.twin && this.rnd() * 100 < T.twin) this.fire(pl, f, 0.035, st.weapon.dmg, st.weapon);
+    } else this.melee(pl, f.yaw, st.weapon.range + (end ? COMBO.range : 0), st.weapon.arc + (end ? COMBO.arc : 0), st.weapon.dmg * (end ? COMBO.dmg * (1 + (T.third || 0) / 100) : 1), { push: st.weapon.push * (end ? COMBO.push : 1), breaks: st.weapon.breaks || end, dot: st.weapon.dot, back: st.weapon === WEAPONS.dagger, cleave: end ? COMBO.cleave : st.weapon.cleave || { n: 0 } });
+    // Schwertmeister: eine kleine Woge läuft dem dritten Schlag voraus
+    if (end && T.top) this.fire(pl, { yaw: f.yaw, x: Math.sin(f.yaw), y: 0, z: Math.cos(f.yaw) }, 0, 0.5, st.weapon, { kind: 'wave', range: 7, wide: 1, tall: 1.2, low: 0.3, fast: 19, hits: new Set(), push: 2, poise: 0.5 });
   }
 
   onSpecial(pl, msg) {
@@ -1323,7 +1418,7 @@ export class AdventureHost {
     // die Welle läuft flach über den Boden, egal wie steil man schaut
     if (sk.wave) this.fire(pl, { yaw: f.yaw, x: Math.sin(f.yaw), y: 0, z: Math.cos(f.yaw) }, 0, sk.dmg, w, { kind: 'wave', range: sk.wave.range, wide: 1.3, tall: 1.2, low: 0.3, hits: new Set(), poise: 2.5, push: 4, fast: sk.wave.speed });
     else if (sk.cry) {
-      a.cry = this.time + CRY.time;
+      a.cry = this.time + CRY.time + (sk.more || 0);
       for (const m of this.mobs.values()) {
         if (Math.hypot(m.x - pl.p[0], m.z - pl.p[2]) > sk.cry || Math.abs(m.y - pl.p[1]) > 5 || (m.crypt && a.crypt?.key !== m.crypt)) continue;
         // wer noch nichts getan hat, hört nur einen lauten Schrei
@@ -1358,7 +1453,7 @@ export class AdventureHost {
         this.melee(pl, pl.yaw || 0, u.storm.range, Math.PI, u.storm.dmg, { push: 0.6, all: true });
       });
     } else if (u.quake) this.melee(pl, f.yaw, u.quake.range, Math.PI, u.quake.dmg, { push: u.quake.push, stun: u.quake.stun, poise: 4, all: true });
-    else if (u.dance) a.dance = this.time + DANCE.time;
+    else if (u.dance) a.dance = this.time + DANCE.time + (u.more || 0);
     else if (u.volley) this.task(pl, u.volley, () => {
       // folgt dem Blick des Schützen
       const g = this.aim({ yaw: pl.yaw ?? f.yaw, pitch: pl.pitch ?? msg.pitch }) || f;
@@ -1369,7 +1464,62 @@ export class AdventureHost {
         k = u.meteor;
       this.fx.push(['area', r2(s.x), r2(s.y), r2(s.z), k.r, k.wait, 'meteor']);
       this.task(pl, k, () => this.blast(pl, s.x, s.y + 0.4, s.z, k.r, k.dmg, { push: 9, stun: 1.5, poise: 8, dot: { ...w.dot, chance: 1 } }, 'meteor'));
+      if (heroStats(h).tal.top) this.shower(pl, s, k.wait, w);
     }
+  }
+  /** Meteorschauer: drei kleinere Einschläge rund um den großen */
+  shower(pl, s, wait, w) {
+    const turn = this.rnd() * 6.283;
+    let i = 0;
+    this.task(pl, { wait: wait - 0.1, n: 3, every: 0.28 }, () => {
+      const a = turn + i++ * 2.094,
+        x = s.x + Math.sin(a) * 3.2,
+        z = s.z + Math.cos(a) * 3.2,
+        y = this.floor(x, z, s.y, 1, 2, 4) ?? s.y;
+      this.fx.push(['area', r2(x), r2(y), r2(z), 2.6, 0.7, 'meteor']);
+      this.task(pl, { wait: 0.7 }, () => this.blast(pl, x, y + 0.4, z, 2.6, 1.1, { push: 4, poise: 2, dot: { ...w.dot, chance: 1 } }, 'meteor'));
+    });
+  }
+
+  /** Erlernte Fähigkeit (Talents.js); msg.i: erste oder zweite der Waffe */
+  onFeat(pl, msg) {
+    const h = this.hero(pl),
+      a = pl.adv,
+      f = this.aim(msg),
+      i = msg.i === 1 ? 1 : 0,
+      st = heroStats(h),
+      q = st.moves[i];
+    if (!q || !f || h.hp <= 0 || this.time - a.featAt[i] < q.cd * 0.95 || a.stamina < q.cost - 3) return;
+    // ohne Ziel verpufft nichts: Der Spieler behält Ausdauer und Abklingzeit
+    if (FEAT_RUN[q.key](this, pl, f, q, st) === false) return void this.say(pl, { t: 'heroQuick', k: 'feat', i, cost: q.cost });
+    a.featAt[i] = this.time;
+    a.stamina = Math.max(0, a.stamina - q.cost);
+    this.fx.push(['feat', pl.id, q.key]);
+  }
+
+  /** Punkt in den Fähigkeitenbaum stecken bzw. einen Baum zurücksetzen */
+  onLearn(pl, msg) {
+    const h = this.hero(pl),
+      t = learn(h, String(msg.k), String(msg.id));
+    if (!t) return;
+    const was = heroStats(h).maxHp;
+    h.talents = t;
+    if (h.hp > 0) h.hp = Math.min(heroStats(h).maxHp, h.hp + Math.max(0, heroStats(h).maxHp - was));
+    this.send(pl);
+  }
+  onForget(pl, msg) {
+    const h = this.hero(pl),
+      a = pl.adv,
+      t = forget(h, String(msg.k)),
+      price = resetPrice(h.level);
+    if (!t) return;
+    if (this.time - Math.max(a.hitAt, a.atkAt) < 5) return this.host.fail(pl.id, 'Mitten im Kampf kannst du nicht umlernen.');
+    if (h.gold < price) return this.host.fail(pl.id, `Umlernen kostet ${price} Gold.`);
+    h.gold -= price;
+    h.talents = t;
+    Object.assign(a, { guard: -99, hide: -99 });
+    h.hp = Math.min(h.hp, heroStats(h).maxHp);
+    this.send(pl);
   }
 
   heal(pl, n) {
@@ -1384,9 +1534,10 @@ export class AdventureHost {
   onDodge(pl) {
     const h = this.hero(pl),
       a = pl.adv;
-    if (h.hp <= 0 || this.time - a.dodgeAt < DODGE.cd * 0.9 || a.stamina < DODGE.cost - 3) return;
+    const cost = DODGE.cost - (heroStats(h).tal.roll || 0);
+    if (h.hp <= 0 || this.time - a.dodgeAt < DODGE.cd * 0.9 || a.stamina < cost - 3) return;
     a.dodgeAt = this.time;
-    a.stamina = Math.max(0, a.stamina - DODGE.cost);
+    a.stamina = Math.max(0, a.stamina - cost);
     a.tired = this.time + DODGE.rest;
     a.safeTo = Math.max(a.safeTo, this.time + DODGE.safe);
   }
@@ -1397,7 +1548,8 @@ export class AdventureHost {
     if (h.hp <= 0 || h.potions < 1 || h.hp >= heroStats(h).maxHp || this.time - a.potionAt < POTION.cd * 0.95) return;
     a.potionAt = this.time;
     h.potions--;
-    this.heal(pl, heroStats(h).maxHp * POTION.heal);
+    const st = heroStats(h);
+    this.heal(pl, st.maxHp * POTION.heal * (1 + (st.tal.potion || 0) / 100));
   }
 
   /** Ausrüsten: aus der Tasche anlegen, das alte Stück wandert zurück */
@@ -1575,6 +1727,15 @@ export class AdventureHost {
       case 'hUlt':
         this.onUlt(pl, msg);
         return true;
+      case 'hFeat':
+        this.onFeat(pl, msg);
+        return true;
+      case 'hLearn':
+        this.onLearn(pl, msg);
+        return true;
+      case 'hForget':
+        this.onForget(pl, msg);
+        return true;
       case 'hDodge':
         this.onDodge(pl);
         return true;
@@ -1675,7 +1836,7 @@ export class AdventureHost {
     if (this.fx.length) this.host.net.broadcast({ t: 'advFx', l: this.fx.splice(0) }, { includeLocal: true });
     const party = all.map((p) => {
       const h = this.hero(p);
-      return [p.id, Math.ceil(h.hp), heroStats(h).maxHp, h.level, Math.round(p.adv.stamina), h.pet || 0, [...Object.keys(p.adv.dots), ...['cry', 'dance'].filter((k) => p.adv[k] > this.time)].join(), p.adv.counter > this.time ? 1 : 0, h.hp > 0 ? 0 : Math.max(0, Math.ceil(p.adv.downTo - this.time)) || 0];
+      return [p.id, Math.ceil(h.hp), heroStats(h).maxHp, h.level, Math.round(p.adv.stamina), h.pet || 0, [...Object.keys(p.adv.dots), ...['cry', 'dance', 'guard', 'hide'].filter((k) => p.adv[k] > this.time)].join(), p.adv.counter > this.time ? 1 : 0, h.hp > 0 ? 0 : Math.max(0, Math.ceil(p.adv.downTo - this.time)) || 0];
     });
     for (const pl of all) {
       const l = [];
