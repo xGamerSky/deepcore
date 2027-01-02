@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.document ??= { getElementById: () => null, documentElement: {}, body: null };
 const { Tutorial, ADV_STEPS } = await import('../src/ui/Tutorial.js');
+const { treeMax } = await import('../src/adventure/Talents.js');
 const R = await import('../src/adventure/Rules.js');
 const { ACTION_BY_ID } = await import('../src/core/KeyBindings.js');
 const { tr, setLanguage } = await import('../src/core/i18n.js');
@@ -47,7 +48,7 @@ test('Einführung startet für neue Helden, hakt sich selbst ab und kommt nicht 
   assert.equal(ADV_STEPS[s.t.step].id, 'dodge');
   s.g.adventure.dodgeAt = s.g.adventure.time;
   s.run(1);
-  s.run(40);
+  s.run(60);
   assert.ok(!s.t.active);
   assert.equal(s.settings.tutorialAdv, 'done');
   assert.equal(s.settings.tutorial, undefined, 'die Einführung im Bergbau bleibt unberührt');
@@ -97,7 +98,8 @@ test('Normale Monster bleiben auf jedem Level ein Gegner: weder ein Schlag noch 
     }
     for (const k of R.MONSTERS) {
       if (R.MOBS[k].from > l || R.MOBS[k].from < l / 2 - 5) continue;
-      const need = R.mobHp(k, l) / dmg,
+      // mit den Talenten, die man auf diesem Level haben kann (siehe adventure-leveling.test.mjs)
+      const need = R.mobHp(k, l) / (dmg * (1 + 0.55 * Math.min(1, (l - 1) / treeMax('sword')))),
         part = (R.mobDmg(k, l) * R.soak(st, l)) / hp;
       assert.ok(need > 1.8 && need < 18, `${k} ${l}: ${need.toFixed(1)} Schläge`);
       // große, langsame Gegner holen lange sichtbar aus und dürfen härter treffen

@@ -1,5 +1,24 @@
 Neue Version von DEEPCORE. Installation: DEEPCORE-Setup.exe herunterladen und doppelklicken. Installierte Spiele aktualisieren sich beim nächsten Start automatisch.
 
+**Neu in der nächsten Version**
+
+Alles hier betrifft den Abenteuermodus.
+
+- **Fähigkeitenbaum:** Jedes Level bringt einen Punkt, auch rückwirkend. Mit [L] öffnet ihr sechs Bäume: einen für euren Helden und einen für jede Waffe. Jede Waffe bekommt dazu zwei neue Fähigkeiten auf [G] und [V], zum Beispiel Sturmangriff, Erdspalte, Rauchbombe, Frostpfeile oder Kettenblitz. Umlernen geht jederzeit gegen Gold
+- **Waffen als echte 3D-Modelle:** Alle 40 Waffen in der Hand sind neu gebaut, mit geschliffenen Klingen, Gravuren, gewickelten Griffen und geschliffenen Edelsteinen. Keine groben Pixel und keine gemalten Flammen mehr. Auch bei euren Mitspielern
+- **Geschichte bis Level 80:** Aus 16 Kapiteln werden 36, vom ersten bis zum höchsten Level. Wer schon weiter ist, macht an der passenden Stelle weiter. Im Auftragsfenster [J] könnt ihr die Geschichte nachlesen
+- **Immer wissen, wohin:** Ein Zeichen im Bild zeigt euer nächstes Ziel samt Entfernung, in Dungeons führen Pfeile am Boden den Fußweg entlang. Darunter steht genau, was gerade zu tun ist. [N] wechselt zwischen euren Aufträgen
+- **Kleine Karte:** Oben rechts seht ihr die Umgebung, im Dungeon die Räume, die ihr schon kennt
+- **Jeder Dungeon ist anders:** Alle 17 Arten haben einen eigenen Grundriss statt der immer gleichen Raumfolge. Die Dekokisten, die man nicht öffnen konnte, sind weg
+- **Verzweigte Bergwerke:** Unter dem Förderturm liegen zwei oder drei Ebenen aus Stollen, Rampen und Kammern, mit nachwachsenden Erzadern, eigenen Monstern und einem Endgegner ganz unten. Es gibt sie in vier Arten und nur in neuen Welten
+- **22 neue Monster:** Jedes Biom hat jetzt eigene Bewohner, dazu kommen die Wesen der Bergwerke
+- **Aufträge schließen richtig ab:** Nach dem Pilzdungeon geht es mit dem nächsten Kapitel weiter, und niemand muss einen Auftrag doppelt machen
+- **Meteor:** Der Lichtstrahl verschwindet nach dem Einschlag wieder
+- **Ruhigerer Himmel:** Die Wolken ziehen deutlich langsamer, in allen Welten
+- **Stärkere Gegner auf hohen Leveln:** Sie halten mehr aus, passend zu euren neuen Fähigkeiten
+- **Eure Welten bleiben:** In bestehenden Abenteuerwelten werden nur die Dungeons unter der Erde neu gebaut, Oberfläche und Siedlungen ändern sich nicht
+- Alle Mitspieler brauchen dieselbe Version, um zusammen zu spielen
+
 **Neu in 0.18.1 – Sicher vom Reittier**
 
 - **Heimreise vom Reittier:** Wer auf der Wanderinsel oder einem Säulenwandler sitzt und mit [H] heimreist oder sich zu einem Mitspieler teleportiert, kommt jetzt auch wirklich dort an

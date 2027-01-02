@@ -92,9 +92,15 @@ export const ADV_STEPS = [
     done: (t) => t.stepTime > 16,
   },
   {
+    id: 'way',
+    title: 'Dein Weg',
+    text: 'Das Zeichen im Bild führt dich zum nächsten Ziel, {path} wechselt den Auftrag. {achievements} zeigt alle Aufträge und die Geschichte.',
+    done: (t) => t.seen.quests || t.stepTime > 18,
+  },
+  {
     id: 'end',
     title: 'Dein Abenteuer beginnt',
-    text: 'Ein <b>?</b> im Kompass führt zurück zu deinem Lohn. {map} zeigt die Karte, <span class="key">F1</span> alle Tasten.',
+    text: 'Jedes Level bringt einen Punkt für deine Fähigkeiten, {finds} öffnet den Baum. {map} zeigt die Karte, <span class="key">F1</span> alle Tasten.',
     done: (t) => t.stepTime > 14,
   },
 ];

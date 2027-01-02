@@ -145,7 +145,12 @@ trinkt einen Heiltrank. Früchte, Pilze und Fleisch hebst du mit|drinks a healin
 auf und kochst sie am Lagerfeuer.|and cook them at a campfire.
 Dein Abenteuer beginnt|Your adventure begins
 Ein|A
-im Kompass führt zurück zu deinem Lohn.|on the compass leads back to your reward.
+Dein Weg|Your way
+Das Zeichen im Bild führt dich zum nächsten Ziel,|The marker on screen leads you to your next goal,
+wechselt den Auftrag.|switches the quest.
+zeigt alle Aufträge und die Geschichte.|shows all quests and the story.
+Jedes Level bringt einen Punkt für deine Fähigkeiten,|Every level gives you a point for your skills,
+öffnet den Baum.|opens the tree.
 zeigt die Karte,|shows the map,
 alle Tasten.|all keys.
 Kurze Einführung: Aufträge, Ausrüstung, Kampf.|Short intro: quests, equipment, combat.
